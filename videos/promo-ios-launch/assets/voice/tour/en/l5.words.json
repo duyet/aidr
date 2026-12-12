@@ -1,0 +1,50 @@
+[
+  {
+    "id": "w0",
+    "text": "Try",
+    "start": 0,
+    "end": 0.255
+  },
+  {
+    "id": "w1",
+    "text": "the",
+    "start": 0.325,
+    "end": 0.395
+  },
+  {
+    "id": "w2",
+    "text": "beta.",
+    "start": 0.43,
+    "end": 0.836
+  },
+  {
+    "id": "w3",
+    "text": "AIDR",
+    "start": 1.045,
+    "end": 1.741
+  },
+  {
+    "id": "w4",
+    "text": "dot",
+    "start": 1.823,
+    "end": 2.02
+  },
+  {
+    "id": "w5",
+    "text": "today",
+    "start": 2.067,
+    "end": 2.334
+  },
+  {
+    "id": "w6",
+    "text": "slash",
+    "start": 2.415,
+    "end": 2.728
+  },
+  {
+    "id": "w7",
+    "text": "iOS.",
+    "start": 2.775,
+    "end": 3.344
+  }
+]

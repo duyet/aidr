@@ -1,0 +1,127 @@
+{
+  "$comment": "TVC voiceover, one announcer. `say` is what the voice engine reads; `text` is the caption form, and every word of it is set on screen in time with the voice (the burned-in captions). Five lines, none over 8 spoken words. `blocks` lays a line out in rows of words; `cues` page the phone's screen on a spoken word. Commercial settings (style 0.45, stability 0.32) as in promo-chrome-ext.",
+  "host": "Alex",
+  "speed": 1,
+  "settings": {
+    "stability": 0.32,
+    "similarity_boost": 0.8,
+    "style": 0.45,
+    "use_speaker_boost": true
+  },
+  "lines": [
+    {
+      "id": "l1",
+      "text": "AI news never stops. You can.",
+      "blocks": [
+        {
+          "rows": [
+            2,
+            2
+          ]
+        },
+        {
+          "rows": [
+            2
+          ]
+        }
+      ],
+      "em": [
+        4,
+        5
+      ]
+    },
+    {
+      "id": "l2",
+      "text": "One edition a day. Already ranked.",
+      "blocks": [
+        {
+          "rows": [
+            2,
+            2,
+            2
+          ]
+        }
+      ],
+      "mark": [
+        5
+      ],
+      "em": [
+        4,
+        5
+      ],
+      "cues": [
+        {
+          "word": 2,
+          "screen": "06-calendar"
+        },
+        {
+          "word": 4,
+          "screen": "02-today"
+        }
+      ]
+    },
+    {
+      "id": "l3",
+      "text": "Read it in minutes. You're caught up.",
+      "blocks": [
+        {
+          "rows": [
+            2,
+            2,
+            3
+          ]
+        }
+      ],
+      "mark": [
+        5,
+        6
+      ],
+      "em": [],
+      "cues": [
+        {
+          "word": 4,
+          "screen": "09-caughtup"
+        }
+      ]
+    },
+    {
+      "id": "l4",
+      "text": "In English and Vietnamese.",
+      "blocks": [
+        {
+          "rows": [
+            2
+          ]
+        },
+        {
+          "rows": [
+            2
+          ]
+        }
+      ],
+      "em": [
+        2,
+        3
+      ],
+      "speed": 1.15
+    },
+    {
+      "id": "l5",
+      "text": "AI;DR for iPhone. aidr.today/ios",
+      "say": "AIDR for iPhone. AIDR dot today slash iOS.",
+      "speed": 1
+    }
+  ],
+  "slash": "slash",
+  "end": {
+    "sub": "AI;DR for iPhone",
+    "note": "Now in TestFlight beta"
+  },
+  "cover": {
+    "head": [
+      "Today's AI news,",
+      "already ranked."
+    ],
+    "pill": "TestFlight beta · aidr.today/ios"
+  }
+}

@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js" integrity="sha384-sG0Hv1tP1lZCk9KQmrIbY/XNwi+OY84GQqhMscbnsoBFqAz8KNCil1kvfL3Hbbk2" crossorigin="anonymous"></script>
+    <style>
+@font-face{font-family:"Source Sans 3 Variable";font-style:normal;font-weight:200 900;font-display:block;src:url("assets/fonts/captured-source-sans-3-latin-wght-normal-BqRLTx4X.woff2")format("woff2-variations");unicode-range:U+??,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Source Sans 3 Variable";font-style:normal;font-weight:200 900;font-display:block;src:url("assets/fonts/captured-source-sans-3-vietnamese-wght-normal-C1uRvKPU.woff2")format("woff2-variations");unicode-range:U+102-103,U+110-111,U+128-129,U+168-169,U+1A0-1A1,U+1AF-1B0,U+300-301,U+303-304,U+308-309,U+323,U+329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:"Source Sans 3 Variable";font-style:normal;font-weight:200 900;font-display:block;src:url("assets/fonts/captured-source-sans-3-latin-ext-wght-normal-C8iNium2.woff2")format("woff2-variations");unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+304,U+308,U+329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"EB Garamond Variable";font-style:normal;font-weight:400 800;font-display:block;src:url("assets/fonts/captured-eb-garamond-latin-wght-normal-CRpggXlh.woff2")format("woff2-variations");unicode-range:U+??,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"EB Garamond Variable";font-style:normal;font-weight:400 800;font-display:block;src:url("assets/fonts/captured-eb-garamond-vietnamese-wght-normal-DvUmmjCN.woff2")format("woff2-variations");unicode-range:U+102-103,U+110-111,U+128-129,U+168-169,U+1A0-1A1,U+1AF-1B0,U+300-301,U+303-304,U+308-309,U+323,U+329,U+1EA0-1EF9,U+20AB}
+
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0a0a0a; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #0a0a0a; font-family: "Source Sans 3 Variable", sans-serif; color: #0a0a0a; }
+      .scene { position: absolute; inset: 0; overflow: hidden; }
+      .cam { position: absolute; inset: 0; transform-origin: 50% 50%; }
+      .ink { background: #0a0a0a; color: #f7f7f5; } .sun { background: #f5c518; } .paper { background: #f7f7f5; }
+      .stage { position: absolute; inset: 0; perspective: 2000px; perspective-origin: 50% 45%; }
+      .stage > * { transform-style: preserve-3d; }
+      .phone { position: absolute; left: 0; top: 0; width: 720px; height: 1518px; transform-style: preserve-3d; visibility: hidden; opacity: 0; }
+      .ph-shadow { position: absolute; inset: 9% 8%; border-radius: 90px; background: rgba(10,10,10,0.3); box-shadow: 0 0 110px 70px rgba(10,10,10,0.3); transform: translate3d(34px, 60px, -142px); }
+      .ink .ph-shadow { background: rgba(0,0,0,0.6); box-shadow: 0 0 110px 70px rgba(0,0,0,0.6); }
+      .ph-edge { position: absolute; inset: 0; border-radius: 108px; }
+      .ph-front { position: absolute; inset: 0; border-radius: 108px; background: #0a0a0a; box-shadow: inset 0 0 0 5px #a39e94, inset 0 0 0 7px #55524c; }
+      .ph-screen { position: absolute; left: 20px; top: 20px; width: 680px; height: 1478px; border-radius: 88px; overflow: hidden; background: #0a0a0a; }
+      .ph-img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+      .ph-win { position: absolute; left: 0; right: 0; top: 6.2%; overflow: hidden; z-index: 45; visibility: hidden; opacity: 0; }
+      .ph-win.k-swipe { bottom: 11.5%; } .ph-win.k-slide { bottom: 0; }
+      .ph-pane { position: absolute; inset: 0; overflow: hidden; }
+      .ph-pane img { position: absolute; left: 0; top: -92px; width: 680px; height: 1478px; }
+      .ph-island { position: absolute; left: 50%; top: 1.45%; width: 28.5%; height: 3.85%; margin-left: -14.25%; border-radius: 999px; background: #000; }
+      .ph-glare { position: absolute; top: -10%; bottom: -10%; left: 0; width: 60%; background: linear-gradient(100deg, rgba(255,255,255,0) 20%, rgba(255,255,255,0.26) 50%, rgba(255,255,255,0) 80%); }
+      .pop { position: absolute; left: 20px; width: 680px; overflow: hidden; border-radius: 26px; box-shadow: 0 30px 60px rgba(10,10,10,0.35); visibility: hidden; opacity: 0; }
+      .pop img { position: absolute; left: 0; width: 680px; height: 1478px; }
+      .card { position: absolute; overflow: hidden; border-radius: 28px; background: #fff; box-shadow: 0 24px 60px rgba(10,10,10,0.22); visibility: hidden; opacity: 0; }
+      .card img { position: absolute; left: 0; }
+      .shared { position: absolute; left: 0; top: 0; border-radius: 26px; overflow: hidden; box-shadow: 0 40px 90px rgba(0,0,0,0.5); visibility: hidden; opacity: 0; }
+      .shared img { display: block; width: 100%; }
+      .streams { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+      .stream { position: absolute; }
+      .stream img { display: block; width: 100%; }
+      .num { position: absolute; font-family: "EB Garamond Variable", serif; font-weight: 500; line-height: 0.8; letter-spacing: -0.04em; color: #f5c518; white-space: nowrap; }
+      .sun .num { color: #0a0a0a; }
+      .rig { position: absolute; inset: 0; transform-style: preserve-3d; }
+      .band { position: absolute; right: 0; top: 0; }
+      .scrim { position: absolute; inset: 0; background: linear-gradient(rgba(10,10,10,0.9) 30%, rgba(10,10,10,0) 62%); }
+      .sun .band { background: linear-gradient(#f5c518 calc(100% - 110px), rgba(245,197,24,0)); } .paper .band { background: linear-gradient(#f7f7f5 calc(100% - 110px), rgba(247,247,245,0)); } .ink .band { background: linear-gradient(#0a0a0a calc(100% - 110px), rgba(10,10,10,0)); }
+      .type { position: absolute; font-family: "EB Garamond Variable", serif; font-weight: 500; line-height: 1.0; letter-spacing: -0.02em; }
+      .type .row { display: block; overflow: hidden; padding: 0.04em 0.06em 0.14em; margin: -0.04em -0.06em -0.14em; white-space: nowrap; }
+      .type .w { display: inline-block; position: relative; isolation: isolate; }
+      .type .em { font-style: italic; }
+      .type .mk { position: absolute; left: -0.15em; right: -0.15em; top: 0.14em; bottom: -0.1em; background: #f5c518; transform-origin: 0 50%; z-index: -1; }
+      .sun .type .mk { background: #f7f7f5; } .ink .type .mk { background: #f5c518; } .ink .type .w:has(.mk) { color: #0a0a0a; }
+      .slam { position: absolute; left: 0; right: 0; text-align: center; font-family: "EB Garamond Variable", serif; font-weight: 600; line-height: 1; letter-spacing: -0.03em; color: #0a0a0a; white-space: nowrap; }
+      .slam-row { display: block; margin-bottom: 0.22em; }
+      .slam b { display: inline-block; font-weight: inherit; background: #f5c518; padding: 0.02em 0.2em 0.24em; margin: 0 0.1em; border-radius: 0.08em; visibility: hidden; opacity: 0; }
+      .end-ground { background: #f5c518; color: #0a0a0a; }
+      .end { position: absolute; }
+      .end .logo { display: inline-block; width: 170px; height: 170px; }
+      .logo svg { width: 100%; height: 100%; display: block; }
+      .end .logo svg rect { fill: #0a0a0a; } .end .logo svg path { fill: #f5c518; }
+      .url { margin-top: 36px; font-weight: 800; font-size: 124px; line-height: 1; letter-spacing: -0.035em; white-space: nowrap; }
+      .url .c { position: relative; display: inline-block; isolation: isolate; margin-left: 0.1em; }
+      .url .c2 { position: absolute; inset: 0.04em -0.06em -0.06em -0.015em; background: #0a0a0a; border-radius: 0.1em; overflow: hidden; }
+      .url .c2 b { position: absolute; left: 0.015em; top: -0.04em; font-weight: inherit; color: #f5c518; }
+      .sub { margin-top: 40px; font-weight: 700; font-size: 60px; letter-spacing: -0.01em; }
+      .note { display: inline-block; margin-top: 24px; padding: 12px 28px; border-radius: 999px; background: #0a0a0a; color: #f5c518; font-weight: 700; font-size: 37px; }
+      .grain { position: absolute; inset: -128px; pointer-events: none; opacity: 0.09; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.6 -0.3'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23n)'/%3E%3C/svg%3E"); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="27" data-width="1080" data-height="1920">
+
+      <div id="s-feed" class="clip scene sun" data-start="0" data-duration="3" data-track-index="1" data-track-kind="graphics">
+        <div class="cam" id="feed-cam"><div class="stage"><div class="rig"><div class="phone" id="p-feed"><div class="ph-shadow"></div><i class="ph-edge" style="transform:translateZ(-72px);background:rgb(60,57,51)"></i><i class="ph-edge" style="transform:translateZ(-69px);background:rgb(60,57,51)"></i><i class="ph-edge" style="transform:translateZ(-66px);background:rgb(113,110,104)"></i><i class="ph-edge" style="transform:translateZ(-63px);background:rgb(115,112,106)"></i><i class="ph-edge" style="transform:translateZ(-60px);background:rgb(117,114,108)"></i><i class="ph-edge" style="transform:translateZ(-57px);background:rgb(119,116,110)"></i><i class="ph-edge" style="transform:translateZ(-54px);background:rgb(120,117,111)"></i><i class="ph-edge" style="transform:translateZ(-51px);background:rgb(122,119,113)"></i><i class="ph-edge" style="transform:translateZ(-48px);background:rgb(124,121,115)"></i><i class="ph-edge" style="transform:translateZ(-45px);background:rgb(126,123,117)"></i><i class="ph-edge" style="transform:translateZ(-42px);background:rgb(127,124,118)"></i><i class="ph-edge" style="transform:translateZ(-39px);background:rgb(129,126,120)"></i><i class="ph-edge" style="transform:translateZ(-36px);background:rgb(131,128,122)"></i><i class="ph-edge" style="transform:translateZ(-33px);background:rgb(133,130,124)"></i><i class="ph-edge" style="transform:translateZ(-30px);background:rgb(134,131,125)"></i><i class="ph-edge" style="transform:translateZ(-27px);background:rgb(136,133,127)"></i><i class="ph-edge" style="transform:translateZ(-24px);background:rgb(138,135,129)"></i><i class="ph-edge" style="transform:translateZ(-21px);background:rgb(140,137,131)"></i><i class="ph-edge" style="transform:translateZ(-18px);background:rgb(141,138,132)"></i><i class="ph-edge" style="transform:translateZ(-15px);background:rgb(143,140,134)"></i><i class="ph-edge" style="transform:translateZ(-12px);background:rgb(145,142,136)"></i><i class="ph-edge" style="transform:translateZ(-9px);background:rgb(190,187,181)"></i><i class="ph-edge" style="transform:translateZ(-6px);background:rgb(190,187,181)"></i><i class="ph-edge" style="transform:translateZ(-3px);background:rgb(70,67,61)"></i><div class="ph-front"><div class="ph-screen"><img class="ph-img" id="p-feed-s0" src="assets/live/brief-cover-en.webp" alt="" style="z-index:3"><img class="ph-img" id="p-feed-s1" src="assets/live/brief-story-en.webp" alt="" style="z-index:2"><img class="ph-img" id="p-feed-s2" src="assets/live/brief-story-plain-en.webp" alt="" style="z-index:1"><div class="ph-win k-swipe" id="p-feed-win0"><div class="ph-pane" id="p-feed-wa0"><img src="assets/live/brief-cover-en.webp" alt=""></div><div class="ph-pane" id="p-feed-wb0"><img src="assets/live/brief-story-en.webp" alt=""></div></div><div class="ph-win k-swipe" id="p-feed-win1"><div class="ph-pane" id="p-feed-wa1"><img src="assets/live/brief-story-en.webp" alt=""></div><div class="ph-pane" id="p-feed-wb1"><img src="assets/live/brief-story-plain-en.webp" alt=""></div></div><div class="ph-island" style="z-index:52"></div><div class="ph-glare" id="p-feed-glare" style="z-index:51"></div></div></div></div></div></div><p class="type" id="t1" style="left:90px;top:250px;width:900px;font-size:118px;text-align:left"><span class="row"><span class="w" id="t1-w0">Swipe</span> <span class="w" id="t1-w1">through</span> <span class="w" id="t1-w2">the</span></span><span class="row"><span class="w" id="t1-w3">day's</span> <span class="w" id="t1-w4">AI</span> <span class="w" id="t1-w5">news.</span></span></p></div>
+      </div>
+      <div id="s-today" class="clip scene paper" data-start="3" data-duration="5" data-track-index="2" data-track-kind="graphics">
+        <div class="cam" id="today-cam"><div class="stage"><div class="rig"><div class="phone" id="p-today"><div class="ph-shadow"></div><i class="ph-edge" style="transform:translateZ(-72px);background:rgb(60,57,51)"></i><i class="ph-edge" style="transform:translateZ(-69px);background:rgb(60,57,51)"></i><i class="ph-edge" style="transform:translateZ(-66px);background:rgb(113,110,104)"></i><i class="ph-edge" style="transform:translateZ(-63px);background:rgb(115,112,106)"></i><i class="ph-edge" style="transform:translateZ(-60px);background:rgb(117,114,108)"></i><i class="ph-edge" style="transform:translateZ(-57px);background:rgb(119,116,110)"></i><i class="ph-edge" style="transform:translateZ(-54px);background:rgb(120,117,111)"></i><i class="ph-edge" style="transform:translateZ(-51px);background:rgb(122,119,113)"></i><i class="ph-edge" style="transform:translateZ(-48px);background:rgb(124,121,115)"></i><i class="ph-edge" style="transform:translateZ(-45px);background:rgb(126,123,117)"></i><i class="ph-edge" style="transform:translateZ(-42px);background:rgb(127,124,118)"></i><i class="ph-edge" style="transform:translateZ(-39px);background:rgb(129,126,120)"></i><i class="ph-edge" style="transform:translateZ(-36px);background:rgb(131,128,122)"></i><i class="ph-edge" style="transform:translateZ(-33px);background:rgb(133,130,124)"></i><i class="ph-edge" style="transform:translateZ(-30px);background:rgb(134,131,125)"></i><i class="ph-edge" style="transform:translateZ(-27px);background:rgb(136,133,127)"></i><i class="ph-edge" style="transform:translateZ(-24px);background:rgb(138,135,129)"></i><i class="ph-edge" style="transform:translateZ(-21px);background:rgb(140,137,131)"></i><i class="ph-edge" style="transform:translateZ(-18px);background:rgb(141,138,132)"></i><i class="ph-edge" style="transform:translateZ(-15px);background:rgb(143,140,134)"></i><i class="ph-edge" style="transform:translateZ(-12px);background:rgb(145,142,136)"></i><i class="ph-edge" style="transform:translateZ(-9px);background:rgb(190,187,181)"></i><i class="ph-edge" style="transform:translateZ(-6px);background:rgb(190,187,181)"></i><i class="ph-edge" style="transform:translateZ(-3px);background:rgb(70,67,61)"></i><div class="ph-front"><div class="ph-screen"><img class="ph-img" id="p-today-s0" src="assets/live/today-top-en.webp" alt="" style="z-index:3"><img class="ph-img" id="p-today-s1" src="assets/live/today-search-en.webp" alt="" style="z-index:2"><img class="ph-img" id="p-today-s2" src="assets/live/today-chip-en.webp" alt="" style="z-index:1"><div class="ph-island" style="z-index:52"></div><div class="ph-glare" id="p-today-glare" style="z-index:51"></div></div></div><div class="pop" id="row-0" style="top:524px;height:166px"><img src="assets/live/today-top-en.webp" alt="" style="top:-504px"></div><div class="pop" id="row-1" style="top:691px;height:166px"><img src="assets/live/today-top-en.webp" alt="" style="top:-671px"></div><div class="pop" id="row-2" style="top:857px;height:166px"><img src="assets/live/today-top-en.webp" alt="" style="top:-837px"></div></div></div></div><div class="band" style="left:0px;height:700px"></div><p class="type" id="t2a" style="left:90px;top:250px;width:900px;font-size:150px;text-align:left"><span class="row"><span class="w" id="t2a-w0">Top</span> <span class="w" id="t2a-w1">stories</span></span><span class="row"><span class="w" id="t2a-w2">first.</span></span></p><p class="type" id="t2b" data-layout-allow-overlap style="left:90px;top:250px;width:900px;font-size:118px;text-align:left"><span class="row"><span class="w" id="t2b-w3">Search</span> <span class="w" id="t2b-w4">any</span> <span class="w" id="t2b-w5">topic.</span></span></p></div>
+      </div>
+      <div id="s-share" class="clip scene ink" data-start="8" data-duration="3.5" data-track-index="3" data-track-kind="graphics">
+        <div class="cam" id="share-cam"><div class="stage"><div class="rig"><div class="phone" id="p-share"><div class="ph-shadow"></div><i class="ph-edge" style="transform:translateZ(-72px);background:rgb(60,57,51)"></i><i class="ph-edge" style="transform:translateZ(-69px);background:rgb(60,57,51)"></i><i class="ph-edge" style="transform:translateZ(-66px);background:rgb(113,110,104)"></i><i class="ph-edge" style="transform:translateZ(-63px);background:rgb(115,112,106)"></i><i class="ph-edge" style="transform:translateZ(-60px);background:rgb(117,114,108)"></i><i class="ph-edge" style="transform:translateZ(-57px);background:rgb(119,116,110)"></i><i class="ph-edge" style="transform:translateZ(-54px);background:rgb(120,117,111)"></i><i class="ph-edge" style="transform:translateZ(-51px);background:rgb(122,119,113)"></i><i class="ph-edge" style="transform:translateZ(-48px);background:rgb(124,121,115)"></i><i class="ph-edge" style="transform:translateZ(-45px);background:rgb(126,123,117)"></i><i class="ph-edge" style="transform:translateZ(-42px);background:rgb(127,124,118)"></i><i class="ph-edge" style="transform:translateZ(-39px);background:rgb(129,126,120)"></i><i class="ph-edge" style="transform:translateZ(-36px);background:rgb(131,128,122)"></i><i class="ph-edge" style="transform:translateZ(-33px);background:rgb(133,130,124)"></i><i class="ph-edge" style="transform:translateZ(-30px);background:rgb(134,131,125)"></i><i class="ph-edge" style="transform:translateZ(-27px);background:rgb(136,133,127)"></i><i class="ph-edge" style="transform:translateZ(-24px);background:rgb(138,135,129)"></i><i class="ph-edge" style="transform:translateZ(-21px);background:rgb(140,137,131)"></i><i class="ph-edge" style="transform:translateZ(-18px);background:rgb(141,138,132)"></i><i class="ph-edge" style="transform:translateZ(-15px);background:rgb(143,140,134)"></i><i class="ph-edge" style="transform:translateZ(-12px);background:rgb(145,142,136)"></i><i class="ph-edge" style="transform:translateZ(-9px);background:rgb(190,187,181)"></i><i class="ph-edge" style="transform:translateZ(-6px);background:rgb(190,187,181)"></i><i class="ph-edge" style="transform:translateZ(-3px);background:rgb(70,67,61)"></i><div class="ph-front"><div class="ph-screen"><img class="ph-img" id="p-share-s0" src="assets/live/story-summary-en.webp" alt="" style="z-index:3"><img class="ph-img" id="p-share-s1" src="assets/live/story-share-composer-1-en.webp" alt="" style="z-index:2"><img class="ph-img" id="p-share-s2" src="assets/live/story-share-composer-2-en.webp" alt="" style="z-index:1"><div class="ph-island" style="z-index:52"></div><div class="ph-glare" id="p-share-glare" style="z-index:51"></div></div></div></div><div class="shared" id="shared" style="width:480px"><img src="assets/live/story-share-card-en.webp" alt=""></div></div></div><p class="type" id="t3" style="left:90px;top:250px;width:900px;font-size:133px;text-align:left"><span class="row"><span class="w" id="t3-w0">Share</span> <span class="w" id="t3-w1">any</span> <span class="w" id="t3-w2">story</span></span><span class="row"><span class="w" id="t3-w3">as</span> <span class="w" id="t3-w4">a</span> <span class="w" id="t3-w5">picture.</span></span></p></div>
+      </div>
+      <div id="s-archive" class="clip scene sun" data-start="11.5" data-duration="4" data-track-index="4" data-track-kind="graphics">
+        <div class="cam" id="archive-cam"><div class="stage"><div class="rig"><div class="phone" id="p-arch"><div class="ph-shadow"></div><i class="ph-edge" style="transform:translateZ(-72px);background:rgb(60,57,51)"></i><i class="ph-edge" style="transform:translateZ(-69px);background:rgb(60,57,51)"></i><i class="ph-edge" style="transform:translateZ(-66px);background:rgb(113,110,104)"></i><i class="ph-edge" style="transform:translateZ(-63px);background:rgb(115,112,106)"></i><i class="ph-edge" style="transform:translateZ(-60px);background:rgb(117,114,108)"></i><i class="ph-edge" style="transform:translateZ(-57px);background:rgb(119,116,110)"></i><i class="ph-edge" style="transform:translateZ(-54px);background:rgb(120,117,111)"></i><i class="ph-edge" style="transform:translateZ(-51px);background:rgb(122,119,113)"></i><i class="ph-edge" style="transform:translateZ(-48px);background:rgb(124,121,115)"></i><i class="ph-edge" style="transform:translateZ(-45px);background:rgb(126,123,117)"></i><i class="ph-edge" style="transform:translateZ(-42px);background:rgb(127,124,118)"></i><i class="ph-edge" style="transform:translateZ(-39px);background:rgb(129,126,120)"></i><i class="ph-edge" style="transform:translateZ(-36px);background:rgb(131,128,122)"></i><i class="ph-edge" style="transform:translateZ(-33px);background:rgb(133,130,124)"></i><i class="ph-edge" style="transform:translateZ(-30px);background:rgb(134,131,125)"></i><i class="ph-edge" style="transform:translateZ(-27px);background:rgb(136,133,127)"></i><i class="ph-edge" style="transform:translateZ(-24px);background:rgb(138,135,129)"></i><i class="ph-edge" style="transform:translateZ(-21px);background:rgb(140,137,131)"></i><i class="ph-edge" style="transform:translateZ(-18px);background:rgb(141,138,132)"></i><i class="ph-edge" style="transform:translateZ(-15px);background:rgb(143,140,134)"></i><i class="ph-edge" style="transform:translateZ(-12px);background:rgb(145,142,136)"></i><i class="ph-edge" style="transform:translateZ(-9px);background:rgb(190,187,181)"></i><i class="ph-edge" style="transform:translateZ(-6px);background:rgb(190,187,181)"></i><i class="ph-edge" style="transform:translateZ(-3px);background:rgb(70,67,61)"></i><div class="ph-front"><div class="ph-screen"><img class="ph-img" id="p-arch-s0" src="assets/live/archive-weeks-en.webp" alt="" style="z-index:3"><img class="ph-img" id="p-arch-s1" src="assets/live/archive-calendar-en.webp" alt="" style="z-index:2"><img class="ph-img" id="p-arch-s2" src="assets/live/archive-day-en.webp" alt="" style="z-index:1"><div class="ph-island" style="z-index:52"></div><div class="ph-glare" id="p-arch-glare" style="z-index:51"></div></div></div></div></div></div><div class="band" style="left:0px;height:666px"></div><p class="type" id="t4" style="left:90px;top:250px;width:900px;font-size:133px;text-align:left"><span class="row"><span class="w" id="t4-w0">Go</span> <span class="w" id="t4-w1">back</span> <span class="w" id="t4-w2">a</span> <span class="w" id="t4-w3">week,</span></span><span class="row"><span class="w" id="t4-w4">or</span> <span class="w" id="t4-w5">any</span> <span class="w" id="t4-w6">day.</span></span></p></div>
+      </div>
+      <div id="s-notify" class="clip scene paper" data-start="15.5" data-duration="2" data-track-index="5" data-track-kind="graphics">
+        <div class="cam" id="notify-cam"><div class="stage"><div class="rig"><div class="phone" id="p-notify"><div class="ph-shadow"></div><i class="ph-edge" style="transform:translateZ(-72px);background:rgb(60,57,51)"></i><i class="ph-edge" style="transform:translateZ(-69px);background:rgb(60,57,51)"></i><i class="ph-edge" style="transform:translateZ(-66px);background:rgb(113,110,104)"></i><i class="ph-edge" style="transform:translateZ(-63px);background:rgb(115,112,106)"></i><i class="ph-edge" style="transform:translateZ(-60px);background:rgb(117,114,108)"></i><i class="ph-edge" style="transform:translateZ(-57px);background:rgb(119,116,110)"></i><i class="ph-edge" style="transform:translateZ(-54px);background:rgb(120,117,111)"></i><i class="ph-edge" style="transform:translateZ(-51px);background:rgb(122,119,113)"></i><i class="ph-edge" style="transform:translateZ(-48px);background:rgb(124,121,115)"></i><i class="ph-edge" style="transform:translateZ(-45px);background:rgb(126,123,117)"></i><i class="ph-edge" style="transform:translateZ(-42px);background:rgb(127,124,118)"></i><i class="ph-edge" style="transform:translateZ(-39px);background:rgb(129,126,120)"></i><i class="ph-edge" style="transform:translateZ(-36px);background:rgb(131,128,122)"></i><i class="ph-edge" style="transform:translateZ(-33px);background:rgb(133,130,124)"></i><i class="ph-edge" style="transform:translateZ(-30px);background:rgb(134,131,125)"></i><i class="ph-edge" style="transform:translateZ(-27px);background:rgb(136,133,127)"></i><i class="ph-edge" style="transform:translateZ(-24px);background:rgb(138,135,129)"></i><i class="ph-edge" style="transform:translateZ(-21px);background:rgb(140,137,131)"></i><i class="ph-edge" style="transform:translateZ(-18px);background:rgb(141,138,132)"></i><i class="ph-edge" style="transform:translateZ(-15px);background:rgb(143,140,134)"></i><i class="ph-edge" style="transform:translateZ(-12px);background:rgb(145,142,136)"></i><i class="ph-edge" style="transform:translateZ(-9px);background:rgb(190,187,181)"></i><i class="ph-edge" style="transform:translateZ(-6px);background:rgb(190,187,181)"></i><i class="ph-edge" style="transform:translateZ(-3px);background:rgb(70,67,61)"></i><div class="ph-front"><div class="ph-screen"><img class="ph-img" id="p-notify-s0" src="assets/live/settings-storage-en.webp" alt="" style="z-index:1"><div class="ph-island" style="z-index:52"></div><div class="ph-glare" id="p-notify-glare" style="z-index:51"></div></div></div></div></div></div><div class="band" style="left:0px;height:686px"></div><p class="type" id="c1" style="left:90px;top:250px;width:900px;font-size:143px;text-align:left"><span class="row"><span class="w" id="c1-w0">Arrives</span> <span class="w" id="c1-w1">at</span> <span class="w" id="c1-w2">the</span></span><span class="row"><span class="w" id="c1-w3">time</span> <span class="w" id="c1-w4">you</span> <span class="w" id="c1-w5">pick.</span></span></p></div>
+      </div>
+      <div id="s-offline" class="clip scene ink" data-start="17.5" data-duration="1.5" data-track-index="6" data-track-kind="graphics">
+        <div class="cam" id="offline-cam"><div class="stage"><div class="rig"><div class="phone" id="p-off"><div class="ph-shadow"></div><i class="ph-edge" style="transform:translateZ(-72px);background:rgb(60,57,51)"></i><i class="ph-edge" style="transform:translateZ(-69px);background:rgb(60,57,51)"></i><i class="ph-edge" style="transform:translateZ(-66px);background:rgb(113,110,104)"></i><i class="ph-edge" style="transform:translateZ(-63px);background:rgb(115,112,106)"></i><i class="ph-edge" style="transform:translateZ(-60px);background:rgb(117,114,108)"></i><i class="ph-edge" style="transform:translateZ(-57px);background:rgb(119,116,110)"></i><i class="ph-edge" style="transform:translateZ(-54px);background:rgb(120,117,111)"></i><i class="ph-edge" style="transform:translateZ(-51px);background:rgb(122,119,113)"></i><i class="ph-edge" style="transform:translateZ(-48px);background:rgb(124,121,115)"></i><i class="ph-edge" style="transform:translateZ(-45px);background:rgb(126,123,117)"></i><i class="ph-edge" style="transform:translateZ(-42px);background:rgb(127,124,118)"></i><i class="ph-edge" style="transform:translateZ(-39px);background:rgb(129,126,120)"></i><i class="ph-edge" style="transform:translateZ(-36px);background:rgb(131,128,122)"></i><i class="ph-edge" style="transform:translateZ(-33px);background:rgb(133,130,124)"></i><i class="ph-edge" style="transform:translateZ(-30px);background:rgb(134,131,125)"></i><i class="ph-edge" style="transform:translateZ(-27px);background:rgb(136,133,127)"></i><i class="ph-edge" style="transform:translateZ(-24px);background:rgb(138,135,129)"></i><i class="ph-edge" style="transform:translateZ(-21px);background:rgb(140,137,131)"></i><i class="ph-edge" style="transform:translateZ(-18px);background:rgb(141,138,132)"></i><i class="ph-edge" style="transform:translateZ(-15px);background:rgb(143,140,134)"></i><i class="ph-edge" style="transform:translateZ(-12px);background:rgb(145,142,136)"></i><i class="ph-edge" style="transform:translateZ(-9px);background:rgb(190,187,181)"></i><i class="ph-edge" style="transform:translateZ(-6px);background:rgb(190,187,181)"></i><i class="ph-edge" style="transform:translateZ(-3px);background:rgb(70,67,61)"></i><div class="ph-front"><div class="ph-screen"><img class="ph-img" id="p-off-s0" src="assets/live/today-offline.webp" alt="" style="z-index:1"><div class="ph-island" style="z-index:52"></div><div class="ph-glare" id="p-off-glare" style="z-index:51"></div></div></div><div class="pop" id="off-line" style="top:209px;height:50px"><img src="assets/live/today-offline.webp" alt="" style="top:-189px"></div></div></div></div><div class="band" style="left:0px;height:543px"></div><p class="type" id="c2" style="left:90px;top:250px;width:900px;font-size:143px;text-align:left"><span class="row"><span class="w" id="c2-w0">Reads</span> <span class="w" id="c2-w1">offline.</span></span></p></div>
+      </div>
+      <div id="s-lang" class="clip scene sun" data-start="19" data-duration="1.5" data-track-index="7" data-track-kind="graphics">
+        <div class="cam" id="lang-cam"><div class="stage"><div class="rig"><div class="phone" id="p-lang"><div class="ph-shadow"></div><i class="ph-edge" style="transform:translateZ(-72px);background:rgb(60,57,51)"></i><i class="ph-edge" style="transform:translateZ(-69px);background:rgb(60,57,51)"></i><i class="ph-edge" style="transform:translateZ(-66px);background:rgb(113,110,104)"></i><i class="ph-edge" style="transform:translateZ(-63px);background:rgb(115,112,106)"></i><i class="ph-edge" style="transform:translateZ(-60px);background:rgb(117,114,108)"></i><i class="ph-edge" style="transform:translateZ(-57px);background:rgb(119,116,110)"></i><i class="ph-edge" style="transform:translateZ(-54px);background:rgb(120,117,111)"></i><i class="ph-edge" style="transform:translateZ(-51px);background:rgb(122,119,113)"></i><i class="ph-edge" style="transform:translateZ(-48px);background:rgb(124,121,115)"></i><i class="ph-edge" style="transform:translateZ(-45px);background:rgb(126,123,117)"></i><i class="ph-edge" style="transform:translateZ(-42px);background:rgb(127,124,118)"></i><i class="ph-edge" style="transform:translateZ(-39px);background:rgb(129,126,120)"></i><i class="ph-edge" style="transform:translateZ(-36px);background:rgb(131,128,122)"></i><i class="ph-edge" style="transform:translateZ(-33px);background:rgb(133,130,124)"></i><i class="ph-edge" style="transform:translateZ(-30px);background:rgb(134,131,125)"></i><i class="ph-edge" style="transform:translateZ(-27px);background:rgb(136,133,127)"></i><i class="ph-edge" style="transform:translateZ(-24px);background:rgb(138,135,129)"></i><i class="ph-edge" style="transform:translateZ(-21px);background:rgb(140,137,131)"></i><i class="ph-edge" style="transform:translateZ(-18px);background:rgb(141,138,132)"></i><i class="ph-edge" style="transform:translateZ(-15px);background:rgb(143,140,134)"></i><i class="ph-edge" style="transform:translateZ(-12px);background:rgb(145,142,136)"></i><i class="ph-edge" style="transform:translateZ(-9px);background:rgb(190,187,181)"></i><i class="ph-edge" style="transform:translateZ(-6px);background:rgb(190,187,181)"></i><i class="ph-edge" style="transform:translateZ(-3px);background:rgb(70,67,61)"></i><div class="ph-front"><div class="ph-screen"><img class="ph-img" id="p-lang-s0" src="assets/live/settings-language-first-en.webp" alt="" style="z-index:2"><img class="ph-img" id="p-lang-s1" src="assets/live/settings-language-switched-vi.webp" alt="" style="z-index:1"><div class="ph-island" style="z-index:52"></div><div class="ph-glare" id="p-lang-glare" style="z-index:51"></div></div></div></div></div></div><div class="band" style="left:0px;height:700px"></div><p class="type" id="c3" style="left:90px;top:250px;width:900px;font-size:150px;text-align:left"><span class="row"><span class="w" id="c3-w0">English</span></span><span class="row"><span class="w" id="c3-w1">Tiếng</span> <span class="w" id="c3-w2">Việt</span></span></p></div>
+      </div>
+      <div id="s-signin" class="clip scene paper" data-start="20.5" data-duration="1.5" data-track-index="8" data-track-kind="graphics">
+        <div class="cam" id="signin-cam"><div class="stage"><div class="rig"><div class="phone" id="p-sign"><div class="ph-shadow"></div><i class="ph-edge" style="transform:translateZ(-72px);background:rgb(60,57,51)"></i><i class="ph-edge" style="transform:translateZ(-69px);background:rgb(60,57,51)"></i><i class="ph-edge" style="transform:translateZ(-66px);background:rgb(113,110,104)"></i><i class="ph-edge" style="transform:translateZ(-63px);background:rgb(115,112,106)"></i><i class="ph-edge" style="transform:translateZ(-60px);background:rgb(117,114,108)"></i><i class="ph-edge" style="transform:translateZ(-57px);background:rgb(119,116,110)"></i><i class="ph-edge" style="transform:translateZ(-54px);background:rgb(120,117,111)"></i><i class="ph-edge" style="transform:translateZ(-51px);background:rgb(122,119,113)"></i><i class="ph-edge" style="transform:translateZ(-48px);background:rgb(124,121,115)"></i><i class="ph-edge" style="transform:translateZ(-45px);background:rgb(126,123,117)"></i><i class="ph-edge" style="transform:translateZ(-42px);background:rgb(127,124,118)"></i><i class="ph-edge" style="transform:translateZ(-39px);background:rgb(129,126,120)"></i><i class="ph-edge" style="transform:translateZ(-36px);background:rgb(131,128,122)"></i><i class="ph-edge" style="transform:translateZ(-33px);background:rgb(133,130,124)"></i><i class="ph-edge" style="transform:translateZ(-30px);background:rgb(134,131,125)"></i><i class="ph-edge" style="transform:translateZ(-27px);background:rgb(136,133,127)"></i><i class="ph-edge" style="transform:translateZ(-24px);background:rgb(138,135,129)"></i><i class="ph-edge" style="transform:translateZ(-21px);background:rgb(140,137,131)"></i><i class="ph-edge" style="transform:translateZ(-18px);background:rgb(141,138,132)"></i><i class="ph-edge" style="transform:translateZ(-15px);background:rgb(143,140,134)"></i><i class="ph-edge" style="transform:translateZ(-12px);background:rgb(145,142,136)"></i><i class="ph-edge" style="transform:translateZ(-9px);background:rgb(190,187,181)"></i><i class="ph-edge" style="transform:translateZ(-6px);background:rgb(190,187,181)"></i><i class="ph-edge" style="transform:translateZ(-3px);background:rgb(70,67,61)"></i><div class="ph-front"><div class="ph-screen"><img class="ph-img" id="p-sign-s0" src="assets/live/account-signed-out-en.webp" alt="" style="z-index:1"><div class="ph-island" style="z-index:52"></div><div class="ph-glare" id="p-sign-glare" style="z-index:51"></div></div></div></div></div></div><div class="band" style="left:0px;height:700px"></div><p class="type" id="c4" style="left:90px;top:250px;width:900px;font-size:150px;text-align:left"><span class="row"><span class="w" id="c4-w0">Sign-in</span> <span class="w" id="c4-w1">is</span></span><span class="row"><span class="w" id="c4-w2">optional.</span></span></p></div>
+      </div>
+      <div id="s-end" class="clip scene end-ground" data-start="22" data-duration="5" data-track-index="9" data-track-kind="graphics">
+        <div class="cam" id="end-cam"><div class="stage"><div class="rig"><div class="phone" id="p-end"><div class="ph-shadow"></div><i class="ph-edge" style="transform:translateZ(-72px);background:rgb(60,57,51)"></i><i class="ph-edge" style="transform:translateZ(-69px);background:rgb(60,57,51)"></i><i class="ph-edge" style="transform:translateZ(-66px);background:rgb(113,110,104)"></i><i class="ph-edge" style="transform:translateZ(-63px);background:rgb(115,112,106)"></i><i class="ph-edge" style="transform:translateZ(-60px);background:rgb(117,114,108)"></i><i class="ph-edge" style="transform:translateZ(-57px);background:rgb(119,116,110)"></i><i class="ph-edge" style="transform:translateZ(-54px);background:rgb(120,117,111)"></i><i class="ph-edge" style="transform:translateZ(-51px);background:rgb(122,119,113)"></i><i class="ph-edge" style="transform:translateZ(-48px);background:rgb(124,121,115)"></i><i class="ph-edge" style="transform:translateZ(-45px);background:rgb(126,123,117)"></i><i class="ph-edge" style="transform:translateZ(-42px);background:rgb(127,124,118)"></i><i class="ph-edge" style="transform:translateZ(-39px);background:rgb(129,126,120)"></i><i class="ph-edge" style="transform:translateZ(-36px);background:rgb(131,128,122)"></i><i class="ph-edge" style="transform:translateZ(-33px);background:rgb(133,130,124)"></i><i class="ph-edge" style="transform:translateZ(-30px);background:rgb(134,131,125)"></i><i class="ph-edge" style="transform:translateZ(-27px);background:rgb(136,133,127)"></i><i class="ph-edge" style="transform:translateZ(-24px);background:rgb(138,135,129)"></i><i class="ph-edge" style="transform:translateZ(-21px);background:rgb(140,137,131)"></i><i class="ph-edge" style="transform:translateZ(-18px);background:rgb(141,138,132)"></i><i class="ph-edge" style="transform:translateZ(-15px);background:rgb(143,140,134)"></i><i class="ph-edge" style="transform:translateZ(-12px);background:rgb(145,142,136)"></i><i class="ph-edge" style="transform:translateZ(-9px);background:rgb(190,187,181)"></i><i class="ph-edge" style="transform:translateZ(-6px);background:rgb(190,187,181)"></i><i class="ph-edge" style="transform:translateZ(-3px);background:rgb(70,67,61)"></i><div class="ph-front"><div class="ph-screen"><img class="ph-img" id="p-end-s0" src="assets/live/brief-cover-en.webp" alt="" style="z-index:1"><div class="ph-island" style="z-index:52"></div><div class="ph-glare" id="p-end-glare" style="z-index:51"></div></div></div></div></div></div><div class="end" style="left:0;right:0;top:300px;text-align:center"><div class="logo" id="end-logo"><svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" role="img" aria-label="AI;DR">
+  <rect width="160" height="160" rx="30" fill="#f5c518"/>
+  <path fill="#1c1917" transform="translate(12.9688 46.7422) scale(0.515625)" d="M69.6 91L55.3 91L49.2 73.4L23.0 73.4L16.9 91L2.5 91L27.6 22.2L44.6 22.2L69.6 91ZM37.1 36.2L36.1 32.8L35.8 33.9Q35.3 35.6 34.6 37.9Q33.9 40.1 26.2 62.6L26.2 62.6L46.0 62.6L39.2 42.8L37.1 36.2ZM88.9 91L74.5 91L74.5 22.2L88.9 22.2L88.9 91ZM114.9 54.3L100.8 54.3L100.8 40.5L114.9 40.5L114.9 54.3ZM114.9 77.3L114.9 87.8Q114.9 93.6 113.7 98.1Q112.4 102.6 109.6 106.5L109.6 106.5L100.6 106.5Q103.8 102.5 105.5 98.5Q107.1 94.5 107.1 91L107.1 91L100.8 91L100.8 77.3L114.9 77.3ZM188.0 56.1L188.0 56.1Q188.0 66.7 183.8 74.7Q179.6 82.6 172.0 86.8Q164.4 91 154.5 91L154.5 91L126.7 91L126.7 22.2L151.6 22.2Q169.0 22.2 178.5 31.0Q188.0 39.7 188.0 56.1ZM173.5 56.1L173.5 56.1Q173.5 45.0 167.7 39.2Q162.0 33.3 151.3 33.3L151.3 33.3L141.1 33.3L141.1 79.9L153.3 79.9Q162.6 79.9 168.0 73.5Q173.5 67.1 173.5 56.1ZM257.9 91L241.7 91L225.7 64.9L208.9 64.9L208.9 91L194.4 91L194.4 22.2L228.8 22.2Q241.1 22.2 247.8 27.5Q254.5 32.8 254.5 42.7L254.5 42.7Q254.5 49.9 250.4 55.2Q246.3 60.4 239.3 62.1L239.3 62.1L257.9 91ZM240.0 43.3L240.0 43.3Q240.0 33.4 227.3 33.4L227.3 33.4L208.9 33.4L208.9 53.7L227.7 53.7Q233.8 53.7 236.9 51.0Q240.0 48.2 240.0 43.3Z"/>
+</svg>
+</div><p class="url" id="end-url">aidr.today<span class="c">/ios<span class="c2" id="end-mk"><b>/ios</b></span></span></p><p class="sub" id="end-sub">AI;DR for iPhone</p><p><span class="note" id="end-note">Now in TestFlight beta</span></p></div></div>
+      </div>
+      <div id="s-grain" class="clip scene" data-start="0" data-duration="27" data-track-index="20" data-track-kind="graphics"><div class="grain" id="grain"></div></div>
+      <audio id="vo-l1" src="assets/voice/tour/en/l1.wav" data-start="0.16666666666666666" data-duration="2.14" data-track-index="30" data-volume="1"></audio>
+      <audio id="vo-l2a" src="assets/bgm/tour-l2a-en.wav" data-start="3.066666666666667" data-duration="1.16" data-track-index="30" data-volume="1"></audio>
+      <audio id="vo-l2b" src="assets/bgm/tour-l2b-en.wav" data-start="4.633333333333334" data-duration="1.26" data-track-index="30" data-volume="1"></audio>
+      <audio id="vo-l3" src="assets/voice/tour/en/l3.wav" data-start="8.166666666666666" data-duration="2.23" data-track-index="30" data-volume="1"></audio>
+      <audio id="vo-l4" src="assets/voice/tour/en/l4.wav" data-start="11.633333333333333" data-duration="2.32" data-track-index="30" data-volume="1"></audio>
+      <audio id="vo-l5" src="assets/voice/tour/en/l5.wav" data-start="22.333333333333332" data-duration="3.34" data-track-index="30" data-volume="1"></audio>
+      <audio id="bgm" src="assets/bgm/bed-tour-en.mp3" data-start="0" data-duration="27" data-track-index="31" data-volume="1"></audio>
+      <audio id="sfx-0" src="assets/sfx/page.mp3" data-start="0.933" data-duration="0.52" data-track-index="40" data-volume="0.7"></audio>
+      <audio id="sfx-1" src="assets/sfx/page.mp3" data-start="1.933" data-duration="0.52" data-track-index="41" data-volume="0.7"></audio>
+      <audio id="sfx-2" src="assets/sfx/hit2.mp3" data-start="3.000" data-duration="0.84" data-track-index="42" data-volume="0.45"></audio>
+      <audio id="sfx-3" src="assets/sfx/pop.mp3" data-start="3.267" data-duration="0.52" data-track-index="43" data-volume="0.7"></audio>
+      <audio id="sfx-4" src="assets/sfx/blip.mp3" data-start="4.600" data-duration="0.52" data-track-index="44" data-volume="0.7"></audio>
+      <audio id="sfx-5" src="assets/sfx/blip.mp3" data-start="6.500" data-duration="0.52" data-track-index="45" data-volume="0.6"></audio>
+      <audio id="sfx-6" src="assets/sfx/slam.mp3" data-start="8.000" data-duration="0.84" data-track-index="46" data-volume="0.6"></audio>
+      <audio id="sfx-7" src="assets/sfx/page.mp3" data-start="8.900" data-duration="0.52" data-track-index="47" data-volume="0.6"></audio>
+      <audio id="sfx-8" src="assets/sfx/blip.mp3" data-start="9.500" data-duration="0.52" data-track-index="48" data-volume="0.6"></audio>
+      <audio id="sfx-9" src="assets/bgm/click.mp3" data-start="10.000" data-duration="0.34" data-track-index="49" data-volume="0.8"></audio>
+      <audio id="sfx-10" src="assets/sfx/thud.mp3" data-start="11.500" data-duration="0.84" data-track-index="50" data-volume="0.5"></audio>
+      <audio id="sfx-11" src="assets/sfx/page.mp3" data-start="12.767" data-duration="0.52" data-track-index="51" data-volume="0.7"></audio>
+      <audio id="sfx-12" src="assets/sfx/page.mp3" data-start="13.900" data-duration="0.52" data-track-index="52" data-volume="0.7"></audio>
+      <audio id="sfx-13" src="assets/sfx/pop.mp3" data-start="14.433" data-duration="0.52" data-track-index="53" data-volume="0.5"></audio>
+      <audio id="sfx-14" src="assets/sfx/chime.mp3" data-start="15.500" data-duration="1.04" data-track-index="54" data-volume="0.55"></audio>
+      <audio id="sfx-15" src="assets/sfx/hit2.mp3" data-start="17.500" data-duration="0.84" data-track-index="55" data-volume="0.45"></audio>
+      <audio id="sfx-16" src="assets/sfx/pop.mp3" data-start="17.833" data-duration="0.52" data-track-index="56" data-volume="0.5"></audio>
+      <audio id="sfx-17" src="assets/sfx/slam.mp3" data-start="19.000" data-duration="0.84" data-track-index="57" data-volume="0.55"></audio>
+      <audio id="sfx-18" src="assets/sfx/blip.mp3" data-start="19.500" data-duration="0.52" data-track-index="58" data-volume="0.8"></audio>
+      <audio id="sfx-19" src="assets/sfx/thud.mp3" data-start="20.500" data-duration="0.84" data-track-index="59" data-volume="0.5"></audio>
+      <audio id="sfx-20" src="assets/sfx/swell.mp3" data-start="20.867" data-duration="1.23" data-track-index="60" data-volume="0.5"></audio>
+      <audio id="sfx-21" src="assets/bgm/drop.mp3" data-start="21.833" data-duration="0.55" data-track-index="61" data-volume="0.5"></audio>
+      <audio id="sfx-22" src="assets/sfx/sting2.mp3" data-start="21.967" data-duration="2.25" data-track-index="62" data-volume="0.28"></audio>
+      <audio id="sfx-23" src="assets/sfx/blip.mp3" data-start="24.833" data-duration="0.52" data-track-index="63" data-volume="0.8"></audio>
+    </div>
+    <script>
+(() => {
+const CFG = {"W":1080,"H":1920,"S":{"feed":0,"today":3,"share":8,"archive":11.5,"notify":15.5,"offline":17.5,"lang":19,"signin":20.5,"end":22},"L":{"tall":true,"persp":2000,"end":{"logo":170,"logoY":300,"url":124,"sub":60,"x":540,"align":"center","phone":{"cx":540,"cy":1580,"w":560,"ry":-10,"rx":14,"rz":-3},"gap":0.1},"feed":{"type":{"x":90,"y":250,"w":900,"base":150,"cols":17},"phone":{"cx":560,"cy":1440,"w":640,"ry":-10,"rx":5,"rz":1}},"today":{"type":{"x":90,"y":250,"w":900,"base":150,"cols":17},"phone":{"cx":560,"cy":1340,"w":600,"ry":10,"rx":5,"rz":-1},"chips":{"cx":540,"cy":1230,"w":820,"focus":0.5,"ry":5,"rx":6,"rz":-1},"search":{"cx":540,"cy":990,"w":980,"focus":0.16,"ry":5,"rx":6,"rz":-1},"dx":0},"share":{"type":{"x":90,"y":250,"w":900,"base":150,"cols":17},"phone":{"cx":660,"cy":1440,"w":640,"ry":-10,"rx":5,"rz":1},"card":{"cx":540,"cy":1090,"w":480,"rz":-4},"out":{"cx":660,"cy":2700,"w":640,"ry":-10,"rx":5,"rz":1}},"archive":{"type":{"x":90,"y":250,"w":900,"base":150,"cols":17},"phone":{"cx":560,"cy":1440,"w":640,"ry":10,"rx":5,"rz":-1},"day":{"cx":540,"cy":1090,"w":820,"focus":0.26,"ry":5,"rx":6,"rz":-1}},"notify":{"type":{"x":90,"y":250,"w":900,"base":150,"cols":17},"phone":{"cx":540,"cy":1325,"w":820,"focus":0.33,"ry":-5,"rx":6,"rz":1}},"offline":{"type":{"x":90,"y":250,"w":900,"base":150,"cols":17},"phone":{"cx":540,"cy":934,"w":820,"focus":0.17,"ry":5,"rx":6,"rz":-1}},"lang":{"type":{"x":90,"y":250,"w":900,"base":150,"cols":10},"phone":{"cx":540,"cy":1055,"w":820,"focus":0.24,"ry":-5,"rx":6,"rz":1}},"signin":{"type":{"x":90,"y":250,"w":900,"base":150,"cols":17},"phone":{"cx":540,"cy":1159,"w":820,"focus":0.3,"ry":5,"rx":6,"rz":-1}}},"TOTAL":27,"FPS":30,"PH":{"w":720,"h":1518,"bezel":20,"depth":72,"layers":24},"WIN":{"h":1216,"w":680},"T":{"t1":[[{"i":0,"text":"Swipe","at":0.16666666666666666,"mark":false,"em":false,"keep":false},{"i":1,"text":"through","at":0.6,"mark":false,"em":false,"keep":false},{"i":2,"text":"the","at":0.8666666666666667,"mark":false,"em":false,"keep":false}],[{"i":3,"text":"day's","at":0.9666666666666667,"mark":false,"em":false,"keep":false},{"i":4,"text":"AI","at":1.2666666666666666,"mark":false,"em":false,"keep":false},{"i":5,"text":"news.","at":1.6333333333333333,"mark":false,"em":false,"keep":false}]],"t2a":[[{"i":0,"text":"Top","at":3.1333333333333333,"mark":false,"em":false,"keep":false},{"i":1,"text":"stories","at":3.4,"mark":false,"em":false,"keep":false}],[{"i":2,"text":"first.","at":3.8,"mark":false,"em":false,"keep":false}]],"t2b":[[{"i":3,"text":"Search","at":4.7,"mark":false,"em":false,"keep":false},{"i":4,"text":"any","at":5.033333333333333,"mark":false,"em":false,"keep":false},{"i":5,"text":"topic.","at":5.233333333333333,"mark":false,"em":false,"keep":false}]],"t3":[[{"i":0,"text":"Share","at":8.166666666666666,"mark":false,"em":false,"keep":false},{"i":1,"text":"any","at":8.6,"mark":false,"em":false,"keep":false},{"i":2,"text":"story","at":8.866666666666667,"mark":false,"em":false,"keep":false}],[{"i":3,"text":"as","at":9.4,"mark":false,"em":false,"keep":false},{"i":4,"text":"a","at":9.566666666666666,"mark":false,"em":false,"keep":false},{"i":5,"text":"picture.","at":9.666666666666666,"mark":false,"em":false,"keep":false}]],"t4":[[{"i":0,"text":"Go","at":11.666666666666666,"mark":false,"em":false,"keep":false},{"i":1,"text":"back","at":11.966666666666667,"mark":false,"em":false,"keep":false},{"i":2,"text":"a","at":12.3,"mark":false,"em":false,"keep":false},{"i":3,"text":"week,","at":12.4,"mark":false,"em":false,"keep":false}],[{"i":4,"text":"or","at":12.866666666666667,"mark":false,"em":false,"keep":false},{"i":5,"text":"any","at":13.1,"mark":false,"em":false,"keep":false},{"i":6,"text":"day.","at":13.366666666666667,"mark":false,"em":false,"keep":false}]],"c1":[[{"i":0,"text":"Arrives","at":15.5,"mark":false,"em":false},{"i":1,"text":"at","at":15.5,"mark":false,"em":false},{"i":2,"text":"the","at":15.5,"mark":false,"em":false}],[{"i":3,"text":"time","at":15.5,"mark":false,"em":false},{"i":4,"text":"you","at":15.5,"mark":false,"em":false},{"i":5,"text":"pick.","at":15.5,"mark":false,"em":false}]],"c2":[[{"i":0,"text":"Reads","at":17.5,"mark":false,"em":false},{"i":1,"text":"offline.","at":17.5,"mark":false,"em":false}]],"c3":[[{"i":0,"text":"English","at":19,"mark":false,"em":false}],[{"i":1,"text":"Tiếng","at":19.5,"mark":false,"em":false},{"i":2,"text":"Việt","at":19.5,"mark":false,"em":false}]],"c4":[[{"i":0,"text":"Sign-in","at":20.5,"mark":false,"em":false},{"i":1,"text":"is","at":20.5,"mark":false,"em":false}],[{"i":2,"text":"optional.","at":20.5,"mark":false,"em":false}]]},"cue":{"feed":[1,2],"find":4.7,"chip":6.5,"sheet":9,"blue":9.5,"card":10,"cal":12.866666666666667,"day":14,"flip":19.5,"slash":24.833333333333332},"vi":false};
+// Shared timeline helpers for the later cuts (tour, news, hook). Inlined by scripts/cuts.mjs after "const CFG = {...}"
+// and before the cut's own timeline (scripts/cut-<name>.js). Seek-safe: one paused timeline, fromTo with explicit
+// from-states, no repeats, no randomness, transforms and paint only.
+const { W, H, S, L, TOTAL, FPS, PH, WIN, T } = CFG;
+const tl = gsap.timeline({ paused: true });
+// Every tween and set starts a tenth of a millisecond before its frame. A start that equals a frame's time to the last
+// bit (3.7666666666666666 s, frame 113) was skipped for good when the renderer stepped through the frames in order:
+// the row it lifted never appeared in the MP4, though a snapshot of the same time showed it.
+{
+  const early = (t) => (typeof t === "number" && t > 0 ? Math.round(t * FPS) / FPS - 1e-4 : t);
+  const set = tl.set.bind(tl), fromTo = tl.fromTo.bind(tl);
+  tl.set = (el, vars, at) => set(el, vars, early(at));
+  tl.fromTo = (el, from, to, at) => fromTo(el, from, to, early(at));
+}
+const $ = (id) => document.getElementById(id);
+
+// Arrive fast, land soft: each frame covers 15% of the remaining distance (aidr-motion-designer).
+const park = (dur, k = 0.15) => (p) => (1 - (1 - k) ** (p * dur * FPS)) / (1 - (1 - k) ** (dur * FPS));
+const arrive = (el, from, to, at, dur = 0.6, k = 0.15) =>
+  tl.fromTo(el, from, { ...to, duration: dur, ease: park(dur, k), immediateRender: false }, at);
+// One linear move for a whole shot: the camera push, or a phone that keeps turning.
+const drift = (el, from, to, a, b) => tl.fromTo(el, from, { ...to, duration: b - a, ease: "none", immediateRender: false }, a);
+const push = (el, a, b, amount = 0.04) => drift(el, { scale: 1 }, { scale: 1 + amount }, a, b);
+const hide = (el, at) => tl.set(el, { autoAlpha: 0 }, at);
+
+// A phone's transform that centres it at (cx, cy) at a given on-screen width.
+const at = (cx, cy, w, extra = {}) => ({ x: cx - PH.w / 2, y: cy - PH.h / 2, z: 0, scale: w / PH.w, rotationX: 0, rotationY: 0, rotation: 0, ...extra });
+// The same, with the point "focus" of the way down the screen sitting at y.
+const focusAt = (cx, y, w, focus, extra) => at(cx, y + (0.5 - focus) * ((PH.h * w) / PH.w), w, extra);
+const place = (q, extra = {}) => (q.focus === undefined ? at(q.cx, q.cy, q.w, { rotationY: q.ry ?? 0, rotationX: q.rx ?? 0, rotation: q.rz ?? 0, ...extra })
+  : focusAt(q.cx, q.cy, q.w, q.focus, { rotationY: q.ry ?? 0, rotationX: q.rx ?? 0, rotation: q.rz ?? 0, ...extra }));
+// A phone comes in: from a turned, pushed-back pose to its place; "from" can shift where it starts (dx, dy in px).
+const enter = (id, q, t, { dx = 0, dy = 0, ...from } = {}, dur = 0.6) =>
+  arrive($(id), place({ ...q, cx: q.cx + dx, cy: q.cy + dy }, { z: -160, rotationY: (q.ry ?? 0) + (q.cx > W / 2 ? -18 : 18), rotationX: (q.rx ?? 0) + 4, autoAlpha: 1, ...from }), place(q), t, dur);
+// A move to another pose in the same shot (a punch-in).
+const move = (id, from, to, t, dur = 0.55, k = 0.17) => arrive($(id), place(from), place(to), t, dur, k);
+
+document.querySelectorAll(".ph-glare").forEach((el) => tl.set(el, { xPercent: -140 }, 0));
+const glare = (id, t) => tl.fromTo($(id + "-glare"), { xPercent: -140 }, { xPercent: 200, duration: 0.9, ease: "power2.out", immediateRender: false }, t);
+
+// A phone's screens are stacked, first on top. Three ways to the next one, none of which moves the status bar:
+// page up like a swipe in the Feed. The two captures slide inside a window between the status bar and the tab bar;
+// the screen under it is already the next one, so both bars change on the swipe's first frame and stay put.
+const swipe = (id, i, t) => {
+  tl.set($(id + "-win" + i), { autoAlpha: 1 }, t);
+  // The bars become the next screen's four frames in, when the seam is mid-screen.
+  tl.set($(id + "-s" + i), { autoAlpha: 0 }, t + 0.133);
+  // Each capture sits in a pane as tall as the window, so its own status bar and tab bar never slide into view.
+  arrive($(id + "-wa" + i), { y: 0 }, { y: -WIN.h }, t, 0.45, 0.17);
+  arrive($(id + "-wb" + i), { y: WIN.h }, { y: 0 }, t, 0.45, 0.17);
+  tl.set($(id + "-win" + i), { autoAlpha: 0 }, t + 0.45);
+};
+// Push in from the right, like a story opening: the same window, down to the bottom of the screen.
+const slide = (id, i, t) => {
+  tl.set($(id + "-win" + i), { autoAlpha: 1 }, t);
+  tl.set($(id + "-s" + i), { autoAlpha: 0 }, t);
+  arrive($(id + "-wa" + i), { x: 0 }, { x: -0.3 * WIN.w }, t, 0.45, 0.17);
+  arrive($(id + "-wb" + i), { x: WIN.w }, { x: 0 }, t, 0.45, 0.17);
+  tl.set($(id + "-win" + i), { autoAlpha: 0 }, t + 0.45);
+};
+// Or swap on one frame, for a change inside the same screen (a tab, a filter, a sheet, a menu): the app's own
+// change is near instant, and a dissolve between two dense screens is unreadable.
+const swap = (id, i, t) => tl.set($(id + "-s" + i), { autoAlpha: 0 }, t);
+
+// A piece of the screen lifts off the glass: .pop elements sit over the screen, cut from the same capture.
+const lift = (id, t, back, z = 140, dx = 0, scale = 1.08) => {
+  const el = $(id);
+  tl.set(el, { autoAlpha: 0 }, 0);
+  arrive(el, { z: 0, x: 0, scale: 1, autoAlpha: 1 }, { z, x: dx, scale }, t, 0.45, 0.17);
+  if (back !== undefined) {
+    arrive(el, { z, x: dx, scale }, { z: 0, x: 0, scale: 1 }, back, 0.35, 0.19);
+    tl.set(el, { autoAlpha: 0 }, back + 0.35);
+  }
+};
+
+// Kinetic type: each word rises through its row's mask at its time; marked words get a highlighter sweep.
+const type = (id, from) =>
+  T[id].flat().forEach((w) => {
+    const el = $(id + "-w" + w.i);
+    const t = Math.max(from, w.at - 0.1);
+    // A word due within 0.2 s of its shot's first frame is already set, so no cut lands on an empty type column.
+    if (t - from >= 0.2) {
+      tl.set(el, { yPercent: 118 }, 0);
+      arrive(el, { yPercent: 118 }, { yPercent: 0 }, t, 0.3, 0.24);
+    }
+    // A marked word that is already set on the cut has its marker whole on that frame; one that rises gets the sweep.
+    if (w.mark && t - from >= 0.2) {
+      tl.set($(id + "-m" + w.i), { scaleX: 0 }, 0);
+      arrive($(id + "-m" + w.i), { scaleX: 0 }, { scaleX: 1 }, t + 0.16, 0.4, 0.17);
+    }
+  });
+// A block that gives way to the next one in the same shot: every word drops back under its mask.
+const typeOut = (id, t) => T[id].flat().forEach((w) => arrive($(id + "-w" + w.i), { yPercent: 0 }, { yPercent: -118 }, t, 0.3, 0.24));
+// An exit speeds up as it goes: it leaves, it does not park.
+const leave = (el, from, to, at, dur = 0.4) => tl.fromTo(el, from, { ...to, duration: dur, ease: "power2.in", immediateRender: false }, at);
+
+// End card: hard cut on the drop; "/ios" gets its ink block on the spoken "slash" (or a beat in, when no one says it).
+const endCard = (t, mark) => {
+  push($("end-cam"), t, TOTAL, 0.04);
+  const n = L.end.phone;
+  // The link is on the cut's first frame; the logo and the phone follow two frames apart.
+  arrive($("end-url"), { y: 60 }, { y: 0 }, t, 0.5);
+  tl.set($("end-logo"), { autoAlpha: 0 }, 0);
+  arrive($("end-logo"), { scale: 0.55, rotation: -12, autoAlpha: 1 }, { scale: 1, rotation: 0 }, t + 0.067, 0.5, 0.19);
+  // The phone comes in from outside the frame, so it never pops on mid-picture.
+  arrive($("p-end"), place(n, { x: n.cx - PH.w / 2 + (L.tall ? 0 : 640), y: n.cy - PH.h / 2 + (L.tall ? 900 : 60), z: -200, rotationY: n.ry - 26, autoAlpha: 1 }), place(n), t + 0.133, 0.8, 0.15);
+  glare("p-end", t + 0.7);
+  ["end-sub", "end-note"].forEach((id, i) => {
+    tl.set($(id), { autoAlpha: 0 }, 0);
+    arrive($(id), { y: 50, autoAlpha: 0 }, { y: 0, autoAlpha: 1 }, t + 0.2 + 0.1 * i, 0.5);
+  });
+  tl.set($("end-mk"), { clipPath: "inset(0% 100% 0% 0%)" }, 0);
+  arrive($("end-mk"), { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)" }, mark, 0.35, 0.19);
+};
+
+// Grain: the tile jumps to a new offset every second frame, derived from the frame index.
+const finish = () => {
+  const grain = $("grain");
+  for (let i = 0; i * 2 < TOTAL * FPS; i++) tl.set(grain, { x: ((i * 73) % 128) - 64, y: ((i * 151) % 128) - 64 }, (i * 2) / FPS);
+  window.__timelines = window.__timelines || {};
+  window.__timelines.main = tl;
+};
+// tour: the app's features one after another. Inlined by scripts/cuts.mjs after scripts/cuts-lib.js.
+const { cue, vi } = CFG;
+
+// 1 Feed: the phone is on frame 0 and the Feed pages up under the line.
+push($("feed-cam"), S.feed, S.today, 0.05);
+enter("p-feed", L.feed.phone, S.feed, { z: 100 }, 0.7);
+cue.feed.forEach((t, i) => swipe("p-feed", i, t));
+type("t1", S.feed);
+
+// 2 Today: the top three rows lift off the list. Search arrives as the voice says it; a bar later a topic chip
+// filters the list. The screen swaps on the frame each punch-in starts.
+push($("today-cam"), S.today, S.share, 0.05);
+enter("p-today", L.today.phone, S.today);
+[0, 1, 2].forEach((i) => lift("row-" + i, S.today + 0.25 + i * 0.1, cue.find - 0.65 + i * 0.07, 60, L.today.dx, 1.03));
+type("t2a", S.today);
+// The line changes on the frame the screen does.
+tl.set($("t2b"), { autoAlpha: 0 }, 0);
+tl.set($("t2a"), { autoAlpha: 0 }, cue.find - 0.1);
+tl.set($("t2b"), { autoAlpha: 1 }, cue.find - 0.1);
+type("t2b", cue.find - 0.1);
+swap("p-today", 0, cue.find - 0.1);
+move("p-today", L.today.phone, L.today.search, cue.find - 0.1);
+swap("p-today", 1, cue.chip);
+move("p-today", L.today.search, L.today.chips, cue.chip);
+
+// 3 Share: a story, the Share as image sheet, another background, and the exported card leaves the phone for the
+// space under the line.
+push($("share-cam"), S.share, S.archive, 0.05);
+enter("p-share", L.share.phone, S.share);
+swap("p-share", 0, cue.sheet);
+swap("p-share", 1, cue.blue);
+move("p-share", L.share.phone, L.share.out, cue.card, 0.6, 0.15);
+{
+  const c = L.share.card, q = L.share.phone, h = (c.w * 1350) / 1080;
+  tl.set($("shared"), { autoAlpha: 0 }, 0);
+  // It leaves from the sheet's own card and stays under the line the whole way.
+  arrive($("shared"), { x: q.cx - c.w / 2, y: q.cy - h / 2 - 80, z: 30, scale: 0.6, rotation: 0, autoAlpha: 1 }, { x: c.cx - c.w / 2, y: c.cy - h / 2, z: 140, scale: 1, rotation: c.rz }, cue.card, 0.6);
+}
+type("t3", S.share);
+
+// 4 Weeks, then the Calendar tab on "or", then a day's edition and a punch-in on it.
+push($("archive-cam"), S.archive, S.notify, 0.05);
+enter("p-arch", L.archive.phone, S.archive);
+swap("p-arch", 0, cue.cal);
+swap("p-arch", 1, cue.day);
+move("p-arch", L.archive.phone, L.archive.day, cue.day + 0.4);
+type("t4", S.archive);
+
+// 5 to 8: four quick shots, each punched in on the row that says it, each phone from another side.
+const quick = (name, id, tid, a, b, from) => {
+  push($(name + "-cam"), a, b, 0.05);
+  enter(id, L[name].phone, a, from, 0.55);
+  type(tid, a);
+};
+quick("notify", "p-notify", "c1", S.notify, S.offline, { dy: 260 });
+quick("offline", "p-off", "c2", S.offline, S.lang, { dx: -260 });
+// English: the line that says it lifts off the screen.
+if (!vi) lift("off-line", S.offline + 0.3, undefined, 60, 70, 1.12);
+quick("lang", "p-lang", "c3", S.lang, S.signin, { dx: 260, rotation: 5 });
+swap("p-lang", 0, cue.flip);
+quick("signin", "p-sign", "c4", S.signin, S.end, L.tall ? { dy: 260 } : { dy: -200, z: 200 });
+
+endCard(S.end, cue.slash ?? S.end + 1.5);
+
+finish();
+})();
+    </script>
+  </body>
+</html>
