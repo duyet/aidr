@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.34](https://github.com/duyet/aidr/compare/ios-v0.1.33...ios-v0.1.34) (2026-12-12)
+
+
+### ✨ Features
+
+* **ios:** draw the paper figure above the paper diagram ([73c1959](https://github.com/duyet/aidr/commit/73c1959ae6c45ef6ba87f7e602b5ddc8a0bd0394))
+* **ios:** logo menu switches Today's timeline; topics multi-select; only my topics ([#1334](https://github.com/duyet/aidr/issues/1334)) ([5b44737](https://github.com/duyet/aidr/commit/5b44737aad402f6b30c1c7aae36d23a56d44d76b))
+* **ios:** redesign the App Store header and search results images ([8c66fde](https://github.com/duyet/aidr/commit/8c66fded835a7777693d6bf17891a88129b8d72a))
+* **ios:** script to replace the App Store header and search images ([686cc70](https://github.com/duyet/aidr/commit/686cc70f6b8812aa3dd8185b45fda384df8cd104))
+* **topics:** five more topics, and the iPhone reads the same table ([40d40e7](https://github.com/duyet/aidr/commit/40d40e7bcfccd9dedb4ed75521f927971e7f9eb9))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** do less work while the Feed pages ([#1333](https://github.com/duyet/aidr/issues/1333)) ([2716150](https://github.com/duyet/aidr/commit/27161503069750fdfbf556b58c26efa95370a11e)), closes [#1315](https://github.com/duyet/aidr/issues/1315)
+* **ios:** write TestFlight notes as plain text a tester can act on ([e32a5e3](https://github.com/duyet/aidr/commit/e32a5e3313e14819ad937089f4d61c5d9751d2e0))
+
 ## [0.1.33](https://github.com/duyet/aidr/compare/ios-v0.1.32...ios-v0.1.33) (2026-12-12)
 
 
