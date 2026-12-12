@@ -750,7 +750,8 @@ function isSourceList(name: string): boolean {
 function isByline(
   name: string,
   joiners = true,
-  author: (name: string) => boolean = isReporterName
+  author: (name: string) => boolean = isReporterName,
+  outlets: (name: string) => boolean = isSourceList
 ): boolean {
   const joiner = joiners
     ? String.raw`(?:\s*\/\s*|\s+(?:từ|trên|thuộc)\s+)`
@@ -761,7 +762,7 @@ function isByline(
     (author(match[1]) ||
       isSource(match[1]) ||
       isOwnHandle(match[1], match[2])) &&
-    isSourceList(match[2])
+    outlets(match[2])
   );
 }
 
@@ -809,6 +810,7 @@ const ATTRIBUTION_LEADS: readonly {
   bare: (name: string) => boolean;
   joiners?: boolean;
   author?: (name: string) => boolean;
+  outlets?: (name: string) => boolean;
 }[] = [
   {
     lead: String.raw`(?:(?:[Tt]in|[Bb]ài)\s+)?[Tt]ừ|[Bb]ài viết (?:của|từ)|[Nn]guồn(?:\s+tin)?\s*:?|[Ff]rom|[Vv]ia|[Ss]ource\s*:?`,
@@ -818,8 +820,16 @@ const ATTRIBUTION_LEADS: readonly {
   },
   // "Theo" also cites a country or a ministry: "Theo Mỹ.", "Theo Trung Quốc.".
   { lead: "[Tt]heo|[Tt]hông tin từ", bare: isSourceList },
-  // "By" also opens a deadline or an adverb: "By March.", "By @sama.".
-  { lead: "[Bb]y", bare: (name) => KNOWN_OUTLETS.has(name) },
+  // "By" also opens a deadline or an adverb: "By March.", "By @sama.". A
+  // reporter before the slash vouches for the outlet after it, listed or not:
+  // "By Eric Geller / Cybersecurity Dive.".
+  {
+    lead: "[Bb]y",
+    bare: (name) => KNOWN_OUTLETS.has(name),
+    outlets: (name) =>
+      isSourceList(name) ||
+      (ATTRIBUTION_NAME_RE.test(name) && !isPlaceName(name)),
+  },
   // "Bởi" is also "because": "Bởi Time.", "Bởi CNBC thuộc NBC News." and
   // "Bởi Mỹ trên CNN." are claims. Only "author / outlet" counts as a byline.
   {
@@ -841,7 +851,7 @@ const ATTRIBUTION_LEADS: readonly {
  * byline, or the same in parentheses. A sentence that carries a claim ("Theo
  * Reuters, Nvidia …") has more after the name, so it does not match. */
 const ATTRIBUTION_SENTENCES = ATTRIBUTION_LEADS.map(
-  ({ lead, bare, joiners, author }) => ({
+  ({ lead, bare, joiners, author, outlets }) => ({
     pattern: new RegExp(
       String.raw`^\(?\s*(?:${lead})\s+(.+?)\s*[.!]?\s*\)?\.?$`,
       "u"
@@ -849,16 +859,43 @@ const ATTRIBUTION_SENTENCES = ATTRIBUTION_LEADS.map(
     bare,
     joiners,
     author,
+    outlets,
   })
 );
 
 function isAttributionSentence(sentence: string): boolean {
-  return ATTRIBUTION_SENTENCES.some(({ pattern, bare, joiners, author }) => {
-    const name = pattern.exec(sentence)?.[1];
-    return (
-      name !== undefined && (bare(name) || isByline(name, joiners, author))
-    );
-  });
+  return ATTRIBUTION_SENTENCES.some(
+    ({ pattern, bare, joiners, author, outlets }) => {
+      const name = pattern.exec(sentence)?.[1];
+      return (
+        name !== undefined &&
+        (bare(name) || isByline(name, joiners, author, outlets))
+      );
+    }
+  );
+}
+
+const CREDIT_NAME = String.raw`${ATTRIBUTION_WORD}(?:\s+(?:${ATTRIBUTION_WORD}|and|of|the|&)){0,5}`;
+const LEADING_CREDIT_RE = new RegExp(
+  String.raw`^\s*(${CREDIT_NAME})(?:\s*\/\s*(${CREDIT_NAME}))?\s+:\s+(?=\S)`,
+  "u"
+);
+
+/** Techmeme opens a summary with its credit: "Emily Forlini / Fortune :
+ * <headline> — <blurb>", or "Artificial Analysis : <headline> — <blurb>". The
+ * outlet already shows in the meta line, and the reporter's name reached the
+ * Vietnamese copy ("Theo Forlini từ Fortune"). A reporter then an outlet is
+ * a credit by itself. A lone capitalised name before " : " is one only when
+ * the headline-and-blurb dash follows, so "Nvidia : the chip ships" stays. */
+function stripLeadingCredit(text: string): string {
+  const match = LEADING_CREDIT_RE.exec(text);
+  if (!match) return text;
+  const rest = text.slice(match[0].length);
+  const [, first, outlet] = match;
+  const credited = outlet
+    ? isReporterName(first) || isSource(first)
+    : rest.includes(" — ");
+  return credited ? rest : text;
 }
 
 const CONTEXT_LINK_SENTENCE_RE =
@@ -890,7 +927,7 @@ export function stripTrailingAttribution(text: string): string {
  * translator, or any guard. */
 export function stripSourceBoilerplate(text: string): string {
   return stripTrailingAttribution(
-    stripFeedFooter(stripLeadingChrome(text))
+    stripFeedFooter(stripLeadingCredit(stripLeadingChrome(text)))
       .replace(/^\s*arXiv:\S+\s+Announce Type:\s*\S+\s+Abstract:\s*/i, "")
       .replace(/^\s*See what[’']s happening and join the conversation\s*$/i, "")
   );
