@@ -644,6 +644,35 @@ normal path (Workers Free, 10 ms CPU):
   `private, max-age=3600`. A stored card is still served. Crawlers were ~97%
   of slow-path calls, ~1.5M CPU-ms a day (measured 2026-10-31).
 
+## Edition cache
+
+- `content_version` (migration 0097) is one row: `version` goes up at each
+  content change, `purged_version` is the last version whose Workers Cache
+  purge succeeded (`src/lib/content-version.ts`).
+- An ingest run announces a change after it writes new stories
+  (`edge-purge-items`, only when it published or merged), before email,
+  Telegram and push (`edge-purge-content`), and once more after
+  `close-run` without a new version (`edge-purge-final`). Editors announce
+  one from `items.update` and `unmerge`. A dry run announces nothing.
+- The announcement is `POST /api/admin/content/changed` on the Worker's own
+  default entrypoint (`worker/ingest/announce-content.ts`): a purge only
+  reaches responses of the entrypoint that calls it. It bumps the version,
+  purges the `edition` tag and records the purge
+  (`src/lib/edge-policy.ts`).
+- Edition routes (`/`, `/api/feed`, `/feed.json`, `/api/public`,
+  `/api/feed/freshness`, `/feed.xml`, `/rss.xml`) carry `Cache-Tag: edition`.
+  While the purge for the current version is on record they also carry
+  `Cloudflare-CDN-Cache-Control: max-age=900, stale-while-revalidate=300`;
+  otherwise the edge keeps the route's own `s-maxage`. Browsers always get
+  the route's own Cache-Control.
+- The Worker cache keys `/` and the RSS feeds by the version (`__c`), so a
+  copy stops matching at the change. Its R2 copy keeps one object per page
+  and checks the version from metadata.
+- `/api/feed` and `/api/public` hash their ETag without the `updatedAt`
+  render time, so two renders of one edition share a tag.
+- `bench:cf` prints the feed's edge age against the last change and fails
+  when the edge copy predates it.
+
 ## Feed thumbnails
 
 Rows, the digest and the iOS app load a story picture through

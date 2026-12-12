@@ -19,7 +19,11 @@ import {
   HOME_FACET_PARAMS,
   STORY_SSR_PATH,
 } from "./edge-cache-routes";
-import { EDGE_CACHE_STALE_S, EDGE_CACHE_VERSION } from "./edge-cache-window";
+import {
+  CONTENT_VERSION_PARAM,
+  EDGE_CACHE_STALE_S,
+  EDGE_CACHE_VERSION,
+} from "./edge-cache-window";
 import { SITE_URL } from "./site";
 
 export interface GlobalHtmlCache {
@@ -54,7 +58,10 @@ export function isGloballyCachedKey(key: Request): boolean {
     return false;
   }
   const rest = names.filter(
-    (name) => name !== "__v" && !LOCALE_KEY_PARAMS.has(name)
+    (name) =>
+      name !== "__v" &&
+      name !== CONTENT_VERSION_PARAM &&
+      !LOCALE_KEY_PARAMS.has(name)
   );
   if (url.pathname === "/") {
     return rest.every(
@@ -114,8 +121,22 @@ export async function purgeStoryHtml(
 /** Prefix of every object this tier writes to the shared bucket. */
 const KEY_PREFIX = "html/";
 
+/**
+ * The content version stays out of the object name, so each edition page
+ * keeps one object that the next version overwrites; the version is checked
+ * from the object's metadata instead.
+ */
 function objectKeyFor(key: Request): string {
-  return `${KEY_PREFIX}${encodeURIComponent(key.url)}`;
+  if (contentVersionOf(key) === null) {
+    return `${KEY_PREFIX}${encodeURIComponent(key.url)}`;
+  }
+  const url = new URL(key.url);
+  url.searchParams.delete(CONTENT_VERSION_PARAM);
+  return `${KEY_PREFIX}${encodeURIComponent(url.toString())}`;
+}
+
+function contentVersionOf(key: Request): string | null {
+  return new URL(key.url).searchParams.get(CONTENT_VERSION_PARAM);
 }
 
 async function gzip(text: string): Promise<ArrayBuffer> {
@@ -148,6 +169,8 @@ export function globalHtmlCache(
         if (!(object && meta)) return null;
         if (Number(meta.expiresAt) <= nowS()) return null;
         if (meta.version !== version && meta.settled !== "1") return null;
+        const content = contentVersionOf(key);
+        if (content !== null && meta.content !== content) return null;
         const value =
           meta.encoding === "gzip"
             ? await gunzip(await object.arrayBuffer())
@@ -164,6 +187,7 @@ export function globalHtmlCache(
     },
     async put(key, stored, fresh, settled = false) {
       try {
+        const content = contentVersionOf(key);
         const head = JSON.stringify({ headers: [...stored.headers] });
         const body = await gzip(`${head}\n${await stored.text()}`);
         await bucket.put(objectKey(key), body, {
@@ -172,6 +196,7 @@ export function globalHtmlCache(
             expiresAt: String(nowS() + fresh + EDGE_CACHE_STALE_S),
             encoding: "gzip",
             ...(settled ? { settled: "1" } : {}),
+            ...(content !== null ? { content } : {}),
           },
         });
       } catch {}

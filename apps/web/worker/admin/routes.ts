@@ -1,3 +1,4 @@
+import { contentChanged } from "../../src/lib/edge-policy.js";
 import {
   ackOgCards,
   listOgCardCandidates,
@@ -390,6 +391,19 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
       if ("error" in read) return badRequest(read.error);
       return handlerResponse(
         await recordDayVideoPost(env, params.date, read.body)
+      );
+    },
+  },
+  {
+    method: "POST",
+    path: "content/changed",
+    // The ingest Workflow calls this over the Worker's own default entrypoint,
+    // the only place a Workers Cache purge reaches the public responses.
+    async handle({ env, request }) {
+      const read = await readOptionalJsonObject(request);
+      if ("error" in read) return badRequest(read.error);
+      return Response.json(
+        await contentChanged(env, { bump: read.body.bump !== false })
       );
     },
   },
