@@ -1,42 +1,11 @@
 import AIDRKit
 import SwiftUI
 
-struct TodayFilter {
-  let date: String?
-  let stories: [TodayStory]
-  let listed: Int
-  let counts: [ReaderInterest: Int]
-  let tags: [TodayChip]
-  let interests: Set<ReaderInterest>
-  let only: Set<ReaderInterest>
-  let tag: String?
-  let ranked: [TodayStory]
-  let onTopics: Int?
-
-  var isFiltered: Bool { !only.isEmpty || tag != nil }
-
-  var noTopicMatch: Bool { onTopics == 0 && !stories.isEmpty }
-
-  static let tagLimit = 6
-  static let tagFloor = 2
-
+extension TodayFilter {
   @MainActor init(store: TodayStore, feed: Feed, lang: Lang, prefs: ReaderPrefs) {
-    let today = TodayStories.today(feed, lang: lang, bilingual: prefs.bilingual)
-    let tags = TodayStories.tagChips(
-      feed.trending, stories: today.stories, limit: Self.tagLimit, atLeast: Self.tagFloor)
-    let tag = tags.contains { $0.name == store.tag } ? store.tag : nil
-    let hidden = LearnedTaste.shared.hidden
-    date = today.date
-    stories = today.stories
-    let shown = today.stories.filter { !hidden.contains($0.id) }
-    listed = shown.count
-    counts = TodayStories.interestCounts(shown)
-    self.tags = tags
-    interests = prefs.interests
-    only = prefs.topicFilter
-    self.tag = tag
-    ranked = TodayStories.filter(today.stories, interests: prefs.topicFilter, tag: tag).filter { !hidden.contains($0.id) }
-    onTopics = prefs.topicFilter.isEmpty ? nil : TodayStories.filter(today.stories, interests: prefs.topicFilter).count
+    self.init(
+      feed: feed, lang: lang, bilingual: prefs.bilingual, interests: prefs.interests, only: prefs.topicFilter,
+      tag: store.tag, hidden: LearnedTaste.shared.hidden)
   }
 }
 
@@ -85,6 +54,7 @@ struct TopicSheet: View {
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
   @Environment(\.dismiss) private var dismiss
+  @State private var moreTopics = false
 
   private var count: Int { store.digestLimit ?? prefsStore.prefs.digestCount }
 
@@ -174,25 +144,59 @@ struct TopicSheet: View {
   }
 
   private func topicsCaption(_ filter: TodayFilter) -> String {
-    let n = filter.listed
+    let n = filter.stories.count
     return lang.pick(
-      "\(n) tin hôm nay. Tin về chủ đề bạn chọn được đưa lên trước.",
-      "\(n) \(n == 1 ? "story" : "stories") today. Stories on the topics you pick move up.")
+      "\(n) tin trong bản tin và hôm nay. Tin về chủ đề bạn chọn được đưa lên trước. Chủ đề mờ chưa có tin hôm nay.",
+      "\(n) \(n == 1 ? "story" : "stories") in the brief and today. Stories on the topics you pick move up. Faded topics have none today.")
   }
 
   private func topics(_ filter: TodayFilter) -> some View {
-    FlowLayout(spacing: Spacing.sm, lineSpacing: 0) {
-      ForEach(TodayStories.offeredInterests(filter.counts, followed: filter.interests)) { interest in
-        let isOn = filter.interests.contains(interest)
-        chip(
-          interest.title(lang), count: filter.counts[interest] ?? 0, dot: interest.color, on: isOn,
-          id: "chip-\(interest.rawValue)", closes: false
-        ) {
-          prefsStore.prefs.interests.formSymmetricDifference([interest])
-          if prefsStore.prefs.interests.isEmpty { prefsStore.prefs.onlyMyTopics = false }
+    let offer = TodayStories.offeredInterests(filter.counts, followed: filter.interests)
+    return VStack(alignment: .leading, spacing: 0) {
+      FlowLayout(spacing: Spacing.sm, lineSpacing: 0) {
+        ForEach(offer.shown) { topicChip($0, filter) }
+      }
+      if !offer.more.isEmpty {
+        moreTopicsRow
+        if moreTopics {
+          FlowLayout(spacing: Spacing.sm, lineSpacing: 0) {
+            ForEach(offer.more) { topicChip($0, filter) }
+          }
+          .transition(.opacity)
         }
       }
     }
+  }
+
+  private func topicChip(_ interest: ReaderInterest, _ filter: TodayFilter) -> some View {
+    chip(
+      interest.title(lang), count: filter.counts[interest] ?? 0, symbol: interest.symbol, tint: interest.color,
+      on: filter.interests.contains(interest), id: "chip-\(interest.rawValue)", closes: false
+    ) {
+      prefsStore.prefs.interests.formSymmetricDifference([interest])
+      if prefsStore.prefs.interests.isEmpty { prefsStore.prefs.onlyMyTopics = false }
+    }
+  }
+
+  private var moreTopicsRow: some View {
+    Button {
+      withAnimation(Motion.spring) { moreTopics.toggle() }
+    } label: {
+      HStack(spacing: 6) {
+        Text(lang.pick("Thêm chủ đề", "More topics"))
+          .font(.inter(13.5, .medium, relativeTo: .footnote))
+        Image(systemName: "chevron.down")
+          .font(.system(size: 11, weight: .semibold))
+          .rotationEffect(.degrees(moreTopics ? 180 : 0))
+          .accessibilityHidden(true)
+      }
+      .foregroundStyle(Palette.accent)
+      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityValue(moreTopics ? lang.pick("Đã mở", "Expanded") : lang.pick("Đã thu gọn", "Collapsed"))
+    .accessibilityIdentifier("topics-more")
   }
 
   private var clearFilter: some View {
@@ -341,10 +345,11 @@ struct TopicSheet: View {
   }
 
   private func chip(
-    _ title: String, count: Int? = nil, dot: TopicColor? = nil, small: Bool = false, on: Bool, id: String,
-    closes: Bool = true, change: @escaping () -> Void
+    _ title: String, count: Int? = nil, symbol: String? = nil, tint: TopicColor? = nil, small: Bool = false,
+    on: Bool, id: String, closes: Bool = true, change: @escaping () -> Void
   ) -> some View {
-    Button {
+    let quiet = !on && count == 0
+    return Button {
       if closes {
         choose(change)
       } else {
@@ -352,15 +357,12 @@ struct TopicSheet: View {
       }
     } label: {
       HStack(spacing: 6) {
-        if let dot {
-          if on {
-            Image(systemName: "checkmark")
-              .font(.system(size: 10, weight: .bold))
-              .foregroundStyle(Palette.primaryForeground)
-              .accessibilityHidden(true)
-          } else {
-            Circle().fill(Palette.topic(dot)).frame(width: 6, height: 6)
-          }
+        if let symbol {
+          Image(systemName: symbol)
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(on ? Palette.primaryForeground : tint.map { Palette.topic($0) } ?? Palette.foreground)
+            .frame(width: 18)
+            .accessibilityHidden(true)
         }
         Text(title)
           .font(.inter(small ? 13 : 14, .medium, relativeTo: small ? .footnote : .subheadline))
@@ -375,6 +377,7 @@ struct TopicSheet: View {
       .padding(.horizontal, small ? 10 : 12)
       .frame(minHeight: small ? 30 : 36)
       .background(on ? Palette.primary : Palette.muted, in: Capsule())
+      .opacity(quiet ? 0.6 : 1)
       .frame(minHeight: 44)
       .contentShape(Rectangle())
     }

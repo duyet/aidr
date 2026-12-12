@@ -1,6 +1,9 @@
 import AIDRKit
 import Foundation
 import Testing
+#if canImport(UIKit)
+  import UIKit
+#endif
 
 struct InterestTableTests {
   private struct Table: Decodable {
@@ -34,6 +37,16 @@ struct InterestTableTests {
       #expect(interest.tags == Set(entry.tags), "\(entry.id) tags")
       #expect(interest.titlePattern == entry.titlePattern, "\(entry.id) pattern")
     }
+  }
+
+  @Test func everyTopicHasItsOwnSymbolThatExists() {
+    let symbols = ReaderInterest.allCases.map(\.symbol)
+    #expect(Set(symbols).count == symbols.count, "two topics share a symbol: \(symbols)")
+    #if canImport(UIKit)
+      for interest in ReaderInterest.allCases {
+        #expect(UIImage(systemName: interest.symbol) != nil, "\(interest.rawValue): \(interest.symbol) is not an SF Symbol")
+      }
+    #endif
   }
 
   @Test func theRolesMatchTheWebTable() throws {

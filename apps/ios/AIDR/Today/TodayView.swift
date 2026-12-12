@@ -175,7 +175,7 @@ private struct TodayPage: View {
     .onChange(of: storyIDs(filter), initial: true) { _, ids in
       appState.storyIDs = ids
     }
-    .onChange(of: filter.stories.map(\.id), initial: true) { _, ids in
+    .onChange(of: filter.day.map(\.id), initial: true) { _, ids in
       let list = "ranked-\(lang.rawValue)\(prefsStore.prefs.bilingual ? "-bilingual" : "")"
       marks = RankBoard.marks(list: list, date: filter.date ?? "", ids: ids)
     }

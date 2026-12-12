@@ -199,7 +199,7 @@ final class TodayJourneyTests: XCTestCase {
 
     let tagItem = openMenu(app, item: "identifier BEGINSWITH 'tag-'")
     if tagItem.waitForExistence(timeout: 3) {
-      tagItem.tap()
+      Driver.tap(app, tagItem)
       Thread.sleep(forTimeInterval: 1)
       capture(app, "today-tag-\(lang)")
       openMenu(app, item: "identifier == 'chip-all'").tap()

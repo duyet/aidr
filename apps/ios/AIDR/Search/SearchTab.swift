@@ -100,8 +100,8 @@ private struct SearchLanding: View {
   @Environment(ReaderPrefsStore.self) private var prefsStore
 
   var body: some View {
-    let today = TodayStories.today(feed, lang: lang, bilingual: prefsStore.prefs.bilingual)
-    let tags = TodayStories.tagChips(feed.trending, stories: today.stories)
+    let scope = TodayStories.scope(feed, lang: lang, bilingual: prefsStore.prefs.bilingual)
+    let tags = TodayStories.tagChips(feed.trending, stories: scope)
     let trending = TrendingNow.stories(
       feed, lang: lang, bilingual: prefsStore.prefs.bilingual, since: .now.addingTimeInterval(-TrendingNow.todayWindow))
     ScrollView {

@@ -170,11 +170,24 @@ final class InteractionTests: XCTestCase {
     XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "topic items")
     attachShot(app, "interaction-display-sheet")
 
+    for chip in chips.allElementsBoundByIndex {
+      XCTAssertGreaterThan(count(chip.label), 0, "\(chip.identifier) has no story today, so it waits behind More topics")
+    }
+    let more = Driver.element(app, "topics-more").firstMatch
+    XCTAssertTrue(more.exists, "More topics holds the topics with no story today")
+    Driver.tap(app, more)
+    XCTAssertTrue(Driver.poll(timeout: 5) { chips.count == 17 }, "More topics opens in place, \(chips.count) topics")
+    XCTAssertTrue(Driver.element(app, "topic-sheet").firstMatch.exists, "More topics keeps the sheet open")
     let offered = chips.allElementsBoundByIndex
+    XCTAssertEqual(offered.count, 17, "every topic the reader can pick is offered")
+    XCTAssertEqual(Set(offered.map(\.identifier)).count, 17, "each topic once")
     for chip in offered {
-      XCTAssertGreaterThan(count(chip.label), 0, "\(chip.identifier) is offered with no story today")
       XCTAssertFalse(chip.isSelected, "\(chip.identifier) is picked on a fresh install")
     }
+    let withStories = offered.map { count($0.label) > 0 }
+    XCTAssertTrue(withStories.contains(true), "no topic has a story today")
+    XCTAssertEqual(
+      withStories, withStories.sorted { $0 && !$1 }, "topics with a story today come first: \(offered.map(\.label))")
 
     let only = Driver.element(app, "topic-sheet-only-mine").firstMatch
     XCTAssertTrue(only.waitForExistence(timeout: 10), "Only my topics switch")
@@ -200,6 +213,20 @@ final class InteractionTests: XCTestCase {
     let pick = Driver.element(app, "daily-pick-paper").firstMatch
     XCTAssertTrue(pick.exists, "Daily picks")
     XCTAssertFalse(pick.isSelected, "a daily pick is a page, not a choice")
+
+    if let quiet = offered.last(where: { count($0.label) == 0 }) {
+      let quietId = quiet.identifier
+      Driver.tap(app, quiet)
+      XCTAssertTrue(
+        Driver.poll(timeout: 5) { Driver.element(app, quietId).firstMatch.isSelected }, "a topic with no story today can be picked")
+      XCTAssertTrue(Driver.poll(timeout: 5) { only.isEnabled }, "following it unlocks Only my topics")
+      Driver.tap(app, Driver.element(app, quietId).firstMatch)
+      XCTAssertTrue(
+        Driver.poll(timeout: 5) { !Driver.element(app, quietId).firstMatch.isSelected && !only.isEnabled },
+        "unfollowing it locks the switch again")
+    }
+    Driver.tap(app, more)
+    XCTAssertTrue(Driver.poll(timeout: 5) { chips.count < 17 }, "More topics folds the other topics away again")
 
     guard let first = offered.first else { return XCTFail("no topic chip") }
     let id = first.identifier
@@ -274,7 +301,7 @@ final class InteractionTests: XCTestCase {
     let chips = openTopicMenu(app)
     XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "topic items")
     func count(_ label: String) -> Int { Int(label.split { !$0.isNumber }.last ?? "") ?? Int.max }
-    guard let fewest = chips.allElementsBoundByIndex.filter({ count($0.label) > 0 })
+    guard let fewest = chips.allElementsBoundByIndex.filter({ count($0.label) < Int.max })
       .min(by: { count($0.label) < count($1.label) })
     else { return XCTFail("no topic chip with stories") }
     Driver.tap(app, fewest)

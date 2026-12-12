@@ -119,7 +119,7 @@ public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendabl
     case .chips: TopicGlyph.symbol(forCategory: "chips")
     case .business: TopicGlyph.symbol(forCategory: "industry")
     case .policy: TopicGlyph.symbol(forCategory: "regulation")
-    case .engineering: "chevron.left.forwardslash.chevron.right"
+    case .engineering: "terminal"
     case .finance: "banknote"
     case .news: "newspaper"
     case .marketing: "megaphone"

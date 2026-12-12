@@ -211,10 +211,9 @@ struct TodayModelTests {
     let c = try Self.item("c", title: "Other", category: "Research", tags: ["amd"])
     let stories = TodayStories.visible([a, b, c], lang: .en)
     let counts = TodayStories.interestCounts(stories)
-    #expect(TodayStories.offeredInterests(counts, followed: []) == [.papers, .chips], "no topic with 0 stories today")
-    #expect(
-      TodayStories.offeredInterests(counts, followed: [.products]) == [.papers, .products, .chips],
-      "a followed topic stays, so the reader can unfollow it")
+    let offered = TodayStories.offeredInterests(counts, followed: [])
+    #expect(offered.shown == [.papers, .chips], "topics with a story today come first")
+    #expect(offered.shown.count + offered.more.count == ReaderInterest.allCases.count, "and every other topic is still a choice")
 
     let json = #"[{"tag":"amd","count":40},{"tag":"nvidia","count":9},{"tag":"zzz","count":9}]"#
     let trending = try APIClient.decode([TrendingTag].self, from: Data(json.utf8))

@@ -120,6 +120,16 @@ public struct TodayChip: Identifiable, Equatable, Sendable {
   public var id: String { name }
 }
 
+public struct InterestOffer: Equatable, Sendable {
+  public let shown: [ReaderInterest]
+  public let more: [ReaderInterest]
+
+  public init(shown: [ReaderInterest], more: [ReaderInterest]) {
+    self.shown = shown
+    self.more = more
+  }
+}
+
 public enum TodayStories {
   public static func visible(_ items: [Item], lang: Lang, bilingual: Bool = false) -> [TodayStory] {
     items.compactMap { item in
@@ -136,6 +146,19 @@ public enum TodayStories {
   public static func today(_ feed: Feed, lang: Lang, bilingual: Bool = false) -> (date: String?, stories: [TodayStory]) {
     let day = feed.days.first
     return (day?.date ?? feed.tldr?.date, visible(day?.items ?? [], lang: lang, bilingual: bilingual))
+  }
+
+  /// The newest day's stories, then the ones the brief cites from earlier days: just after midnight the day
+  /// holds a few stories while the brief still cites yesterday's. Every count and filter on Today reads this set.
+  public static func scope(_ feed: Feed, lang: Lang, bilingual: Bool = false) -> [TodayStory] {
+    let day = today(feed, lang: lang, bilingual: bilingual).stories
+    var seen = Set(day.map(\.id))
+    var cited: [Item] = []
+    for row in TodayDigest.unique(TodayDigest.rows(feed, lang: lang)) {
+      guard let id = row.itemId, let item = feed.itemsById[id], seen.insert(id).inserted else { continue }
+      cited.append(item)
+    }
+    return day + visible(cited, lang: lang, bilingual: bilingual)
   }
 
   public static func hasTag(_ item: Item, _ tag: String) -> Bool {
@@ -167,10 +190,12 @@ public enum TodayStories {
     })
   }
 
-  public static func offeredInterests(
-    _ counts: [ReaderInterest: Int], followed: Set<ReaderInterest>
-  ) -> [ReaderInterest] {
-    ReaderInterest.allCases.filter { followed.contains($0) || (counts[$0] ?? 0) > 0 }
+  public static func offeredInterests(_ counts: [ReaderInterest: Int], followed: Set<ReaderInterest>) -> InterestOffer {
+    let all = ReaderInterest.allCases
+    let busy = all.filter { (counts[$0] ?? 0) > 0 }
+    guard !busy.isEmpty else { return InterestOffer(shown: all, more: []) }
+    let quiet = all.filter { (counts[$0] ?? 0) == 0 }
+    return InterestOffer(shown: busy + quiet.filter(followed.contains), more: quiet.filter { !followed.contains($0) })
   }
 
   public static func filter(
