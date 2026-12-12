@@ -6,12 +6,12 @@ Owner request: "Build the pages ahead of time as static files ... Do this for AI
 
 ## URL scheme (decided, for cache keys)
 
-| URL | Served by | Language from | Status |
-| --- | --- | --- | --- |
-| `/en/{8hex}`, `/vi/{8hex}` | static file `en/{id}.html`, `vi/{id}.html`, no Worker | the path | new, unit 1 |
-| `/en/{8hex}` with no file yet | Worker, 307 to `/{id}?lang=en` | the path | new, unit 1 |
-| `/{8hex}?lang=xx` (today's canonical) | Worker. A settled story with a file: the file through `env.ASSETS`, no render. Otherwise a render as today | the query | unit 1 |
-| bare `/{8hex}` | Worker, render as today | cookie, then Accept-Language | unchanged |
+| URL                                   | Served by                                                                                                  | Language from                | Status      |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------- | ----------- |
+| `/en/{8hex}`, `/vi/{8hex}`            | static file `en/{id}.html`, `vi/{id}.html`, no Worker                                                      | the path                     | new, unit 1 |
+| `/en/{8hex}` with no file yet         | Worker, 307 to `/{id}?lang=en`                                                                             | the path                     | new, unit 1 |
+| `/{8hex}?lang=xx` (today's canonical) | Worker. A settled story with a file: the file through `env.ASSETS`, no render. Otherwise a render as today | the query                    | unit 1      |
+| bare `/{8hex}`                        | Worker, render as today                                                                                    | cookie, then Accept-Language | unchanged   |
 
 - Static matching reads the path only. The query is ignored (measured locally: `/en/abcd1234?lang=vi` serves the English file). So a language must live in the path, or the Worker must pick the file.
 - Cache keys: `/en/{id}` and `/vi/{id}` are distinct paths, so EN and VI never share an entry. The Worker hop keeps the existing `/{id}?lang=xx` key and policy (`public, max-age=60, s-maxage=300, stale-while-revalidate=600` today).
@@ -24,18 +24,18 @@ Sources: GraphQL `workersInvocationsAdaptive` (exact) and one day of Workers Obs
 - 84,224 invocations and 3.09 M CPU-ms (exact). 7-day range 50.5k to 89.8k invocations a day. The sample scales to 84,380, so it is representative.
 - By route, share of invocations / share of CPU, from the sample:
 
-| Route | Invocations | CPU | CPU p50 |
-| --- | --- | --- | --- |
-| Story `/{id}` | 41.6% | 54.1% | 29 ms with `?lang`, 50 ms bare |
-| `/__clerk/*` | 12.3% | 1.1% | 3 ms |
-| `/api/thumb` | 11.8% | 4.8% | |
-| `/api/story` | 10.7% | 3.4% | |
-| Home `/` | 4.3% | 9.6% | |
-| `/api/feed` | 3.0% | 6.2% | |
-| `/api/og` | 2.5% | 5.9% | |
-| Day `/date/*` | 2.2% | 4.5% | |
-| RSS | 0.6% | 3.0% | |
-| About, privacy, terms, data, release, calendar, week | under 1.5% together | | |
+| Route                                                | Invocations         | CPU   | CPU p50                        |
+| ---------------------------------------------------- | ------------------- | ----- | ------------------------------ |
+| Story `/{id}`                                        | 41.6%               | 54.1% | 29 ms with `?lang`, 50 ms bare |
+| `/__clerk/*`                                         | 12.3%               | 1.1%  | 3 ms                           |
+| `/api/thumb`                                         | 11.8%               | 4.8%  |                                |
+| `/api/story`                                         | 10.7%               | 3.4%  |                                |
+| Home `/`                                             | 4.3%                | 9.6%  |                                |
+| `/api/feed`                                          | 3.0%                | 6.2%  |                                |
+| `/api/og`                                            | 2.5%                | 5.9%  |                                |
+| Day `/date/*`                                        | 2.2%                | 4.5%  |                                |
+| RSS                                                  | 0.6%                | 3.0%  |                                |
+| About, privacy, terms, data, release, calendar, week | under 1.5% together |       |                                |
 
 - Story pages by caller: 88% carry `?lang=` (1,546 of 1,755 sampled), and 63% of those are verified bots (search, AI crawlers). 1,501 distinct ids in 1,755 sampled requests, so it is a long tail. 249 of the sampled `?lang=` events took 2 ms or less (Worker-cache hits, 403s): those save nothing.
 - Age: of 150 distinct requested ids (not weighted by requests), 118 were past the 72 h settle age (`STORY_SETTLED_AGE_S`), median age 24 days.
@@ -88,11 +88,11 @@ At 23.6k pages the carry downloads about 1.6 GB (about 350 MB compressed) per de
 
 ## Expected savings
 
-| Phase | Invocations a day | CPU-ms a day | Evidence |
-| --- | --- | --- | --- |
-| A (unit 1, Worker hop) | 0 | about -0.9 M (about 29%) | settled `?lang` story CPU, 66.1k sampled × 20 × 0.79, minus 2 ms hits, a hop at 1 to 3 ms |
-| B (`/en/{id}` canonical) | about -24k (about 29%) | about -1.0 M | the same requests then skip the Worker, once crawlers move to the new URLs |
-| Backfill (one-off) | +23.6k spread over about 6 days at 400 a deploy | +about 1 M once | one render per page through the live site |
+| Phase                    | Invocations a day                               | CPU-ms a day             | Evidence                                                                                  |
+| ------------------------ | ----------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------- |
+| A (unit 1, Worker hop)   | 0                                               | about -0.9 M (about 29%) | settled `?lang` story CPU, 66.1k sampled × 20 × 0.79, minus 2 ms hits, a hop at 1 to 3 ms |
+| B (`/en/{id}` canonical) | about -24k (about 29%)                          | about -1.0 M             | the same requests then skip the Worker, once crawlers move to the new URLs                |
+| Backfill (one-off)       | +23.6k spread over about 6 days at 400 a deploy | +about 1 M once          | one render per page through the live site                                                 |
 
 Phase A cuts CPU, not requests. Phase B is the step the owner asked for (no Worker at all), and it needs a reader-visible URL change.
 
@@ -118,10 +118,12 @@ Verification and evidence: see below.
 ## Unit 1 evidence (2026-12-12, local)
 
 Prototype first (a bare Worker plus assets in local workerd, wrangler 4.173.1):
+
 - `/en/abcd1234` and `/en/abcd1234?lang=vi` serve the English file with the asset ETag and no Worker header. The query is ignored.
 - `env.ASSETS.fetch` for a missing file returns 404 when the build has no `index.html` (aidr's has none). With an `index.html`, `not_found_handling = "single-page-application"` answers every miss with the shell, and the Worker never runs. So a static path must never get an `index.html` beside it.
 
 Real build (`pnpm run build`, then `scripts/static-pages.ts --max-captures 6` against the live site, then `wrangler dev --config dist/server/wrangler.json`):
+
 - The generator read 23,634 story pages from the sitemap and captured 6 (6 shipped, 0 rejected). The `.webmcp` edge loader was stripped from all 6.
 - `GET /en/003348b4`: 200, `Cache-Control: public, max-age=0, must-revalidate`, ETag, `Content-Language: en` from `_headers`, and **no `server-timing`**. The Worker stamps `server-timing` on every response it makes, so no Worker ran. Body sha256 equals the manifest's.
 - `GET /003348b4?lang=en`: `X-AIDR-Cache: STATIC`, the same bytes, `public, max-age=60, s-maxage=300, stale-while-revalidate=600`, `X-Robots-Tag: index, follow`. Worker time 2 to 6 ms warm (8 requests), against a 342 ms render of the Vietnamese page on the same dev server.
