@@ -33,13 +33,27 @@ describe("dispatchThumbRender", () => {
     expect(init.body).toBe(JSON.stringify({ ref: "master" }));
   });
 
-  it("stays quiet with nothing published, on a dry run or without a token", async () => {
+  it("stays quiet with nothing published or on a dry run", async () => {
     const fetch = vi.fn();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.stubGlobal("fetch", fetch);
     await dispatchThumbRender(ctx(token), 0);
     await dispatchThumbRender(ctx(token, true), 3);
+    await dispatchThumbRender(ctx({}, true), 3);
+    await dispatchThumbRender(ctx({}), 0);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("warns, and calls nothing, when a publishing run has no token", async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await dispatchThumbRender(ctx({}), 3);
     expect(fetch).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("GITHUB_ALERT_TOKEN is not set")
+    );
   });
 
   it("only logs when GitHub refuses the token", async () => {

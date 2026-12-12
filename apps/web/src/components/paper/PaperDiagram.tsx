@@ -10,6 +10,7 @@ import {
 import type { ReactNode } from "react";
 import type { PaperExplainer } from "../../lib/paper";
 import type { Lang } from "../../lib/types";
+import { PaperFigure } from "./PaperFigure";
 
 const LABELS = {
   en: {
@@ -93,6 +94,9 @@ export function PaperDiagram({
   const t = LABELS[lang];
   return (
     <figure aria-label={t.figure} className="flex flex-col gap-3">
+      {explainer.figure ? (
+        <PaperFigure figure={explainer.figure} lang={lang} />
+      ) : null}
       <div className="grid gap-2 min-[900px]:grid-cols-[minmax(0,1fr)_1.25rem_minmax(0,1fr)_1.25rem_minmax(0,1.35fr)_1.25rem_minmax(0,1fr)] min-[900px]:items-stretch">
         <Node icon={<CircleHelp />} label={t.problem}>
           <p className={NODE_TEXT}>{explainer.problem}</p>

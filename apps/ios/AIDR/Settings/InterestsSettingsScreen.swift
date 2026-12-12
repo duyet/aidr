@@ -1,8 +1,9 @@
 import AIDRKit
 import SwiftUI
 
-/// Settings > Interests: the topics the reader follows, and the first-launch
-/// setup again. The footer says exactly what the interests change.
+/// Settings > Interests: the topics the reader follows (the same ones as
+/// Today's topic sheet and the first-launch setup), "Only my topics", and that
+/// setup again. The footers say exactly what the interests and the switch change.
 struct InterestsSettingsScreen: View {
   @Bindable var store: ReaderPrefsStore
   @State private var rerun = false
@@ -14,8 +15,8 @@ struct InterestsSettingsScreen: View {
   /// What the interests do, here and in the setup.
   static func explainer(_ lang: Lang) -> String {
     lang.pick(
-      "3 tin đầu vẫn giống với mọi người. Tin về các chủ đề này được đưa lên trong Feed, sau 3 tin đầu, và có mục “Dành cho bạn” dưới bản tin ở Hôm nay. Không tin nào bị ẩn và lựa chọn chỉ nằm trên iPhone này.",
-      "The top 3 stories stay the same for everyone. Stories on these topics move up in Feed, after the top 3, and get a “For you” list under the brief on Today. Nothing is hidden, and your picks stay on this iPhone.")
+      "3 tin đầu vẫn giống với mọi người. Tin về các chủ đề này được đưa lên trong Feed, sau 3 tin đầu, và có mục “Dành cho bạn” dưới bản tin ở Hôm nay. Không tin nào bị ẩn, trừ khi bạn bật “Chỉ chủ đề của tôi”. Lựa chọn chỉ nằm trên iPhone này.",
+      "The top 3 stories stay the same for everyone. Stories on these topics move up in Feed, after the top 3, and get a “For you” list under the brief on Today. Nothing is hidden unless you turn on “Only my topics”. Your picks stay on this iPhone.")
   }
 
   /// The Settings row's value: none, the one interest, or how many.
@@ -35,6 +36,17 @@ struct InterestsSettingsScreen: View {
         }
       } footer: {
         SettingsFootnote(text: Self.explainer(lang))
+      }
+      .listRowBackground(Palette.muted)
+
+      Section {
+        Toggle(t("Chỉ chủ đề của tôi", "Only my topics"), isOn: $store.prefs.onlyMyTopics)
+          .tint(Palette.signal)
+          .accessibilityIdentifier("settings-only-my-topics")
+      } footer: {
+        SettingsFootnote(text: t(
+          "Các danh sách tin ở Hôm nay chỉ còn các chủ đề đã chọn. Bản tin vẫn giống với mọi người, và Feed không đổi. Chưa chọn chủ đề nào thì không có gì thay đổi.",
+          "Today’s story lists keep only the topics you picked. The brief stays the same for everyone, and Feed does not change. With none picked, nothing changes."))
       }
       .listRowBackground(Palette.muted)
 

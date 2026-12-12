@@ -31,7 +31,7 @@ struct TodayMoreTests {
       ("2026-12-09", [Self.story("a"), Self.story("b", category: "Funding"), Self.story("c", vi: false)]),
       ("2026-12-08", [Self.story("a"), Self.story("d")]),
     ])
-    let days = TodayMore.earlier(feed.days, excluding: ["d"], lang: .vi, category: "models")
+    let days = TodayMore.earlier(feed.days, excluding: ["d"], lang: .vi, interests: [.models])
     #expect(days.map(\.date) == ["2026-12-09", "2026-12-08"])
     #expect(days.map { $0.stories.map(\.id) } == [["a"], []])
   }

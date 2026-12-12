@@ -206,14 +206,18 @@ final class TodayJourneyTests: XCTestCase {
     Thread.sleep(forTimeInterval: 3)  // thumbnails
     capture(app, "today-ranked-\(lang)")
 
-    // A topic from the menu filters the list; All topics clears it.
+    // A topic with "Only my topics" on filters the list; All topics turns the
+    // switch off and keeps the topic; the next launch's -aidr.prefs starts clean.
     let chip = openMenu(app, item: "identifier BEGINSWITH 'chip-' AND identifier != 'chip-all'")
     XCTAssertTrue(chip.waitForExistence(timeout: 5), "topic item")
     capture(app, "today-topic-sheet-\(lang)")
     chip.tap()
+    Driver.flip(app, "topic-sheet-only-mine")
+    Driver.closeTopicSheet(app)
     Thread.sleep(forTimeInterval: 1)
     capture(app, "today-chip-\(lang)")
     openMenu(app, item: "identifier == 'chip-all'").tap()
+    Driver.closeTopicSheet(app)
 
     // A trending tag filters too (when today's stories match one).
     let tagItem = openMenu(app, item: "identifier BEGINSWITH 'tag-'")
@@ -222,9 +226,8 @@ final class TodayJourneyTests: XCTestCase {
       Thread.sleep(forTimeInterval: 1)
       capture(app, "today-tag-\(lang)")
       openMenu(app, item: "identifier == 'chip-all'").tap()
-    } else {
-      element(app, "chip-all").tap()
     }
+    Driver.closeTopicSheet(app)
 
     // Back to the brief: the sheet's Count writes the preference and keeps the lead on top.
     // The old digest-view switch is gone: a row is the story's headline, not 2 or 3 lines.

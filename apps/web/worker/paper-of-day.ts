@@ -52,7 +52,7 @@ const PAPER_ABSTRACT_MAX = 4000;
 const PAPER_TIMEOUT_MS = 150_000;
 const PAPER_PASSES = 2;
 const PAPER_PASS_MIN_MS = 30_000;
-const PAPER_MAX_TOKENS = 2048;
+const PAPER_MAX_TOKENS = 4096;
 const AUTHORS_MAX = 8;
 
 export interface PaperCandidate {
@@ -313,16 +313,21 @@ Fields, in each language:
 - "steps": 2 to 4 short steps of how the method works, in order (each at most 180).
 - "result": the main result, as the abstract states it (at most 280).
 - "limits": a limit the abstract names; if it names none, what the abstract does not report, such as cost, or a comparison it does not make (at most 240).
+- "figure": one diagram of the paper, as data. Pick the kind that shows the paper best:
+  - {"kind":"flow","caption":"...","stages":[[{"id":"...","label":"...","detail":"..."}],...],"edges":[{"from":"...","to":"..."}]} for a method flow or an architecture: 2 to 5 stages in order, 1 to 3 boxes per stage, at most 8 boxes. Every edge goes from a box in one stage to a box in the very next stage; every box after the first stage has an edge in, every box before the last has an edge out. "id" is a short lowercase slug, the same in both languages; "label" names the component or step (at most 40); "detail" is optional (at most 90).
+  - {"kind":"compare","caption":"...","baseline":"...","method":"...","rows":[{"aspect":"...","baseline":"...","method":"..."}]} when the abstract compares the method with a named baseline or prior approach: 2 to 4 rows, "baseline" and "method" name the two columns (at most 40), "aspect" names what differs (at most 40), each cell at most 90.
+  "caption" is one sentence saying what the diagram shows (at most 160). Labels and cells are short phrases, not sentences.
 
 Rules:
 - Never write a number, percentage, size, count or date the title and abstract do not state. If unsure, leave the number out.
 - Keep model, dataset, benchmark and method names exactly as written.
 - Third person: "the authors"; in Vietnamese "nhóm tác giả". No hype words.
+- The two figures have the same kind, ids and edges; only the words differ.
 - The Vietnamese text says the same facts the way a Vietnamese tech journalist would write them, following the house style above, never word by word. Vietnamese may run a quarter longer.
 
 ${fenceUntrusted("paper", { title, abstract })}
 
-Respond with strict JSON only: {"en":{"tldr":"...","problem":"...","idea":"...","steps":["..."],"result":"...","limits":"..."},"vi":{...}}`;
+Respond with strict JSON only: {"en":{"tldr":"...","problem":"...","idea":"...","steps":["..."],"result":"...","limits":"...","figure":{...}},"vi":{...}}`;
 }
 
 export interface PaperCopy {
@@ -345,6 +350,8 @@ export function readPaperCopy(raw: unknown, source: string): PaperCopy {
     rejected: [
       ...(en.ok ? [] : [`en: ${en.reason}`]),
       ...(vi.ok ? [] : [`vi: ${vi.reason}`]),
+      ...(en.ok && en.figureRejected ? [`en: ${en.figureRejected}`] : []),
+      ...(vi.ok && vi.figureRejected ? [`vi: ${vi.figureRejected}`] : []),
     ],
   };
 }
@@ -715,6 +722,8 @@ export function summarizePaperBuild(build: PaperBuild | null): {
   score: number;
   tldr_en: string | null;
   tldr_vi: string | null;
+  figure_en: string | null;
+  figure_vi: string | null;
 } | null {
   if (!build) return null;
   return {
@@ -724,5 +733,7 @@ export function summarizePaperBuild(build: PaperBuild | null): {
     score: build.signals.score,
     tldr_en: build.explainer_en?.tldr ?? null,
     tldr_vi: build.explainer_vi?.tldr ?? null,
+    figure_en: build.explainer_en?.figure?.kind ?? null,
+    figure_vi: build.explainer_vi?.figure?.kind ?? null,
   };
 }

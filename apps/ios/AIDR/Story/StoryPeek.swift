@@ -60,26 +60,18 @@ private struct StoryPeek: ViewModifier {
       }
       .accessibilityIdentifier("story-peek-search")
     }
-    if let url = link(id) {
-      ShareLink(item: url, subject: Text(title), message: Text(title), preview: SharePreview(title)) {
-        Label(lang == .vi ? "Chia sẻ" : "Share", systemImage: "square.and.arrow.up")
-      }
-      Button {
-        UIPasteboard.general.url = url
-        track(.share(.link))
-      } label: {
-        Label(lang == .vi ? "Chép liên kết" : "Copy link", systemImage: "link")
-      }
+    // The same tagged permalink the story screen shares. It needs only the id,
+    // so the menu does not wait for the story to load.
+    let url = StoryShare.link(id: id, lang: lang, slot: "link")
+    ShareLink(item: url, subject: Text(title), message: Text(title), preview: SharePreview(title)) {
+      Label(lang == .vi ? "Chia sẻ" : "Share", systemImage: "square.and.arrow.up")
     }
-  }
-
-  /// The same tagged permalink the story screen shares. It needs only the id,
-  /// so the menu does not wait for the story to load.
-  private func link(_ id: String) -> URL? {
-    guard let data = try? JSONEncoder().encode(["id": id]),
-      let item = try? JSONDecoder().decode(Item.self, from: data)
-    else { return nil }
-    return StoryShare.link(item, lang: lang, slot: "link")
+    Button {
+      UIPasteboard.general.url = url
+      track(.share(.link))
+    } label: {
+      Label(lang == .vi ? "Chép liên kết" : "Copy link", systemImage: "link")
+    }
   }
 }
 

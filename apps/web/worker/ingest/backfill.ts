@@ -50,17 +50,20 @@ export function sliceOffsets(length: number, size: number): number[] {
 
 export function backfillTranslateSummary(
   attempted: number,
-  translated: number
+  translated: number,
+  failed: boolean
 ): { summary: string; detail: string | undefined } {
   return {
     summary:
       translated === 0
         ? attempted === 0
           ? "0 candidates"
-          : `translated 0/${attempted}`
+          : failed
+            ? `translated 0/${attempted}`
+            : `kept the stored text of ${attempted} rows`
         : `translated ${translated} summaries`,
     detail:
-      attempted > 0 && translated === 0
+      attempted > 0 && translated === 0 && failed
         ? "translateItems.batch_failed — missing title_vi not backfilled"
         : undefined,
   };

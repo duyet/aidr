@@ -111,3 +111,46 @@ describe("feed chrome in summaries", () => {
     );
   });
 });
+
+// Stored Techmeme headlines kept a trailing outlet-only credit, "(Reuters)",
+// that the "(Person Name/Outlet)" strip does not match (8bfcf9e0, ef7f9b85).
+describe("Techmeme outlet credit in headlines", () => {
+  const item = (
+    title: string,
+    url = "https://www.techmeme.com/261211/p28"
+  ) => ({
+    url,
+    title,
+    publishedAt: 1,
+  });
+
+  it.each([
+    [
+      "Artificial Analysis says GPT-6.3 Astra ranks second on its Intelligence Index (Artificial Analysis)",
+      "Artificial Analysis says GPT-6.3 Astra ranks second on its Intelligence Index",
+    ],
+    [
+      "A stopgap funding bill has a provision giving Trump the power to appoint the US Copyright Office director (Reuters)",
+      "A stopgap funding bill has a provision giving Trump the power to appoint the US Copyright Office director",
+    ],
+  ])("drops the credit: %s", (title, expected) => {
+    expect(normalizeFetchedItem(item(title)).title).toBe(expected);
+  });
+
+  it("keeps a trailing parenthetical on other sites", () => {
+    const title = "Gemini 4 launches in beta (Reuters)";
+    expect(
+      normalizeFetchedItem(item(title, "https://example.com/a")).title
+    ).toBe(title);
+  });
+
+  it("keeps a Techmeme parenthetical that is not a credit", () => {
+    for (const title of [
+      "Apple ships the iPhone (iOS 27 beta 3) to developers",
+      "OpenAI names a new CFO (the second this year)",
+      "Nvidia lifts guidance (again)",
+    ]) {
+      expect(normalizeFetchedItem(item(title)).title).toBe(title);
+    }
+  });
+});

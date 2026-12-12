@@ -314,7 +314,12 @@ public enum StoryShare {
 
   /// The story permalink in `lang`, tagged `utm_content=<slot>-<id8>`.
   public static func link(_ item: Item, lang: Lang, slot: String) -> URL {
-    let id8 = String(item.id.prefix(8))
+    link(id: item.id, lang: lang, slot: slot)
+  }
+
+  /// The same from the id alone, for a menu that has not loaded the story.
+  public static func link(id: String, lang: Lang, slot: String) -> URL {
+    let id8 = String(id.prefix(8))
     let query = "lang=\(lang.rawValue)&utm_source=share&utm_medium=social&utm_campaign=story&utm_content=\(slot)-\(id8)"
     return URL(string: "\(origin)/\(id8)?\(query)") ?? URL(string: origin)!
   }

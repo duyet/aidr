@@ -1,7 +1,11 @@
 import type { WorkflowStep } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BACKFILL_TRANSLATE_CAP, RECHECK_TRANSLATE_CAP } from "../backfill.js";
-import { backfillTranslations } from "../ingest/backfill-translate.js";
+import {
+  backfillTranslations,
+  storedRowIssues,
+  translateInput,
+} from "../ingest/backfill-translate.js";
 import type { IngestContext } from "../ingest/context.js";
 import { LIVE_FULL_RUN } from "../ingest/mode.js";
 import * as llmTranslate from "../llm/translate.js";
@@ -324,5 +328,64 @@ describe("backfill-translate re-checks stored VI rows", () => {
     await backfillTranslations(db.ctx());
 
     expect(sentTitles(translate)).toEqual([["Story"]]);
+  });
+});
+
+describe("translateInput", () => {
+  const row = {
+    id: "a",
+    title: "Google raises Gemini 4 prices by 25%",
+    summary: "The fastest path from prompt to production with Gemini",
+    source_lang: "en",
+  };
+
+  it("sends the raw summary when no English summary exists yet", () => {
+    expect(translateInput(row, 0).summary).toBe(row.summary);
+  });
+
+  it("sends the English card summary beside the raw one", () => {
+    expect(
+      translateInput({ ...row, en_summary: "Google raised prices." }, 0)
+        .enSummary
+    ).toBe("Google raised prices.");
+  });
+
+  it("sends no summary when the English pass found no text in the source", () => {
+    expect(
+      translateInput({ ...row, en_no_text: 1 }, 0).summary
+    ).toBeUndefined();
+  });
+});
+
+describe("storedRowIssues", () => {
+  // 8c4408d9: a fresh item is translated at ingest from its raw summary, and
+  // only later does the English pass mark it empty. The stored VI row then
+  // carries the page tagline and nothing re-checks it.
+  const row = {
+    id: "8c4408d9",
+    title: "Google raises Gemini 4 prices by 25%",
+    summary: "The fastest path from prompt to production with Gemini",
+    source_lang: "en",
+  };
+  const vi = {
+    title: "Google tăng giá Gemini 4 thêm 25%",
+    summary:
+      "Google tăng giá Gemini 4 thêm 25%, con đường nhanh nhất từ prompt đến sản xuất với Gemini.",
+  };
+
+  it("flags a stored VI summary of a source the English pass found empty", () => {
+    expect(storedRowIssues({ ...row, en_no_text: 1 }, vi, [])).toBeGreaterThan(
+      0
+    );
+  });
+
+  it("leaves a title-only VI row of that source alone", () => {
+    expect(
+      storedRowIssues({ ...row, en_no_text: 1 }, { ...vi, summary: "" }, [])
+    ).toBe(0);
+  });
+
+  it("does not flag the same row when the source has text", () => {
+    expect(storedRowIssues(row, vi, [])).toBe(0);
   });
 });

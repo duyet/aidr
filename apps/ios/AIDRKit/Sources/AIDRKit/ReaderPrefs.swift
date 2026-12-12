@@ -49,6 +49,12 @@ public enum ReaderLayout: String, Codable, CaseIterable, Sendable {
   case compact, comfortable, newspaper
 }
 
+/// What Today lists, chosen from the AI;DR logo menu in its top bar: the day's
+/// news, the paper of the day with the earlier picks, or the model releases.
+public enum TodayTimeline: String, Codable, CaseIterable, Sendable {
+  case news, papers, models
+}
+
 /// The AI;DR digest look: two or three lines per row. Thumbnails always show.
 /// A saved "image" (the retired thumbnails-only choice) no longer decodes, so
 /// it falls back to the default.
@@ -76,9 +82,17 @@ public struct ReaderPrefs: Codable, Hashable, Sendable {
   public var summaries: Bool = false
   /// Show the other language under the leading one.
   public var bilingual: Bool = false
-  /// What the reader follows (iOS only, not on the web panel). Empty changes
-  /// nothing; see `Personalize` for what it does.
+  /// What the reader follows (iOS only, not on the web panel). They move up,
+  /// after the top stories; see `Personalize` for what they change.
   public var interests: Set<ReaderInterest> = []
+  /// "Only my topics": Today's story lists keep just `interests`. Off by
+  /// default; does nothing while none are chosen. The brief is never narrowed.
+  public var onlyMyTopics: Bool = false
+  /// What Today lists (iOS only). News unless the reader picked another.
+  public var timeline: TodayTimeline = .news
+
+  /// The topics Today's lists are cut down to; empty shows every story.
+  public var topicFilter: Set<ReaderInterest> { onlyMyTopics ? interests : [] }
 
   public init() {}
 
@@ -104,6 +118,8 @@ public struct ReaderPrefs: Codable, Hashable, Sendable {
     // One unknown name (an interest from a newer build) drops only itself.
     let names = (try? c.decodeIfPresent([String].self, forKey: .interests)) ?? []
     interests = Set(names.compactMap(ReaderInterest.init(rawValue:)))
+    onlyMyTopics = (try? c.decodeIfPresent(Bool.self, forKey: .onlyMyTopics)) ?? d.onlyMyTopics
+    timeline = (try? c.decodeIfPresent(TodayTimeline.self, forKey: .timeline)) ?? d.timeline
   }
 }
 

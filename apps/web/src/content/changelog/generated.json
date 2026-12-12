@@ -1,5 +1,26 @@
 [
   {
+    "id": "ios-0.1.33",
+    "date": "2026-12-12",
+    "product": "ios",
+    "version": "0.1.33",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Logo menu switches Today's timeline; topics multi-select everywhere."
+      },
+      {
+        "stage": "fixed",
+        "en": "Keep Settings in Today's bar in Vietnamese at large text."
+      },
+      {
+        "stage": "fixed",
+        "en": "Topics move up, \"Only my topics\" filters, brief untouched."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.32",
     "date": "2026-12-11",
     "product": "ios",

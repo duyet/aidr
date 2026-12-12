@@ -8,13 +8,17 @@ import SwiftUI
 /// it opens offline once loaded.
 struct ModelReleasesScreen: View {
   let lang: Lang
+  /// Today's list when the reader picked Models in the logo menu: no title of
+  /// its own, the bar is Today's.
+  let asTimeline: Bool
   @State private var store: SavedContentStore<ModelReleasesPage>
   @State private var web: StoryLink?
   @Environment(\.scenePhase) private var scenePhase
   @Environment(AppState.self) private var appState
 
-  init(lang: Lang) {
+  init(lang: Lang, asTimeline: Bool = false) {
     self.lang = lang
+    self.asTimeline = asTimeline
     _store = State(initialValue: SavedContentStore<ModelReleasesPage>.models(lang))
   }
 
@@ -23,7 +27,7 @@ struct ModelReleasesScreen: View {
   var body: some View {
     content
       .background(Palette.background)
-      .navigationTitle(t("Model mới", "Model releases"))
+      .navigationTitle(asTimeline ? "" : t("Model mới", "Model releases"))
       .navigationBarTitleDisplayMode(.inline)
       .sheet(item: $web) { link in
         StorySafariView(url: link.url).ignoresSafeArea()

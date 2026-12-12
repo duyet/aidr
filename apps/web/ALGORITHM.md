@@ -988,7 +988,8 @@ ORDER BY week DESC, hits DESC
   `TELEGRAM_OWNER_CHAT_ID` DMs each freshly fired alert (same 6h cooldown)
   with evidence and the run link, plus one daily summary in the first run
   between 09–12h local (`daily-summary:<date>` in `stats.alerts` makes it
-  once per day). `GITHUB_ALERT_TOKEN` (fine-grained PAT, Issues read/write)
+  once per day). `GITHUB_ALERT_TOKEN` (fine-grained PAT, Issues read/write on `duyet/aidr` and
+  `duyet/anyrouter`)
   files `aidr-alert` issues, and only when it is set (it is not set on the
   Worker today, so the Telegram DM is the only report; a run that fires
   alerts logs one `GITHUB_ALERT_TOKEN is not set` warning naming them): LLM keys → `duyet/anyrouter`, others →
@@ -1199,7 +1200,7 @@ that refuse Workers egress and adds the probation sources in the table below.
 | `release-ollama`, `release-vllm`, `release-transformers`, `release-codex` | `githubreleases`                                 | `oss-release` | probation, 1 per run | GitHub REST API, `x.y.0` tags only.                                                                                                                                                            |
 | `hf-papers`                                                               | `hfpapers`                                       | `hf`          | probation, 2 per run | Daily papers, top by upvotes; upvotes are not engagement.                                                                                                                                      |
 | `openrouter-models`                                                       | `openrouter`                                     | `openrouter`  | probation, 2 per run | Models with `created` inside the since-window; `:variant` ids and `~` aliases (`~google/gemini-flash-latest`, a redirect to a family's newest model) skipped.                                  |
-| `hf-models-qwen`, `-deepseek`, `-moonshotai`, `-zai-org`, `-mistralai`    | `hfmodels`                                       | `hf-models`   | probation, 2 per run | New release repos of one organization; quantized, adapter, SAE, draft and conversion repos skipped.                                                                                            |
+| `hf-models-qwen`, `-deepseek`, `-moonshotai`, `-zai-org`, `-mistralai`    | `hfmodels`                                       | `hf-models`   | probation, 2 per run | New release repos of one organization; quantized, adapter, SAE, draft, conversion and ComfyUI repos skipped.                                                                                   |
 | `hf-trending` (migration 0064)                                            | `hftrending`                                     | `hf-models`   | probation, 2 per run | Release repos on the Hugging Face trending list, created within 14 days, ranked by `trendingScore` and sent 2 per run in a rotating window; the score, likes and downloads are not engagement. |
 | `ai2`                                                                     | `rss`                                            | n/a           | probation, official  | `allenai.org/rss.xml`.                                                                                                                                                                         |
 | `genk-ai`                                                                 | `rss` (`sourceLang: "vi"`, `timezone: "+07:00"`) | `vi-press`    | probation, 2 per run | Second Vietnamese row, so the VI→EN path runs again while `vnexpress-tech` is off.                                                                                                             |
@@ -1936,7 +1937,13 @@ announcement); "you" becomes "người dùng" or is
 dropped; the first person stays only inside a direct quote.
 Ingest strips the "appeared first on" feed footer
 (`stripSourceBoilerplate`), and `sentSource` strips it again from rows
-stored before that.
+stored before that. The same strip drops a Techmeme lead credit
+("Emily Forlini / Fortune : <headline> — <blurb>", `stripLeadingCredit`)
+and a byline-only summary whose outlet the known list lacks ("By Eric Geller /
+Cybersecurity Dive."). Before it, "Theo Forlini từ Fortune" reached a stored VI
+summary (eb715cad). Ingest also drops a trailing "(Outlet)" credit from a
+Techmeme headline (`normalizeFetchedItem`); rows stored earlier keep it until
+`scripts/clean-stored-titles.ts` runs.
 `scripts/retranslate-source-copy.ts` (dry run by default) re-translates
 stored VI rows that still carry a footer or source voice.
 
@@ -2639,6 +2646,10 @@ absent and the queue skips until the source changes. Before this, one such
 techmeme row was loaded again on each of 143 runs (2026-10-13 to 10-17);
 it cost no model calls, since an empty source is dropped before the call,
 but it held a queue slot and wrote "wrote 0/1" notes.
+The translate query honours the same mark: `buildMissingTranslationQuery`
+returns `en_no_text`, `translateInput` then sends the headline alone, and a
+VI row with a title and no summary counts as done. Before, the raw text went
+to the translator and a page tagline became the VI card summary (8c4408d9).
 After 3 tries (`item_llm_tries`) a row that keeps failing the guard waits 6
 hours between tries. `GET /api/admin/diagnostics` counts both kinds
 (`stuck.enSummaryNoText`, `stuck.enSummaryOver24h`).
@@ -2755,6 +2766,16 @@ Every run (30 minutes).
 - Each bullet is a short digest (~2 sentences / 180–240 characters),
   not a headline and not a paragraph. The homepage clamps overflow to
   2 lines and sizes the thumbnail to that row.
+- `generateTldr` cuts the closing sentence of an EN bullet that shares under a
+  quarter of its content words with the cited items' title and summary
+  (`groundTldrBullets`, `worker/tldr-grounding.ts`), and the closing sentence
+  of the VI bullet citing the same items when it has as many sentences. The
+  prompt asks for two sentences, so a headline-only source got an invented one
+  ("The move targets both cyber defense and crisis handling."). 9 of 55
+  bullets over 2026-12-09 to 12-12 would be cut, 5 of them checked against
+  their sources. `review/digest.ts` fails `voice` on the same sentence and
+  accepts a one-sentence bullet of 80 characters or more. A VI bullet over
+  270 characters is flagged for the repair call.
 - `generateTldr` checks each `bullets_vi` entry against its cited items
   (`tldrBulletIssues`: knowledge-rule calques and wrong magnitude words)
   and sends the flagged bullets through one short repair call on the
@@ -2979,9 +3000,17 @@ chunk-by-chunk PNG validation.
   when a field is missing or too long, when it holds a number whose digits
   the title and abstract never state (`unsourcedNumbers`, digits compared
   without separators so `3,5` matches `3.5`), or when the Vietnamese has
-  no Vietnamese diacritics. A rejected English answer is a model miss and
+  no Vietnamese diacritics, or when it leaves "abstract" in English. A rejected English answer is a model miss and
   the chain moves on; a rejected Vietnamese one is stored as NULL and
   retried. An abstract under 300 characters gets no call.
+- **Figure.** Each language's explainer may carry `figure`, one diagram as
+  typed data (`src/lib/paper-figure.ts`), never markup: `flow` (2 to 5
+  stages of 1 to 3 boxes, at most 8, every arrow from one stage to the next)
+  for a method or architecture, or `compare` (method against a named
+  baseline, 2 to 4 rows). A figure that fails its shape, caps, number or
+  Vietnamese check is dropped and the explainer kept; the reason goes to the
+  run log. Rows written before figures, and a dropped figure, are never
+  re-asked. The answer cap is 4096 tokens so two figures fit.
 - **Languages never fall back.** A NULL explainer means that language is not
   written. The page says so and shows the title and links, never the
   other language.
@@ -2992,7 +3021,9 @@ chunk-by-chunk PNG validation.
   (`PAPERS_TOPIC`) when the loaded days hold a paper story: it filters the
   feed and the AI;DR bullets with `isPaperItem`, whatever the category, and
   shows the newest pick above the feed. The diagram is drawn from the
-  explainer fields; no figure from the paper is reused.
+  explainer fields and the generated figure; no figure from the paper is
+  reused. The figure renderer (`PaperFigure.tsx`) loads only with the
+  `/papers` routes.
 - **Cost.** Every run: one small D1 read of the two dates' flags. A date with
   no row also costs the candidate read on every run until a paper shows up
   (weekends): an index range over that day's published stories, a
