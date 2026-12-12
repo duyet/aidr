@@ -58,21 +58,29 @@ Measured constraint: every deploy retires the entry chunk (`assets/index-*.js`, 
 So a page is captured once and then kept byte for byte:
 
 - **Capture.** In the deploy job, `scripts/static-pages.ts` fetches `https://aidr.today/{id}?lang=xx` for stories that are settled and not yet static, at most `--max` pages a run (default 400). It writes the file only when the response is 200, `Content-Language` and `<html lang>` equal the path language, and the canonical is `https://aidr.today/{id}?lang=xx`. Anything else fails that page, never the deploy. The EN/VI rule is enforced on every file.
-- **Strip edge insertions.** The zone injects `<script ... src="https://aidr.today/.webmcp/bridge.js">` into HTML at the edge (seen on a live story). A captured copy keeps that tag removed, so a static serve never carries it twice. Version preview URLs, which would give the raw Worker output, sit behind Cloudflare Access.
+- **Strip edge insertions.** The zone injects three loaders into HTML at the edge, none of them in the app: the WebMCP bridge (`/.webmcp/bridge.js`), the Google tag gateway (`<script async src="/hello/">`) and the Web Analytics beacon (`static.cloudflareinsights.com`). A captured copy drops all three, so a static serve, which the edge injects into again, never carries them twice. Measured: two fetches of the same page, 3 stories in 2 languages, give equal sha256 after the strip, with no loader left. Version preview URLs, which would give the raw Worker output, sit behind Cloudflare Access.
 - **Carry.** The live site publishes `/static-pages.json` (id, language, sitemap lastmod, sha256, the `/assets/*` the page names). The next deploy downloads every listed page from the live site. Those are static asset requests: free, no Worker. It strips edge insertions and keeps a page only if the sha256 matches. Unchanged bytes mean `wrangler deploy` uploads nothing new for them (assets upload by hash).
-- **Pin chunks.** Every `/assets/*` file a shipped static page names is carried as long as that page ships (`planAssetCarry` gains a pinned set), so a carried page keeps its CSS and JS.
+- **Pin chunks.** Every `/assets/*` file a shipped static page names is carried as long as that page ships (`planAssetCarry` gains a pinned set), so a carried page keeps its CSS and JS. After the carry, a page that names a chunk the deploy still lacks (carry deadline, a 404) is removed from the deploy and the manifest, and the Worker renders it.
+- **Client navigation.** A pinned page names only the chunks its own route loads. A link to another route can ask for a lazy chunk that retired more than 48 h ago. TanStack Router's `lazyRouteComponent` reloads the page once when a dynamic import fails ("Failed to fetch dynamically imported module"), which loads the target fresh. The production check below includes it.
 - **Drop.** A page whose story left the sitemap (rejected, merged) or whose sitemap `lastmod` moved (a correction or translation review) is dropped. The Worker serves it again, and it is captured again once it settles.
+- **Distrust a short sitemap.** A sitemap shard answers 200 with fewer URLs on a D1 error. If the sitemap is unreadable, or a run would drop more than 5% of live pages (at least 20), the run keeps every live page and captures nothing. Reads retry 3 times.
 
 ### Freshness rules
 
 - Static only after 72 h, when ranks, summary and sources stop moving. Today, home and feed are never static.
-- An edit to a settled story reaches the static copy on the next deploy: `lastmod` moves, the file drops, and the Worker serves the edit. Deploys ran 5 to 30 times a day this week, so the bound is hours. With no deploy it is unbounded: see owner decision 2.
+- **Takedowns are immediate in Phase A.** Reject, restore, re-rate and unmerge already call `purgeStoryHtml`. It now also writes an R2 marker `static-off/{id8}` in `OG_CACHE`. The Worker checks the marker (one R2 `head`, in parallel with the asset fetch) before it serves a file, and renders instead. The marker stays, so that story is rendered from then on. Fable's cache lane owns the same purge function: one purge path, two effects.
+- Other edits (a translation review, an enrichment refresh) move the sitemap `lastmod`, and the next deploy drops the file. Deploys ran 5 to 30 times a day this week, so the bound is hours.
+- In Phase B no Worker runs for `/en/{id}`, so a takedown waits for a deploy. Owner decision 2 is a prerequisite for Phase B.
 - Static HTML has today's cache policy: `public, max-age=0, must-revalidate` plus an ETag for direct hits. The Worker hop sets the story policy it sets today.
 
 ### Fallbacks and rollback
 
 - No file → the Worker renders as today. The deploy never fails for static pages. A failed carry ships without them, and the site still works.
 - Rollback: `wrangler rollback` to the previous version restores its asset set. To turn static off, run the deploy with `--max 0` and no carry, or revert the commit. The Worker hop only serves a file that exists.
+
+### Carry at scale
+
+At 23.6k pages the carry downloads about 1.6 GB (about 350 MB compressed) per deploy, within a 6-minute step deadline shared with captures. A page not carried in time is not shipped, and the Worker renders it (a lost saving, not an error). Measure the first full-size run. If it is slow, restore `dist/client/{en,vi}` from `actions/cache` keyed by the manifest, and download only the difference.
 
 ### Limits
 
@@ -90,15 +98,17 @@ Phase A cuts CPU, not requests. Phase B is the step the owner asked for (no Work
 
 ## Owner decisions
 
-1. **Phase B: `/en/{id}` and `/vi/{id}` as canonical.** Switch canonical, hreflang, sitemap, RSS and home links to the path form. `/{id}?lang=xx` then answers a cached 308 to it, so iOS, extension and Telegram links keep working. SEO cost: one redirect per old URL, and Google re-learns the URLs. Alternative with no visible change: a zone URL Rewrite Transform Rule from `/{8hex}` with `lang=en` to `/en/{id}` (dashboard, needs a production check that rewrites run before asset matching).
-2. **A scheduled deploy (daily) or a deploy on editorial change**, so a story settled or edited on a day with no push becomes static or drops. Today the job runs only on master pushes.
+1. **Phase B: `/en/{id}` and `/vi/{id}` as canonical.** Switch canonical, hreflang, sitemap, RSS and home links to the path form. `/{id}?lang=xx` then answers a cached 308 to it, so iOS, extension and Telegram links keep working. SEO cost: one redirect per old URL, and Google re-learns the URLs. A `/en/{id}` miss (stories under 72 h) must then render in place in that language. The 307 back to `/{id}?lang=en` is Phase A only, or the two redirects loop. Alternative with no visible change: a zone URL Rewrite Transform Rule from `/{8hex}` with `lang=en` to `/en/{id}` (dashboard). It needs the same in-place render for a miss, and a production check that rewrites run before asset matching.
+2. **A scheduled deploy (daily), or a deploy on editorial change**, so a story settled or edited on a day with no push becomes static or drops. Today the job runs only on master pushes. Optional for Phase A, where the R2 marker covers takedowns. Required for Phase B.
 3. **Confirm Workers Paid** (100k files). On Free the cap is 20,000 files and `--max-files` must drop to about 19,000.
-4. **Edge HTML injection.** Confirm whether the `.webmcp/bridge.js` injection also applies to static HTML (zone setting). If it does not, static pages lose that script.
+4. **Edge HTML injection.** Confirm whether the zone's three HTML insertions (WebMCP bridge, Google tag gateway, Web Analytics beacon) also apply to static HTML. If they do not, static pages lose analytics and the bridge, and the strip must keep the tag gateway and beacon instead.
 
 ## Unit 1, built on `feat/static-pages`
 
 - `apps/web/src/lib/static-pages.ts`: paths, capture checks, edge-insertion strip, manifest parse, settled selection.
-- Worker: `/en|vi/{8hex}` miss → 307 to `/{id}?lang=xx` (before the legacy `/{cat}/{slug}` 308, which would pick the cookie language). Settled `/{id}?lang=xx` → the file through `env.ASSETS` when one exists.
+- Worker: `/en|vi/{8hex}` miss → 307 to `/{id}?lang=xx` (before the legacy `/{cat}/{slug}` 308, which would pick the cookie language). Settled `/{id}?lang=xx` → the file through `env.ASSETS` when one exists and no `static-off` marker is set.
+- `purgeStoryHtml` writes the `static-off/{id8}` marker.
+- `carry-live-assets.ts` pins the static pages' chunks, then drops any page whose chunk it could not carry.
 - `apps/web/scripts/static-pages.ts`: carry, drop, capture, manifest, pinned chunks for `carry-live-assets.ts`.
 - `public/_headers`: `Content-Language` for `/en/*` and `/vi/*`.
 - Deploy: `static-pages.ts` runs between the build checks and `carry-live-assets.ts`.
@@ -118,7 +128,7 @@ Real build (`pnpm run build`, then `scripts/static-pages.ts --max-captures 6` ag
 - `GET /003348b4?lang=vi` (no Vietnamese file): a render, never the English file.
 - `GET /vi/003348b4` with `Cookie: news_lang=en`: 307 to `/003348b4?lang=vi`.
 
-Checks: vitest on the touched and related files (`static-pages`, `server-static-pages`, `deploy-assets`, `server-*`, locale, edge cache, slug; 20 files, 335 tests), biome on changed files, `check-types`, one `pnpm run build`.
+Checks: vitest on the touched and related files (`static-pages`, `server-static-pages`, `deploy-assets`, `edge-cache`, `server-*`, locale, slug), biome on changed files, `check-types`, one `pnpm run build`. The build and the local dev run were before the takedown marker and post-carry prune; those are covered by unit tests.
 
 ### Production check after a deploy
 
@@ -126,4 +136,7 @@ Checks: vitest on the touched and related files (`static-pages`, `server-static-
 2. `curl -sI https://aidr.today/en/{id}` for an id from `/static-pages.json`: ETag present, no `server-timing: total` and no `x-aidr-cache` header.
 3. `curl -sI 'https://aidr.today/{id}?lang=en'` on a cache miss: `x-aidr-cache: STATIC`.
 4. Workers Observability: no events for path `/en/{id}`. Story CPU per day falls as captures cover the archive. Compare against the 12-11 baseline: 84,224 invocations, 3.09 M CPU-ms.
-5. If the zone injects `.webmcp/bridge.js` into static HTML too, the static page shows it once.
+5. Each edge loader (`.webmcp`, `/hello/`, `cloudflareinsights`) appears once on a static page. If the edge does not inject into static HTML, those pages lose the tag gateway and the beacon (owner decision 4).
+6. A second deploy logs 0 carry misses: carried bytes match their sha256.
+7. Open a static page whose build is more than 48 h old and follow a link to another route. It must load, after one reload at most.
+8. Reject a settled story in admin: its `?lang=` page stops answering `x-aidr-cache: STATIC` at once.

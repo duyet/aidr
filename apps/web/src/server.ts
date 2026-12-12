@@ -515,7 +515,7 @@ const worker = {
     const bareLocale = bareLocalizedCacheLang(request);
     const globalCache = globalHtmlCache(env);
     // A settled story with a captured file is served from it, not rendered.
-    const staticStory = await fetchStaticStory(request, env?.ASSETS);
+    const staticStory = await fetchStaticStory(request, env);
     const html = staticStory
       ? withSsrLocaleResponse(
           request,

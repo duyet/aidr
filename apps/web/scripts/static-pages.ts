@@ -105,6 +105,17 @@ async function liveAssets(base: string, now: number): Promise<Set<string>> {
   return new Set([...history.built, ...Object.keys(history.retired)]);
 }
 
+async function retry<T>(read: () => Promise<T>, attempts = 3): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await read();
+    } catch (e) {
+      if (attempt >= attempts) throw e;
+      await new Promise((done) => setTimeout(done, attempt * 1000));
+    }
+  }
+}
+
 async function pool<T>(
   items: readonly T[],
   size: number,
@@ -142,26 +153,31 @@ async function main() {
         : `WARNING ${message}`
     );
 
-  let live: StaticPageEntry[] = [];
-  let sitemap: SitemapStory[] = [];
-  let serving = new Set<string>();
+  let live: StaticPageEntry[];
   try {
-    [live, sitemap, serving] = await Promise.all([
-      liveManifest(base, now),
-      sitemapStories(base),
-      liveAssets(base, now),
-    ]);
+    live = await retry(() => liveManifest(base, now));
   } catch (e) {
-    warn(`static pages skipped, live site unreadable: ${String(e)}`);
+    warn(`static pages skipped, live manifest unreadable: ${String(e)}`);
     return;
   }
+  const [sitemap, serving] = await Promise.all([
+    retry(() => sitemapStories(base)).catch((e) => {
+      warn(`sitemap unreadable, keeping the live static pages: ${String(e)}`);
+      return null;
+    }),
+    retry(() => liveAssets(base, now)).catch((e) => {
+      warn(`asset history unreadable, capturing nothing: ${String(e)}`);
+      return null;
+    }),
+  ]);
   const plan = planStaticPages({
     live,
     sitemap,
     nowMs: now,
-    maxCaptures,
+    maxCaptures: serving ? maxCaptures : 0,
     maxPages,
   });
+  if (plan.held) warn(`kept every live static page: ${plan.held}`);
   const built = new Set(readBuildAssets(clientRoot));
   const shipped: StaticPageEntry[] = [];
   let carried = 0;
@@ -211,7 +227,7 @@ async function main() {
           return;
         }
         const assets = assetRefs(page.html, base).map((ref) => ref.slice(1));
-        const gone = assets.filter((a) => !built.has(a) && !serving.has(a));
+        const gone = assets.filter((a) => !built.has(a) && !serving?.has(a));
         if (gone.length > 0) {
           rejected.push(
             `${label}: loads ${gone[0]}, which the live site no longer serves`
@@ -240,7 +256,7 @@ async function main() {
     );
   }
   console.log(
-    `Static pages: ${shipped.length} shipped (${carried} carried, ${shipped.length - carried} captured), ${plan.dropped} dropped as changed or gone, ${carryMisses} carry miss(es), ${rejected.length} capture(s) rejected; the sitemap lists ${sitemap.length} story pages`
+    `Static pages: ${shipped.length} shipped (${carried} carried, ${shipped.length - carried} captured), ${plan.dropped} dropped as changed or gone, ${carryMisses} carry miss(es), ${rejected.length} capture(s) rejected; the sitemap lists ${sitemap?.length ?? "?"} story pages`
   );
 }
 

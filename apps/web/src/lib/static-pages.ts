@@ -60,27 +60,46 @@ export function staticStoryForRequest(url: URL): StaticStory | null {
 }
 
 /**
+ * R2 marker that takes a story's static file out of service until the next
+ * deploy drops it. `purgeStoryHtml` writes it on every editorial change
+ * (reject, restore, re-rate, unmerge), so a takedown never waits for a deploy.
+ */
+export function staticOffKey(id: string): string {
+  return `static-off/${id.slice(0, 8)}`;
+}
+
+interface StaticStoryEnv {
+  ASSETS?: Fetcher;
+  OG_CACHE?: R2Bucket;
+}
+
+/**
  * The story's static file through the assets binding, or null when there is
- * none. Without a file the caller renders as before. With
- * `not_found_handling` and no `index.html` in the build, a missing file is a
- * 404 here (checked in local workerd), never an SPA shell.
+ * none or an editor changed the story since it was captured. The caller then
+ * renders as before. With `not_found_handling` and no `index.html` in the
+ * build, a missing file is a 404 here (checked in local workerd), never an
+ * SPA shell.
  */
 export async function fetchStaticStory(
   request: Request,
-  assets: Fetcher | undefined
+  env: StaticStoryEnv | undefined
 ): Promise<Response | null> {
+  const assets = env?.ASSETS;
   if (!assets || (request.method !== "GET" && request.method !== "HEAD")) {
     return null;
   }
   const url = new URL(request.url);
   const story = staticStoryForRequest(url);
   if (!story) return null;
-  const file = await assets.fetch(
-    new Request(`${url.origin}${staticStoryPath(story)}`, {
-      method: request.method,
-    })
-  );
-  if (file.status !== 200) {
+  const [file, off] = await Promise.all([
+    assets.fetch(
+      new Request(`${url.origin}${staticStoryPath(story)}`, {
+        method: request.method,
+      })
+    ),
+    env.OG_CACHE?.head(staticOffKey(story.id)).catch(() => null) ?? null,
+  ]);
+  if (file.status !== 200 || off) {
     await file.body?.cancel();
     return null;
   }
@@ -95,12 +114,14 @@ export async function fetchStaticStory(
 }
 
 /**
- * The zone injects this loader into every HTML response at the edge (seen on
- * live story pages). A captured page drops it, so a static serve, which the
- * edge injects into again, never carries it twice.
+ * The zone injects these loaders into HTML at the edge (all three seen on a
+ * live story page, none in the app): the WebMCP bridge, the Google tag
+ * gateway (`/hello/`) and the Web Analytics beacon. A captured page drops
+ * them, so a static serve, which the edge injects into again, never carries
+ * them twice, and a carried page's bytes stay equal to its manifest sha256.
  */
 const EDGE_INSERTION =
-  /<script\b[^>]*\bsrc="(?:https:\/\/aidr\.today)?\/\.webmcp\/[^"]*"[^>]*><\/script>/g;
+  /<script\b[^>]*\bsrc="(?:(?:https:\/\/aidr\.today)?\/\.webmcp\/|\/hello\/|https:\/\/static\.cloudflareinsights\.com\/)[^"]*"[^>]*><\/script>/g;
 
 export function stripEdgeInsertions(html: string): string {
   return html.replace(EDGE_INSERTION, "");
@@ -227,7 +248,18 @@ export interface StaticPlan {
   capture: SitemapStory[];
   /** Live pages whose story left the sitemap or changed since capture. */
   dropped: number;
+  /** Why every live page was kept as is, when the sitemap was not trusted. */
+  held?: string;
 }
+
+/**
+ * Most live pages a run may drop. A D1 error makes a sitemap shard answer 200
+ * with fewer URLs (fail-closed), which would read as a mass takedown; above
+ * this share the run keeps the live set instead. Takedowns between deploys
+ * are covered by `staticOffKey`.
+ */
+export const MAX_DROP_SHARE = 0.05;
+const MIN_DROP_ALLOWANCE = 20;
 
 /**
  * Which pages the next deploy ships. A live page is kept while the sitemap
@@ -237,15 +269,31 @@ export interface StaticPlan {
  */
 export function planStaticPages(options: {
   live: readonly StaticPageEntry[];
-  sitemap: readonly SitemapStory[];
+  /** null: the sitemap could not be read. */
+  sitemap: readonly SitemapStory[] | null;
   nowMs: number;
   maxCaptures: number;
   maxPages: number;
 }): StaticPlan {
+  const hold = (held: string): StaticPlan => ({
+    keep: [...options.live],
+    capture: [],
+    dropped: 0,
+    held,
+  });
+  if (!options.sitemap) return hold("sitemap unreadable");
   const listed = new Map(options.sitemap.map((s) => [key(s), s]));
   const keep = options.live.filter(
     (page) => listed.get(key(page))?.lastmod === page.lastmod
   );
+  const dropped = options.live.length - keep.length;
+  if (
+    dropped > Math.max(MIN_DROP_ALLOWANCE, options.live.length * MAX_DROP_SHARE)
+  ) {
+    return hold(
+      `sitemap would drop ${dropped} of ${options.live.length} pages`
+    );
+  }
   const kept = new Set(keep.map(key));
   const room = Math.max(
     0,
@@ -259,7 +307,24 @@ export function planStaticPages(options: {
         : b.lastmod.localeCompare(a.lastmod)
     )
     .slice(0, room);
-  return { keep, capture, dropped: options.live.length - keep.length };
+  return { keep, capture, dropped };
+}
+
+/**
+ * Split pages by whether every chunk they load is in the deploy. A page whose
+ * pinned chunk the asset carry could not fetch would load without its CSS or
+ * JS, so it does not ship; the Worker renders it instead.
+ */
+export function pagesWithAssets(
+  pages: readonly StaticPageEntry[],
+  present: (asset: string) => boolean
+): { ship: StaticPageEntry[]; missing: StaticPageEntry[] } {
+  const ship: StaticPageEntry[] = [];
+  const missing: StaticPageEntry[] = [];
+  for (const page of pages) {
+    (page.assets.every(present) ? ship : missing).push(page);
+  }
+  return { ship, missing };
 }
 
 /** Every build file a shipped static page loads: the deploy carries them all. */

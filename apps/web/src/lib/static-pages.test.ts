@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { purgeStoryHtml } from "./global-html-cache";
 import {
   captureProblem,
   fetchStaticStory,
   isSettled,
+  pagesWithAssets,
   parseSitemapStories,
   parseStaticManifest,
   parseStaticStoryPath,
   pinnedAssets,
   planStaticPages,
   type StaticPageEntry,
+  staticOffKey,
   staticStoryFile,
   staticStoryForRequest,
   stripEdgeInsertions,
@@ -71,15 +74,20 @@ describe("static story URLs", () => {
 });
 
 describe("fetchStaticStory", () => {
-  const assets = (files: Record<string, string>) =>
+  const assets = (files: Record<string, string>, off: string[] = []) =>
     ({
-      fetch: async (req: Request) => {
-        const body = files[new URL(req.url).pathname];
-        return body === undefined
-          ? new Response("missing", { status: 404 })
-          : new Response(body, { status: 200 });
+      OG_CACHE: {
+        head: async (key: string) => (off.includes(key) ? {} : null),
       },
-    }) as unknown as Fetcher;
+      ASSETS: {
+        fetch: async (req: Request) => {
+          const body = files[new URL(req.url).pathname];
+          return body === undefined
+            ? new Response("missing", { status: 404 })
+            : new Response(body, { status: 200 });
+        },
+      },
+    }) as unknown as Parameters<typeof fetchStaticStory>[1];
 
   it("serves the file of the requested language", async () => {
     const res = await fetchStaticStory(
@@ -95,6 +103,14 @@ describe("fetchStaticStory", () => {
     const res = await fetchStaticStory(
       new Request("https://aidr.today/abcdef12?lang=vi"),
       assets({ "/en/abcdef12": "EN" })
+    );
+    expect(res).toBeNull();
+  });
+
+  it("renders instead once an editor changed the story", async () => {
+    const res = await fetchStaticStory(
+      new Request("https://aidr.today/abcdef12?lang=en"),
+      assets({ "/en/abcdef12": "EN" }, [staticOffKey("abcdef12ffff")])
     );
     expect(res).toBeNull();
   });
@@ -173,6 +189,12 @@ describe("stripEdgeInsertions", () => {
     const once = stripEdgeInsertions(html);
     expect(once).toBe('<!DOCTYPE html><html lang="en"><head></head></html>');
     expect(stripEdgeInsertions(once)).toBe(once);
+  });
+
+  it("removes the tag gateway and analytics beacon the edge adds", () => {
+    const html =
+      '<head><script async src="/hello/"></script></head><body><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v123" integrity="sha512-x" data-cf-beacon=\'{"token":"t","spa":2}\' crossorigin="anonymous"></script></body>';
+    expect(stripEdgeInsertions(html)).toBe("<head></head><body></body>");
   });
 
   it("keeps the page's own scripts", () => {
@@ -271,6 +293,69 @@ describe("planStaticPages", () => {
       maxPages: 2,
     });
     expect(full.capture.map((s) => s.id)).toEqual(["ddddddd2"]);
+  });
+});
+
+describe("a sitemap that cannot be trusted", () => {
+  const live = Array.from({ length: 100 }, (_, i) =>
+    entry({ id: `a${String(i).padStart(7, "0")}` })
+  );
+
+  it("keeps every live page when the sitemap is unreadable", () => {
+    const plan = planStaticPages({
+      live,
+      sitemap: null,
+      nowMs: NOW,
+      maxCaptures: 10,
+      maxPages: 1000,
+    });
+    expect(plan.keep).toHaveLength(100);
+    expect(plan.capture).toEqual([]);
+    expect(plan.held).toMatch(/unreadable/);
+  });
+
+  // A D1 error makes a shard answer 200 with fewer URLs: that is not a
+  // takedown of the month's stories.
+  it("keeps every live page when the sitemap would drop too many", () => {
+    const plan = planStaticPages({
+      live,
+      sitemap: [],
+      nowMs: NOW,
+      maxCaptures: 10,
+      maxPages: 1000,
+    });
+    expect(plan.keep).toHaveLength(100);
+    expect(plan.held).toMatch(/drop 100 of 100/);
+  });
+});
+
+describe("editorial takedown", () => {
+  it("purging a story's pages also takes its static file out of service", async () => {
+    const written: string[] = [];
+    const bucket = {
+      delete: async () => {},
+      put: async (key: string) => {
+        written.push(key);
+      },
+    } as unknown as R2Bucket;
+    await purgeStoryHtml({ OG_CACHE: bucket }, ["abcdef12" + "0".repeat(56)]);
+    expect(written).toEqual([staticOffKey("abcdef12")]);
+  });
+});
+
+describe("pagesWithAssets", () => {
+  it("ships only pages whose every chunk the deploy holds", () => {
+    const ok = entry({ id: "11111111", assets: ["assets/a.js"] });
+    const broken = entry({
+      id: "22222222",
+      assets: ["assets/a.js", "assets/gone.css"],
+    });
+    const { ship, missing } = pagesWithAssets(
+      [ok, broken],
+      (a) => a === "assets/a.js"
+    );
+    expect(ship).toEqual([ok]);
+    expect(missing).toEqual([broken]);
   });
 });
 
