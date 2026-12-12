@@ -263,10 +263,13 @@ final class InteractionTests: XCTestCase {
     }
     // Two views of the same filtered list, built to different depths, so one holds the other.
     let afterLabels = Driver.settledLabels(app)
-    let after = Set(afterLabels)
-    let before = Set(filtered)
-    XCTAssertTrue(after.isSubset(of: before) || before.isSubset(of: after), "Today keeps its filter")
-    XCTAssertNotEqual(afterLabels, all, "Today is still filtered")
+    // By story, not whole label: a row's age, rank mark or sources count moves over the two minutes this test takes.
+    let after = Driver.storyKeys(afterLabels)
+    let before = Driver.storyKeys(filtered)
+    XCTAssertTrue(
+      after.isSubset(of: before) || before.isSubset(of: after),
+      "Today keeps its filter: \(after.symmetricDifference(before))")
+    XCTAssertNotEqual(after, Driver.storyKeys(all), "Today is still filtered")
     attachShot(app, "interaction-tabs-today")
   }
 

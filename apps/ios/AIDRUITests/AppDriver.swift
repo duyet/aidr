@@ -158,6 +158,13 @@ enum Driver {
     return labels
   }
 
+  /// What names a story in a row label, whatever the row's meta line says at
+  /// the moment: its age, a rank mark ("New", "↑3"), the sources count. Two
+  /// reads of one list minutes apart share these, not whole labels.
+  static func storyKeys(_ labels: [String]) -> Set<String> {
+    Set(labels.map { String($0.prefix(32)) })
+  }
+
   /// Scrolls the screen until `element` sits clear of the bars, so a tap or a
   /// drag on it has a valid activation point. Scans up, then down, until the
   /// element exists, then nudges it by short drags (a swipe's fling carries
