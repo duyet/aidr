@@ -947,6 +947,14 @@ ORDER BY week DESC, hits DESC
   `/api/system/sources`) and counts the ones that would alert now. The
   7-day share includes the 24h being judged, so a total collapse of a
   high-volume source barely moves its own baseline.
+- Dangling merge (`worker/dangling-merges.ts`, same step, no model call, #791):
+  one D1 read per run counts `merged` rows whose `duplicate_of` is no `items`
+  row, first fetched in the last 2 days. It raises `dangling-merge` (error)
+  once per 24h, like image coverage, with up to 5 sample rows. The window
+  keeps the 386 September rows that wait on labels (#793) from firing it on
+  every run. The merge guard (`normalizeClusters` only maps exact sent
+  aliases to row ids) makes a new row a regression. A row merged through the
+  upsert long after its first fetch is not counted.
 - Traffic and response time (`worker/traffic.ts`, same step, no model call):
   one Cloudflare GraphQL read of `workersInvocationsAdaptive` (script `aidr`,
   hourly, by invocation status) over the last 48 settled hours plus the 7
