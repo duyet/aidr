@@ -145,6 +145,45 @@ struct BriefFlowTests {
     #expect(flow.date(of: "nope") == nil)
   }
 
+  @Test func lookupsAnswerLikeAScanOfThePages() throws {
+    let flow = try makeFlow()
+    #expect(flow.ids == flow.pages.map(\.id))
+    for (index, page) in flow.pages.enumerated() {
+      #expect(flow.index(of: page.id) == index)
+      #expect(flow.page(withId: page.id) == page)
+      #expect(flow.contains(page.id))
+    }
+    #expect(flow.page(withId: "nope") == nil && flow.index(of: "nope") == nil && !flow.contains("nope"))
+  }
+
+  @Test func storyIdsListEachStoryOnceInReadingOrder() throws {
+    let feed = try Fixtures.feed()
+    let deck = BriefDeck.build(feed: feed, lang: .en)
+    let same = try #require(BriefDayBuilder.section(BriefDayFixture.day("2026-11-27"), lang: .en))
+    let flow = BriefFlow(deck: deck, past: [same, same], tail: nil)
+    let scanned = flow.pages.compactMap { page -> String? in
+      if case .story(let story) = page { return story.row.itemId }
+      return nil
+    }
+    var seen = Set<String>()
+    #expect(flow.storyIds == scanned.filter { seen.insert($0).inserted })
+    #expect(Set(flow.storyIds).count == flow.storyIds.count)
+  }
+
+  @Test func aPageRepeatedInTwoDaysBelongsToTheFirst() throws {
+    let feed = try Fixtures.feed()
+    let deck = BriefDeck.build(feed: feed, lang: .en)
+    let same = try #require(BriefDayBuilder.section(BriefDayFixture.day("2026-11-27"), lang: .en))
+    let flow = BriefFlow(deck: deck, past: [same, same], tail: nil)
+    #expect(flow.date(of: "day-2026-11-27") == "2026-11-27")
+    #expect(flow.progress(of: "day-2026-11-27")?.position == 1)
+  }
+
+  @Test func equalFlowsCompareEqual() throws {
+    #expect(try makeFlow() == makeFlow())
+    #expect(try makeFlow() != makeFlow(tail: .start))
+  }
+
   @Test func aRepeatedIdIsDroppedSoTheScrollPositionStaysUnique() throws {
     let feed = try Fixtures.feed()
     let deck = BriefDeck.build(feed: feed, lang: .en)
