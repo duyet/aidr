@@ -1,8 +1,20 @@
 #!/usr/bin/env node
+// Post a 9:16 video to the AI;DR Facebook Page as a Reel (Graph API Reels publishing for Pages).
+// Used by publish.mjs (`--steps facebook`); also a standalone CLI for any 9:16 mp4 (release films too):
+//   node scripts/facebook-reel.mjs --file <mp4> (--description <text> | --date <YYYY-MM-DD> [--lang en]) [--marker <text>] [--dry-run]
+// --date takes the Facebook block of editions/<date>/posts.md as the caption and the day page as the link.
+// --marker: skip when a recent Reel's description already contains it (default: the caption's link).
+// Env (or the repo .env.local): FACEBOOK_PAGE_ID, FACEBOOK_PAGE_ACCESS_TOKEN (a long-lived Page token),
+// FACEBOOK_GRAPH_VERSION (optional, default as the Worker). ffmpeg/ffprobe: $FFMPEG/$FFPROBE or PATH.
+//
+// Flow (developers.facebook.com/docs/video-api/guides/reels-publishing):
 //   1. POST /{version}/{page-id}/video_reels upload_phase=start           → { video_id, upload_url }
 //   2. POST https://rupload.facebook.com/video-upload/{version}/{video_id}  (Authorization: OAuth <token>, offset, file_size, binary body)
 //   3. POST /{version}/{page-id}/video_reels upload_phase=finish video_state=PUBLISHED description=…
 //   4. GET  /{version}/{video_id}?fields=status until video_status=ready and publish_status=published
+// Needs pages_show_list, pages_read_engagement and pages_manage_posts, and a Page token from a user with
+// the CREATE_CONTENT task on the Page. Publishing is never retried blindly: after an unclear answer the
+// status is polled instead (same rule as the Worker channel: repeating calls is how a Page gets restricted).
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
@@ -10,6 +22,7 @@ import { ENGAGEMENT_BAIT, gateVideo, lintText, probeStreams } from "./gate.mjs";
 import { siteLink, tagSiteLinks } from "./site-links.mjs";
 import { envVar, fmtCmd } from "./telegram-video.mjs";
 
+// Same default as apps/web/worker/notify/facebook.ts (facebook-reel.test.mjs fails if they drift).
 export const DEFAULT_GRAPH_VERSION = "v26.0";
 export const GRAPH_ORIGIN = "https://graph.facebook.com";
 export const RUPLOAD_ORIGIN = "https://rupload.facebook.com";
@@ -64,6 +77,7 @@ export function reelCaption(postsMd, date, lang = "en") {
   return tagSiteLinks(fb, reelTag(date));
 }
 
+/** ffmpeg args for the Reels copy: 1080x1920 H.264 yuv420p, fixed 30 fps, closed 2 s GOP, AAC 48 kHz stereo. */
 export function reelEncodeArgs(src, dst) {
   return [
     "-y",
@@ -275,6 +289,10 @@ export async function waitForReel({
   }
 }
 
+/**
+ * Upload and publish one Reel. `onVideoId(id)` runs right after `start` so the caller can save it:
+ * a rerun with `resumeVideoId` only polls status, it never starts a second session for the same post.
+ */
 async function runReel({
   file,
   description,
@@ -289,6 +307,7 @@ async function runReel({
   if (ENGAGEMENT_BAIT.test(description))
     throw new Error("refused: the Reel description is engagement bait");
   if (resumeVideoId) {
+    // A saved id from an earlier run: look once, then finish what that run left, or start over.
     const r = reelRequest("status", { token, version, videoId: resumeVideoId });
     const { status } = await call(fetchImpl, "status", r.url, r.init, token);
     const pub =
@@ -336,6 +355,7 @@ async function runReel({
         resumed: true,
       };
     }
+    // Never uploaded, failed or expired: nothing is public, so a new session is safe.
     console.warn(
       `! reel ${resumeVideoId} is ${status?.video_status ?? "unknown"}; starting a new upload`
     );
@@ -371,6 +391,7 @@ async function runReel({
     if (fin.success !== true)
       throw new Error(`Facebook finish: ${JSON.stringify(fin)}`);
   } catch (e) {
+    // The publish may have gone through: look, never post again.
     if (!e.ambiguous) throw e;
     console.warn(`! ${e.message}; polling the status instead of retrying`);
   }
@@ -384,6 +405,14 @@ async function runReel({
   return { videoId, status };
 }
 
+/**
+ * `runReel`, plus one fallback: Graph answers code 100 ("object does not exist
+ * or missing permissions") for a Reel's status read even after the Reel is
+ * public (10-19: the Reel was on the Page, the job failed, and every rerun
+ * polled the same unreadable id). The Page's own Reel list is the truth the
+ * dedupe already trusts, so a Reel whose description holds `marker` counts as
+ * posted. Without a marker, or with no such Reel, the error stands.
+ */
 export async function postReel({ marker, ...args }) {
   try {
     return await runReel(args);

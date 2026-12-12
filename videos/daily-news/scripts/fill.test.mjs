@@ -1,3 +1,5 @@
+// The daily render once tripled (36 to 110 min, #962) because a CSS blur() was repainted on every 4K frame.
+// These tests keep a paint filter out of the pages and keep the baked fill wired to the page.
 import assert from "node:assert/strict";
 import {
   mkdirSync,

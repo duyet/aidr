@@ -1,3 +1,6 @@
+// A 9:16 Reel or Short is covered below 1382px (the bottom 28% of 1920) by its own caption, username and buttons.
+// These tests lay each story layout out in headless Chrome and measure where its text lands. GSAP is stubbed, but
+// motion.js still fits text at build time, so a long headline shrinks as it does in the render.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
@@ -18,6 +21,7 @@ after(() => {
   for (const c of cleanups) c();
 });
 
+// CHROME_PATH, else the headless shell that hyperframes or puppeteer installed, else a Chrome on PATH.
 function findChrome() {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
   for (const [cache, sub] of [
@@ -44,6 +48,7 @@ const CHROME = findChrome();
 const SAFE_BOTTOM = 1382;
 const DATE = "2026-10-13";
 
+// The longest copy the script checks allow: a 6-word kicker, a 12-word headline, an 8-word stat label.
 const WORST = {
   kicker: "Anthropic Google Nvidia Meta OpenAI Microsoft",
   headline:
@@ -51,6 +56,7 @@ const WORST = {
   stat: "$870M",
   statLabel: "extra annual revenue forecast by next year",
 };
+// A caption cue is at most four words; four long ones wrap to two lines at 56px.
 const WORST_CAPTION = [
   "Infrastructure,",
   "interoperability",
@@ -72,6 +78,7 @@ const TEXT = [
 ];
 const BOX = [".ticker", ".footer", ".cap .line", ".bar"];
 
+// The story camera pushes in to 1.03 about 45% of the frame height (motion.js, style.css .cam), which moves text down.
 const CAM_SCALE = 1.03;
 const CAM_Y = 1920 * 0.45;
 
@@ -188,8 +195,11 @@ function layoutBoxes(layout, { images }) {
   return JSON.parse(json.replaceAll("&quot;", '"').replaceAll("&amp;", "&"));
 }
 
+// Where the non-text visual under the captions, ticker and footer ends: the story media, or a statement's yellow block.
 const FRAME_BOTTOM = 1920;
 
+// Master's split picture was 470px tall; under 480 a 1.91 social card no longer covers the 1000px-wide box and
+// shows letterboxed and smaller.
 const SPLIT_PIC_MIN = 480;
 
 const CASES = [
@@ -202,8 +212,10 @@ const CASES = [
   ["statement", { images: false }],
 ];
 
+// The stat layout sets a 190px figure over its label; their line boxes meet by ~20px above and below the glyphs.
 const SAME_ROW = new Set([".stat.stat-label"]);
 
+/** Pairs of text blocks whose boxes intersect by more than a pixel on both axes, as "a x b by N px". */
 function overlaps(rects) {
   const names = Object.keys(rects);
   const hits = [];

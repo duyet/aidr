@@ -1,3 +1,5 @@
+// Frame 0 is the thumbnail. These tests lay the intro out in headless Chrome and measure where its text lands.
+// GSAP is stubbed: tween values at frame 0 are checked in looks.test.mjs, so this file needs no network.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
@@ -18,6 +20,7 @@ after(() => {
   for (const c of cleanups) c();
 });
 
+// CHROME_PATH, else the headless shell that hyperframes or puppeteer installed, else a Chrome on PATH.
 function findChrome() {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
   for (const [cache, sub] of [
@@ -44,6 +47,7 @@ const CHROME = findChrome();
 const FRAME = { "16x9": [1920, 1080], "9x16": [1080, 1920] };
 const BASE = "2026-10-10";
 
+// The longest daily dateline of a year, as build.mjs writes it, in each language.
 function longestDate(year, lang) {
   const locale = lang === "vi" ? "vi-VN" : "en-US";
   let best = "";
@@ -65,6 +69,8 @@ function longestDate(year, lang) {
   return best;
 }
 
+// In-page: each selector's first match as { box, text } rects ([left, top, right, bottom]) after the intro's motion
+// has fitted its text. `text` bounds the element's laid-out text, so it shows text that overflows the box.
 const measure = (selectors) => `<script>(async () => {
   await document.fonts.ready;
   while (!window.__timelines.main) await new Promise((r) => setTimeout(r, 20));
@@ -86,6 +92,7 @@ const measure = (selectors) => `<script>(async () => {
 
 const GSAP_STUB = `<script>window.__timelines = {}; window.gsap = { timeline: () => new Proxy({}, { get: (_, k, tl) => () => tl }) };</script>`;
 
+/** Builds BASE re-dated to `date` (or to an ISO week) with `intro` pinned; returns { fmt: { selector: rect } }. */
 function frame0({ intro, date, lang, week, title }, selectors) {
   const { dn, cleanup } = scratchRoot();
   cleanups.push(cleanup);
@@ -163,6 +170,8 @@ const inside = (inner, outer, margin = 0) =>
   inner[3] <= outer[3] - margin + 0.5;
 
 test("the chapter rail shows its whole dateline inside the frame on the year's longest dates", () => {
+  // The rail runs up the left edge from y=640 in 16:9. At a fixed size, "AI;DR DAILY · Wednesday, September 30,
+  // 2026" ran 46px off the top of the thumbnail, and a cross-year week's range ran 171px off.
   const cases = [
     { lang: "en", date: longestDate(2026, "en") },
     { lang: "vi", date: longestDate(2026, "vi") },
@@ -191,6 +200,7 @@ test("the chapter rail shows its whole dateline inside the frame on the year's l
 });
 
 test("a long chapter title stays clear of the picture strip", () => {
+  // intro.title has no length cap. The fit stopped at 44px, so a long title ran a line under the 9:16 strip.
   const title =
     "Nvidia công bố khoản đầu tư hai mươi tỷ đô la vào trung tâm dữ liệu trí tuệ nhân tạo mới tại Việt Nam, khiến cổ phiếu công nghệ châu Á biến động mạnh trong phiên giao dịch hôm nay, sau khi công ty báo cáo kết quả kinh doanh quý ba vượt kỳ vọng";
   const rects = frame0({ intro: "chapter", lang: "vi", date: BASE, title }, [

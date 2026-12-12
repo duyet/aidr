@@ -1,3 +1,8 @@
+// Quality gate before any upload: the file is a real video with sound, and the Reel copy fits
+// Facebook's Reels spec. Pure checks (`gateVideo`, `lintText`) are unit-tested; `probeStreams` reads
+// the facts with ffprobe.
+// Reels spec (developers.facebook.com/docs/video-api/guides/reels-publishing): 3–90 s, 9:16,
+// at least 540x960 (1080x1920 recommended), 24–60 fps, H.264/AAC.
 import { spawnSync } from "node:child_process";
 import { statSync } from "node:fs";
 
@@ -8,9 +13,12 @@ export const REEL_LIMITS = {
   minHeight: 960,
   minFps: 24,
   maxFps: 60,
+  // Meta lists no Reels file cap; this keeps the upload sane (the 1080p copy is ~20–60 MB).
   maxBytes: 1e9,
 };
 
+// Same pattern as the Worker's Facebook channel (apps/web/worker/notify/facebook.ts ENGAGEMENT_BAIT);
+// gate.test.mjs fails if the two drift.
 export const ENGAGEMENT_BAIT =
   /\b(like and share|tag a friend|comment (yes|below)|share if you agree)\b/i;
 
@@ -42,6 +50,10 @@ const fps = (rate) => {
   return d ? n / d : n;
 };
 
+/**
+ * Problems with a probed file (empty = pass). `kind` "reel" applies the Reels limits;
+ * "any" only asks for non-empty video and audio streams and a real duration.
+ */
 export function gateVideo(probe, kind = "reel", limits = REEL_LIMITS) {
   const problems = [];
   const streams = probe.streams ?? [];

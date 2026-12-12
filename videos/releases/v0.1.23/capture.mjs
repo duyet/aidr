@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+// Fetch the shots of the v0.1.23 film into capture/ (gitignored): the App Store captures of
+// iPhone build 0.1.19 from the ios-screenshots workflow, the same pictures aidr.today/ios shows.
+// The fixture stories in them are the app's listing copy (apps/ios/AppStore/screenshots.md).
+//
+//   node v0.1.23/capture.mjs [run-id]     (from videos/releases/; needs gh)
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

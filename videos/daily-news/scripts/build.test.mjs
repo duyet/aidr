@@ -1,3 +1,4 @@
+// node --test videos/daily-news/scripts/*.test.mjs
 import assert from "node:assert/strict";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -35,6 +36,7 @@ function build(
     join(dn, "editions", date, "edition.json"),
     JSON.stringify(edition)
   );
+  // Assets are not committed, and build drops an image whose file is missing: stand in an empty file for each.
   mkdirSync(join(dn, "editions", date, "assets"));
   for (const f of new Set([
     ...script.stories.flatMap((s) => s.images ?? []),
@@ -82,6 +84,7 @@ test("the built intro tags the grid with its story count and carries that count'
 });
 
 test("a story whose image files are missing shows no picture and loses its full layout", () => {
+  // 2026-10-13 pins story 3 to full; with its files gone it is an image-less story, so it takes the statement scene.
   const { script, page, stdout, timeline } = build("2026-10-13", undefined, [
     "assets/s3-1.jpg",
     "assets/s3-2.jpg",
@@ -127,6 +130,8 @@ const coverHook = (html) =>
   html.match(/<div class="hook"><span>([^<]*)<\/span>/)?.[1];
 
 test("a cover whose thumb story has no image takes picture and hook from the first story with an image", () => {
+  // 2026-10-13: the thumb is story 2, an arxiv paper with no image; story 1 has one. A hook about the
+  // paper over story 1's photo would pair one story's words with another's picture.
   const { script, page, stderr } = build("2026-10-13");
   const thumb = script.stories.find((s) => s.rank === script.thumb.story);
   const first = script.stories[0];
@@ -148,6 +153,7 @@ test("a cover whose thumb story has no image takes picture and hook from the fir
 });
 
 test("a cover whose thumb story has an image keeps it", () => {
+  // 2026-10-10: the thumb is story 5, which has its own image (story 1 has one too).
   const { script, page, stderr } = build("2026-10-10");
   const thumb = script.stories.find((s) => s.rank === script.thumb.story);
   for (const fmt of FORMATS) {
@@ -158,6 +164,8 @@ test("a cover whose thumb story has an image keeps it", () => {
   assert.doesNotMatch(stderr, /! cover:/);
 });
 
+// At thumbnail size only the hook and one number read: the cover story's figure goes on its picture, and the
+// story list below never repeats the story the cover is already about.
 test("a cover puts its story's figure on the picture and lists only the other stories", () => {
   const { page } = build("2026-10-10");
   for (const fmt of FORMATS) {
@@ -193,6 +201,8 @@ test("a cover with no story image anywhere shows the thumb story's paper card", 
   }
 });
 
+// The vi cut mixes its own audio and visub copies the English mix: a pick read from anything but the date (the
+// language, a vi file) would give one day two soundtracks. The 2026-10-10 script pins its intro, so the bed start is its look's.
 test("the en and vi cuts of a day record the same sound, the date's and the look's", () => {
   const date = "2026-10-10";
   const { dn, cleanup } = scratchRoot();
@@ -218,6 +228,8 @@ test("the en and vi cuts of a day record the same sound, the date's and the look
   assert.deepEqual(read(join(dir, "timeline.vi.json")).sound, en);
 });
 
+// An intro's markup reads labels, date parts and story fields from the build: a raw field the vi cut or a story
+// lacks renders as "undefined" or "NaN" on frame 0, the thumbnail. The frame-0 motion check cannot see markup.
 test("every intro builds in English and Vietnamese with no undefined or NaN in its markup", () => {
   const date = "2026-10-10";
   for (const { id } of AXES.intro) {
@@ -263,6 +275,7 @@ test("every intro builds in English and Vietnamese with no undefined or NaN in i
 });
 
 test("every intro escapes the script's text, so a headline cannot inject markup", () => {
+  // A headline, kicker, title or hook is model output; one unescaped field puts raw HTML on frame 0.
   const date = "2026-10-10";
   const EVIL = "<img src=x onerror=1>";
   for (const { id } of AXES.intro) {
@@ -310,6 +323,7 @@ test("every intro escapes the script's text, so a headline cannot inject markup"
 });
 
 test("a cut too long for the day's bed start records the earlier phrase start it moved back to", () => {
+  // The countdown intro opens on the 56 s start, which leaves the bed room for 124 s. A longer cut ran off the bed.
   const date = "2026-09-30";
   const { dn, cleanup } = scratchRoot();
   cleanups.push(cleanup);

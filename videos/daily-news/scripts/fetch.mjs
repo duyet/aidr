@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// Pull today's edition (English, plus the Vietnamese bullet and title for the vi cut) from the public API and download each story's real post media.
+// Writes editions/<date>/edition.json (tracked) and editions/<date>/assets/ (ignored, third-party).
+// Usage: node scripts/fetch.mjs [--count 6]
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { downloadImages, hasWrittenScript, UA } from "./media.mjs";
@@ -12,6 +15,8 @@ const data = await (await fetch(config.api, { headers: UA })).json();
 const { date, bullets_en, bullets_vi = [] } = data.tldr;
 const byId = Object.fromEntries(data.stories.map((s) => [s.id, s]));
 const dir = join(ROOT, "editions", date);
+// A written script is tied to the edition it was written from. Later runs the same day can re-rank
+// the edition; refetching then would pair yesterday's script with other stories' media.
 const written = hasWrittenScript(dir);
 if (written && !process.argv.includes("--force")) {
   console.error(

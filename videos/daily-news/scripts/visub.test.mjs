@@ -1,3 +1,5 @@
+// node --test videos/daily-news/scripts/*.test.mjs
+// The visub cut: the English cut with Vietnamese subtitles, posted to the Vietnamese Telegram channel.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
@@ -46,6 +48,7 @@ import {
   viLinks,
 } from "./visub.mjs";
 
+// A slice of the 2026-10-13 captions.srt: cue fragments of whole sentences, one with numbers.
 const EN_SRT = `1
 00:00:00,900 --> 00:00:02,224
 This is AI;DR,
@@ -257,6 +260,7 @@ test("a decomposed long Vietnamese title falls back to “Bản tin AI;DR” and
   assert.equal(out.title, "Bản tin AI;DR | 16/10/2026");
 });
 
+// A Vietnamese title translated `vi` for the edition `date`, whose shorter-title retry answers `retitle()`.
 const titled = (en, vi, retitle, { date, log = () => {} }) =>
   translateCues({
     cues: parseSrt(EN_SRT),
@@ -271,6 +275,9 @@ const titled = (en, vi, retitle, { date, log = () => {} }) =>
     log,
   });
 
+// Long titles where cutting the model's Vietnamese posted something false. A word cut moved a number onto other words
+// ("…doanh thu, 870…" credits OpenAI with TypeSafe's raise); a clause cut dropped the clause that reverses or limits the
+// one before it, which Vietnamese often joins with a plain comma ("…phạt 2 tỷ USD…, tòa án hủy bỏ án phạt").
 const REPROS = [
   [
     "AI News Today: OpenAI revenue revision hits AI stocks, TypeSafe AI's $870M & more | Oct 10, 2026",
@@ -335,6 +342,8 @@ test("a long title is never cut: the retry's own title, else “Bản tin AI;DR�
   }
 });
 
+// The model's title tail is not a date to trust: it can carry a number, a false date, a "<" or ">" YouTube rejects,
+// or enough repeated years to pass 100 characters. The fallback date comes from the edition only.
 test("the fallback carries the edition date, never a date or text from the model's or the English title", async () => {
   const none = () => JSON.stringify({ title: "" });
   const en = "AI News Today: Apple's $2B fine & more";
@@ -510,6 +519,7 @@ test("a re-voiced cut (same cue texts, new times) moves the cache onto the new t
     out.cues.map((c) => c.vi)
   );
   assert.equal(subsMismatch(moved, revoiced), null);
+  // A wording change is a new script: translate again.
   assert.equal(
     retime(
       out.cues,
@@ -574,6 +584,7 @@ test("a visub cut STATUS says is done is skipped: rendered, or posted to the cha
     false
   );
   assert.deepEqual(telegramTodo([visub], ["visub"], "16x9"), [visub]);
+  // A staging send does not count; a channel post does.
   assert.deepEqual(
     telegramTodo(
       [{ ...visub, telegramTest: { chat_id: 1, message_id: 2 } }],
@@ -590,6 +601,7 @@ test("a visub cut STATUS says is done is skipped: rendered, or posted to the cha
     ),
     []
   );
+  // One video a day on the Vietnamese channel: not after the Vietnamese-voice cut.
   const vi = {
     cut: "2026-10-13-vi-16x9",
     lang: "vi",
@@ -616,6 +628,7 @@ test("visub posts to the Vietnamese channel with Vietnamese copy and the English
   );
   assert.equal(chatFor("visub", { prod: true, override: "123", env }), "123");
 
+  // Not uploaded (or the upload failed): the English video.
   const youtubeId = youtubeIdFor(visub, rows);
   assert.equal(youtubeId, "EN16x9abcde");
   const post = telegramPost({
@@ -668,13 +681,14 @@ test("visub is uploaded to YouTube with Vietnamese metadata over English audio, 
   const at = (f) => args[args.indexOf(f) + 1];
   assert.equal(args[0], visub.path);
   assert.equal(at("--meta"), join(dir, "youtube.visub.json"));
-  assert.equal(at("--lang"), "vi");
-  assert.equal(at("--audio-lang"), "en");
+  assert.equal(at("--lang"), "vi"); // title and description: defaultLanguage
+  assert.equal(at("--audio-lang"), "en"); // the English anchors: defaultAudioLanguage
   assert.equal(at("--kind"), "long");
   assert.equal(
     at("--cover"),
     join(dir, "renders", "cover-2026-10-13-visub-16x9.png")
-  );
+  ); // its Vietnamese cover is the thumbnail
+  // The English cut is unchanged: posts.md, its own language for both.
   const en = uploadArgs(rows[0], dir, () => true);
   assert.deepEqual(
     [
@@ -685,6 +699,7 @@ test("visub is uploaded to YouTube with Vietnamese metadata over English audio, 
     [join(dir, "posts.md"), "en", "en"]
   );
 
+  // YouTube cannot replace a file: an id in STATUS (even from a run that failed after ID=) is never uploaded again.
   const up = parseUpload(
     "ID=VIsub16x9ab\nFAIL: thumbnail (video VIsub16x9ab is uploaded)\n"
   );
@@ -713,6 +728,7 @@ test("visub is attached to the Vietnamese day page with its 16:9 only", () => {
   assert.deepEqual(attachTodo(rows, ["visub"], { dry: true }), ["visub"]);
   visub.youtube = { id: "VIsub16x9ab" };
   assert.deepEqual(attachTodo(rows, ["visub"]), ["visub"]);
+  // No --short: the page keeps whatever Short it has.
   assert.deepEqual(
     dayVideoArgs({
       date: "2026-10-13",
@@ -757,10 +773,13 @@ test("the Vietnamese-voice cut wins the Vietnamese page: visub is neither upload
   const en = { "16x9": "EN16x9abcde", "9x16": "EN9x16abcde" };
   const voice = { "16x9": "VIvoice16x9", "9x16": "VIvoice9x16" };
   const subs = { "16x9": "VIsub16x9ab" };
+  // Shape: attach sets the voice cut's 16:9 and Short together; the subtitled cut has a 16:9 only.
   assert.equal(viPageCut({ en, vi: voice }, []), "vi");
   assert.equal(viPageCut({ en, vi: subs }, []), "visub");
   assert.equal(viPageCut({ en, vi: {} }, []), null);
+  // An old Worker serves the English ids on ?lang=vi: no Vietnamese video.
   assert.equal(viPageCut({ en, vi: en }, []), null);
+  // A STATUS id decides over the shape.
   assert.equal(
     viPageCut({ en, vi: { "16x9": "VIvoice16x9" } }, [
       { lang: "vi", youtube: { id: "VIvoice16x9" } },
@@ -768,6 +787,7 @@ test("the Vietnamese-voice cut wins the Vietnamese page: visub is neither upload
     "vi"
   );
 
+  // Seeding: the voice cut never takes a subtitled 16:9 (it would attach it with a new Short), and the reverse.
   assert.deepEqual(seedIds("vi", { en, vi: subs }, []), {});
   assert.deepEqual(seedIds("visub", { en, vi: subs }, []), subs);
   assert.deepEqual(seedIds("visub", { en, vi: voice }, []), {});
@@ -893,6 +913,7 @@ Mọi tin AI, xếp hạng và tóm tắt mỗi ngày: https://aidr.today/?lang=
     "the caption title is reused, not translated again"
   );
 
+  // A re-voiced cut moves the chapter times: the cached lines are reused with no model call.
   const moved = {
     ...enPost(POSTS),
     desc: enPost(POSTS).desc.replace("0:43", "0:47"),
@@ -907,6 +928,7 @@ Mọi tin AI, xếp hạng và tóm tắt mỗi ngày: https://aidr.today/?lang=
   assert.equal(again.model, null);
   assert.match(again.desc, /^0:47 Nvidia tại Trung Quốc$/m);
 
+  // No caption title (a script without post.youtubeTitle): the English title is translated with the lines.
   const titled = await translatePost({
     en: enPost(POSTS),
     title: null,
@@ -956,6 +978,7 @@ test("a description answer that drops a number or breaks the hashtags goes to th
     }),
     /no valid Vietnamese YouTube description[\s\S]*number 44 is missing[\s\S]*hashtags/
   );
+  // A link inside a line must survive; a translated title must fit YouTube's 100 characters.
   assert.ok(
     postLineProblems(
       "l",
@@ -1032,6 +1055,7 @@ test("yt-meta.py --json gives the uploaders visub's metadata with the Vietnamese
   }
 });
 
+// 2026-10-16: nothing covered the hop from the CLI's <date> to translateCues; dropping it left every title fallback without its day.
 test("the edition folder name reaches the fallback title through buildSubs", async () => {
   const root = mkdtempSync(join(tmpdir(), "visub-"));
   try {
@@ -1075,6 +1099,7 @@ test("visub's Telegram post goes out without a YouTube button when the day page 
     throw new Error("day page 2026-10-13 (en): HTTP 503");
   };
   assert.equal(await telegramYoutubeId(visub, rows, down), undefined);
+  // The lookup is not made when the cut has an id of its own.
   visub.youtube = { id: "VIsub16x9ab" };
   assert.equal(await telegramYoutubeId(visub, rows, down), "VIsub16x9ab");
 });

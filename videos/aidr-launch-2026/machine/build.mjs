@@ -1,3 +1,6 @@
+// The AI;DR pipeline as one machine on a long bench, drawn with the anatomy kit.
+// `node machine/build.mjs` writes ../assets/machine.svg and ../assets/machine.json.
+// Deterministic: no randomness, no clock.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +15,7 @@ const W = 4000;
 const H = 1800;
 const AZ = 57;
 
+// World: x along the bench (left to right), y toward the viewer (0 back, 330 front), z up. Bench top at z = 0.
 const BENCH = { x: -70, y: 0, w: 3790, d: 330, r: 6 };
 const BENCH_T = 40;
 const LEG_Z = -190;
@@ -54,6 +58,7 @@ const FZ = (x, y, z) => G.frameAlong([x, y, z], [0, 0, 1]);
 const byDepth = (list, key = (p) => p) => [...list].sort((a, b) => k.depthOf(key(a), P) - k.depthOf(key(b), P));
 const screwRing = (pts, z, r = 3.2) => L(pts.map(([x, y]) => k.ring(x, y, r, z, P, 14)).join(""), { tone: "lo" }) + D(pts.map(([x, y]) => at([x, y, z])), { size: 1 });
 
+// Ticks on a vertical face at y = yf: angle from the top, clockwise as seen from the front.
 function faceTicks(cx, yf, cz, r, count, every, [minor, major], from = 0, span = Math.PI * 2) {
   const closed = Math.abs(span - Math.PI * 2) < 1e-9;
   const n = closed ? count : count + 1;
@@ -68,6 +73,7 @@ function faceTicks(cx, yf, cz, r, count, every, [minor, major], from = 0, span =
   return { minor: out.minor.join(""), major: out.major.join("") };
 }
 
+// A needle drawn flat in its dial's plane; the animator rotates the inner group about local (0, 0).
 function needle(id, cx, yf, cz, length, rest = 0) {
   const tip = length * 0.6;
   const body = `M-2.4 9L-1.2 ${-tip}L0 ${-length}L1.2 ${-tip}L2.4 9Z`;
@@ -80,6 +86,7 @@ function needle(id, cx, yf, cz, length, rest = 0) {
   return { svg, pivot: pt([cx, yf, cz]), matrix: k.sideMatrix([cx, yf], cz, P, "left") };
 }
 
+// A label plate lying on a top face: blank, with an inset outline, three rule lines and two screws.
 function labelPlate(x, y, w, d, z) {
   const plan = { x, y, w, d, r: 1.5 };
   const rules = [0.62, 0.8, 0.46].map((share, i) => k.lineOnTop([x + 7, y + 6 + i * ((d - 12) / 2)], [x + 7 + (w - 22) * share, y + 6 + i * ((d - 12) / 2)], z + 1.2, P)).join("");
@@ -91,6 +98,7 @@ function labelPlate(x, y, w, d, z) {
   );
 }
 
+// A blank plate standing on a front face (+y), for overlaid text.
 function facePlate(x, y, w, z, h) {
   const out = S(slab(x, y, w, 3, z, h, 1.2, 2, 0.4), { tone: "mid" });
   const yf = y + 3;
@@ -102,6 +110,7 @@ function knob(x, y, r, z, h) {
   return S(cyl(x, y, r, z, h, 28, 0.4), { tone: "mid" }) + L(k.knurl(x, y, r, z, z + h, 30, P), { tone: "lo" }) + L(k.lineOnTop([x, y], [x + r * 0.8, y + r * 0.3], z + h, P), { tone: "hi" }) + D([at([x, y, z + h])], { size: 0.9, tone: "hi" });
 }
 
+// A round housing on a vertical face that faces the viewer (+y), with a bezel, ribs and bolt dots.
 function _frontDisc(x, y0, z, r, depth, tone = "mid") {
   const F = FY(x, y0, z);
   return S(G.disc(0, depth, r, F, P), { tone });
@@ -356,6 +365,7 @@ function score() {
   out.push(knob(CX, 81, 7, 287, 14));
   out.push(S(slab(CX - 10, 60, 20, 84, 288, 16, 3, 3, 0.6), { tone: "mid" }));
   out.push(D([at([CX, 80, 304]), at([CX, 130, 304])], { size: 0.9 }));
+  // dial housing, face at y = 172, centre z = 236
   const DZ = 236;
   const F = FY(CX, 144, DZ);
   out.push(S(slab(CX - 8, 136, 16, 10, 278, 12, 2, 2, 0.4), { tone: "mid" }));
@@ -417,6 +427,7 @@ function rank() {
   for (const x of []) {
     out.push(S(slab(x, 14, 20, 24, 12, 466, 2, 2, 0.8), { tone: "mid", inner: L([40, 460].map((z) => k.sideSeam({ x, y: 14, w: 20, d: 24, r: 2 }, z, P, 2)).join(""), { tone: "faint" }) }));
   }
+  // 16 trays, bottom to top (slot 16 lowest)
   const slots = [];
   for (let i = 0; i < 16; i++) {
     const z = Z0 + i * PITCH;
@@ -434,6 +445,7 @@ function rank() {
   out.push(upright(X1));
   out.push(S(slab(X0 - 6, 10, X1 - X0 + 32, 32, 478, 12, 3, 3, 1), { tone: "mid" }));
   out.push(screwRing([[X0 + 10, 26], [X1 + 10, 26]], 490, 3));
+  // guide rails in front of the uprights and the carriage (moves up one slot per step)
   for (const x of [X0 - 14, X1 + 18]) {
     out.push(S(slab(x, 40, 16, 46, 12, 10, 1, 2, 0.4), { tone: "mid" }));
     out.push(S(cyl(x + 8, 92, 6, 12, 466, 20), { tone: "hi", crease: "none" }));
@@ -483,6 +495,7 @@ function tldr() {
   out.push(A(slab(3074, 160, 58, 48, 52, 4, 1.5, 2, 0.5)));
   out.push(L(k.planOutline({ x: 3080, y: 110, w: 46, d: 36, r: 1 }, 56, P, 2) + k.planOutline({ x: 3080, y: 166, w: 46, d: 36, r: 1 }, 56, P, 2), { tone: "mid" }));
   for (const x of CX) out.push(S(cyl(x, CY[1], 22, 20, 10, 6), { tone: "mid" }), col(x, CY[1], 30, 214));
+  // ram (moves down by the stroke)
   const RZ = 214;
   const ram = { x: 2706, y: 72, w: 248, d: 156, r: 4 };
   let ramSvg = "";

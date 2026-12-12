@@ -13,6 +13,7 @@ const png = (w, h) => {
   b.writeUInt32BE(h, 20);
   return b;
 };
+// SOI, an APP0 segment, then SOF0 with height before width.
 const jpeg = (w, h) => {
   const b = Buffer.alloc(40);
   b.set([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10], 0);
@@ -62,6 +63,7 @@ const serve = (bodies) => {
 };
 
 test("a story keeps only real pictures: no avatar, no logo, nothing under 300px on its short side", async () => {
+  // The Epic Games story's picture was a 96px Gravatar default, enlarged to a white blob on screen.
   const urls = [
     "https://secure.gravatar.com/avatar/0a1b2c?s=96&d=mm",
     "https://example.com/assets/site-logo.png",

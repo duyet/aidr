@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+// ElevenLabs TTS with word timings, in the same output shape as media-use's heygen-tts.mjs:
+// a wav plus a words JSON of [{ id, text, start, end }].
+//
+//   node scripts/tts-elevenlabs.mjs <voice-id> "Text" -o line.wav --words line.words.json [--speed 1.0] [--settings '{...}']
+//
+// Needs $ELEVENLABS_API_KEY and ffmpeg. Word times come from the API's character alignment.
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 
@@ -10,6 +16,7 @@ const opt = (name, def) => {
 const out = opt("-o");
 const wordsOut = opt("--words");
 const speed = Number(opt("--speed", "1"));
+// Voice settings default to a natural read; --settings takes a JSON object (videos/brand/voices.json).
 const settings = { stability: 0.4, similarity_boost: 0.75, style: 0.1, use_speaker_boost: true, ...JSON.parse(opt("--settings", "{}")) };
 if (!voice || !text || !out) throw new Error("usage: tts-elevenlabs.mjs <voice-id> <text> -o out.wav [--words w.json] [--speed n]");
 if (!process.env.ELEVENLABS_API_KEY) throw new Error("ELEVENLABS_API_KEY is not set");
@@ -20,6 +27,7 @@ const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}/wi
   body: JSON.stringify({
     text,
     model_id: "eleven_multilingual_v2",
+    // Lower stability lets the read move like speech; low style keeps it from performing.
     voice_settings: { ...settings, speed },
   }),
 });

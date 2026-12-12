@@ -1,3 +1,14 @@
+// How a story arrives (look axis "choreography"): the media reveal, the image drift (Ken Burns), the rank badge and
+// the copy lines, all from S.start (the cut, under the stinger). The camera push, image crossfades, paper card,
+// marker, stat and credit are shared (template/motion.js). Arrive fast, land soft, no overshoot.
+// `rankIn` is how long after the cut the rank badge starts: build.mjs turns it into S.rankIn, where the badge
+// tweens start, and S.rankAt, where the rankHit effect peaks.
+
+/**
+ * How long a hit element (rank badge, stat, outro logo) takes to fade in, linearly, while its move lands softly
+ * over a longer ease. A viewer hears a hit as on time on the frame the element is first fully legible, which is
+ * the end of this fade, so each hit key (S.rankAt, S.statAt, O.hit) is its start plus FADE.
+ */
 export const FADE = 4 / 30;
 
 export const CHOREOGRAPHIES = [

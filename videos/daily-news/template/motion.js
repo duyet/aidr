@@ -1,3 +1,7 @@
+// AI;DR Daily — one paused GSAP timeline for the whole broadcast.
+// Reads window.__DN (absolute times, written by scripts/build.mjs). Deterministic: no clocks, no random.
+// Motion rules (aidr-motion-designer): arrive fast / land soft, stagger 2–4 frames, nothing freezes
+// (every scene runs one linear camera push), no bounce.
 (() => {
   const D = window.__DN;
   const F = 1 / 30;
@@ -5,6 +9,7 @@
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
+  // Clips outside their window are display:none, so the clip is shown (hidden) while fn measures el.
   function measured(el, fn) {
     const clip = el.closest("[data-start]");
     const saved = clip.getAttribute("style");
@@ -16,6 +21,7 @@
     return out;
   }
 
+  // Shrink a text block until it fits its box (max lines * line-height). Fonts are loaded first.
   function fit(el, maxLines, minPx) {
     if (!el) return;
     measured(el, () => {
@@ -28,6 +34,7 @@
     });
   }
 
+  // Shrink a one-line block until it fits its parent's width; false when even minPx does not fit.
   function fitWidth(el, minPx) {
     if (!el) return;
     return measured(el, () => {
@@ -41,6 +48,8 @@
     });
   }
 
+  // Shrink a block until it ends a gap above `below`; hide it when even minPx does not clear
+  // (a no-image tile's paper title over its headline, in a short tile).
   function fitAbove(el, below, gapPx, minPx) {
     if (!el) return;
     measured(el, () => {
@@ -56,10 +65,13 @@
     });
   }
 
+  // Clamp a block to the whole lines that fit above its clipping parent's bottom padding, so the clip never cuts a
+  // line through; hide it when not one line fits. Offsets, not rects, so a transform on the way in is ignored.
   function clampLines(el) {
     if (!el) return;
     measured(el, () => {
       const box = el.offsetParent;
+      // A layout that hides the card (a statement) has nothing to clamp.
       if (!box) return;
       const lh = parseFloat(getComputedStyle(el).lineHeight);
       const room =
@@ -82,6 +94,7 @@
     const tl = gsap.timeline({ paused: true });
     const vertical = D.fmt === "9x16";
     const L = window.__LOOK;
+    // A hit element turns fully legible on its hit key: a linear fade of D.fade from its start (choreography.mjs FADE).
     const fadeIn = (el, at) =>
       tl.fromTo(
         el,
@@ -132,13 +145,14 @@
       { yPercent: 0, duration: 0.5, ease: LAND },
       D.chrome.start + 0.25
     );
+    // The chrome clip is display:none at build time, so show it (hidden) while the crawl is measured.
     const crawl = $(".ticker .crawl");
     const chrome = crawl.closest("[data-start]");
     const saved = chrome.getAttribute("style");
     chrome.style.display = "block";
     chrome.style.visibility = "hidden";
     const labelW = $(".ticker .label").offsetWidth;
-    const half = crawl.scrollWidth / 2;
+    const half = crawl.scrollWidth / 2; // crawl content is written twice for a seamless loop
     if (saved === null) chrome.removeAttribute("style");
     else chrome.setAttribute("style", saved);
     const speed = vertical ? 150 : 170;
@@ -172,6 +186,7 @@
       fit($(".head", sc), S.layout === "stat" || vertical ? 2 : 4, 40);
       fitWidth($(".kicker", sc), 22);
       fit($(".stat", sc), 1, 48);
+      // A long (often Vietnamese) paper title would push the abstract out of the card.
       fit($(".paper .ptitle", sc), vertical ? 3 : 2, 48);
       clampLines($(".paper .abs", sc));
 
@@ -198,6 +213,8 @@
         t
       );
 
+      // An image far from its box's shape (a wide social card in a narrower box) shows whole over a blurred copy
+      // of itself: a cover crop plus the drift would cut through the text baked into it.
       const frames = $$(".media .frame", sc);
       const pic = $(".media .pic", sc);
       const box = pic
@@ -313,6 +330,7 @@
 
     D.wipes.forEach((W, i) => L.transition(tl, $("#wipe-" + i), W, H));
 
+    // Yellow belongs to the headline marker alone: a yellow caption word beside it made two focal points.
     D.caps.forEach((C, ci) => {
       const line = $("#cap-" + ci + " .line");
       tl.fromTo(

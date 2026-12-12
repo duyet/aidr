@@ -1,3 +1,6 @@
+// The AI;DR voice cast (videos/brand/voices.json) for the daily brief.
+// Hosts are keyed by a slug of their name ("Tyler Cruz" → "tyler-cruz"); script.json names them in
+// `anchor`. The order is a seeded shuffle (seed = edition date), so a re-run drafts the same hosts.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -12,6 +15,7 @@ export const slug = (name) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
+// { provider, model, settings, hosts: { key: { id, name, gender } } } for one language.
 export function loadCast(config, lang = config.voice.lang ?? "en") {
   const file = resolve(ROOT, config.voice.cast);
   const all = JSON.parse(readFileSync(file, "utf8"));
@@ -38,6 +42,7 @@ export function hostOrder(keys, seed) {
   return out;
 }
 
+// The show's rule: never the same voice twice in a row, and the closer is not the opener.
 export function castProblems(parts) {
   const problems = [];
   for (let i = 1; i < parts.length; i++)

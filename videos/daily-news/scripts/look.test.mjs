@@ -1,3 +1,4 @@
+// node --test videos/daily-news/scripts/*.test.mjs
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -89,6 +90,8 @@ test("rotate shows every id once per cycle, and the same day always gets the sam
   }
 });
 
+// Every auto intro is frame-0 safe (looks.test.mjs), so the opening rotates like the other axes; a pin-shaped
+// default would freeze it on the grid again.
 test("the unpinned intro rotates over every auto intro and never repeats on adjacent days", () => {
   const auto = AXES.intro.filter((e) => e.auto).map((e) => e.id);
   assert.ok(auto.length >= 4, auto.join(", "));
@@ -232,9 +235,13 @@ test("a story whose images all failed never gets full, even when its script asks
   ]);
 });
 
+// The poster panel is the cover story's scene: a chooser that ignored the registry's `suits` (or the thumb) would
+// never show it, and a second poster would make the cover story's look ordinary. The cover is the story frame 0
+// and the cover still open on, so an image-less thumb story hands the poster to the story that stands in for it.
 test("the cover story gets the poster panel, and only it", () => {
   const edition = e13();
   const script = templateScript(edition, hosts);
+  // 2026-10-13: story 2 is a paper with no image; the cover falls back to story 1.
   for (const [thumb, poster] of [
     [1, 1],
     [2, 1],
@@ -291,6 +298,7 @@ test("a pinned layout wins over the rules, and an unknown one fails the build", 
   assert.deepEqual(over.notes, []);
 });
 
+/** Three of one id in a row only when no other id is eligible; stat and statement at most twice, poster once. */
 function assertSpread(ids, script, label) {
   const count = (id, upto = ids.length) =>
     ids.slice(0, upto).filter((x) => x === id).length;
@@ -444,6 +452,8 @@ test("rotatePair rejects pools it cannot walk", () => {
   );
 });
 
+// A new rotating axis must not reshuffle the days already planned: rotatePair only walks transition and
+// background, so a third free axis (intro, choreography) leaves their schedule as #631 shipped it.
 test("the new axes leave the transition/background schedule of #631 as it was", () => {
   const was = {
     "2026-10-14": "shutter/grid",
@@ -466,6 +476,10 @@ const DAY_AXES = Object.fromEntries(
 );
 const dayLook = (l) => Object.keys(DAY_AXES).map((axis) => l[axis]);
 
+// Two weeks of CI days from launch: what a regular viewer sees, picture and sound. A rotation bug (an axis frozen by a
+// pin-shaped default, a pool that stopped rotating, a pair that ping-pongs) shows up here as a repeat or a missing
+// variant. Story scenes follow each story's pictures and facts, not the date, so they may repeat the day before; the
+// committed editions, unpinned and spread over the same days, must still show every scene.
 test("over two weeks of CI days, no day repeats yesterday's intro, look or sound, and every variant shows", () => {
   const days = datesFrom("2026-10-16", 14);
   const rows = days.map((date) => {
@@ -517,6 +531,7 @@ test("over two weeks of CI days, no day repeats yesterday's intro, look or sound
   );
 });
 
+// "Regularly": each cycle of a rotating axis is a permutation of its pool, so any 2n - 1 days hold a full cycle.
 test("every rotating variant shows within any 2n - 1 days of its axis over two years (n = its pool size)", () => {
   const looks = TWO_YEARS.map((d) => lookOn(d));
   for (const [axis, pool] of Object.entries(DAY_AXES)) {
@@ -530,6 +545,8 @@ test("every rotating variant shows within any 2n - 1 days of its axis over two y
   }
 });
 
+// A model request (script.json story.scene, #1212) is a preference, not a pin: it passes the registry's own limits
+// (image need, max a day, never three in a row) or the scene that fits the story is used, with a note saying why.
 test("a requested scene is honoured when it passes the registry's limits, else the fit wins with a note", () => {
   const edition = e13();
   const script = { ...templateScript(edition, hosts), thumb: undefined };

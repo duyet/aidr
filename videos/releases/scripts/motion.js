@@ -1,7 +1,10 @@
+// The single paused timeline for a release film. Inlined into both compositions by build.mjs,
+// which sets window.__FILM (all times in seconds). Motion rules: aidr-motion-designer.
 (() => {
   const F = window.__FILM;
   const tl = gsap.timeline({ paused: true });
 
+  // Parking ease: each frame covers k of the remaining distance, normalised to end at rest.
   const park =
     (dur, k = 0.15) =>
     (p) =>
@@ -79,6 +82,7 @@
   arrive("#t-dates", { y: 16, opacity: 0, filter: "blur(4px)" }, 2.35, 0.5);
   leave("#title-out", F.title.dur);
 
+  // Poster and statement scenes (scripts/scenes.mjs): same beats, no paint filter on any move.
   const land = (target, from, at, dur = 0.6, k = 0.15) =>
     tl.fromTo(
       target,

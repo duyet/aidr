@@ -1,3 +1,7 @@
+// The summary grid (theme.intro "grid"): one layout per format and story count, so frame 0, the
+// thumbnail, has no empty cell. Tiles follow rank order and tile k takes area AREAS[k]. An odd count
+// gives the lead story a hero cell. `type` scales every tile's text and badge (1 = the six-story grid),
+// `hero` the lead tile's. build.mjs tags .tiles with data-n and emits gridCss(n).
 export const AREAS = "abcdefgh";
 
 export const GRID = {

@@ -1,11 +1,19 @@
+// Release-film scene layouts beyond the default capture window. A film.json scene may name one with `layout`; the
+// ids are the daily look registry's (videos/daily-news/scripts/looks/layout.mjs), so a name means the same thing in
+// both films. The release film draws each one itself: the daily CSS targets the daily story DOM.
+//   poster     the cover scene: the copy in ink on a flat yellow panel, the capture on the paper side
+//   statement  no capture: the scene's title centred in large italic serif with the marker, the rows under it
+// No scene uses a paint filter (blur, drop-shadow): software Chrome repaints it on every 4K frame (#962).
 import { LAYOUTS } from "../../daily-news/scripts/looks/layout.mjs";
 
+/** `capture`: the scene shows the page screenshot, so it needs `shot` on disk. */
 export const SCENE_LAYOUTS = {
   window: { capture: true },
   poster: { capture: true },
   statement: { capture: false },
 };
 
+/** The layout a scene asks for (default: the capture window); an id the registry or the release film lacks fails the build. */
 export function sceneLayout(id, where) {
   if (id === undefined) return "window";
   const known = LAYOUTS.map((l) => l.id);
@@ -18,6 +26,7 @@ export function sceneLayout(id, where) {
   return id;
 }
 
+/** The capture window of a scene: the format's default, or the poster's, which sits on the paper side of the panel. */
 export function windowFor(layout, fmt, base) {
   if (layout !== "poster") return base;
   return fmt === "9x16"

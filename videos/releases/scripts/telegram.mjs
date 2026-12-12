@@ -1,4 +1,11 @@
 #!/usr/bin/env node
+// Send one release cut to Telegram as a native video, from this machine (Bot API multipart upload, 50 MB cap).
+// Uploads the social copy (scripts/social.sh: 16:9 → -x.mp4, 9:16 → -tiktok.mp4, both under 28 MB),
+// with the YouTube title as caption and Release notes / YouTube buttons. Records the message on the
+// cut's STATUS.json row and refuses to post the same cut to the same chat twice (Telegram cannot unpost).
+// Staging chat ($TELEGRAM_STAGING_CHAT_ID) unless --chat <id> or --prod (TELEGRAM_EN_CHAT_ID / TELEGRAM_VI_CHAT_ID).
+// TELEGRAM_BOT_TOKEN and chat ids come from the environment, then the repo .env.local.
+// Usage: scripts/telegram.mjs v0.1.13-en-16x9 [--chat <id>] [--prod] [--dry-run]
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
@@ -56,6 +63,7 @@ if (sent) {
   process.exit(0);
 }
 
+// The social copy; social.sh writes it on demand.
 const master = join(ROOT, version, "renders", `aidr-${cut}.mp4`);
 const file = master.replace(
   /\.mp4$/,

@@ -1,6 +1,12 @@
+// The video's look, derived from the edition's date at build time and never stored.
+// Every axis rotates over its `auto` ids so two adjacent days (or weeks) never share a value, with no
+// memory of yesterday: CI never commits, so a look read back from a committed script froze every CI day.
+// Transition and background rotate together as combinations, so the whole look never ping-pongs either.
+// `script.theme` pins an axis: a key it sets wins, and an id outside the axis fails the build.
 import { LAYOUTS as LAYOUT_ENTRIES, AXES as REGISTRY } from "./looks/index.mjs";
 import { parseWeek } from "./week.mjs";
 
+// Pools come from the registry (looks/): every entry is pinnable, the `auto` ones rotate.
 const AXES = Object.fromEntries(
   Object.entries(REGISTRY).map(([axis, list]) => [
     axis,
@@ -12,14 +18,17 @@ const AXES = Object.fromEntries(
 );
 const PIN_ONLY = ["accent"];
 const PAIR = ["transition", "background"];
+// Story layouts are chosen per story from what the story has, not rotated by date (looks/layout.mjs).
 const LAYOUTS = Object.fromEntries(
   LAYOUT_ENTRIES.map(({ id, image, max, suits }) => [id, { image, max, suits }])
 );
+/** A dollar figure ("$40B"): a story whose English bullet names one leads with it. auto-script reads its stat with it. */
 export const MONEY = /\$[\d.,]+\s?[KMBT]?\b/;
 
 const DAY = 86400000;
 const mod = (a, n) => ((a % n) + n) % n;
 
+/** FNV-1a, 32-bit. Local on purpose: a change to the cast's seeding must not reshuffle looks. */
 function fnv(s) {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++)
@@ -40,6 +49,7 @@ function shuffle(ids, seed) {
   return out;
 }
 
+/** "YYYY-MM-DD" → days since 1970-01-01; "week-YYYY-Www" → weeks (consecutive weeks are consecutive numbers). */
 export function dayNumber(key) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(key))
     return Date.parse(`${key}T00:00:00Z`) / DAY;
@@ -51,6 +61,11 @@ export function dayNumber(key) {
   throw new Error(`look key "${key}": expected YYYY-MM-DD or week-YYYY-Www`);
 }
 
+/**
+ * The id for `day` on one axis. Days run in cycles of n: each cycle is a seeded shuffle of the ids, and when
+ * a cycle would open with the id the previous one closed on, its first two swap. So the id changes every day
+ * and each id shows once per cycle. Two ids alternate; one id is constant.
+ */
 export function rotate(list, day, axis) {
   const ids = [...list].sort();
   const n = ids.length;
@@ -62,6 +77,13 @@ export function rotate(list, day, axis) {
   return p[day - c * n];
 }
 
+/**
+ * The ids for `day` on two free axes with pools of the same size n >= 3, as one walk over all n*n pairs.
+ * a = day mod n and b = day + floor(day / n) mod n, so a window of n*n days shows every pair once. Both ids
+ * change every day (b steps by 1 inside a block and by 2 across a block edge) and a is never the same two
+ * days apart, so the look never goes A B A B. The sequence has period n*n, which is what a window of n*n
+ * distinct days forces; each pool's order is seeded by its axis name.
+ */
 export function rotatePair(listA, listB, day, axisA, axisB) {
   const n = listA.length;
   if (n < 3 || listB.length !== n)
@@ -75,9 +97,15 @@ export function rotatePair(listA, listB, day, axisA, axisB) {
   return [a[mod(day, n)], b[mod(day + Math.floor(day / n), n)]];
 }
 
+/** The story `script.thumb` names, else rank 1, else the first. */
 export const thumbStory = ({ stories = [], thumb }) =>
   stories.find((s) => s.rank === (thumb?.story ?? 1)) ?? stories[0];
 
+/**
+ * The story that frame 0, the cover still and the poster scene all open on: the thumb story (rank 1 when the
+ * script names none) when it has a picture, else the first ranked story with one, else the thumb story.
+ * `images` must be the files that exist.
+ */
 export function coverStory(script) {
   const stories = script.stories ?? [];
   const thumb = thumbStory(script);
@@ -85,6 +113,11 @@ export function coverStory(script) {
   return pictured(thumb) ? thumb : (stories.find(pictured) ?? thumb);
 }
 
+/**
+ * Why `id` cannot be this story's scene, or "" when it can: an id outside the registry, a scene that needs a picture
+ * the story lacks, a scene already shown `max` times today, or the third in a row. A pin skips the last two; a
+ * request (`story.scene`, the model's) keeps all of them, so one answer cannot make six posters or a monotone day.
+ */
 export function sceneProblem(id, images, history) {
   if (typeof id !== "string" || !Object.hasOwn(LAYOUTS, id))
     return `is not a scene; use ${Object.keys(LAYOUTS).join(" | ")}`;
@@ -97,10 +130,18 @@ export function sceneProblem(id, images, history) {
   return "";
 }
 
+/**
+ * { [rank]: layout id } in script order, plus a note for each request it could not honour.
+ * Priority: an eligible `story.layout` pin, then the `story.scene` the script model requested when it passes the
+ * same limits (`sceneProblem`), then the scene that suits the story best (looks/layout.mjs `suits`) among those
+ * whose image requirement and `max` allow it, never the same id three times in a row while another fits. `images` must be the files that exist; `money` reads the English bullet only, because visub rewrites the
+ * screen text and both cuts must get the same layouts.
+ */
 function chooseLayouts(script, edition) {
   const layouts = {};
   const notes = [];
   const history = [];
+  // The poster marks a cover the script chose: with no `thumb`, no story gets it.
   const cover = script.thumb ? coverStory(script) : undefined;
   for (const [index, story] of (script.stories ?? []).entries()) {
     const { rank, layout: pin } = story;
@@ -155,6 +196,10 @@ function chooseLayouts(script, edition) {
   return { layouts, notes };
 }
 
+/**
+ * { intro, transition, background, choreography, accent?, layouts, notes } for this edition. Takes no language: build passes
+ * script.json for every cut, with each story's images already filtered to the files that exist.
+ */
 export function resolveLook(script, edition) {
   const pin = script.theme ?? {};
   for (const [axis, id] of Object.entries(pin)) {
@@ -169,6 +214,8 @@ export function resolveLook(script, edition) {
       );
   }
   const day = dayNumber(edition.date);
+  // The pair walks its combinations together (rotatePair) while both are free; every other axis, and a lone
+  // free one of the pair, rotates on its own.
   const paired = PAIR.every((axis) => !(axis in pin));
   const joint = paired
     ? rotatePair(AXES[PAIR[0]].auto, AXES[PAIR[1]].auto, day, ...PAIR)

@@ -1,4 +1,15 @@
 #!/usr/bin/env node
+// Voice every line of editions/<date>/script.json, one or more anchors per line.
+// Anchors are the ElevenLabs cast in videos/brand/voices.json (config.voice.cast), keyed by name slug;
+// HeyGen (config.voice.heygen) is the fallback when ElevenLabs is unavailable, picked by the host's gender.
+// A line is a string (spoken by the segment's anchor) or a list of { anchor, text } parts, which are
+// voiced separately and joined with a short breath into one segment file.
+// Writes editions/<date>/voice/<id>.wav and <id>.words.json (word timings for captions and cues).
+// Parts are cached by provider + voice + text, so editing one sentence re-voices only that sentence.
+// If ElevenLabs cannot voice the day (quota short for the uncached sentences, key missing or rejected,
+// or --no-voice), nothing is voiced: voice/mode.json says { "voice": false } and build.mjs makes the
+// silent cut (music bed, sfx, read-along captions). No HeyGen fallback and no mixed cut in that case.
+// Usage: node scripts/voice.mjs 2026-10-02 [--lang vi] [--no-voice]
 import { execFile, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -15,6 +26,8 @@ const TTS = resolve(
   ROOT,
   "../../.agents/skills/media-use/audio/scripts/heygen-tts.mjs"
 );
+// HeyGen needs an interactive sign-in, so unattended runs (CI, a Managed Agents sandbox) set
+// AIDR_NO_HEYGEN=1: a part ElevenLabs cannot voice then fails the run instead of falling back.
 const NO_HEYGEN =
   process.env.AIDR_NO_HEYGEN === "1" || process.env.CI === "true";
 
@@ -65,6 +78,7 @@ const probe = (f) =>
       .trim()
   );
 
+// ElevenLabs allows few concurrent requests on small plans: run two at a time, retry on 429.
 let slots = 2;
 const waiting = [];
 async function limited(fn) {
@@ -78,7 +92,8 @@ async function limited(fn) {
   }
 }
 
-let stop = null;
+// ElevenLabs with-timestamps: mp3 → 48 kHz mono wav, character alignment → [{ id, text, start, end }].
+let stop = null; // the first QuotaError: parts still queued must not call the API
 async function elevenlabs(voiceId, text, wav, wordsFile) {
   if (!process.env.ELEVENLABS_API_KEY)
     throw new QuotaError("ELEVENLABS_API_KEY is not set");
@@ -107,6 +122,7 @@ async function elevenlabs(voiceId, text, wav, wordsFile) {
   }
   if (!res.ok) {
     const body = await res.text();
+    // 401 is a rejected key or an exhausted quota; 402 is billing; quota_exceeded can ride on a 429.
     const msg = `ElevenLabs ${res.status}: ${body.slice(0, 200)}`;
     throw res.status === 401 ||
       res.status === 402 ||
@@ -257,6 +273,7 @@ function goNoVoice(reason) {
 if (process.argv.includes("--no-voice")) goNoVoice("--no-voice");
 
 if (config.voice.provider === "elevenlabs") {
+  // Characters still to synthesize: uncached sentences by a cast host, each file once.
   const todo = new Map();
   for (const part of segments.flatMap((s) => s.parts)) {
     const { host, file } = lookup(part);

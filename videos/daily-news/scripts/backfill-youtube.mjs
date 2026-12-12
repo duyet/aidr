@@ -1,4 +1,15 @@
 #!/usr/bin/env node
+// YouTube-only backfill of the daily videos the daily run never posted (issues #962, #635).
+// Reads the live day pages (`/date/<date>.md`, the same record the day video watchdog checks), picks the oldest
+// missing YouTube cuts (en 16:9 "youtube", en 9:16 "short", Vietnamese-subtitle "visub"), re-renders each one from
+// an edition rebuilt out of the day page, and runs publish.mjs `--steps render,gate,upload,attach --uploader api`:
+// the daily run's own upload and day page record, so the day page and the watchdog see the id. It never runs the
+// facebook or telegram steps and never touches the Page or a channel.
+// Dry run is the default: it prints the plan (and the commands) and changes nothing. --live uploads, in public.
+// Quota: the Data API gives 10,000 units a day, an upload costs 1,600 (+ thumbnail and playlist), so a day holds at
+// most 5 uploads, and the daily run needs its own 3 (--reserve). Pace with --limit; it never exceeds the budget.
+// Usage: node scripts/backfill-youtube.mjs [--live] [--limit 4] [--date YYYY-MM-DD] [--days 30] [--reserve 3]
+//        [--privacy private|unlisted|public]
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -9,7 +20,9 @@ import { dayPageIds } from "./status.mjs";
 const ROOT = resolve(import.meta.dirname, "..");
 
 export const QUOTA_UNITS_PER_DAY = 10_000;
+/** videos.insert 1,600 + thumbnails.set 50 + playlistItems.insert 50, rounded up for a Short too. */
 export const UNITS_PER_UPLOAD = 1700;
+/** Uploads the daily run makes each day (en 16:9, en Short, visub), on the same quota. */
 export const DAILY_RUN_UPLOADS = 3;
 export const MAX_UPLOADS_PER_DAY = Math.floor(
   QUOTA_UNITS_PER_DAY / UNITS_PER_UPLOAD
@@ -17,6 +30,7 @@ export const MAX_UPLOADS_PER_DAY = Math.floor(
 export const DEFAULT_LIMIT = 4;
 export const MIN_STORIES = 3;
 
+/** Uploads this run may make: the ask, capped by what the day's quota holds after the daily run's share. */
 export function uploadBudget({
   limit = DEFAULT_LIMIT,
   reserve = DAILY_RUN_UPLOADS,
@@ -27,6 +41,8 @@ export function uploadBudget({
   return Math.max(0, Math.min(limit, MAX_UPLOADS_PER_DAY, room));
 }
 
+/** The cuts of a date with no YouTube id, from its live day pages ({ en, vi }: dayPageIds answers). A 404 page is
+ *  `{}` and an existing one has the keys (maybe undefined), so no `16x9` key means no day page: nothing to do. */
 export function missingCuts(date, pages) {
   if (!("16x9" in (pages.en ?? {}))) return [];
   const cuts = [];
@@ -39,6 +55,8 @@ export function missingCuts(date, pages) {
   return cuts;
 }
 
+/** The oldest `budget` missing cuts, grouped per date (a date may be taken in part). `days` is
+ *  [{ date, cuts }]; `done` holds "date:cut" keys finished already (STATUS.json), never planned again. */
 export function pickWork(days, budget, done = new Set()) {
   const plan = [];
   let left = budget;
@@ -59,9 +77,12 @@ export const shiftDate = (date, days) =>
     .toISOString()
     .slice(0, 10);
 
+/** Dates to scan, newest first: the `days` before `today` (today is the daily run's). */
 export const scanDates = (today, days) =>
   Array.from({ length: days }, (_, i) => shiftDate(today, -(i + 1)));
 
+/** The commands one date needs, in order. English first: visub reuses its voice and timing. AIDR_FORMATS keeps a
+ *  run to the formats it needs. No facebook, telegram or check step ever appears here. */
 export function commandsFor(
   date,
   cuts,
@@ -94,6 +115,8 @@ export function commandsFor(
 
 const unescapeMd = (s) => s.replace(/\\([\\`*_{}[\]()#+\-.!|<>~])/g, "$1");
 
+/** The "## AI;DR" bullets of a day page: { text, id } where id is the 8-character story id of its link. A bullet
+ *  with no link (its story is not in that day's archive) has id null and cannot be resolved. */
 export function parseBullets(md) {
   const section =
     md.match(/^## AI;DR\s*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m)?.[1] ?? "";
@@ -110,6 +133,9 @@ export function parseBullets(md) {
     });
 }
 
+/** edition.json stories from the day pages: the linked bullets only, as the bullet text (English, and Vietnamese
+ *  matched by story id), the story's title, category and source link, and its image urls (`story` is the
+ *  /api/story answer). Throws under MIN_STORIES: the template needs a real edition. */
 export async function buildStories({ enMd, viMd, count, story }) {
   const vi = new Map(parseBullets(viMd).map((b) => [b.id, b.text]));
   const linked = parseBullets(enMd).filter((b) => b.id);
@@ -147,6 +173,8 @@ const getText = async (url) => {
   return res.text();
 };
 
+/** Writes editions/<date>/edition.json from the live day pages (the public API only serves today). An existing
+ *  edition.json (one of the committed ones) is kept as it is. */
 async function writeEdition(date) {
   const dir = join(ROOT, "editions", date);
   const file = join(dir, "edition.json");
@@ -173,6 +201,7 @@ async function writeEdition(date) {
   console.log(`  edition.json from the day page: ${stories.length} stories`);
 }
 
+/** What stops the whole run, not just one date: the daily quota used up, or a rejected OAuth token/broker. */
 export const isQuotaError = (text) =>
   /quotaExceeded|exceeded your quota|dailyLimitExceeded/i.test(text);
 export const isAuthError = (text) =>

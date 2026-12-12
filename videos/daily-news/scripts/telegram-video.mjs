@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// Send a day video to Telegram as a real video (Bot API sendVideo, multipart), not a YouTube link card.
+// Used by publish.mjs; also runnable alone to test a send:
+//   node scripts/telegram-video.mjs --file clip.mp4 --chat <id> [--fmt 16x9|9x16] [--caption "Title"] [--lang en|vi] [--date YYYY-MM-DD] [--youtube <id>]
+// Needs TELEGRAM_BOT_TOKEN (env or the repo .env.local). ffmpeg/ffprobe: $FFMPEG/$FFPROBE else PATH (ffprobe is optional).
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
@@ -8,6 +12,7 @@ import { siteLink } from "./site-links.mjs";
 const REPO = resolve(import.meta.dirname, "../../..");
 const FFMPEG = process.env.FFMPEG || "ffmpeg";
 const FFPROBE = process.env.FFPROBE || "ffprobe";
+// The Bot API rejects uploads over 50 MB; stay under it with margin.
 export const TG_LIMIT_BYTES = 49e6;
 const AUDIO_KBPS = 128;
 
@@ -25,6 +30,7 @@ export function envVar(name) {
 const q = (a) => (/^[\w./:=@,%-]+$/.test(a) ? a : JSON.stringify(a));
 export const fmtCmd = (cmd, args) => [cmd, ...args].map(q).join(" ");
 
+/** Duration (s), size and dimensions of a video. ffprobe when present, else parse `ffmpeg -i` stderr. */
 export function probeMedia(file) {
   const bytes = statSync(file).size;
   const p = spawnSync(
@@ -71,6 +77,7 @@ export function probeMedia(file) {
 
 export const tgCopyPath = (src) => `${src.replace(/\.mp4$/i, "")}-tg.mp4`;
 
+/** ffmpeg args for the Telegram copy. `kbps` set = target video bitrate (size retry), else CRF. */
 export function tgEncodeArgs(src, dst, fmt, kbps) {
   const scale = fmt === "9x16" ? "scale=1080:-2" : "scale=1920:-2";
   const rate = kbps
@@ -146,6 +153,7 @@ export function makeTelegramCopy(src, fmt) {
   return dst;
 }
 
+/** Cover (or any image/video frame) as a JPEG with its long side at most 320 px, under Telegram's 200 kB thumbnail cap. */
 export function makeThumbnail(src, dst) {
   const scale =
     "scale='if(gt(iw,ih),min(320,iw),-2)':'if(gt(iw,ih),-2,min(320,ih))'";
@@ -170,6 +178,7 @@ export function makeThumbnail(src, dst) {
   throw new Error(`${basename(dst)} is over 200 kB`);
 }
 
+/** The day page, tagged like the Worker's Telegram day-page button (digestDayUrl). */
 export function dayUrl(date, lang) {
   const u = new URL(`https://aidr.today/date/${date}`);
   u.searchParams.set("lang", lang);
@@ -184,11 +193,13 @@ export function dayUrl(date, lang) {
 const escapeHtml = (s) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+/** Bold title, HTML-escaped, safely under the 1024-char caption cap. */
 export function videoCaption(title) {
   const t = title.length > 200 ? `${title.slice(0, 199)}…` : title;
   return `<b>${escapeHtml(t)}</b>`;
 }
 
+/** "▶ YouTube" only when the cut has an id; the day page always. */
 export function videoReplyMarkup({ date, lang, youtubeId }) {
   const row = [];
   if (youtubeId)
@@ -201,12 +212,14 @@ export function videoReplyMarkup({ date, lang, youtubeId }) {
   return { inline_keyboard: [row] };
 }
 
+/** The real channel per cut language: env var, else the wrangler.toml default. visub goes to the Vietnamese channel. */
 export const PROD_CHATS = {
   en: ["TELEGRAM_EN_CHAT_ID", "@aidr_today"],
   vi: ["TELEGRAM_VI_CHAT_ID", "-1004420104760"],
   visub: ["TELEGRAM_VI_CHAT_ID", "-1004420104760"],
 };
 
+/** The chat a cut posts to: --chat for every cut; else staging; with --prod its language's channel. */
 export function chatFor(lang, { override, prod, staging, env = envVar }) {
   if (override) return override;
   if (!prod) return staging;
@@ -214,12 +227,17 @@ export function chatFor(lang, { override, prod, staging, env = envVar }) {
   return env(name) ?? fallback;
 }
 
+/** The YouTube id behind a cut's button: its own; visub without one (not uploaded, or the upload failed) links the
+ *  English 16:9 video. */
 export const youtubeIdFor = (target, rows) =>
   target.youtube?.id ??
   (target.lang === "visub"
     ? rows.find((r) => r.lang === "en" && r.fmt === "16x9")?.youtube?.id
     : undefined);
 
+/** The id behind the "▶ YouTube" button. The button is optional, so a failed
+ *  day page lookup (site error, YouTube down) drops it instead of failing the
+ *  Telegram post: Telegram never waits on YouTube. */
 export async function telegramYoutubeId(target, rows, enPageId) {
   const own = youtubeIdFor(target, rows);
   if (own || target.lang !== "visub") return own;
@@ -231,6 +249,7 @@ export async function telegramYoutubeId(target, rows, enPageId) {
   }
 }
 
+/** Caption and buttons for a cut. visub reads as a Vietnamese post: its translated title and the Vietnamese buttons. */
 export function telegramPost({ date, lang, title, youtubeId }) {
   const l = lang === "visub" ? "vi" : lang;
   const t =
@@ -242,6 +261,7 @@ export function telegramPost({ date, lang, title, youtubeId }) {
   };
 }
 
+/** sendVideo with a file upload. Throws with Telegram's own error; never falls back to a link post. */
 export async function sendVideo({
   token,
   chatId,

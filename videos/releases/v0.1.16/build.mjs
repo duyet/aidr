@@ -1,4 +1,14 @@
 #!/usr/bin/env node
+// Build the v0.1.16 release film in one language, both shapes, from film.json:
+//   en: v0.1.16/ (16:9 master) and v0.1.16-9x16/      vi: v0.1.16-vi/ and v0.1.16-vi-9x16/
+//
+//   node v0.1.16/build.mjs [--lang en|vi]      (from videos/releases/; run capture.mjs first)
+//
+// Each highlight is one station of the launch film's machine (videos/aidr-launch-2026/assets,
+// drawn with the anatomy kit in aidr-launch-2026/machine/kit/) beside a real capture of the live
+// surface. Voice by the house cast (videos/brand/voices.json, ElevenLabs, cached by text in the
+// ignored assets/audio/voice/), burned-in captions, one mix at -14 LUFS. Needs ffmpeg on PATH and
+// $ELEVENLABS_API_KEY for lines not yet cached.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -35,8 +45,10 @@ const ff = (...args) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args], {
 const round = (t) => Math.round(t * FPS) / FPS;
 const r3 = (x) => Math.round(x * 1000) / 1000;
 
+// Voice: one line per section; hosts alternate in an order shuffled with the version as seed.
 mkdirSync(join(ROOT, "assets/audio/voice"), { recursive: true });
 cpSync(join(BRAND, "assets/fonts"), join(ROOT, "assets/fonts"), { recursive: true });
+// A section's voice is one line or a list of short parts, spoken by one host with a breath between them.
 const lines = [film.voice.title, ...film.scenes.map((s) => s.voice), film.voice.close].map((v) => [v].flat());
 const GAP = 0.35;
 const cast = JSON.parse(readFileSync(join(BRAND, "voices.json"), "utf8"));
@@ -65,6 +77,7 @@ const voices = lines.map((parts, k) => {
   return { host: host.name, parts: said, words: said.flatMap((p) => p.words.map((w) => ({ ...w, start: w.start + p.at, end: w.end + p.at }))) };
 });
 
+// Sections: as long as the line needs (lead + line + tail), rounded up to the 120 BPM beat.
 const LEAD = { title: 0.6, scene: 0.35, close: 0.5 };
 const MIN = { title: 3.5, scene: 5, close: 3 };
 const TAIL = 0.3;
@@ -78,6 +91,7 @@ const sections = kinds.map((kind, k) => {
   return sec;
 });
 const TOTAL = clock;
+// Every spoken part with its words on the film clock, for the voice check (../scripts/vo-report.mjs).
 writeFileSync(
   join(ROOT, `assets/audio/vo-${lang}.json`),
   `${JSON.stringify(voices.flatMap((v, k) => v.parts.map((p) => ({ section: k, kind: kinds[k], host: v.host, text: p.text, start: r3(sections[k].voiceAt + p.at), words: p.words }))), null, 1)}\n`,
@@ -89,6 +103,8 @@ const word = (k, key) => {
   return round(sections[k].voiceAt + w.start);
 };
 
+// Captions: the spoken words in short lines (English: up to 4 words, break on punctuation;
+// Vietnamese: a clause per line, about 34 characters), spoken forms swapped for written ones.
 const REPLACE = [["twenty-three pixels", "23 px"], ["hai mươi ba pixel", "23 px"], ["thirty minutes", "30 minutes"], ["ba mươi phút", "30 phút"], ["version zero point one point sixteen", "version 0.1.16"], ["phiên bản không chấm một chấm mười sáu", "phiên bản 0.1.16"], ["AI DR dot today", "aidr.today"], ["AI DR chấm today", "aidr.today"], ["AI DR", "AI;DR"]];
 const caps = [];
 voices.forEach((v, k) => {
@@ -112,12 +128,14 @@ voices.forEach((v, k) => {
     cur = [];
   };
   words.forEach((w, j) => {
+    // A Vietnamese line breaks before "và" (and) once it holds a clause, so the clause stays whole.
     if (lang === "vi" && /^và$/i.test(w.text) && cur.map((x) => x.text).join(" ").length >= 16) flush();
     cur.push(w);
     if (END.test(w.text)) return flush();
     const next = words[j + 1];
     const len = cur.map((x) => x.text).join(" ").length;
     const full = limit ? len >= limit : cur.length >= 4;
+    // A short punctuated tail (1-2 words) stays with this line instead of standing alone.
     const tail = words.slice(j + 1).findIndex((x) => END.test(x.text)) + 1;
     if (full && !WEAK.test(w.text) && next && !(tail > 0 && tail <= 2)) flush();
   });
@@ -130,6 +148,7 @@ caps.forEach((c, i) => {
   c.end = Math.min(c.words.at(-1).e + 0.45, next ? next.start : Infinity, sec.start + sec.dur - 0.1);
 });
 
+// Hits: each effect's measured peak lands on its visual event.
 const T = {
   title: sections[0],
   close: sections.at(-1),
@@ -141,9 +160,11 @@ const T = {
 const hits = [
   ["impact-bass-1", 0.1, 0.35],
   ["pop", 0.64, 0.25],
+  // The hatch runs power2.in, so it is fastest as it clears the frame.
   ["whoosh-cinematic", T.title.start + T.title.dur + 0.15, 0.32],
 ];
 T.scenes.forEach((s, i) => {
+  // The whoosh peaks on the camera's fastest frame (timeline.js: power3.inOut, mid-move).
   hits.push(["whoosh-short", i === 0 ? s.start + 0.55 : s.start + 0.3, 0.22]);
   s.tags.forEach((t) => hits.push(["click-soft", t + 0.03, 0.4]));
 });
@@ -171,6 +192,7 @@ ff("-ss", "16", "-t", String(TOTAL), "-i", join(VIDEOS, "aidr-launch/assets/bgm/
   f.push(`${hits.map((_, k) => `[x${k}]`).join("")}amix=inputs=${hits.length}:normalize=0,asplit=2[sfx][sfxonly]`);
   f.push(`[vmix][duck][sfx]amix=inputs=3:normalize=0,atrim=0:${TOTAL},loudnorm=I=-14:TP=-1.5:LRA=11[out]`);
   f.push(`[sfxonly]apad=whole_dur=${TOTAL},atrim=0:${TOTAL}[fx]`);
+  // sfx-<lang>.wav is the effects alone: mux it onto a render to check sync (aidr-video-review step 1).
   ff(...inputs, "-filter_complex", f.join(";"), "-map", "[out]", "-ar", "48000", `assets/audio/mix-${lang}.wav`, "-map", "[fx]", "-ar", "48000", `assets/audio/sfx-${lang}.wav`);
 }
 
@@ -195,6 +217,7 @@ const size = (name) => {
 const fontFaces = readFileSync(join(BRAND, "frame.md"), "utf8").split("\n").filter((l) => l.startsWith("@font-face")).join("\n");
 const logoTile = readFileSync(join(BRAND, "assets/logo.svg"), "utf8").replace(/<!--.*?-->\s*/s, "").replace(/width="160" height="160" /, "").replace(/role="img" aria-label="AI;DR"/, 'class="tile" aria-hidden="true"');
 
+// Where each station's action happens, in machine viewBox units (machine.json).
 const ANCHOR = {
   fetch: { box: "st-fetch", at: machine.pivots["needle-clock"] },
   "tldr-vi": { box: "st-tldr", at: machine.stations["st-tldr"].center },
@@ -214,6 +237,7 @@ function html(fmt) {
   const { W, H, form } = SHAPES[fmt];
   const tall = H > W;
   const scenes = film.scenes.map((s, i) => {
+    // A fetched file (film.captures.files) is one picture for both shapes.
     const shot = s.shot in film.captures.files ? s.shot : `${s.shot}-${form}`;
     return { ...ANCHOR[s.station], station: s.station, shot, before: s.before ?? null, size: size(shot), view: (tall && s.view9) || s.view, tags: s.tags.length, ...T.scenes[i] };
   });
@@ -225,6 +249,8 @@ function html(fmt) {
             <h2 class="title" id="h${i}-title">${marked(s.title, s.mark)}</h2>
           </div>
           <div class="win" id="w${i}"><div class="bar"><i></i><i></i><i></i><span>${esc(s.url)}</span></div><div class="view${s.shot === "daycard" ? " dark" : ""}"><img id="w${i}-img" src="capture/${esc(scenes[i].shot)}.png" alt="">${s.before ? `<img id="w${i}-before" src="capture/${esc(s.before)}.png" alt="">` : ""}</div></div>`;
+  // The cover: the frame of the scene it names, once that scene's window and tags have landed, with
+  // the hook over the machine side. Hidden in the film; render.sh shows it for the cover still.
   const coverScene = film.scenes.findIndex((s) => s.id === film.cover.scene);
   const cs = T.scenes[coverScene];
   const coverAt = r3(Math.min(cs.tags.at(-1) + 0.8, cs.start + cs.dur - 0.5));

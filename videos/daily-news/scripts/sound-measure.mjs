@@ -1,3 +1,27 @@
+// Measures the sound library and the music bed, and prints the tables scripts/looks/sound.mjs holds. Rerun it after
+// adding a file to a pool or changing config.music.file. `--write` rewrites the SFX table in sound.mjs; paste the
+// printed BED values by hand.
+//
+// Effects (every file in config.sfx.dir/manifest.json), decoded by ffmpeg to mono 48 kHz like the mix:
+//   peak   seconds from the file's start to its hit: on the one-frame (1/30 s) RMS envelope (5 ms hop), the first
+//          window within 1.5 dB of the loudest one, then the loudest 10 ms inside it. That lands on a swell's crest,
+//          an impact's attack or a two-note alert's louder note, so nothing in the file outside one frame of the
+//          peak is louder than it (sync.test.mjs checks every pool file). A first note well under the loudest one
+//          still sounds early: such a file does not belong in a pool.
+//   level  max momentary loudness (EBU R128 M, 400 ms, K-weighted, ffmpeg ebur128) with 0.5 s of silence appended
+//          so a short click fills a whole window. sound.mjs plays every pool member at its reference file's level.
+//   hit    max 50 ms RMS, printed per pool after gain: a level check with a window short enough to see the hit.
+//   same   files whose decoded audio is identical (whoosh-short is whoosh): one of them can never be a second
+//          pool member, because rotating between them changes nothing anyone hears.
+// Bed (config.music.file), from the 10 ms energy envelope:
+//   grid     the autocorrelation peak of the onset envelope (positive energy rises) between 0.2 s and 1 s, its
+//            phase the fold of the envelope at that period. The bed's grid is 0.25 s: eighth notes at 120 BPM
+//            (`hyperframes beats` reports the same grid as "240 bpm").
+//   phrase   4 bars of 4/4, 32 grid steps (8 s). The bed's sections enter on phrase starts: the `attack` column (the
+//            steepest 30 ms energy rise at the start) is about 14 dB at 16, 80 and 112 s, against a grid median of 3.
+//   starts   phrase starts whose first 2 s stay full (no 0.25 s bin more than 12 dB under the bed's median):
+//            8 s is out, it opens on the break at 8.5-9.75 s. Each prints the longest cut it fits.
+// Usage: node scripts/sound-measure.mjs [--write]
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -8,6 +32,7 @@ const ROOT = resolve(import.meta.dirname, "..");
 const SOUND = join(ROOT, "scripts", "looks", "sound.mjs");
 const config = JSON.parse(readFileSync(join(ROOT, "config.json"), "utf8"));
 const r3 = (n) => Math.round(n * 1000) / 1000;
+/** One video frame (30 fps), the envelope hop, and how far under the loudest frame a hit may sit. */
 export const FRAME = 1 / 30;
 const PEAK_HOP = 0.005;
 export const PEAK_DB = 1.5;
@@ -50,6 +75,11 @@ export function loudness(x, win, hop) {
   return env.map((v, i) => ({ t: i * hop + win / 2, db: db(v) }));
 }
 
+/**
+ * Seconds from the file's start to its hit: the first one-frame window within PEAK_DB of the loudest one, and in it
+ * the loudest 10 ms. A swell's crest, an impact's attack and a two-note alert's louder note all qualify; a quieter
+ * first note and a sustained tail never do.
+ */
 export function peakOf(x) {
   const frames = loudness(x, FRAME, PEAK_HOP);
   const loudest = Math.max(...frames.map((f) => f.db));

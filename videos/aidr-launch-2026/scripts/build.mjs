@@ -1,4 +1,12 @@
 #!/usr/bin/env node
+// Build both cuts of the 2026 launch film from one scene list:
+//   videos/aidr-launch-2026/index.html        16:9, 1920x1080 (rendered 3840x2160)
+//   videos/aidr-launch-2026-9x16/index.html   9:16, 1080x1920 (rendered 2160x3840)
+// and the music bed (assets/bgm/bed.mp3, ducked under the voice).
+//
+// Inputs: data/film.json (copy), data/script.json + assets/voice/*.words.json (voice and word
+// times), assets/machine.svg + machine.json (the machine), assets/sfx/peaks.json, capture/ (live
+// site stills from scripts/capture.mjs). Needs ffmpeg on PATH.
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -78,6 +86,7 @@ const T = {
   end: TOTAL,
 };
 
+// (effect, visual hit, volume). Each effect is placed so its measured peak lands on the hit.
 const HITS = [
   ...T.hookCards.map((t) => ["click-soft", t + 0.1, 0.5]),
   ["whoosh-short", T.markSame + 0.2, 0.3],
@@ -128,6 +137,8 @@ function audioTags() {
   return tags.join("\n      ");
 }
 
+/** The music bed: News Theme entered 1.5 s in (bar accents on even seconds), ducked under every
+ *  voice line with 0.15 s ramps, faded out over the last 2 s. */
 function buildBed() {
   const out = join(ROOT, "assets/bgm/bed.mp3");
   mkdirSync(dirname(out), { recursive: true });
@@ -143,8 +154,10 @@ function buildBed() {
   ]);
 }
 
+// Key sources block on the story capture, as fractions of the image [x, y, w, h].
 const MARKS = { desktop: [0.155, 0.355, 0.5, 0.4], mobile: [0.06, 0.445, 0.88, 0.03] };
 
+/** Pixel size of every capture, read from PNG/JPEG headers. */
 function captureDims() {
   const dir = join(ROOT, "capture");
   const out = {};
@@ -305,7 +318,7 @@ ${runtime(cfg)}
 
 function css({ W, H }) {
   const tall = H > W;
-  const u = tall ? W / 1080 : H / 1080;
+  const u = tall ? W / 1080 : H / 1080; // 1 unit = 1px at 1080 short side
   const px = (n) => `${Math.round(n * u * 10) / 10}px`;
   return `
       * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -415,6 +428,7 @@ buildBed();
 for (const [name, shape] of Object.entries(SHAPES)) {
   mkdirSync(shape.dir, { recursive: true });
   if (shape.dir !== ROOT) {
+    // The 9:16 project serves its own copy of the media (ignored by git; regenerated here).
     for (const sub of ["assets", "capture"]) cpSync(join(ROOT, sub), join(shape.dir, sub), { recursive: true });
     for (const f of ["package.json", "hyperframes.json"]) {
       const src = JSON.parse(read(f));

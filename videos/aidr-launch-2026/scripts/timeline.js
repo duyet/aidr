@@ -1,11 +1,16 @@
+// The film's one paused timeline. Inlined by scripts/build.mjs after `const CFG = {...}`, which
+// holds the shape (W, H, tall), the time sheet T, the machine anchors and the capture sizes.
+// Seek-safe: fromTo with explicit from-states, no repeats, no randomness, transforms and paint only.
 (() => {
   const { W, H, tall, T, machine, dims } = CFG;
   const tl = gsap.timeline({ paused: true });
   const $ = (id) => document.getElementById(id);
   const F = 1 / 30;
 
+  // Arrive fast, land soft: each frame covers 15% of the remaining distance (aidr-motion-designer).
   const park = (dur, k = 0.15) => (p) => (1 - (1 - k) ** (p * dur * 30)) / (1 - (1 - k) ** (dur * 30));
   const arrive = (el, from, to, at, dur = 0.6) => tl.fromTo(el, from, { ...to, duration: dur, ease: park(dur) }, at);
+  // The one linear push on a shot's root, from its first frame to its last.
   const push = (el, from, to, amount = 0.03) =>
     tl.fromTo(el, { scale: 1 }, { scale: 1 + amount, duration: to - from, ease: "none" }, from);
 
@@ -36,6 +41,7 @@
   sweep(5, T.markSame + 3 * F);
   sweep(6, T.markNew);
   sweep(7, T.markNew + 3 * F);
+  // Only the duplicate pair being spoken about stays bright.
   const dim = (i, from, to, at) => tl.fromTo($(`card-${i}`), { opacity: from }, { opacity: to, duration: 0.3, ease: "power1.out" }, at);
   [6, 7].forEach((i) => {
     dim(i, 1, 0.4, T.markSame);
@@ -46,6 +52,7 @@
   [4, 5].forEach((i) => {
     dim(i, 1, 0.4, T.markNew - 0.1);
   });
+  // Everything collapses into one point, then that point opens to yellow.
   for (let i = 0; i < 8; i += 1) {
     const card = $(`card-${i}`);
     const cx = W / 2 - (spots[i][0] + card.offsetWidth / 2);
@@ -71,6 +78,7 @@
     const y = Math.min(...b.map((r) => r[1]));
     return [x, y, Math.max(...b.map((r) => r[0] + r[2])) - x, Math.max(...b.map((r) => r[1] + r[3])) - y];
   };
+  // Screen region each framing fills: clear of the counter, kicker and platform chrome.
   const FULL = tall ? [0, 260, W, H - 260 - 420] : [0, 40, W, H - 120];
   const LEFT = tall ? [0, 560, W, H - 560 - 420] : [0, 230, 1000, 820];
   const view = ([x, y, w, h], [rx, ry, rw, rh], pad = 0.86) => {
@@ -97,6 +105,7 @@
     prev = shot.to;
   }
 
+  // Belt: resampled to evenly spaced points so array keyframes move at the eased speed.
   const belt = machine.belt;
   const lens = belt.slice(1).map((p, i) => Math.hypot(p[0] - belt[i][0], p[1] - belt[i][1]));
   const total = lens.reduce((a, b) => a + b, 0);
@@ -140,6 +149,7 @@
   arrive($("counter"), { y: 24, opacity: 0 }, { y: 0, opacity: 1 }, T.counter, 0.5);
   tl.to($("counter"), { opacity: 0, duration: 0.3, ease: "power1.out" }, T.toRank - 0.3);
 
+  // The live /data page as proof, then away as the camera moves on.
   const dataWin = $("win-data");
   const dw = tall ? [70, 300, 940, 1180] : [300, 110, 1320, 860];
   Object.assign(dataWin.style, { left: `${dw[0]}px`, top: `${dw[1]}px`, width: `${dw[2]}px`, height: `${dw[3]}px` });
@@ -231,6 +241,7 @@
   push($("chan-cam"), T.channels[0] - 0.15, T.storyIn + 0.6);
   const winBox = tall ? [70, 560, 940, 1000] : [560, 90, 1300, 900];
   const labBox = tall ? [70, 250, 940] : [64, 330, 460];
+  // Desktop captures zoom to the part that proves the claim: [zoom, left, top] as image fractions.
   const FOCUS = { web: [1.3, 0.05, 0], email: [1.9, 0.24, 0], telegram: [1.75, 0.06, 0.02], sub: [1.35, 0.05, 0] };
   if (!tall) for (const [id, [z, fx, fy]] of Object.entries(FOCUS)) {
     const img = $(`win-${id}`).querySelector(".shot img");
@@ -276,6 +287,7 @@
   Object.assign(sl.style, { left: `${labBox[0]}px`, top: `${labBox[1]}px`, width: `${labBox[2]}px` });
   arrive(sw, { y: H, opacity: 1 }, { y: 0 }, T.storyIn, 0.6);
   arrive(sl, { y: 30, opacity: 0 }, { y: 0, opacity: 1 }, T.storyIn + 0.2, 0.45);
+  // Key sources block on the story page, as a fraction of the capture (scripts/build.mjs MARKS).
   const mk = CFG.mark;
   const sd = dims[`story-${CFG.form}`];
   const scale = winBox[2] / sd[0];
