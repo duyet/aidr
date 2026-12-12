@@ -21,9 +21,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 
 /**
- * Gzip bytes and file counts allowed per page, measured 2026-12-11 (before
- * and after are in docs/decisions/performance-budgets.md). Raise a number
- * only with the reason in the commit.
+ * Gzip bytes and file counts allowed per page, measured 2026-12-11. Raise a
+ * number only with the reason in the commit.
  */
 const BUDGET: Record<
   string,

@@ -14,6 +14,7 @@ AI;DR (aidr.today): a Cloudflare Worker (not Pages) ingests AI news every 30 min
 
 - Ship in batches: lanes commit to a branch with no PR, then `pnpm ship <branch>...` merges them, checks the combined diff once and pushes master once. A master push deploys through CI, so a local deploy is only for a hotfix.
 - Do not deploy, write to remote D1, or sync secrets unless the task says so. The `aidr-ops` and `aidr-validate` skills give the safe order.
+- Add a migration to `apps/web/migrations` with the next number. `check:migration-order` and the deploy gate refuse a gap or a duplicate.
 - Never merge release-please PRs for the website, the extension or email (`chore(web):`, `chore(extension):`, `chore(email):`, `chore(main): release`). A human does.
 - The iOS release is the exception: merge `chore(ios): release 0.1.x` when master has a feature or fix a tester would notice since the last `ios-v*` tag and iOS CI for it is green. Skip one that is only CI, chores or docs.
 - After user-visible website changes ship, run the `aidr-release` flow: release page plus release film (Opus).

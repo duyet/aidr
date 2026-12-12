@@ -4,7 +4,7 @@ Pipeline and ranking: [ALGORITHM.md](./ALGORITHM.md). Locale selection, canonica
 
 ## Migrations
 
-The deploy refuses to upload a Worker unless the target D1 ledger has every file in `migrations/` from `0023` up, in numeric order (`worker/migration-gate.ts`, `scripts/check-migrations.ts`). `check:migration-order` checks file names offline, `check:migrations` also reads the remote ledger, and `d1:migrate` applies what is pending. `deploy` runs `check:migrations` first, so never bypass it with a direct `wrangler deploy`. `wrangler deploy` and `cf` do not apply SQL migrations.
+The deploy refuses to upload a Worker unless the target D1 ledger has every file in `migrations/` from `0023` up, in numeric order (`worker/migration-gate.ts`, `scripts/check-migrations.ts`). `check:migration-order` checks file names offline, `check:migrations` also reads the remote ledger, and `d1:migrate` applies what is pending. `deploy` runs `check:migrations` first, so never bypass it with a direct `wrangler deploy`. `wrangler deploy` and `cf` do not apply SQL migrations. Do not swallow migrate failures inside `deploy`.
 
 `.github/workflows/migrate-d1.yml` runs `d1:migrate`, and `deploy-web.yml` calls it as its first job, so a push that adds a migration applies it and then deploys. Migrations only move forward: rollback means redeploying the previous Worker and leaving the schema ([`docs/decisions/migration-rollback.md`](../../docs/decisions/migration-rollback.md)). `CLOUDFLARE_API_TOKEN` needs **Account D1 Edit** for `migrations.apply`, or Cloudflare answers 7403.
 

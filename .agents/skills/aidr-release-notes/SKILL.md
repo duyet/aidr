@@ -41,7 +41,8 @@ Schema `apps/web/src/lib/releases/types.ts`, registry `RELEASES` (newest first) 
      go in `content/releases/algorithm.ts` instead, one dated EN and VI
      entry each (which model, what readers get, why). Merge near-duplicates.
      Rewrite in plain reader language with short sha and PR.
-   - Reuse the house Vietnamese wording in `routes/changelog.tsx`
+   - Vietnamese is required for every string and never falls back to
+     English. Reuse the house wording in `routes/changelog.tsx`
      ("Nhận AI;DR", "trang Dữ liệu", "Fanpage Facebook") and the
      `aidr-vi-translation` skill. Keep tech terms in English.
    - Run the `aidr-unslop` pass on every EN and VI string before review.

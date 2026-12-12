@@ -24,7 +24,7 @@ it; this file says the order, the gates, and what "done" means.
 
 ## Gates (stop and ask the user)
 
-- Merging release-please PRs is the owner's job (AGENTS.md). Never merge, update-branch or auto-merge them, even when asked to run the whole flow.
+- Merging the web, extension and email release-please PRs (`chore(web):`, `chore(extension):`, `chore(email):`, `chore(main): release`) is the owner's job. Never merge, update-branch or auto-merge them, even when asked to run the whole flow. The `chore(ios): release` PR is the exception, under the `AGENTS.md` rule.
 - Anything that asks for a password or account verification.
 - A video that does not pass `aidr-video-review` at 8/10.
 
@@ -41,7 +41,9 @@ it; this file says the order, the gates, and what "done" means.
    page's `compare.head` .. new `web-v` tag. Content file, screenshots,
    register in `RELEASES`. `/release` lists every version; `/release/vX`
    is the detail page with the film as the hero. (`/changelog` redirects
-   to `/release`.)
+   to `/release`.) Check that every ranking, prompt or model-chain change
+   in the range has an EN and VI entry in
+   `apps/web/src/content/releases/algorithm.ts`; add any that are missing.
 4. **Films** — skills `aidr-video`, `aidr-motion-designer`,
    `aidr-video-review`. Project `videos/releases/vX.Y.Z/` (sources in git,
    renders gitignored). Render matrix:
