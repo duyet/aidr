@@ -68,6 +68,16 @@ if (!containsCanonicalUrl(join(webRoot, "dist/client"))) {
   fail("browser bundle does not contain the canonical proxy URL");
 }
 
+// A `pk_test_` key makes ClerkJS load its development bundle, which the
+// production Frontend API rejects with "This request isn't valid for this
+// instance type" — the proxy 400s and sign-in dies for every reader while the
+// build itself looks healthy. The key is inlined into the bundle, so grep the
+// shipped output rather than trusting whatever env the build ran with.
+//
+// Match a real key, not the bare literal: the Clerk SDK ships its own
+// `pk_test_`/`pk_live_` format-check strings, so a plain substring search
+// would fail every build. A publishable key is the prefix plus a long base64
+// payload. Only the offending chunk path is reported, never the key.
 const DEV_PUBLISHABLE_KEY = /pk_test_[A-Za-z0-9_-]{20,}\$?/;
 
 function findDevPublishableKey(path: string): string | null {
@@ -95,6 +105,10 @@ if (devKeyChunk) {
   );
 }
 
+// A bundle with no key at all builds and serves fine, but ClerkRootProvider
+// never mounts Clerk, so sign-in shows an empty card. That shipped from a
+// local deploy on 2026-10-01. PR builds have no key on purpose, so only the
+// deploy path asks for one with --require-live-key.
 const LIVE_PUBLISHABLE_KEY = /pk_live_[A-Za-z0-9_-]{20,}\$?/;
 
 function containsLiveKey(path: string): boolean {

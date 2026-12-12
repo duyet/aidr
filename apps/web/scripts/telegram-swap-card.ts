@@ -55,16 +55,19 @@ export type ReplacementSource = "gallery" | "arxiv_figure";
 const TOOL = "apps/web/scripts/telegram-swap-card.ts";
 const EDIT_ACTION = "telegram.edit_media";
 const PLAN_ACTION = "telegram.edit_media.plan";
+/** Same bound as the notifier's gallery retries. */
 const REPLACEMENT_ATTEMPTS = 3;
 const CHANNEL_LANG: Record<string, Lang> = {
   telegram: "vi",
   "telegram-en": "en",
 };
 
+/** One Telegram story post as production D1 recorded it. */
 export interface StorySend {
   itemId: string;
   channel: string;
   lang: Lang;
+  /** `notifications.target`: the chat the message lives in. */
   chat: string;
   messageId: number;
   lastError: string | null;
@@ -79,6 +82,7 @@ export interface PhotoSize {
   height: number;
 }
 
+/** What the live post carries: its largest photo, other media, or nothing. */
 export type PostMedia =
   | ({ kind: "photo" } & PhotoSize)
   | { kind: "other"; type: string }
@@ -92,6 +96,7 @@ interface PlanBase {
   messageId: number;
   from: string;
   evidence: Evidence | null;
+  /** The live post's media, absent when it was not read. */
   media?: PostMedia;
 }
 
@@ -107,14 +112,20 @@ export type EditPlan = PlanBase &
   );
 
 export interface PlanFacts {
+  /** A prior `telegram.edit_media` row already put a real image here. */
   edited: boolean;
+  /** Read from the forwarded post; required once the D1 evidence holds. */
   media?: PostMedia;
+  /** First figure of an arXiv paper, looked up when the gallery is empty. */
   arxivFigure: string | null;
 }
 
+/** What D1 says went out: the card, a text post, or (null) a real image. */
 export function sendEvidence(send: StorySend): Evidence | "text_post" | null {
   const note = send.lastError ?? "";
+  // Pre-622 notifier: every photo path that ended in text pushed this marker.
   if (note.includes("photo:none_sent")) return "text_post";
+  // A gallery photo was rejected and the post still went out: on the card.
   if (note.includes("sendPhoto:")) return "fallback_to_card";
   return hadNoImageAtSend(send) ? "no_image_at_send" : null;
 }
@@ -146,6 +157,7 @@ function storyFor(send: StorySend) {
   });
 }
 
+/** The images production would send for this story today. */
 export function replacementGallery(send: StorySend): string[] {
   return resolveStoryMedia(storyFor(send)).gallery.slice(
     0,
@@ -153,6 +165,8 @@ export function replacementGallery(send: StorySend): string[] {
   );
 }
 
+/** The card URL a post before #622 went out with. The send path no longer
+ *  names it, so this tool addresses it directly to recognise old sends. */
 export function cardUrl(send: StorySend): string {
   const story = storyFor(send);
   const id8 = story.id.slice(0, 8);
@@ -242,6 +256,7 @@ export function editAuditDetail(
   };
 }
 
+/** Parameterized: the detail JSON rides as a bound value, never inside SQL. */
 export function auditInsert(action: string, ts: number, detail: unknown) {
   return {
     sql: "INSERT INTO admin_audit (ts, action, detail) VALUES (CAST(? AS INTEGER), ?, ?) RETURNING id",
@@ -301,6 +316,8 @@ function requireEnv(name: string): string {
   return value;
 }
 
+/** Every call passes the Worker's media guard first: a refused edit or
+ *  staging send never reaches Telegram and counts as a failed edit. */
 export async function telegram(
   method: string,
   body: Record<string, unknown>
@@ -362,6 +379,7 @@ function loadSends(days: number, only: string | null): StorySend[] {
   }));
 }
 
+/** Posts a prior run (or the hand backfill) already moved off the card. */
 function loadEditedPosts(): Set<string> {
   const edited = new Set<string>();
   for (const row of d1("SELECT detail FROM admin_audit WHERE action = ?", [
@@ -379,6 +397,7 @@ function loadEditedPosts(): Set<string> {
   return edited;
 }
 
+/** Forward the live post to staging to read it, then delete the copy. */
 async function readLivePost(send: StorySend, staging: string) {
   const res = await telegram("forwardMessage", {
     chat_id: staging,
@@ -425,12 +444,14 @@ function photoMedia(url: string, post: LivePost) {
   };
 }
 
+/** First candidate staging accepts with the post's own caption and button. */
 async function stageReplacement(
   plan: EditPlan & { skip?: undefined },
   post: LivePost,
   staging: string
 ): Promise<StagingAttempt[]> {
   if (!post.caption || !post.replyMarkup) {
+    // An edit without them would strip the caption and the Read button.
     return [
       {
         url: plan.to,
@@ -494,6 +515,7 @@ async function main() {
   const logFile = path.join(logDir, `${runId}.jsonl`);
   const unrecorded: unknown[] = [];
 
+  /** Local copy first, so a crash or an unreachable D1 still leaves a record. */
   function audit(action: string, detail: unknown): number | null {
     const ts = Date.now();
     const line = { action, ts, detail };
@@ -603,6 +625,7 @@ async function main() {
         result = editResult(res);
         description = res.description ?? "edited";
       } catch (error) {
+        // A timeout may still have landed; the next run's size check sees it.
         result = "failed";
         description = `threw: ${(error as Error).message}; outcome unknown`;
       }
