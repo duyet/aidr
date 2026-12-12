@@ -10,6 +10,7 @@
  */
 
 import {
+  bulletLengthIssues,
   bylineIssues,
   headlineLengthIssues,
   repeatIssues,
@@ -759,6 +760,7 @@ export function tldrBulletIssues(
     ...glossIssues(bullet, sourceText),
     ...stutterIssues(bullet),
     ...garbleIssues(sourceText, bullet),
+    ...bulletLengthIssues(bullet),
   ];
 }
 

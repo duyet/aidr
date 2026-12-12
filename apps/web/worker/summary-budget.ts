@@ -24,6 +24,9 @@ export const EN_SUMMARY_TARGET_CHARS = [150, 180] as const;
 export const VI_SUMMARY_TARGET_CHARS = [170, 210] as const;
 /** The Vietnamese summary may run a quarter longer than its English twin. */
 export const MAX_VI_EN_LENGTH_RATIO = 1.25;
+/** A TL;DR bullet: the prompt asks for 180 to 240 characters, and the digest
+ * review fails one over 270. */
+export const TLDR_BULLET_MAX_CHARS = 270;
 export const EN_TITLE_MAX_CHARS = 70;
 export const VI_TITLE_MAX_CHARS = 80;
 
@@ -89,6 +92,15 @@ export function headlineLengthIssues(title: string, max: number): string[] {
   const length = title.trim().length;
   return length > max
     ? [`the headline is ${length} characters; write at most ${max}`]
+    : [];
+}
+
+export function bulletLengthIssues(bullet: string): string[] {
+  const length = bullet.trim().length;
+  return length > TLDR_BULLET_MAX_CHARS
+    ? [
+        `the bullet is ${length} characters; write at most ${TLDR_BULLET_MAX_CHARS}`,
+      ]
     : [];
 }
 
