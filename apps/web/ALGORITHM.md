@@ -2782,7 +2782,13 @@ title, or with `[…]`, "Read more", a trailing ellipsis, links, counters, an un
 sentence, or a number the source lacks. Rejected rows are asked for once
 more in the same step, each with a `fix` list of its reasons (temperature is
 0, so an unchanged prompt repeats the answer), while at least 25 s of the
-70 s budget is left. The prompt aims for 150 to 180 characters. An answer
+70 s budget is left. The prompt aims for 150 to 180 characters, says that
+is 25 to 30 words, and asks the model to count words and cut the least
+important detail past 30, since a list of specs is not a summary. On
+2026-12-12 that wording cut first-pass answers over 200 characters on
+deepseek-v4-flash from 36% to 15% and from 23% to 8% of 39 stories in two
+runs, and raised the share that passed every check on the first try from
+62% to 77% and from 72% to 85% (`plans/model-prompt-upgrade-2026-12.md`). An answer
 still over the budget after that (the retry's, else the first) keeps its
 leading whole sentences, at most two, within 200 characters
 (`shortenOverBudget`), and is written when the shorter text passes every

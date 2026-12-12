@@ -154,7 +154,7 @@ export function enSummaryPrompt(batch: readonly EnSummaryInput[]): string {
   return `Write the English summary readers see for each AI/tech news item below.
 
 Rules:
-- Fluent, neutral English. One or two sentences, about ${EN_SUMMARY_TARGET_CHARS[0]} to ${EN_SUMMARY_TARGET_CHARS[1]} characters in all and never over ${EN_SUMMARY_MAX_CHARS}: the most important fact first, then the one detail a reader needs next (a number, who, when, or why it matters). One sentence is enough when the text has one fact; never pad. Cut detail instead of running long.
+- Fluent, neutral English. One or two sentences, about ${EN_SUMMARY_TARGET_CHARS[0]} to ${EN_SUMMARY_TARGET_CHARS[1]} characters (25 to 30 words) in all and never over ${EN_SUMMARY_MAX_CHARS}: the most important fact first, then the one detail a reader needs next (a number, who, when, or why it matters). One sentence is enough when the text has one fact; never pad. Count the words before you answer: over 30 words, cut the least important detail. A list of specs or features is not a summary; pick the one that matters.
 - Do not restate the title; add the fact the title leaves out.
 - Use only facts in the item's title and text. Add nothing, guess nothing.
 - Keep names, product names, numbers, dates, and hedges ("may", "reportedly") exactly as written.
