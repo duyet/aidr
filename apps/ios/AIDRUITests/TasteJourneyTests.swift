@@ -66,9 +66,13 @@ final class TasteJourneyTests: XCTestCase {
     }
     Driver.tap(app, Driver.element(app, "settings-row-interests").firstMatch)
 
-    // The form draws its rows lazily: scroll to the row under the taste section first.
-    let rerun = Driver.element(app, "settings-rerun-setup").firstMatch
-    XCTAssertTrue(Driver.reveal(app, rerun), "the bottom of Interests is on screen")
+    // The form draws its rows lazily: scroll down to the taste section, whose Reset row is
+    // there before the deck is. Not to "Run setup again": it is the last row, under
+    // a footer, and may never sit inside the band that `reveal` calls clear.
+    let reset = Driver.element(app, "settings-reset-taste").firstMatch
+    guard Driver.reveal(app, reset) else {
+      return failWithScreen(app, "taste-section", "Interests never scrolled to the taste section")
+    }
     // The taste row waits for the edition, then deals the deck.
     let redo = Driver.element(app, "settings-redo-taste").firstMatch
     guard redo.waitForExistence(timeout: 60) else {
@@ -106,7 +110,6 @@ final class TasteJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.reveal(app, row), "the topic's row is on screen")
     XCTAssertTrue(row.isSelected, "the liked topic \(topic) is one the reader follows now")
 
-    let reset = Driver.element(app, "settings-reset-taste").firstMatch
     Driver.tap(app, reset)
     XCTAssertTrue(reset.exists, "Reset what AI;DR learned is still there")
   }
