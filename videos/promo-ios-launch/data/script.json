@@ -14,41 +14,24 @@
       "text": "AI news never stops. You can.",
       "blocks": [
         {
-          "rows": [
-            2,
-            2
-          ]
+          "rows": [2, 2]
         },
         {
-          "rows": [
-            2
-          ]
+          "rows": [2]
         }
       ],
-      "em": [
-        4,
-        5
-      ]
+      "em": [4, 5]
     },
     {
       "id": "l2",
       "text": "One edition a day. Already ranked.",
       "blocks": [
         {
-          "rows": [
-            2,
-            2,
-            2
-          ]
+          "rows": [2, 2, 2]
         }
       ],
-      "mark": [
-        5
-      ],
-      "em": [
-        4,
-        5
-      ],
+      "mark": [5],
+      "em": [4, 5],
       "cues": [
         {
           "word": 2,
@@ -65,17 +48,10 @@
       "text": "Read it in minutes. You're caught up.",
       "blocks": [
         {
-          "rows": [
-            2,
-            2,
-            3
-          ]
+          "rows": [2, 2, 3]
         }
       ],
-      "mark": [
-        5,
-        6
-      ],
+      "mark": [5, 6],
       "em": [],
       "cues": [
         {
@@ -89,20 +65,13 @@
       "text": "In English and Vietnamese.",
       "blocks": [
         {
-          "rows": [
-            2
-          ]
+          "rows": [2]
         },
         {
-          "rows": [
-            2
-          ]
+          "rows": [2]
         }
       ],
-      "em": [
-        2,
-        3
-      ],
+      "em": [2, 3],
       "speed": 1.15
     },
     {
@@ -118,10 +87,7 @@
     "note": "Now in TestFlight beta"
   },
   "cover": {
-    "head": [
-      "Today's AI news,",
-      "already ranked."
-    ],
+    "head": ["Today's AI news,", "already ranked."],
     "pill": "TestFlight beta · aidr.today/ios"
   }
 }

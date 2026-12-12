@@ -9,7 +9,10 @@ import { join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const plan = JSON.parse(readFileSync(join(ROOT, "data/sound.json"), "utf8"));
-const headers = { "xi-api-key": process.env.ELEVENLABS_API_KEY, "Content-Type": "application/json" };
+const headers = {
+  "xi-api-key": process.env.ELEVENLABS_API_KEY,
+  "Content-Type": "application/json",
+};
 const save = async (res, file) => {
   if (!res.ok) throw new Error(`ElevenLabs ${res.status}: ${await res.text()}`);
   writeFileSync(file, Buffer.from(await res.arrayBuffer()));
@@ -18,17 +21,53 @@ const save = async (res, file) => {
 for (const [name, { prompt, seconds }] of Object.entries(plan.sfx)) {
   const file = join(ROOT, "assets/sfx", `${name}.mp3`);
   if (existsSync(file)) continue;
-  await save(await fetch("https://api.elevenlabs.io/v1/sound-generation?output_format=mp3_44100_128", {
-    method: "POST", headers, body: JSON.stringify({ text: prompt, duration_seconds: seconds, prompt_influence: 0.6 }),
-  }), file);
+  await save(
+    await fetch(
+      "https://api.elevenlabs.io/v1/sound-generation?output_format=mp3_44100_128",
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          text: prompt,
+          duration_seconds: seconds,
+          prompt_influence: 0.6,
+        }),
+      }
+    ),
+    file
+  );
 }
 // The engine's level varies by take (one came back peaking at -36 dBFS). Bring any effect under -3.5 dBFS up to -3.
 for (const name of Object.keys(plan.sfx)) {
   const file = join(ROOT, "assets/sfx", `${name}.mp3`);
-  const max = Number(/max_volume: (-?[\d.]+) dB/.exec(spawnSync("ffmpeg", ["-hide_banner", "-i", file, "-af", "volumedetect", "-f", "null", "-"]).stderr.toString())[1]);
+  const max = Number(
+    /max_volume: (-?[\d.]+) dB/.exec(
+      spawnSync("ffmpeg", [
+        "-hide_banner",
+        "-i",
+        file,
+        "-af",
+        "volumedetect",
+        "-f",
+        "null",
+        "-",
+      ]).stderr.toString()
+    )[1]
+  );
   if (max >= -3.5) continue;
   const tmp = file.replace(/\.mp3$/, ".norm.mp3");
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", file, "-af", `volume=${(-3 - max).toFixed(1)}dB`, "-b:a", "192k", tmp]);
+  execFileSync("ffmpeg", [
+    "-v",
+    "error",
+    "-y",
+    "-i",
+    file,
+    "-af",
+    `volume=${(-3 - max).toFixed(1)}dB`,
+    "-b:a",
+    "192k",
+    tmp,
+  ]);
   renameSync(tmp, file);
   console.log("normalized", name, "from", max, "dBFS");
 }
@@ -36,12 +75,31 @@ for (const name of Object.keys(plan.sfx)) {
 for (const [name, { prompt, seconds }] of Object.entries(plan.tracks ?? {})) {
   const file = join(ROOT, "assets/music", `${name}.mp3`);
   if (existsSync(file)) continue;
-  await save(await fetch("https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128", {
-    method: "POST", headers, body: JSON.stringify({ prompt, music_length_ms: seconds * 1000 }),
-  }), file);
+  await save(
+    await fetch(
+      "https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128",
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ prompt, music_length_ms: seconds * 1000 }),
+      }
+    ),
+    file
+  );
 }
 const track = join(ROOT, "assets/music/track.mp3");
 if (!existsSync(track))
-  await save(await fetch("https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128", {
-    method: "POST", headers, body: JSON.stringify({ prompt: plan.music.prompt, music_length_ms: plan.music.seconds * 1000 }),
-  }), track);
+  await save(
+    await fetch(
+      "https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128",
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          prompt: plan.music.prompt,
+          music_length_ms: plan.music.seconds * 1000,
+        }),
+      }
+    ),
+    track
+  );

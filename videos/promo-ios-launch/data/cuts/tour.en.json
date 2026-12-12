@@ -47,10 +47,7 @@
     "note": "Now in TestFlight beta"
   },
   "cover": {
-    "head": [
-      "Every AI story",
-      "of the day, ranked."
-    ],
+    "head": ["Every AI story", "of the day, ranked."],
     "pill": "TestFlight beta · aidr.today/ios"
   }
 }

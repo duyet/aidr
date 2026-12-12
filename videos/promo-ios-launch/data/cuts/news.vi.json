@@ -12,9 +12,7 @@
     {
       "id": "l1",
       "text": "Hôm nay có bảy mươi tin AI.",
-      "keep": [
-        4
-      ]
+      "keep": [4]
     },
     {
       "id": "l2",
@@ -25,13 +23,8 @@
     {
       "id": "l3",
       "text": "Tin nào cũng xếp hạng, có dẫn nguồn.",
-      "keep": [
-        4,
-        7
-      ],
-      "mark": [
-        7
-      ]
+      "keep": [4, 7],
+      "mark": [7]
     },
     {
       "id": "l4",
@@ -53,10 +46,7 @@
     "note": "Đang thử nghiệm trên TestFlight"
   },
   "cover": {
-    "head": [
-      "70 tin AI.",
-      "Bạn cần 8 tin."
-    ],
+    "head": ["70 tin AI.", "Bạn cần 8 tin."],
     "pill": "TestFlight beta · aidr.today/ios"
   }
 }

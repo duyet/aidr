@@ -48,10 +48,7 @@
     "note": "Đang thử nghiệm trên TestFlight"
   },
   "cover": {
-    "head": [
-      "Mọi tin AI trong ngày,",
-      "đã xếp hạng."
-    ],
+    "head": ["Mọi tin AI trong ngày,", "đã xếp hạng."],
     "pill": "TestFlight beta · aidr.today/ios"
   }
 }

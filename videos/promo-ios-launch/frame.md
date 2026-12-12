@@ -1,91 +1,96 @@
 ---
+
 version: alpha
 name: Biennale Yellow — Frame (video / frame layer)
 description: >
-  Video-first companion to Biennale Yellow's design.md. The unit is the frame (1920×1080). Atoms
-  are identical and sacred — warm parchment grounds, a single deep indigo ink, solar yellow deployed
-  as bloom / panel / tile underprint, EB Garamond Variable display + Source Sans 3 Variable sans + JetBrains Mono data,
-  1px hairline rules as the only border, atmospheric depth (no shadows), and the bottom-right
-  pagenum. Composition + frame scale rewritten. Restraint is the rule; motion out of scope.
+Video-first companion to Biennale Yellow's design.md. The unit is the frame (1920×1080). Atoms
+are identical and sacred — warm parchment grounds, a single deep indigo ink, solar yellow deployed
+as bloom / panel / tile underprint, EB Garamond Variable display + Source Sans 3 Variable sans + JetBrains Mono data,
+1px hairline rules as the only border, atmospheric depth (no shadows), and the bottom-right
+pagenum. Composition + frame scale rewritten. Restraint is the rule; motion out of scope.
 unit: the frame — 1920×1080 primary; 9:16 and 1:1 documented
 principle: atoms are sacred · composition is free · numbers come from the script
 
 colors:
-  paper: "#F7F7F5"
-  paper-deep: "#E5E5E3"
-  sun: "#F5C518"
-  sun-soft: "#FDF6D8"
-  haze: "#F9DD74"
-  ink: "#0A0A0A"
-  ember: "#B45309"
+paper: "#F7F7F5"
+paper-deep: "#E5E5E3"
+sun: "#F5C518"
+sun-soft: "#FDF6D8"
+haze: "#F9DD74"
+ink: "#0A0A0A"
+ember: "#B45309"
 
 typography:
-  # — reading + data ramp —
-  body:    { fontFamily: "Source Sans 3 Variable", cqw: 0.85, weight: 400, lineHeight: 1.5, color: "ink" }
-  body-lede:{ fontFamily: "Source Sans 3 Variable", cqw: 0.95, weight: 400, lineHeight: 1.55 }
-  micro-label:{ fontFamily: "Source Sans 3 Variable", px: 13, weight: 600, tracking: "0.18em", upper: true }
-  rail-label:{ fontFamily: "Source Sans 3 Variable", px: 13, weight: 600, tracking: "0.32em", upper: true }
-  mono-data:{ fontFamily: "JetBrains Mono", cqw: 0.73, weight: 400, tracking: "0.04em" }
-  pagenum: { fontFamily: "JetBrains Mono", px: 13, weight: 400, tracking: "0.08em", opacity: 0.75 }
-  # — display ramp (EB Garamond Variable 500, tight, negative tracking) —
-  ledger-title:{ fontFamily: "EB Garamond Variable", cqw: 1.55, weight: 400, lineHeight: 1.15 }
-  strand-title:{ fontFamily: "EB Garamond Variable", cqw: 1.7, weight: 400, lineHeight: 1.1 }
-  headline-sm:{ fontFamily: "EB Garamond Variable", cqw: 2.9, weight: 400, lineHeight: 1.0 }
-  headline:{ fontFamily: "EB Garamond Variable", cqw: 4.6, weight: 400, lineHeight: 1.06, tracking: "-0.005em" }
-  date-rail:{ fontFamily: "EB Garamond Variable", cqw: 5.0, weight: 400, lineHeight: 0.96, tracking: "-0.005em" }
-  display-it:{ fontFamily: "EB Garamond Variable", cqw: 7.0, weight: 400, italic: true, lineHeight: 1.04, tracking: "-0.005em" }
-  numeral-md:{ fontFamily: "EB Garamond Variable", cqw: 7.5, weight: 400, lineHeight: 0.92, tracking: "-0.01em" }
-  display:{ fontFamily: "EB Garamond Variable", cqw: 14.6, weight: 400, lineHeight: 0.86, tracking: "-0.018em" }
-  numeral-jumbo:{ fontFamily: "EB Garamond Variable", cqw: 28.0, weight: 400, lineHeight: 0.84, tracking: "-0.04em" }
+
+# — reading + data ramp —
+
+body: { fontFamily: "Source Sans 3 Variable", cqw: 0.85, weight: 400, lineHeight: 1.5, color: "ink" }
+body-lede:{ fontFamily: "Source Sans 3 Variable", cqw: 0.95, weight: 400, lineHeight: 1.55 }
+micro-label:{ fontFamily: "Source Sans 3 Variable", px: 13, weight: 600, tracking: "0.18em", upper: true }
+rail-label:{ fontFamily: "Source Sans 3 Variable", px: 13, weight: 600, tracking: "0.32em", upper: true }
+mono-data:{ fontFamily: "JetBrains Mono", cqw: 0.73, weight: 400, tracking: "0.04em" }
+pagenum: { fontFamily: "JetBrains Mono", px: 13, weight: 400, tracking: "0.08em", opacity: 0.75 }
+
+# — display ramp (EB Garamond Variable 500, tight, negative tracking) —
+
+ledger-title:{ fontFamily: "EB Garamond Variable", cqw: 1.55, weight: 400, lineHeight: 1.15 }
+strand-title:{ fontFamily: "EB Garamond Variable", cqw: 1.7, weight: 400, lineHeight: 1.1 }
+headline-sm:{ fontFamily: "EB Garamond Variable", cqw: 2.9, weight: 400, lineHeight: 1.0 }
+headline:{ fontFamily: "EB Garamond Variable", cqw: 4.6, weight: 400, lineHeight: 1.06, tracking: "-0.005em" }
+date-rail:{ fontFamily: "EB Garamond Variable", cqw: 5.0, weight: 400, lineHeight: 0.96, tracking: "-0.005em" }
+display-it:{ fontFamily: "EB Garamond Variable", cqw: 7.0, weight: 400, italic: true, lineHeight: 1.04, tracking: "-0.005em" }
+numeral-md:{ fontFamily: "EB Garamond Variable", cqw: 7.5, weight: 400, lineHeight: 0.92, tracking: "-0.01em" }
+display:{ fontFamily: "EB Garamond Variable", cqw: 14.6, weight: 400, lineHeight: 0.86, tracking: "-0.018em" }
+numeral-jumbo:{ fontFamily: "EB Garamond Variable", cqw: 28.0, weight: 400, lineHeight: 0.84, tracking: "-0.04em" }
 
 spacing:
-  pad-edge: "4cqw"
-  pad-region: "4.2cqw"
-  gap-region: "2.5cqw"
+pad-edge: "4cqw"
+pad-region: "4.2cqw"
+gap-region: "2.5cqw"
 
 components:
-  sun-bloom:
-    background: "radial gradient {colors.sun} core → {colors.sun-soft} → {colors.haze} → transparent on {colors.paper}"
-    size: "42–70% of the frame, off-center or behind the focal element"
-    description: "The primary depth layer. One per frame; a flat parchment frame reads as broken."
-  ember-bloom:
-    background: "radial {colors.ember} at 15–22% opacity"
-    placement: "corner opposite the sun-bloom"
-    description: "Subordinate counter-temperature balance; never dominant."
-  block-tile:
-    backgroundColor: "{colors.sun} at 40–70% opacity"
-    layout: "rectangles on an 8×4 grid behind cover/colophon"
-    description: "A layered poster underprint."
-  yellow-panel:
-    backgroundColor: "{colors.sun}"
-    textColor: "{colors.ink}"
-    rounded: "0"
-    border: "none (meets paper directly)"
-    description: "Full-bleed column/third — the strongest color statement, ink on top."
-  hairline-rule:
-    rule: "1px solid {colors.ink} (soft variant: {colors.ink} at 18–20%)"
-    description: "The ONLY border — header underlines, footer tops, ledger separators. No thicker rule exists."
-  strand-row:
-    borderBottom: "1px {colors.ink} 18–20%"
-    typography: "{typography.strand-title} + {typography.body}"
-    description: "Serif numeral + serif title + sans body. Numbered editorial lists."
-  ledger-row:
-    borderBottom: "1px {colors.ink} 18–20%"
-    typography: "{typography.mono-date} · {typography.ledger-title} · {typography.body} · {typography.mono-data}"
-    description: "4-col tabular — mono date · serif title · sans venue · mono duration (right)."
-  footer-band:
-    borderTop: "1px solid {colors.ink} per cell"
-    typography: "{typography.micro-label} + {typography.body-sm}"
-    description: "4-column metadata strip at the foot of cover/colophon."
-  vertical-rail:
-    typography: "{typography.rail-label}"
-    transform: "rotated up the left edge"
-    description: "Section marker on chapter/divider frames."
-  pagenum:
-    typography: "{typography.pagenum}"
-    color: "{colors.ink} at 75%"
-    placement: "bottom-right"
-    description: "The only persistent chrome."
+sun-bloom:
+background: "radial gradient {colors.sun} core → {colors.sun-soft} → {colors.haze} → transparent on {colors.paper}"
+size: "42–70% of the frame, off-center or behind the focal element"
+description: "The primary depth layer. One per frame; a flat parchment frame reads as broken."
+ember-bloom:
+background: "radial {colors.ember} at 15–22% opacity"
+placement: "corner opposite the sun-bloom"
+description: "Subordinate counter-temperature balance; never dominant."
+block-tile:
+backgroundColor: "{colors.sun} at 40–70% opacity"
+layout: "rectangles on an 8×4 grid behind cover/colophon"
+description: "A layered poster underprint."
+yellow-panel:
+backgroundColor: "{colors.sun}"
+textColor: "{colors.ink}"
+rounded: "0"
+border: "none (meets paper directly)"
+description: "Full-bleed column/third — the strongest color statement, ink on top."
+hairline-rule:
+rule: "1px solid {colors.ink} (soft variant: {colors.ink} at 18–20%)"
+description: "The ONLY border — header underlines, footer tops, ledger separators. No thicker rule exists."
+strand-row:
+borderBottom: "1px {colors.ink} 18–20%"
+typography: "{typography.strand-title} + {typography.body}"
+description: "Serif numeral + serif title + sans body. Numbered editorial lists."
+ledger-row:
+borderBottom: "1px {colors.ink} 18–20%"
+typography: "{typography.mono-date} · {typography.ledger-title} · {typography.body} · {typography.mono-data}"
+description: "4-col tabular — mono date · serif title · sans venue · mono duration (right)."
+footer-band:
+borderTop: "1px solid {colors.ink} per cell"
+typography: "{typography.micro-label} + {typography.body-sm}"
+description: "4-column metadata strip at the foot of cover/colophon."
+vertical-rail:
+typography: "{typography.rail-label}"
+transform: "rotated up the left edge"
+description: "Section marker on chapter/divider frames."
+pagenum:
+typography: "{typography.pagenum}"
+color: "{colors.ink} at 75%"
+placement: "bottom-right"
+description: "The only persistent chrome."
 ---
 
 # Biennale Yellow — Frame (video / frame layer)
@@ -97,7 +102,6 @@ This is the **biennale-yellow** preset remixed onto the captured brand. The YAML
 - **Fonts** — **EB Garamond Variable** (display, weight 500, the AI;DR wordmark face) / **Source Sans 3 Variable** (body and labels); ignore any preset font name lingering in prose.
 - **Weights** — the brand font ships `{400, 500, 600}` only; every weight is clamped to these — ignore higher preset weights (e.g. 600/700) in prose.
 - **Colors** — use the frontmatter hex; preset color NAMES in prose (e.g. "cobalt", "cream") mean the remapped brand values.
-
 
 ## Overview
 
@@ -296,7 +300,6 @@ until the script supplies them. Chapter ordinals (01, 02…) are decorative.
 - **Source Sans 3 Variable + Source Sans 3 Variable + JetBrains Mono via Google Fonts.** CJK: Smiley Sans (display) / Noto Serif SC (body) / Noto Sans SC (labels); italic serif and mono tabular figures have no exact Hanzi equal — keep ledger dates Latin.
 - **9:16 / 1:1 are guidance**; the `min(vw,vh)` clamp pattern keeps display from blowing out — verify per ratio.
 - Sun/ember blooms, block tiles, yellow panels, and hairline rules are CSS-only; no external imagery is required.
-
 
 ## Font loading (auto-generated)
 

@@ -18,33 +18,18 @@
       "id": "l2",
       "text": "Dừng lại. Đây là tám tin đầu.",
       "split": 2,
-      "max": [
-        1.1,
-        1.9
-      ],
+      "max": [1.1, 1.9],
       "speed": 1.15,
-      "rate": [
-        2.7,
-        4.3
-      ]
+      "rate": [2.7, 4.3]
     },
     {
       "id": "l3",
       "text": "Đọc hết tám tin trong hai phút. Xong.",
       "split": 7,
-      "groups": [
-        4,
-        7
-      ],
-      "max": [
-        2.3,
-        0.8
-      ],
+      "groups": [4, 7],
+      "max": [2.3, 0.8],
       "speed": 1.2,
-      "mark": [
-        2,
-        3
-      ]
+      "mark": [2, 3]
     },
     {
       "id": "l4",
@@ -61,10 +46,7 @@
     "note": "Đang thử nghiệm trên TestFlight"
   },
   "cover": {
-    "head": [
-      "8 tin AI đầu",
-      "trong 2 phút."
-    ],
+    "head": ["8 tin AI đầu", "trong 2 phút."],
     "pill": "TestFlight beta · aidr.today/ios"
   },
   "slash": "gạch"

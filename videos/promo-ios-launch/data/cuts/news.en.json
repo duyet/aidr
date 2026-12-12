@@ -20,9 +20,7 @@
     {
       "id": "l3",
       "text": "Each one ranked, with its source.",
-      "mark": [
-        5
-      ]
+      "mark": [5]
     },
     {
       "id": "l4",
@@ -43,10 +41,7 @@
     "note": "Now in TestFlight beta"
   },
   "cover": {
-    "head": [
-      "70 AI headlines.",
-      "You need 8."
-    ],
+    "head": ["70 AI headlines.", "You need 8."],
     "pill": "TestFlight beta · aidr.today/ios"
   }
 }

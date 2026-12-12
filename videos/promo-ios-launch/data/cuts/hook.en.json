@@ -17,27 +17,16 @@
       "text": "Stop. Here's today's top eight.",
       "split": 1,
       "speed": 1.1,
-      "max": [
-        0.7,
-        1.6
-      ]
+      "max": [0.7, 1.6]
     },
     {
       "id": "l3",
       "text": "Read all eight in two minutes. Done.",
       "split": 6,
-      "groups": [
-        3,
-        6
-      ],
+      "groups": [3, 6],
       "speed": 0.89,
-      "max": [
-        2.2,
-        0.8
-      ],
-      "mark": [
-        2
-      ]
+      "max": [2.2, 0.8],
+      "mark": [2]
     },
     {
       "id": "l4",
@@ -52,10 +41,7 @@
     "note": "Now in TestFlight beta"
   },
   "cover": {
-    "head": [
-      "Today's top 8",
-      "in 2 minutes."
-    ],
+    "head": ["Today's top 8", "in 2 minutes."],
     "pill": "TestFlight beta · aidr.today/ios"
   },
   "slash": "slash"
