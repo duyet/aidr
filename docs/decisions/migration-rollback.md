@@ -923,6 +923,20 @@ manual `DELETE` or `UPDATE`):
   not read it. A rollback loses which stories were retried, so a redeploy
   retries the recent imageless ones once more (at most 8 stories a run).
 
+## 0096_news_marketing_sources.sql
+
+- Change: upserts five probation `rss` rows, `niemanlab`, `pressgazette`,
+  `digiday`, `martech` and `adexchanger` (#1332), name/type/config only,
+  never `enabled`. Each has the AI title filter and `maxItems` 2.
+- Risk: none for existing rows. The runtime seed inserts the same rows on the
+  first ingest after deploy, so applying this file before or after the deploy
+  is equivalent. The rows add at most 10 items a run to the scorer.
+- Rollback: to stop the intake, set `enabled = 0` on the five ids. To remove
+  it, deploy the previous Worker first (its seed does not re-create the rows),
+  then `DELETE FROM sources WHERE id IN ('niemanlab', 'pressgazette',
+  'digiday', 'martech', 'adexchanger');`. Items already ingested keep their
+  `source_id` and stay readable.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

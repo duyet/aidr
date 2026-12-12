@@ -254,6 +254,37 @@ describe("source refresh 0057", () => {
     expect(ars?.config.keywordFilter).toBe("ai");
   });
 
+  it("covers AI in newsrooms and in advertising with five AI-filtered trade feeds (#1332)", () => {
+    const news = ["niemanlab", "pressgazette"];
+    const marketing = ["digiday", "martech", "adexchanger"];
+    for (const id of [...news, ...marketing]) {
+      const spec = byId(id);
+      expect(spec?.type, id).toBe("rss");
+      expect(spec?.enabled, id).toBe(true);
+      expect(spec?.probation, id).toBe(true);
+      // A trade feed is mostly not AI, so each row needs the title pre-filter
+      // or the scorer would be sent every marketing and media story.
+      expect(spec?.config.keywordFilter, id).toBe("ai");
+      // First-party newsroom only: these are press, so never canonical.
+      expect(spec?.official, id).toBeUndefined();
+      expect(spec?.engagement ?? "none", id).toBe("none");
+    }
+    expect(news.map((id) => byId(id)?.family)).toEqual([
+      "journalism-press",
+      "journalism-press",
+    ]);
+    expect(marketing.map((id) => byId(id)?.family)).toEqual(
+      Array(3).fill("marketing-press")
+    );
+    // One host, one row: sourceSpecForUrl maps a link by host.
+    expect(sourceSpecForUrl("https://digiday.com/media/x/")?.id).toBe(
+      "digiday"
+    );
+    expect(sourceSpecForUrl("https://www.niemanlab.org/2026/12/x/")?.id).toBe(
+      "niemanlab"
+    );
+  });
+
   it("declares GenK AI as a Vietnamese row with an explicit UTC+7", () => {
     const genk = byId("genk-ai");
     expect(genk?.config.sourceLang).toBe("vi");
@@ -269,7 +300,7 @@ describe("registry / seed SQL / migration agreement", () => {
     );
   });
 
-  it("0027, 0030, 0032, 0036, 0043, 0044, 0051, 0057, 0064 and 0069 applied in order list exactly the registry rows", () => {
+  it("0027, 0030, 0032, 0036, 0043, 0044, 0051, 0057, 0064, 0069 and 0096 applied in order list exactly the registry rows", () => {
     const read = (name: string) =>
       readFileSync(resolve(dirname(MIGRATION_PATH), name), "utf8");
     const arxivSql = read("0030_arxiv_source.sql");
@@ -281,6 +312,7 @@ describe("registry / seed SQL / migration agreement", () => {
     const refreshSql = read("0058_source_refresh.sql");
     const hfTrendingSql = read("0064_hf_trending_source.sql");
     const hnPopularSql = read("0069_hn_popular_without_query.sql");
+    const newsMarketingSql = read("0096_news_marketing_sources.sql");
     // A later migration replaces the earlier row with the same id; a later
     // `UPDATE sources SET enabled = 0` is a disable, not a row, so it is
     // applied to the merged rows by hand.
@@ -303,7 +335,8 @@ describe("registry / seed SQL / migration agreement", () => {
       parseSourceInsertRows(socialSql),
       parseSourceInsertRows(refreshSql),
       parseSourceInsertRows(hfTrendingSql),
-      parseSourceInsertRows(hnPopularSql)
+      parseSourceInsertRows(hnPopularSql),
+      parseSourceInsertRows(newsMarketingSql)
     ).map((row) =>
       disabledIds.has(row.id) ? { ...row, enabled: false } : row
     );
@@ -318,6 +351,7 @@ describe("registry / seed SQL / migration agreement", () => {
       refreshSql,
       hfTrendingSql,
       hnPopularSql,
+      newsMarketingSql,
     ]) {
       expect(sql).toContain("ON CONFLICT(id) DO UPDATE SET");
       expect(sql).not.toContain("enabled = excluded.enabled");
