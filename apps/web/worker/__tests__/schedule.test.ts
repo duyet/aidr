@@ -373,6 +373,17 @@ describe("backfill-translate checkpoints", () => {
     expect(pruneIdx).toBeGreaterThan(0);
     expect(attemptsIdx).toBeGreaterThan(pruneIdx);
   });
+
+  it("prunes reader reports after subscribe attempts", () => {
+    const attemptsIdx = workflow.indexOf(
+      "await pruneSubscribeAttempts(this.env.DB)"
+    );
+    const reportsIdx = workflow.indexOf(
+      "await pruneReaderReports(this.env.DB)"
+    );
+    expect(attemptsIdx).toBeGreaterThan(0);
+    expect(reportsIdx).toBeGreaterThan(attemptsIdx);
+  });
 });
 
 describe("LLM step telemetry identity (#189)", () => {

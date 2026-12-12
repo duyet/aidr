@@ -34,9 +34,9 @@ import { listMailContent } from "../mail/content.js";
 import { feedbackCounts } from "../mail/feedback.js";
 import { renderDigestPreview } from "../mail/preview.js";
 import type { AdminMcpToolName } from "../mcp/admin-tools.js";
-import { listMediaReports } from "../media-reports.js";
 import { previewDigest } from "../notify/index.js";
 import { ivFieldGateForOperator } from "../notify/iv-gate.js";
+import { decideReaderReports, listReaderReports } from "../reader-reports.js";
 import { previewDigestEmail } from "../subscribe/send.js";
 import {
   listTranslationReviewQueue,
@@ -637,20 +637,42 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
   },
   {
     method: "GET",
-    path: "media-reports",
+    path: "reports",
     async handle({ env, url }) {
       try {
         return Response.json(
-          await listMediaReports(env, url.searchParams.get("days"))
+          await listReaderReports(env, {
+            days: url.searchParams.get("days"),
+            target: url.searchParams.get("target"),
+            status: url.searchParams.get("status"),
+          })
         );
       } catch (error) {
-        // media_reports not migrated yet (0087): report it, do not 500.
+        // reader_reports not migrated yet (0094): report it, do not 500.
         return Response.json({ reports: null, error: String(error) });
       }
     },
     tool: {
-      name: "list_media_reports",
-      call: (env, args) => listMediaReports(env, args.days),
+      name: "list_reader_reports",
+      call: (env, args) =>
+        listReaderReports(env, {
+          days: args.days,
+          target: args.target,
+          status: args.status,
+        }),
+    },
+  },
+  {
+    method: "POST",
+    path: "reports/decide",
+    async handle({ env, request }) {
+      const read = await readJsonBody(request);
+      if ("error" in read) return badRequest(read.error);
+      return handlerResponse(await decideReaderReports(env, read.body));
+    },
+    tool: {
+      name: "decide_reader_reports",
+      call: (env, args) => decideReaderReports(env, args),
     },
   },
   {

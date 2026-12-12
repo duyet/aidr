@@ -67,6 +67,7 @@ import { createD1LlmCallLogger, pruneLlmCalls } from "./llm-call-log.js";
 import type { NotifyChannelReason } from "./notify/index.js";
 import { pushStep } from "./push/jobs.js";
 import { pruneSubscribeAttempts } from "./rate-limit.js";
+import { pruneReaderReports } from "./reader-reports.js";
 import {
   buildRunStats,
   type RunStepInfo,
@@ -197,6 +198,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
 
     await pruneLlmCalls(this.env);
     await pruneSubscribeAttempts(this.env.DB);
+    await pruneReaderReports(this.env.DB);
 
     /** Fresh items from sources through the D1 write. Each chain step runs only
      * when the run selected it and every step before it (see `runChainStep`);

@@ -256,18 +256,38 @@ Local CLI: `pnpm --filter @aidr/web agent <audit|ranking|tldr-preview|tldr-regen
 `tldr-regenerate [--date YYYY-MM-DD] [--dry-run]` always calls the dated
 route, which a server without it answers 404.
 
-### Media reports (iPhone app)
+### Reader reports
 
-A reader of the iPhone app can report a bad story picture or video ("Report
-picture or video" in the story's more menu, or a long press on the picture or
-video). The app posts `{ item_id, kind: "image" | "video", url }` to
-`POST /api/report` (`worker/media-reports.ts`). Only the app's client header
-is read; a published story is required; one row per story, media URL and
-reporter IP hash goes to `media_reports` (0087), at most 30 a day per IP hash,
-and the raw IP is never stored. Reports change nothing on their own: they do
-not touch ranking, the picture pick or any post. The owner and agents read
-them with `GET /api/admin/media-reports?days=7` or the `list_media_reports`
-MCP tool, grouped per story and media URL with a reader count.
+One table, `reader_reports` (0094), takes every report a reader can send from
+the iPhone app or the website: a wrong summary or translation, a bad picture or
+video, a broken link, a wrong Explain answer, or free-text feedback. `POST
+/api/report` (`worker/reader-reports.ts`) parses three bodies: v2
+(`{ v: 2, target, reason, item_id?, lang?, length?, prompt_version?, media_url?,
+explain_kind?, provenance?, note? }`) and the two bodies installed iPhone builds
+still send, `{ item_id, kind: "image" | "video", url }` and
+`{ item_id, kind: "explain", lang, explain_kind, provenance }`. Targets and their
+reasons are fixed lists (`REPORT_REASONS`); an unknown key is a 400, so answer
+text cannot arrive by accident (privacy rule C6).
+
+- **Who can post.** The iPhone, by its client header. The website, by
+  `Sec-Fetch-Site: same-origin` and the site's `Origin`. A cross-site browser
+  post is a 403, any other client a silent 204. No CORS is added.
+- **Limits.** 30 reports and 3 notes a day for each reporter (the IP hash; the
+  raw IP is never stored), a 4 KB body, a published story. A repeat of the same
+  thing is a no-op; feedback is never deduplicated.
+- **Notes.** Only `feedback` carries one, 500 characters at most. A note is never
+  sent to a model or copied into a public issue. The run that prunes old rows
+  nulls notes after 90 days and deletes reports after 365.
+- **Effect.** Reports change nothing on their own: not ranking, the picture pick
+  or any post. The owner and agents read them with
+  `GET /api/admin/reports?days=7&target=&status=` (or `list_reader_reports`),
+  grouped per story, target, language, length and status with a distinct
+  reporter count, the reasons, row ids and the newest three notes, and mark rows
+  with `POST /api/admin/reports/decide` (`decide_reader_reports`:
+  `{ ids, status: "acted" | "dismissed" | "filed", issue? }`).
+- **Old tables.** `media_reports` and `explain_reports` were copied into
+  `reader_reports` by 0094. Nothing reads or writes them any more; a later
+  migration drops them.
 
 ### Unmerge (admin)
 
@@ -3052,10 +3072,10 @@ types and limits: `src/lib/explain.ts`. Spec:
   older server or a saved feed without it reads as off. The prepared text rides
   the story JSON only, not the feed.
 - **Reports.** `POST /api/report` with `{ item_id, kind: "explain", lang,
-  explain_kind, provenance }` (`worker/explain-reports.ts`) stores one
-  `explain_reports` row per reader (IP hash) and answer. iOS app only, 30 a day
-  per IP, 1 KB body. Any other key, answer text included, is a 400 (privacy
-  rule C6).
+  explain_kind, provenance }` (or a v2 body with `target: "explain"`; see
+  "Reader reports") stores one `reader_reports` row per reader (IP hash) and
+  answer. 30 reports a day per reader. Any other key, answer text included, is
+  a 400 (privacy rule C6).
 - **Dry run.** Step `explain-preview`: ignores the gate, builds and parses the
   first 8 pairs, writes nothing; the step line lists `<id>/<lang>=<verdict>`
   (`agent run --steps tldr,explain --wait`).

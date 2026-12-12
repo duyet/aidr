@@ -116,8 +116,9 @@ vi.mock("../../worker/mail/content.js", () => ({
 vi.mock("../../worker/mail/feedback.js", () => ({
   feedbackCounts: echo("feedbackCounts"),
 }));
-vi.mock("../../worker/media-reports.js", () => ({
-  listMediaReports: echo("listMediaReports"),
+vi.mock("../../worker/reader-reports.js", () => ({
+  listReaderReports: echo("listReaderReports"),
+  decideReaderReports: echo("decideReaderReports"),
 }));
 vi.mock("../../worker/mail/preview.js", () => ({
   renderDigestPreview: vi.fn(async (_env: unknown, params: URLSearchParams) =>
@@ -770,9 +771,25 @@ const ROWS: [Call, number, unknown][] = [
     { feedback: { fn: "feedbackCounts", args: [0] } },
   ],
   [
-    { method: "GET", path: "media-reports", query: "?days=3" },
+    {
+      method: "GET",
+      path: "reports",
+      query: "?days=3&target=summary&status=new",
+    },
     200,
-    { fn: "listMediaReports", args: ["3"] },
+    {
+      fn: "listReaderReports",
+      args: [{ days: "3", target: "summary", status: "new" }],
+    },
+  ],
+  [
+    {
+      method: "POST",
+      path: "reports/decide",
+      body: { ids: [1], status: "acted" },
+    },
+    200,
+    { fn: "decideReaderReports", args: [{ ids: [1], status: "acted" }] },
   ],
   [
     { method: "GET", path: "mail/subscribers" },
@@ -1106,10 +1123,12 @@ describe("admin REST routes", () => {
     });
   });
 
-  it("reports a media-reports read failure in a 200", async () => {
-    const { listMediaReports } = await import("../../worker/media-reports.js");
-    vi.mocked(listMediaReports).mockRejectedValueOnce(new Error("no table"));
-    expect(await call({ method: "GET", path: "media-reports" })).toEqual({
+  it("reports a reader-reports read failure in a 200", async () => {
+    const { listReaderReports } = await import(
+      "../../worker/reader-reports.js"
+    );
+    vi.mocked(listReaderReports).mockRejectedValueOnce(new Error("no table"));
+    expect(await call({ method: "GET", path: "reports" })).toEqual({
       status: 200,
       cache: "no-store",
       body: { reports: null, error: "Error: no table" },
