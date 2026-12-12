@@ -27,6 +27,7 @@ export const PIPELINE_STEPS = [
   "review-submissions",
   "freshness",
   "tldr",
+  "explain",
   "weekly",
   "paper",
   "day-card",

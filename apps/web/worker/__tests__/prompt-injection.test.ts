@@ -10,6 +10,7 @@ import {
 } from "../jev-panel/score-review.js";
 import { scoreBatchPrompt, scoreItems } from "../llm/score.js";
 import { generateTldr } from "../llm/tldr.js";
+import { explainPrompt } from "../explain/prompt.js";
 import { translateItems } from "../llm/translate.js";
 import { wrapWithAi } from "../mail/compose.js";
 import { captionSummaryFor } from "../notify/story-summary.js";
@@ -239,6 +240,12 @@ describe("prompt injection: input side", () => {
 
   it("paper of the day prompt fences the title and abstract", () => {
     expectContained(paperPrompt(ATTACK, ATTACK));
+  });
+
+  it("explain prompt fences the title and summary", () => {
+    const story = { title: ATTACK, summary: ATTACK };
+    expectContained(explainPrompt("en", story));
+    expectContained(explainPrompt("vi", story, story));
   });
 
   it("submission review prompt fences and escapes title, note, url and og metadata", () => {
@@ -625,6 +632,7 @@ describe("prompt injection: every LLM call site is covered", () => {
     "translation-qa.ts": "translation QA prompts",
     "weekly.ts": "weekly edition prompt keeps hostile text inside JSON",
     "paper-of-day.ts": "paper of the day prompt fences the title and abstract",
+    "explain/step.ts": "explain prompt fences the title and summary",
   };
   const workerDir = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),

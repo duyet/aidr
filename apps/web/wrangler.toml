@@ -387,6 +387,10 @@ GA4_PROPERTY_ID = ""
 # registrations are stored and nothing is sent. Turn it on only after the probe
 # in docs/decisions/apns-transport.md answers 200.
 # PUSH_ENABLED = "true"
+# Explain (ALGORITHM.md §10f). The `explain` step writes rows whatever this
+# says; the API serves them only when it is "1". Flip it after the review
+# (apps/web/scripts/review/explain.ts) scores 8/10 in both languages.
+# EXPLAIN_ENABLED = "1"
 APNS_TOPIC = "oneni.aidr.app"
 # Cloudflare Email Sending. Onboard aidr.today (`wrangler email sending enable aidr.today`)
 # then these From addresses can deliver. Override with EMAIL_FROM / EMAIL_NOTES_FROM.

@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-12",
+    text: {
+      en: "Stories in the AI;DR digest now get prepared explanations. For each story the digest cites, the model behind the daily AI;DR writes three short answers once, in English and in Vietnamese: the story in plain words, why it matters, and one to three key terms with plain definitions. Each language is written from that language's own headline and summary, so the Vietnamese is never a translation of the English, and a story with no text in a language gets nothing in it. The model reads only the headline and summary, which reach it as quoted data and never as instructions. An answer is thrown out when it holds a number the story does not state, a term the story does not contain, first person, advice, a link or an emoji, when it repeats the summary, or when it is in the wrong language. A thrown-out answer is tried again after six hours, up to three tries, and a story whose summary changes is written again. Nothing shows in the app or the API yet. The answers stay off until they pass review.",
+      vi: "Các tin trong bản tin AI;DR giờ có phần giải thích soạn sẵn. Với mỗi tin bản tin nhắc tới, model viết AI;DR hằng ngày viết một lần ba câu trả lời ngắn, bằng tiếng Anh và tiếng Việt: tin đó nói gì bằng lời đơn giản, vì sao tin đáng quan tâm, và một đến ba thuật ngữ kèm định nghĩa dễ hiểu. Mỗi ngôn ngữ được viết từ tiêu đề và tóm tắt của chính ngôn ngữ đó, nên bản tiếng Việt không phải bản dịch của bản tiếng Anh, và tin không có văn bản ở một ngôn ngữ thì không có phần giải thích ở ngôn ngữ ấy. Model chỉ đọc tiêu đề và tóm tắt, được đưa vào dưới dạng dữ liệu trích dẫn chứ không bao giờ là chỉ dẫn. Câu trả lời bị loại nếu có con số tin không nêu, thuật ngữ không có trong tin, ngôi thứ nhất, lời khuyên, đường dẫn hay biểu tượng cảm xúc, nếu chỉ lặp lại tóm tắt, hoặc nếu sai ngôn ngữ. Câu trả lời bị loại được thử lại sau sáu giờ, tối đa ba lần, và tin có tóm tắt thay đổi sẽ được viết lại. Hiện chưa có gì hiện trong app hay API. Các câu trả lời này vẫn tắt cho đến khi qua bước đánh giá.",
+    },
+  },
+  {
     date: "2026-12-11",
     text: {
       en: "A model release on /models now links a story only when the story's headline names the model, its family or the company behind it. Two Hugging Face trending items with the same headline pattern had been grouped as one story, so medgemma-2 from Google showed a story about an unrelated Qwen4 fine-tune. Shared words such as trending, uncensored or a bare number no longer count. A release with no matching story shows none, and an unrelated story no longer raises its importance. Story ranking is unchanged.",
