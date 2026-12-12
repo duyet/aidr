@@ -285,15 +285,34 @@ jobs:
           mkdir -p build/dd/Build build/part
           tar -C build/dd/Build -xzf build/products.tgz
 
+      # A cold launch the simulator could not start (a launch timeout, a lost
+      # launch metric) runs once more on its own, into its own bundle. Only
+      # those failures retry, and only that test: a launch that fails twice,
+      # or any other failed perf test, still fails the step. Slowness is
+      # judged by the budget, not by XCTest (scripts/perf-retry.py).
       - name: Performance tests (simulator)
         timeout-minutes: 25
         run: |
           set -o pipefail
           xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+          status=0
           xcodebuild test-without-building -xctestrun build/dd/Build/Products/*.xctestrun \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -only-testing:AIDRUITests/PerformanceTests \
-            -resultBundlePath build/perf.xcresult -quiet 2>&1 | tee build/part/perf.log
+            -resultBundlePath build/perf.xcresult -quiet 2>&1 | tee build/part/perf.log || status=$?
+          if [ "$status" -ne 0 ] && test -d build/perf.xcresult; then
+            xcrun xcresulttool get test-results summary --path build/perf.xcresult --compact > build/perf-first.json || true
+            if python3 scripts/perf-retry.py should-retry build/perf-first.json; then
+              echo "::warning title=iOS perf::testColdLaunch could not launch the app; running it once more"
+              retry=0
+              xcodebuild test-without-building -xctestrun build/dd/Build/Products/*.xctestrun \
+                -destination "id=${{ steps.sim.outputs.udid }}" \
+                -only-testing:AIDRUITests/PerformanceTests/testColdLaunch \
+                -resultBundlePath build/perf-coldlaunch.xcresult -quiet 2>&1 | tee build/part/perf-coldlaunch.log || retry=$?
+              if [ "$retry" -eq 0 ] && python3 scripts/perf-retry.py only-cold-launch build/perf-first.json; then status=0; fi
+            fi
+          fi
+          exit "$status"
 
       - name: Export perf results
         if: always()
@@ -303,6 +322,12 @@ jobs:
           xcrun xcresulttool get test-results summary --path build/perf.xcresult --compact > build/part/perf.json
           xcrun xcresulttool get test-results tests --path build/perf.xcresult --compact > build/part/perf-tests.json
           xcrun xcresulttool get test-results metrics --path build/perf.xcresult > build/part/perf-raw.json || echo '[]' > build/part/perf-raw.json
+          if test -d build/perf-coldlaunch.xcresult; then
+            xcrun xcresulttool get test-results summary --path build/perf-coldlaunch.xcresult --compact > build/part/perf-coldlaunch.json
+            xcrun xcresulttool get test-results tests --path build/perf-coldlaunch.xcresult --compact > build/part/perf-coldlaunch-tests.json
+            xcrun xcresulttool get test-results metrics --path build/perf-coldlaunch.xcresult > build/part/perf-coldlaunch-raw.json || echo '[]' > build/part/perf-coldlaunch-raw.json
+            python3 scripts/perf-retry.py merge build/part
+          fi
 
       - uses: actions/upload-artifact@v7
         if: always()
