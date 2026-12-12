@@ -29,6 +29,11 @@ if [ -n "$web" ] || echo "$changed" | grep -qE '^packages/'; then
   pnpm --filter @aidr/web check-types
   [ -z "$web" ] || (cd apps/web && echo "$web" | xargs pnpm exec vitest related --run)
 fi
+# The validate gate fails a push whose client bundle grows past its budget, so
+# catch it here: anything that can change the first load gets one build.
+if echo "$changed" | grep -qE '^(apps/web/(src|package\.json|vite\.config)|packages/|pnpm-lock\.yaml)'; then
+  (cd apps/web && pnpm run build >/dev/null && pnpm run check:bundle-budget)
+fi
 if echo "$changed" | grep -qE '^(apps/extension|packages/libs)/'; then
   pnpm --filter @aidr/extension test
 fi
