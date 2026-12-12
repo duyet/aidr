@@ -143,6 +143,23 @@ export function stripEdgeInsertions(html: string): string {
   return html.replace(EDGE_INSERTION, "");
 }
 
+const EDGE_FRAGMENTS = [
+  "google_tags_first_party",
+  'src="/hello/"',
+  "/.webmcp/",
+  "static.cloudflareinsights.com",
+];
+
+/**
+ * The first piece of an edge insertion still in `html`, or null. A page that
+ * keeps one loads that loader twice once the zone inserts it again on serve,
+ * and a changed insertion format shows up here instead of as a carry that
+ * never matches.
+ */
+export function edgeResidue(html: string): string | null {
+  return EDGE_FRAGMENTS.find((fragment) => html.includes(fragment)) ?? null;
+}
+
 export interface CapturedPage {
   status: number;
   contentLanguage: string | null;
@@ -168,6 +185,25 @@ export function captureProblem(
   }
   const canonical = `<link rel="canonical" href="${SITE_URL}/${story.id}?lang=${story.lang}"/>`;
   if (!page.html.includes(canonical)) return "canonical does not match";
+  const residue = edgeResidue(page.html);
+  if (residue) return `edge insertion left in the page (${residue})`;
+  return null;
+}
+
+/**
+ * Why a live page must not be carried into the next deploy, or null. The
+ * sha256 is the check that keeps a stale or wrong-language file out; the
+ * residue check also drops a file captured before the strip removed a whole
+ * insertion, which would run that loader twice.
+ */
+export async function carryProblem(
+  entry: StaticPageEntry,
+  served: { status: number; html: string }
+): Promise<string | null> {
+  if (served.status !== 200) return `HTTP ${served.status}`;
+  const residue = edgeResidue(served.html);
+  if (residue) return `edge insertion left in the page (${residue})`;
+  if ((await sha256Hex(served.html)) !== entry.sha256) return "sha256 differs";
   return null;
 }
 

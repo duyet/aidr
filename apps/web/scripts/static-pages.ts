@@ -31,6 +31,7 @@ import {
 import {
   type CapturedPage,
   captureProblem,
+  carryProblem,
   parseSitemapStories,
   parseStaticManifest,
   planStaticPages,
@@ -181,7 +182,9 @@ async function main() {
   const built = new Set(readBuildAssets(clientRoot));
   const shipped: StaticPageEntry[] = [];
   let carried = 0;
-  let carryMisses = 0;
+  const carryMisses = new Map<string, number>();
+  const miss = (reason: string) =>
+    carryMisses.set(reason, (carryMisses.get(reason) ?? 0) + 1);
 
   const carryLeft = await pool(
     plan.keep,
@@ -191,16 +194,17 @@ async function main() {
       try {
         const res = await get(`${base}${staticStoryPath(entry)}`, "text/html");
         const html = stripEdgeInsertions(await res.text());
-        if (res.status === 200 && (await sha256Hex(html)) === entry.sha256) {
+        const problem = await carryProblem(entry, { status: res.status, html });
+        if (!problem) {
           writePage(entry, html);
           shipped.push(entry);
           carried++;
           return;
         }
-      } catch {
-        // Counted below; the page is captured again once it is settled.
+        miss(problem);
+      } catch (e) {
+        miss(`fetch failed: ${String(e)}`);
       }
-      carryMisses++;
     }
   );
 
@@ -249,14 +253,16 @@ async function main() {
     join(clientRoot, STATIC_MANIFEST_PATH),
     `${JSON.stringify({ version: 1, pages: shipped })}\n`
   );
+  for (const [reason, n] of carryMisses) warn(`not carried: ${n} x ${reason}`);
   for (const line of rejected.slice(0, 20)) warn(`not captured: ${line}`);
   if (carryLeft + captureLeft > 0) {
     warn(
       `stopped at the ${DEADLINE_MS / 1000}s deadline; ${carryLeft} carry and ${captureLeft} capture(s) not tried`
     );
   }
+  const missed = [...carryMisses.values()].reduce((a, b) => a + b, 0);
   console.log(
-    `Static pages: ${shipped.length} shipped (${carried} carried, ${shipped.length - carried} captured), ${plan.dropped} dropped as changed or gone, ${carryMisses} carry miss(es), ${rejected.length} capture(s) rejected; the sitemap lists ${sitemap?.length ?? "?"} story pages`
+    `Static pages: ${shipped.length} shipped (${carried} carried, ${shipped.length - carried} captured), ${plan.dropped} dropped as changed or gone, ${missed} carry miss(es), ${rejected.length} capture(s) rejected; the sitemap lists ${sitemap?.length ?? "?"} story pages`
   );
 }
 

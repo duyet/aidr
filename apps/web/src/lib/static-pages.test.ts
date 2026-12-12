@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { purgeStoryHtml } from "./global-html-cache";
 import {
   captureProblem,
+  carryProblem,
   fetchStaticStory,
   isSettled,
   pagesWithAssets,
@@ -243,6 +244,48 @@ describe("a static page is carried unchanged", () => {
     // carry: the deploy fetches the file, which the zone inserts into again.
     const carried = stripEdgeInsertions(throughEdge(file));
     expect(await sha256Hex(carried)).toBe(await sha256Hex(file));
+  });
+});
+
+describe("carryProblem", () => {
+  const app = page("en");
+  const file = stripEdgeInsertions(throughEdge(app));
+  // A file written when only the /hello/ tag was stripped: the zone's
+  // inline gateway scripts stayed in it, so it loads the tag twice.
+  const oldFile = file.replace(
+    "<head>",
+    `<head>${EDGE_GATEWAY.replace('<script async src="/hello/"></script>', "")}`
+  );
+
+  it("carries a file whose bytes equal its manifest hash", async () => {
+    const live = entry({ sha256: await sha256Hex(file) });
+    expect(await carryProblem(live, { status: 200, html: file })).toBeNull();
+  });
+
+  it("refuses bytes that differ from the manifest hash", async () => {
+    const live = entry({ sha256: await sha256Hex(file) });
+    expect(await carryProblem(live, { status: 200, html: page("vi") })).toBe(
+      "sha256 differs"
+    );
+    expect(await carryProblem(live, { status: 404, html: file })).toBe(
+      "HTTP 404"
+    );
+  });
+
+  it("refuses a file that still holds an edge insertion, though its hash matches", async () => {
+    const live = entry({ sha256: await sha256Hex(oldFile) });
+    expect(await carryProblem(live, { status: 200, html: oldFile })).toMatch(
+      /edge insertion left.*google_tags_first_party/
+    );
+  });
+
+  it("captures nothing that holds an edge insertion", () => {
+    expect(
+      captureProblem(
+        { id: "abcdef12", lang: "en" },
+        { status: 200, contentLanguage: "en", html: oldFile }
+      )
+    ).toMatch(/edge insertion left/);
   });
 });
 
