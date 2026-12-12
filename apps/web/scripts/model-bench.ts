@@ -399,11 +399,18 @@ const MIN_EVAL_SAMPLES = 6;
  *  availability stays in the .md report. Repeated runs of the same step and
  *  model (a merged report) pool their cases into one line. */
 function jsonl(run: BenchRun): string {
-  const pooled = new Map<string, { step: string; model: string; results: CaseResult[] }>();
+  const pooled = new Map<
+    string,
+    { step: string; model: string; results: CaseResult[] }
+  >();
   for (const r of run.runs) {
     if (!EVAL_TASK[r.step]) continue;
     const key = `${r.step}|${r.model}`;
-    const cell = pooled.get(key) ?? { step: r.step, model: r.model, results: [] };
+    const cell = pooled.get(key) ?? {
+      step: r.step,
+      model: r.model,
+      results: [],
+    };
     cell.results.push(
       ...r.results.filter((c) => c.valid && c.metrics.judgeOk !== 0)
     );
