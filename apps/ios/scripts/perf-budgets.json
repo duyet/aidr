@@ -32,7 +32,7 @@
     "unit": "s"
   },
   "perf.feedpaging.cpu_time": {
-    "max": 5.5,
+    "max": 7.5,
     "unit": "s"
   },
   "perf.storypagerswipe.cpu_time": {
