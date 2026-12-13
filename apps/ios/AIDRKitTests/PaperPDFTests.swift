@@ -79,8 +79,12 @@ struct PaperPDFTests {
       seen.withLock { $0.append(value) }
     }
     let fractions = seen.withLock { $0 }.compactMap { $0 }
-    #expect(fractions.count >= 2, "more than one update for a file sent in chunks")
-    #expect(fractions == fractions.sorted() && fractions.last == 1)
+    // How many updates a reader gets is URLSession's to decide: it may hand a stubbed body over whole.
+    // What a reader sees must hold either way: a known size gives a fraction, it never steps back,
+    // stays within the file and ends at the whole of it.
+    #expect(!fractions.isEmpty, "the announced size gives a progress to show")
+    #expect(fractions == fractions.sorted() && fractions.allSatisfy { (0...1).contains($0) })
+    #expect(fractions.last == 1, "the bar is full when the file is")
   }
 
   @Test func aFailedDownloadIsNamedAndNotCached() async throws {

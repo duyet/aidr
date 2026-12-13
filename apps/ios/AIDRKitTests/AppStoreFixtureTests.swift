@@ -300,7 +300,9 @@ struct AppStoreFixtureTests {
       Range($0.range(at: 1), in: text).map { String(text[$0]) }
     })
     #expect(!found.isEmpty)
-    #expect(found == ["aidr.today", "labwire.news"], "the listing shows no placeholder host: \(found)")
+    // arxiv.org is the one real host: the PDF reader only opens arXiv links (PaperPDF.url), so the
+    // catalog papers must be on it to show the reader. It is a public preprint archive, not a company.
+    #expect(found == ["aidr.today", "labwire.news", "arxiv.org"], "the listing shows no placeholder host: \(found)")
     #expect(!text.localizedCaseInsensitiveContains("example"), "the listing shows no placeholder name")
     let raw = try String(contentsOf: #require(Bundle.main.url(forResource: "appstore", withExtension: "json")), encoding: .utf8)
     #expect(!raw.localizedCaseInsensitiveContains("example."), "appstore.json names a placeholder host")
