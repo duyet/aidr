@@ -5,6 +5,8 @@
  * the `/models` page, `GET /api/models` and `/models.xml`, so the three
  * cannot disagree. ALGORITHM.md, "Model releases".
  */
+
+import { anyRouterUrl } from "../../worker/model-releases/anyrouter-url.js";
 import { MODEL_HISTORY_CREDIT } from "../../worker/model-releases/epoch.js";
 import {
   type ModelBenchmark,
@@ -12,7 +14,6 @@ import {
   modelKind,
   parseBenchmarks,
 } from "../../worker/model-releases/facts.js";
-import { anyRouterUrl } from "../../worker/model-releases/anyrouter.js";
 import { modelOrgLogo } from "../../worker/model-releases/logos.js";
 import { archiveDateOfSec, dayBoundsSec } from "./day-archive";
 import type { DbReader } from "./db";

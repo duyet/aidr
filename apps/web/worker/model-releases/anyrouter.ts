@@ -9,19 +9,14 @@
  */
 import { SOURCE_USER_AGENT } from "../sources/http.js";
 
+export { anyRouterUrl } from "./anyrouter-url.js";
+
 const CATALOG_URL = "https://anyrouter.dev/api/v1/models";
-const MODEL_PAGE = "https://anyrouter.dev/model/";
 const OPENROUTER_PAGE = "https://openrouter.ai/";
 const KEY_PREFIX = "openrouter:";
 const FETCH_TIMEOUT_MS = 15_000;
 /** Statements per D1 batch. */
 const UPDATE_BATCH = 100;
-
-/** `https://anyrouter.dev/model/openai/gpt-6.3-astra` for an id; null with no id. */
-export function anyRouterUrl(id: string | null): string | null {
-  if (!id) return null;
-  return MODEL_PAGE + id.split("/").map(encodeURIComponent).join("/");
-}
 
 /**
  * The model ids AnyRouter lists. Throws on a failed request or a body that
