@@ -7,7 +7,13 @@ import {
 } from "../../worker/weekly.js";
 import { readSession } from "./db";
 import { getItemsByIds } from "./feed-queries";
-import { isOpenWeek, lastClosedWeek, weekBounds, weekIssue } from "./week";
+import {
+  isOpenWeek,
+  lastClosedWeek,
+  shiftWeek,
+  weekBounds,
+  weekIssue,
+} from "./week";
 import type { WeekEdition, WeekStory } from "./week-model";
 import { getWeekEdition } from "./week-queries";
 
@@ -33,17 +39,21 @@ export async function loadWeekEdition(
   return open ? { edition: open, stored: false } : null;
 }
 
+// The week in progress, or the week that closed at Monday 00:00 ICT whose
+// snapshot the weekly step has not written yet. Both are served as provisional
+// editions; a stored row always wins, and any older week without one is 404.
 export async function buildOpenWeekEdition(
   db: D1Database,
   week: string,
   nowMs: number
 ): Promise<OpenWeekEdition | null> {
-  if (!isOpenWeek(week, nowMs)) return null;
+  const closing = week === lastClosedWeek(nowMs);
+  if (!closing && !isOpenWeek(week, nowMs)) return null;
   const bounds = weekBounds(week);
   const issue = weekIssue(week);
   if (!bounds || issue === null) return null;
   const today = localCalendarDate(nowMs, AUDIENCE_TIMEZONE);
-  const window = { start: bounds.start, end: today };
+  const window = { start: bounds.start, end: closing ? bounds.end : today };
   const candidates = await loadRangeCandidates({ DB: db }, window);
   const picked = rankWeeklyCandidates(candidates, OPEN_WEEK_MAX_STORIES);
   const lines = composeWeeklyLines(picked, null);
@@ -66,9 +76,14 @@ export async function buildOpenWeekEdition(
     intro_en: null,
     intro_vi: null,
     stories,
-    prevWeek: lastClosedWeek(nowMs),
+    prevWeek: closing ? previousIssue(week) : lastClosedWeek(nowMs),
     nextWeek: null,
     updated_at: nowMs,
     provisional: true,
   };
+}
+
+function previousIssue(week: string): string | null {
+  const prev = shiftWeek(week, -1);
+  return prev && weekIssue(prev) !== null ? prev : null;
 }

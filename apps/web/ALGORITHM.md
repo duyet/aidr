@@ -3206,6 +3206,12 @@ Every run (30 minutes).
   video script (`videos/daily-news/scripts/fetch-week.mjs`) refuses a
   provisional edition unless it is passed `--force`. The sitemap does
   not list the provisional page.
+- **The Monday gap.** The week closes at Monday 00:00 ICT and the `weekly`
+  step writes its snapshot a few minutes later (W50: 17:15Z). Until the row
+  exists, the week that just closed (`lastClosedWeek`, and only that one) is
+  served as a provisional edition over its full `start_date..end_date`, with
+  the open week's 5-minute cache so the snapshot replaces it quickly. Older
+  weeks with no row stay 404. The snapshot always wins at read time.
 - **Surfaces.** `/week/YYYY-Www` (newspaper layout; 404 for a malformed
   or pre-launch week; a language with no stories 404s in that language;
   the in-progress week renders the provisional edition), `/weeks` index

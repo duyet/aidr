@@ -53,7 +53,12 @@ describe("GET /api/week/<week>", () => {
 
   it("404s a closed week that has no edition", async () => {
     db.batch.mockImplementation(noRows);
-    expect((await get()).status).toBe(404);
+    // W41 is the last closed week here and is served provisionally; W40 is older.
+    const res = await apiGet({
+      request: new Request("https://aidr.today/api/week/2026-W40"),
+      params: { week: "2026-W40" },
+    });
+    expect(res.status).toBe(404);
   });
 });
 

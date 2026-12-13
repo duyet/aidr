@@ -140,8 +140,9 @@ describe("week Markdown", () => {
       batch: async () => [{ results: [] }, { results: [] }, { results: [] }],
       prepare: () => ({ bind: () => ({}) }),
     } as unknown as D1Database;
+    // W41 is the last closed week at this date and would be provisional; W40 is older.
     const res = await handleWeekMarkdownRequest(
-      new Request("https://aidr.today/week/2026-W41.md?lang=en"),
+      new Request("https://aidr.today/week/2026-W40.md?lang=en"),
       db,
       Date.parse("2026-10-12T03:00:00Z")
     );

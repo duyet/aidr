@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FeedItem, Lang } from "../lib/types";
-import { buildOpenWeekEdition } from "../lib/week-open";
+import { buildOpenWeekEdition, loadWeekEdition } from "../lib/week-open";
 import { Route } from "./week.$week";
 
 const NOW = Date.parse("2026-11-11T05:00:00Z");
@@ -121,13 +121,13 @@ describe("buildOpenWeekEdition", () => {
     expect(edition?.stories[1].text_vi).toBe("Tin mới bbbbbbbb22222222");
   });
 
-  it("is null for a week that is not the in-progress one", async () => {
+  it("is null for a week that is neither in progress nor the one just closed", async () => {
     const edition = await buildOpenWeekEdition(
       fakeDb(
         CANDIDATE_ROWS,
         CANDIDATES as unknown as Record<string, unknown>[]
       ),
-      "2026-W45",
+      "2026-W44",
       NOW
     );
     expect(edition).toBeNull();
@@ -136,6 +136,92 @@ describe("buildOpenWeekEdition", () => {
   it("is null when the week has no stories yet", async () => {
     const edition = await buildOpenWeekEdition(fakeDb([], []), "2026-W46", NOW);
     expect(edition).toBeNull();
+  });
+});
+
+// 2026-12-13T17:07Z is Monday 00:07 in Ho Chi Minh: W50 has closed, its
+// snapshot lands about 15 minutes later, and W51 has no stories yet.
+const GAP = Date.parse("2026-12-13T17:07:00Z");
+
+function gapDb(stored: Record<string, unknown>[] = []) {
+  const windows: unknown[][] = [];
+  const db = {
+    prepare: (sql: string) => {
+      let args: unknown[] = [];
+      const stmt = {
+        bind: (...bound: unknown[]) => {
+          args = bound;
+          return stmt;
+        },
+        all: async () => {
+          if (sql.includes("tldr_snapshots")) {
+            windows.push(args);
+            return { results: [] };
+          }
+          if (sql.includes("llm_importance DESC"))
+            return { results: CANDIDATE_ROWS };
+          if (sql.includes("json_each"))
+            return {
+              results: CANDIDATES as unknown as Record<string, unknown>[],
+            };
+          return { results: stored };
+        },
+      };
+      return stmt;
+    },
+    batch: async () => [{ results: stored }, { results: [] }, { results: [] }],
+  } as unknown as D1Database;
+  return { db, windows };
+}
+
+describe("loadWeekEdition across the Monday gap", () => {
+  it("serves the week that just closed as a provisional edition over its full days", async () => {
+    const { db, windows } = gapDb();
+    const load = await loadWeekEdition(db, "2026-W50", GAP);
+    expect(load?.stored).toBe(false);
+    expect(load?.edition.provisional).toBe(true);
+    expect(load?.edition.week).toBe("2026-W50");
+    expect(load?.edition.issue).toBe(11);
+    expect(load?.edition.start_date).toBe("2026-12-07");
+    expect(load?.edition.end_date).toBe("2026-12-13");
+    expect(load?.edition.stories.length).toBe(3);
+    expect(load?.edition.prevWeek).toBe("2026-W49");
+    expect(load?.edition.nextWeek).toBeNull();
+    expect(windows[0]).toEqual(["2026-12-07", "2026-12-13"]);
+  });
+
+  it("keeps a missing older week a 404", async () => {
+    const { db } = gapDb();
+    expect(await loadWeekEdition(db, "2026-W49", GAP)).toBeNull();
+  });
+
+  it("leaves the open week on its week-so-far window", async () => {
+    const { db, windows } = gapDb();
+    const load = await loadWeekEdition(db, "2026-W51", GAP);
+    expect(load?.edition.provisional).toBe(true);
+    expect(load?.edition.start_date).toBe("2026-12-14");
+    expect(windows[0]).toEqual(["2026-12-14", "2026-12-14"]);
+    expect(load?.edition.prevWeek).toBe("2026-W50");
+  });
+
+  it("prefers the stored snapshot once the weekly step has written it", async () => {
+    const { db } = gapDb([
+      {
+        week: "2026-W50",
+        issue: 11,
+        start_date: "2026-12-07",
+        end_date: "2026-12-13",
+        item_ids: "[]",
+        intro_en: "Intro",
+        intro_vi: null,
+        stories_en: "[]",
+        stories_vi: "[]",
+        updated_at: GAP,
+      },
+    ]);
+    const load = await loadWeekEdition(db, "2026-W50", GAP + 16 * 60_000);
+    expect(load?.stored).toBe(true);
+    expect(load?.edition.provisional).toBeUndefined();
   });
 });
 
