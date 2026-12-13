@@ -5,15 +5,20 @@ usage: ui-shards.py <shard number, from 1>
 
 The named shards list their classes. The last shard runs everything else, so a
 new test class cannot be dropped: it lands there until someone moves it.
-Balanced by class seconds from run 48182388167 (about 1110 to 1135 s each):
-Settings 995, Brief 551, Story 454, Archive 386, Today 370, Interaction 256,
-Navigation 106, ReadLike 99, Account 65, Gallery 40, CalendarLayout 34.
+Balanced by class seconds from run 49060729524 (the catch-all shard had grown
+to 3701 s and hit its 70 minute step limit twice); about 2040 to 2150 s each:
+Today 878, Brief 868, Interaction 766, Settings 681, Story 557, Archive 543,
+Onboarding 538, Papers 385, Taste 352, ReadLike 237, Navigation 184,
+Gallery 102, Account 87, CalendarLayout 35.
 """
 import sys
 
 NAMED = [
-    ["SettingsJourneyTests", "AccountJourneyTests", "GalleryJourneyTests", "CalendarLayoutTests"],
-    ["BriefJourneyTests", "StoryJourneyTests", "NavigationJourneyTests"],
+    [
+        "SettingsJourneyTests", "AccountJourneyTests", "GalleryJourneyTests", "CalendarLayoutTests",
+        "ArchiveJourneyTests", "ReadLikeJourneyTests", "TasteJourneyTests",
+    ],
+    ["BriefJourneyTests", "StoryJourneyTests", "NavigationJourneyTests", "OnboardingJourneyTests"],
 ]
 # Run elsewhere (perf, release-smoke) or by hand (App Store screenshots).
 EXCLUDED = ["PerformanceTests", "AppStoreScreenshotTests", "ReleaseSmokeTests"]
