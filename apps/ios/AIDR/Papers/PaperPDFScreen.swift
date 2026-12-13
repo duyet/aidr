@@ -143,6 +143,7 @@ struct PaperPDFScreen: View {
   private func failed(_ failure: PaperPDFLoader.Failure) -> some View {
     ContentUnavailableView {
       Label(t("Không mở được PDF", "Could not open the PDF"), systemImage: "doc.badge.ellipsis")
+        .accessibilityIdentifier("paper-pdf-error")
     } description: {
       Text(message(failure))
     } actions: {
@@ -152,7 +153,7 @@ struct PaperPDFScreen: View {
       Button(t("Mở trong trình duyệt", "Open in browser")) { openURL(target.pdfURL) }
         .accessibilityIdentifier("paper-pdf-failed-browser")
     }
-    .accessibilityIdentifier("paper-pdf-error")
+    // No identifier on the container: SwiftUI stamps it over every child, which hid the retry button from UI tests.
   }
 
   private func message(_ failure: PaperPDFLoader.Failure) -> String {
