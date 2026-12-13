@@ -5,6 +5,7 @@
  * the `/models` page, `GET /api/models` and `/models.xml`, so the three
  * cannot disagree. ALGORITHM.md, "Model releases".
  */
+import { MODEL_HISTORY_CREDIT } from "../../worker/model-releases/epoch.js";
 import {
   type ModelBenchmark,
   type ModelKind,
@@ -23,6 +24,22 @@ export const MODEL_RELEASES_API_PATH = "/api/models";
 export const MODEL_RELEASES_RSS_PATH = "/models.xml";
 
 export const MODEL_RELEASES_DEFAULT_DAYS = 14;
+/** Releases per page of the history (`before` cursor). */
+export const MODEL_RELEASES_PAGE_LIMIT = 50;
+export const MODEL_RELEASES_PAGE_MAX = 100;
+/** Model rows read per page; a page ends on the last whole day among them. */
+export const MODEL_RELEASES_PAGE_ROW_LIMIT = 400;
+
+export const MODEL_RELEASE_FILTERS = ["all", "upstream", "flagship"] as const;
+/** `upstream`: original releases by the lab that trained them.
+ *  `flagship`: a lab's top line (worker/model-releases/lines.ts). */
+export type ModelReleaseFilter = (typeof MODEL_RELEASE_FILTERS)[number];
+
+export function parseModelReleaseFilter(
+  raw: string | null | undefined
+): ModelReleaseFilter {
+  return MODEL_RELEASE_FILTERS.find((f) => f === raw) ?? "all";
+}
 /** Rows read per request; a busy fortnight is well under this. */
 export const MODEL_RELEASES_ROW_LIMIT = 300;
 /** Published stories read to find the ones that name a release. */
@@ -46,6 +63,8 @@ export interface ModelReleaseModel {
   task: string | null;
   weights_url: string | null;
   api_url: string | null;
+  /** The lab's announcement or paper, from the history source. */
+  source_url: string | null;
   /** Results the model's card states; empty when it states none. */
   benchmarks: ModelBenchmark[];
 }
@@ -75,6 +94,10 @@ export interface ModelRelease {
   released_at: number;
   /** `open-weight` when any model in it has weights. */
   kind: ModelKind;
+  /** Every model in it is an original release of the lab that trained it. */
+  upstream: boolean;
+  /** A model in it is the lab's top line. */
+  flagship: boolean;
   /** Highest scorer importance (0-10) of its items and stories; null when none was scored. */
   importance: number | null;
   models: ModelReleaseModel[];
@@ -83,8 +106,13 @@ export interface ModelRelease {
 
 export interface ModelReleasesResponse {
   lang: Lang;
-  days: number;
+  /** The window in days when one was asked for; null for a history page. */
+  days: number | null;
   before: string | null;
+  filter: ModelReleaseFilter;
+  /** The `before` of the next, older page; null when there is none. */
+  next_before: string | null;
+  credit: typeof MODEL_HISTORY_CREDIT;
   releases: ModelRelease[];
 }
 
@@ -107,6 +135,10 @@ export interface ModelReleaseRow {
   task: string | null;
   /** JSON, as `model_releases.benchmarks` stores it. */
   benchmarks: string | null;
+  source_url: string | null;
+  open_weights: number | null;
+  base_model: string | null;
+  flagship: number;
   item_importance: number | null;
   story_id: string | null;
   story_title: string | null;
@@ -121,15 +153,22 @@ export interface ModelReleaseRow {
  * or OpenRouter page. Its story is that item, or the story it was merged
  * into, when published. Rejected items add no importance.
  */
-export const MODEL_RELEASES_SQL = `WITH r AS (
+const FILTER_SQL: Record<ModelReleaseFilter, string> = {
+  all: "",
+  upstream: " AND base_model IS NULL",
+  flagship: " AND flagship = 1",
+};
+
+export function modelReleasesSql(filter: ModelReleaseFilter): string {
+  return `WITH r AS (
   SELECT * FROM model_releases
-  WHERE released_at >= ? AND released_at < ?
+  WHERE released_at >= ? AND released_at < ?${FILTER_SQL[filter]}
   ORDER BY released_at DESC, key
   LIMIT ?
 )
 SELECT r.key, r.name, r.family, r.org, o.avatar_url AS org_avatar_url, r.released_at, r.weights_url, r.api_url,
        r.license, r.params, r.context_tokens, r.price_in_per_m, r.price_out_per_m,
-       r.task, r.benchmarks,
+       r.task, r.benchmarks, r.source_url, r.open_weights, r.base_model, r.flagship,
        CASE WHEN e.status IN ('published', 'merged') THEN e.llm_importance END AS item_importance,
        s.id AS story_id, s.title AS story_title, t.title AS story_title_vi,
        s.source_lang AS story_source_lang, s.published_at AS story_published_at,
@@ -142,6 +181,9 @@ LEFT JOIN items s
  AND s.status = 'published'
 LEFT JOIN translations t ON t.item_id = s.id AND t.lang = 'vi'
 ORDER BY r.released_at DESC, r.key`;
+}
+
+export const MODEL_RELEASES_SQL = modelReleasesSql("all");
 
 function maxOrNull(a: number | null, b: number | null): number | null {
   if (a === null) return b;
@@ -246,6 +288,8 @@ export function groupModelReleases(
         date,
         released_at: row.released_at,
         kind: "api",
+        upstream: true,
+        flagship: false,
         importance: null,
         models: [],
         stories: [],
@@ -256,7 +300,7 @@ export function groupModelReleases(
       group.models.push({
         key: row.key,
         name: row.name,
-        kind: modelKind(row.weights_url),
+        kind: modelKind(row.weights_url, row.open_weights),
         released_at: row.released_at,
         license: row.license,
         params: row.params,
@@ -266,11 +310,15 @@ export function groupModelReleases(
         task: row.task,
         weights_url: row.weights_url,
         api_url: row.api_url,
+        source_url: row.source_url,
         benchmarks: parseBenchmarks(row.benchmarks),
       });
     }
     group.released_at = Math.min(group.released_at, row.released_at);
-    if (row.weights_url) group.kind = "open-weight";
+    if (modelKind(row.weights_url, row.open_weights) === "open-weight")
+      group.kind = "open-weight";
+    if (row.base_model) group.upstream = false;
+    if (row.flagship === 1) group.flagship = true;
     const linked =
       Boolean(row.story_id && row.story_title) && storyNamesModel(row);
     group.importance = maxOrNull(
@@ -412,38 +460,139 @@ export function modelSpecs(model: ModelReleaseModel, lang: Lang): string[] {
   return specs;
 }
 
-/** `days` 1-14 and `before` (YYYY-MM-DD, an ICT day) as `/api/feed` takes them. */
+export interface ModelReleasesOptions {
+  lang: Lang;
+  /** A window of 1-14 days ending at `before` (or now), as `/api/feed`
+   *  takes it. Without it the response is a page of the history. */
+  days?: number;
+  /** An ICT day, YYYY-MM-DD: only releases on earlier days. */
+  before?: string;
+  filter?: ModelReleaseFilter;
+  /** Releases per history page, 1 to `MODEL_RELEASES_PAGE_MAX`. */
+  limit?: number;
+  nowMs?: number;
+}
+
+/**
+ * The whole days of a history page: days newest first until at least
+ * `limit` releases. When the read hit its row cap, the oldest day it read
+ * may be cut short, so it is left for the next page, unless it is the only
+ * day (then the rest of that day is skipped). `next_before` is the oldest
+ * day taken while older rows remain.
+ */
+export function pageByDay(
+  releases: readonly ModelRelease[],
+  limit: number,
+  capped: boolean
+): { releases: ModelRelease[]; next_before: string | null } {
+  const days: string[] = [];
+  for (const r of releases) if (days.at(-1) !== r.date) days.push(r.date);
+  const whole = capped && days.length > 1 ? days.slice(0, -1) : days;
+  const taken = new Set<string>();
+  let count = 0;
+  for (const day of whole) {
+    if (count >= limit) break;
+    taken.add(day);
+    count += releases.filter((r) => r.date === day).length;
+  }
+  const page = releases.filter((r) => taken.has(r.date));
+  const more = capped || taken.size < days.length;
+  return {
+    releases: page,
+    next_before: more ? (page.at(-1)?.date ?? null) : null,
+  };
+}
+
+async function storiesBetween(
+  db: DbReader,
+  rows: readonly ModelReleaseRow[],
+  since: number,
+  until: number
+): Promise<ModelStoryCandidate[]> {
+  if (!rows.length) return [];
+  const { results } = await db
+    .prepare(MODEL_STORY_CANDIDATES_SQL)
+    .bind(
+      since - 86400,
+      until + MODEL_STORY_LATE_SEC,
+      MODEL_STORY_CANDIDATE_LIMIT
+    )
+    .all<ModelStoryCandidate>();
+  return results ?? [];
+}
+
+/**
+ * With `days`: the releases of that window (the RSS feed and shipped app
+ * builds). Without: one page of the history, newest first, ending on a
+ * whole day, filtered in SQL so a page is never empty while older matching
+ * releases exist.
+ */
 export async function getModelReleases(
   db: DbReader,
-  opts: { lang: Lang; days?: number; before?: string; nowMs?: number }
+  opts: ModelReleasesOptions
 ): Promise<ModelReleasesResponse> {
-  const days = opts.days ?? MODEL_RELEASES_DEFAULT_DAYS;
+  const filter = opts.filter ?? "all";
+  const nowSec = Math.floor((opts.nowMs ?? Date.now()) / 1000);
+  const base = {
+    lang: opts.lang,
+    before: opts.before ?? null,
+    filter,
+    credit: MODEL_HISTORY_CREDIT,
+  };
+  if (opts.days !== undefined) {
+    const until = opts.before ? dayBoundsSec(opts.before).start : nowSec;
+    const since = until - opts.days * 86400;
+    const { results } = await db
+      .prepare(modelReleasesSql(filter))
+      .bind(since, until, MODEL_RELEASES_ROW_LIMIT)
+      .all<ModelReleaseRow>();
+    const rows = results ?? [];
+    return {
+      ...base,
+      days: opts.days,
+      next_before: null,
+      releases: groupModelReleases(
+        rows,
+        opts.lang,
+        await storiesBetween(db, rows, since, until)
+      ),
+    };
+  }
   const until = opts.before
     ? dayBoundsSec(opts.before).start
-    : Math.floor((opts.nowMs ?? Date.now()) / 1000);
-  const since = until - days * 86400;
+    : nowSec + 2 * 86400;
   const { results } = await db
-    .prepare(MODEL_RELEASES_SQL)
-    .bind(since, until, MODEL_RELEASES_ROW_LIMIT)
+    .prepare(modelReleasesSql(filter))
+    .bind(0, until, MODEL_RELEASES_PAGE_ROW_LIMIT)
     .all<ModelReleaseRow>();
-  const stories = results?.length
-    ? await db
-        .prepare(MODEL_STORY_CANDIDATES_SQL)
-        .bind(
-          since - 86400,
-          until + MODEL_STORY_LATE_SEC,
-          MODEL_STORY_CANDIDATE_LIMIT
-        )
-        .all<ModelStoryCandidate>()
-    : { results: [] };
-  return {
-    lang: opts.lang,
-    days,
-    before: opts.before ?? null,
-    releases: groupModelReleases(
-      results ?? [],
-      opts.lang,
-      stories.results ?? []
+  const rows = results ?? [];
+  const modelCount = new Set(rows.map((r) => r.key)).size;
+  const grouped = groupModelReleases(rows, opts.lang);
+  const page = pageByDay(
+    grouped,
+    Math.min(
+      Math.max(opts.limit ?? MODEL_RELEASES_PAGE_LIMIT, 1),
+      MODEL_RELEASES_PAGE_MAX
     ),
-  };
+    modelCount === MODEL_RELEASES_PAGE_ROW_LIMIT
+  );
+  const taken = new Set(page.releases.map((r) => r.date));
+  const pageRows = rows.filter((r) => {
+    const date = archiveDateOfSec(r.released_at);
+    return date !== null && taken.has(date);
+  });
+  const times = pageRows.map((r) => r.released_at);
+  const releases = times.length
+    ? groupModelReleases(
+        pageRows,
+        opts.lang,
+        await storiesBetween(
+          db,
+          pageRows,
+          Math.min(...times),
+          Math.max(...times)
+        )
+      )
+    : [];
+  return { ...base, days: null, next_before: page.next_before, releases };
 }

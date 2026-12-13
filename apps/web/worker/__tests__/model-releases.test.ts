@@ -65,6 +65,10 @@ describe("model release facts", () => {
       task: "image-text-to-text",
       paperIds: [],
       benchmarks: [],
+      sourceUrl: null,
+      openWeights: null,
+      baseModel: null,
+      notable: false,
     });
   });
 
@@ -264,6 +268,15 @@ function database() {
       "utf8"
     )
   );
+  raw.exec(
+    readFileSync(
+      new URL(
+        "../../migrations/0101_model_release_history.sql",
+        import.meta.url
+      ),
+      "utf8"
+    )
+  );
   const db = {
     prepare: (sql: string) => ({
       bind: (...args: never[]) => ({ sql, args }),
@@ -307,6 +320,11 @@ describe("writeModelReleases", () => {
         benchmarks: null,
         first_seen_at: 100,
         updated_at: 200,
+        source_url: null,
+        open_weights: null,
+        base_model: null,
+        notable: 0,
+        flagship: 0,
       },
     ]);
   });

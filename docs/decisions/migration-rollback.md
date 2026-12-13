@@ -979,6 +979,36 @@ manual `DELETE` or `UPDATE`):
   `ALTER TABLE model_releases DROP COLUMN benchmarks;`. The results are
   re-read from Hugging Face on a later run, so nothing is lost for good.
 
+## 0100_hf_org_avatars.sql
+
+- Change: adds the `hf_org_avatars` table (org, avatar_url, checked_at), the
+  Hugging Face avatar of each organization, resolved by the model-releases
+  ingest step so `/api/models` can give a release a logo (feat/model-logos).
+- Risk: additive; an old Worker ignores the table. The new Worker joins it,
+  so the models queries fail if it deploys before this file is applied; the
+  deploy applies migrations first.
+- Rollback: roll the Worker back, then `DROP TABLE hf_org_avatars;`. The
+  avatars are resolved again on later runs.
+
+## 0101_model_release_history.sql
+
+- Change: rebuilds `model_releases` with the same columns plus
+  `source_url`, `open_weights`, `base_model`, `notable` and `flagship`,
+  and a CHECK that also accepts `source_url` as a row's only link, for the
+  history backfilled from Epoch AI (ALGORITHM.md §8b, "History and
+  paging"). SQLite cannot change a CHECK in place, so the file copies every
+  row into a new table, drops the old one and renames. No foreign key points
+  at the table. Adds an index on `(flagship, released_at)`.
+- Risk: the copy keeps every old column and row, so an old Worker reads the
+  table unchanged. The new Worker writes the new columns, so it must deploy
+  after this file; the deploy applies migrations first. The table holds a few
+  thousand rows, so the copy is one quick statement.
+- Rollback: roll the Worker back; the old Worker works on the new table. To
+  remove the history rows, `DELETE FROM model_releases WHERE key LIKE
+  'epoch:%';` (rows merged into `hf:`/`openrouter:` keys keep only extra
+  columns the old Worker ignores). To restore the old shape, rebuild the
+  table again without the new columns.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

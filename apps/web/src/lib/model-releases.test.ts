@@ -1,15 +1,19 @@
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
+import { MODEL_HISTORY_CREDIT } from "../../worker/model-releases/epoch";
 import {
   formatContext,
   formatParams,
   getModelReleases,
   groupModelReleases,
+  MODEL_RELEASES_PAGE_ROW_LIMIT,
   MODEL_RELEASES_SQL,
+  type ModelRelease,
   type ModelReleaseRow,
   type ModelReleasesResponse,
   modelNamePattern,
+  pageByDay,
   storyNamesModel,
 } from "./model-releases";
 import { buildModelsRssXml, MODELS_RSS_ITEM_LIMIT } from "./model-releases-rss";
@@ -31,6 +35,7 @@ function database() {
   raw.exec(migration("0090_model_releases.sql"));
   raw.exec(migration("0099_model_release_benchmarks.sql"));
   raw.exec(migration("0100_hf_org_avatars.sql"));
+  raw.exec(migration("0101_model_release_history.sql"));
   const statement = (sql: string, args: never[] = []) => ({
     bind: (...next: never[]) => statement(sql, next),
     all: async () => ({ results: raw.prepare(sql).all(...args) }),
@@ -353,6 +358,10 @@ function row(over: Partial<ModelReleaseRow>): ModelReleaseRow {
     price_out_per_m: null,
     task: null,
     benchmarks: null,
+    source_url: null,
+    open_weights: null,
+    base_model: null,
+    flagship: 0,
     item_importance: null,
     story_id: null,
     story_title: null,
@@ -519,6 +528,9 @@ describe("buildModelsRssXml", () => {
     lang: "en",
     days: 14,
     before: null,
+    filter: "all",
+    next_before: null,
+    credit: MODEL_HISTORY_CREDIT,
     releases: groupModelReleases(
       Array.from({ length: n }, (_, i) =>
         row({
@@ -552,5 +564,140 @@ describe("buildModelsRssXml", () => {
       MODELS_RSS_ITEM_LIMIT
     );
     expect(xml.endsWith("</channel>\n</rss>\n")).toBe(true);
+  });
+});
+
+const DAY = 86400;
+
+function history(
+  raw: DatabaseSync,
+  perDay: number[],
+  over: (i: number) => Partial<Record<string, unknown>> = () => ({})
+) {
+  let i = 0;
+  perDay.forEach((count, day) => {
+    for (let n = 0; n < count; n++, i++) {
+      release(raw, `m${day}-${n}`, {
+        released_at: NOW_SEC - day * DAY - n - 1,
+        ...over(i),
+      });
+    }
+  });
+}
+
+function flag(raw: DatabaseSync, key: string, set: string) {
+  raw.prepare(`UPDATE model_releases SET ${set} WHERE key = ?`).run(key);
+}
+
+describe("getModelReleases history pages", () => {
+  const page = (db: never, opts: Record<string, unknown> = {}) =>
+    getModelReleases(db, { lang: "en", nowMs: NOW_SEC * 1000, ...opts });
+
+  it("ends a page on a whole day and the next page starts the day after it", async () => {
+    const { raw, db } = database();
+    history(raw, [3, 3, 3, 3]);
+    const first = await page(db, { limit: 5 });
+    // Two whole days (6 releases): a page never stops inside a day.
+    expect(first.releases).toHaveLength(6);
+    expect(new Set(first.releases.map((r) => r.date)).size).toBe(2);
+    expect(first.days).toBeNull();
+    expect(first.next_before).toBe(first.releases.at(-1)?.date);
+    const second = await page(db, { limit: 5, before: first.next_before });
+    expect(second.releases).toHaveLength(6);
+    expect(
+      second.releases.some((r) => first.releases.some((f) => f.id === r.id))
+    ).toBe(false);
+    expect(second.next_before).toBeNull();
+  });
+
+  it("says there is no more history on the page that reaches the oldest release", async () => {
+    const { raw, db } = database();
+    history(raw, [2, 1]);
+    const only = await page(db);
+    expect(only.releases).toHaveLength(3);
+    expect(only.next_before).toBeNull();
+    expect(only.credit.name).toBe("Epoch AI");
+  });
+
+  it("filters in SQL, so a flagship page is full even when the newest days hold none", async () => {
+    const { raw, db } = database();
+    history(raw, [5, 5, 5, 1, 1]);
+    flag(raw, "m3-0", "flagship = 1");
+    flag(raw, "m4-0", "flagship = 1");
+    const first = await page(db, { filter: "flagship", limit: 1 });
+    expect(first.filter).toBe("flagship");
+    expect(first.releases.map((r) => r.family)).toEqual(["m3-0"]);
+    expect(first.releases[0].flagship).toBe(true);
+    expect(first.next_before).not.toBeNull();
+    const second = await page(db, {
+      filter: "flagship",
+      limit: 1,
+      before: first.next_before,
+    });
+    expect(second.releases.map((r) => r.family)).toEqual(["m4-0"]);
+    expect(second.next_before).toBeNull();
+  });
+
+  it("leaves fine-tunes of another lab's model out of the upstream filter", async () => {
+    const { raw, db } = database();
+    history(raw, [2]);
+    flag(raw, "m0-1", "base_model = 'Qwen/Qwen4-8B'");
+    const all = await page(db);
+    expect(all.releases.find((r) => r.family === "m0-1")?.upstream).toBe(false);
+    const upstream = await page(db, { filter: "upstream" });
+    expect(upstream.releases.map((r) => r.family)).toEqual(["m0-0"]);
+    expect(upstream.releases[0].upstream).toBe(true);
+  });
+
+  it("keeps a day with more models than one read on a page of its own and moves on", async () => {
+    const { raw, db } = database();
+    history(raw, [MODEL_RELEASES_PAGE_ROW_LIMIT + 5, 2]);
+    const first = await page(db);
+    expect(new Set(first.releases.map((r) => r.date)).size).toBe(1);
+    expect(first.next_before).toBe(first.releases[0].date);
+    const second = await page(db, { before: first.next_before });
+    expect(second.releases).toHaveLength(2);
+    expect(second.next_before).toBeNull();
+  });
+
+  it("shows a history row with only an announcement link as open weights when the source says so", async () => {
+    const { raw, db } = database();
+    raw
+      .prepare(
+        `INSERT INTO model_releases (key, name, family, org, released_at, source_url, open_weights, notable, flagship, first_seen_at, updated_at)
+         VALUES ('epoch:meta/llama2', 'Llama 2-70B', 'Llama 2', 'Meta AI', ?, 'https://ai.meta.com/llama', 1, 1, 1, 0, 0)`
+      )
+      .run(NOW_SEC - 900 * DAY);
+    const { releases } = await page(db);
+    expect(releases[0]).toMatchObject({ kind: "open-weight", flagship: true });
+    expect(releases[0].models[0].source_url).toBe("https://ai.meta.com/llama");
+  });
+
+  it("keeps the dated window for a request with days, as shipped app builds send", async () => {
+    const { raw, db } = database();
+    history(raw, [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+    const windowed = await page(db, { days: 14 });
+    expect(windowed.days).toBe(14);
+    expect(windowed.next_before).toBeNull();
+    expect(windowed.releases).toHaveLength(1);
+  });
+});
+
+describe("pageByDay", () => {
+  const r = (id: string, date: string) => ({ id, date }) as ModelRelease;
+  it("drops the oldest day of a capped read, which may be cut short", () => {
+    const out = pageByDay(
+      [r("a", "2026-12-03"), r("b", "2026-12-02"), r("c", "2026-12-01")],
+      50,
+      true
+    );
+    expect(out.releases.map((x) => x.id)).toEqual(["a", "b"]);
+    expect(out.next_before).toBe("2026-12-02");
+  });
+  it("is empty with no more history when nothing matched", () => {
+    expect(pageByDay([], 50, false)).toEqual({
+      releases: [],
+      next_before: null,
+    });
   });
 });

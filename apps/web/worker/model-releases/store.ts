@@ -1,10 +1,12 @@
 import type { FetchedItem } from "../sources/types.js";
 import { type ModelReleaseFacts, modelFamily } from "./facts.js";
+import { isFlagship, modelIdentity } from "./lines.js";
 
 export const UPSERT_MODEL_RELEASE_SQL = `INSERT INTO model_releases (
   key, name, family, org, released_at, weights_url, api_url, license, params,
-  context_tokens, price_in_per_m, price_out_per_m, task, benchmarks, first_seen_at, updated_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  context_tokens, price_in_per_m, price_out_per_m, task, benchmarks, first_seen_at, updated_at,
+  source_url, open_weights, base_model, notable, flagship
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(key) DO UPDATE SET
   released_at = MIN(model_releases.released_at, excluded.released_at),
   weights_url = COALESCE(model_releases.weights_url, excluded.weights_url),
@@ -16,6 +18,11 @@ ON CONFLICT(key) DO UPDATE SET
   price_out_per_m = COALESCE(excluded.price_out_per_m, model_releases.price_out_per_m),
   task = COALESCE(model_releases.task, excluded.task),
   benchmarks = COALESCE(excluded.benchmarks, model_releases.benchmarks),
+  source_url = COALESCE(model_releases.source_url, excluded.source_url),
+  open_weights = COALESCE(excluded.open_weights, model_releases.open_weights),
+  base_model = COALESCE(model_releases.base_model, excluded.base_model),
+  notable = MAX(model_releases.notable, excluded.notable),
+  flagship = MAX(model_releases.flagship, excluded.flagship),
   updated_at = excluded.updated_at`;
 
 export function releaseFactsOf(
@@ -47,6 +54,11 @@ export function modelReleaseBindArgs(
     facts.benchmarks.length ? JSON.stringify(facts.benchmarks) : null,
     nowSec,
     nowSec,
+    facts.sourceUrl,
+    facts.openWeights === null ? null : facts.openWeights ? 1 : 0,
+    facts.baseModel,
+    facts.notable ? 1 : 0,
+    isFlagship(facts) ? 1 : 0,
   ];
 }
 
@@ -68,4 +80,103 @@ export async function writeModelReleases(
     ),
   ]);
   return facts.length;
+}
+
+/** Facts per `POST /api/admin/models/backfill` call: one D1 batch. */
+export const HISTORY_BATCH_MAX = 100;
+
+export interface ModelHistoryResult {
+  received: number;
+  /** Rows written under their own key. */
+  inserted: number;
+  /** Rows folded into a stored model with another key (same lab and name). */
+  merged: number;
+}
+
+/**
+ * Upsert history facts. A fact whose lab and name (`modelIdentity`) match a
+ * stored model under another key is written under that key, so the
+ * history and the listings keep one row per model; the upsert keeps the
+ * earliest date and never lowers `notable` or `flagship`. Idempotent: a
+ * rerun writes the same values to the same keys.
+ */
+export async function writeModelHistory(
+  db: D1Database,
+  facts: readonly ModelReleaseFacts[],
+  nowSec: number
+): Promise<ModelHistoryResult> {
+  const { results } = await db
+    .prepare("SELECT key, org, name FROM model_releases")
+    .all<{ key: string; org: string; name: string }>();
+  const keyByIdentity = new Map<string, string>();
+  const stored = new Set<string>();
+  for (const row of results ?? []) {
+    stored.add(row.key);
+    const id = modelIdentity(row.org, row.name);
+    if (!keyByIdentity.has(id) || row.key.startsWith("hf:"))
+      keyByIdentity.set(id, row.key);
+  }
+  let merged = 0;
+  const rows = facts.map((f) => {
+    if (stored.has(f.key)) return f;
+    const known = keyByIdentity.get(modelIdentity(f.org, f.name));
+    if (!known || known === f.key) return f;
+    merged++;
+    return { ...f, key: known };
+  });
+  await writeModelReleases(db, rows, nowSec);
+  return { received: facts.length, inserted: rows.length - merged, merged };
+}
+
+export interface ModelReclassifyResult {
+  scanned: number;
+  changed: number;
+  /** Pass as `after` for the next page; null when every row was read. */
+  next: string | null;
+}
+
+/**
+ * Recompute `flagship` from the stored org, name, base model and notability
+ * for rows in key order after `after`, so an edit to the flagship table
+ * reaches every stored row. Idempotent.
+ */
+export async function reclassifyModelReleases(
+  db: D1Database,
+  after: string,
+  limit: number
+): Promise<ModelReclassifyResult> {
+  const { results } = await db
+    .prepare(
+      "SELECT key, org, name, base_model, notable, flagship FROM model_releases WHERE key > ? ORDER BY key LIMIT ?"
+    )
+    .bind(after, limit)
+    .all<{
+      key: string;
+      org: string;
+      name: string;
+      base_model: string | null;
+      notable: number;
+      flagship: number;
+    }>();
+  const rows = results ?? [];
+  const update = db.prepare(
+    "UPDATE model_releases SET flagship = ? WHERE key = ?"
+  );
+  const changes = rows.flatMap((row) => {
+    const flagship = isFlagship({
+      org: row.org,
+      name: row.name,
+      baseModel: row.base_model,
+      notable: row.notable === 1,
+    })
+      ? 1
+      : 0;
+    return flagship === row.flagship ? [] : [update.bind(flagship, row.key)];
+  });
+  if (changes.length) await db.batch(changes);
+  return {
+    scanned: rows.length,
+    changed: changes.length,
+    next: rows.length === limit ? rows[rows.length - 1].key : null,
+  };
 }
