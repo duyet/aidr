@@ -7,6 +7,28 @@
 import type { ChangelogItem } from "../../lib/changelog/types";
 
 export const IOS_NOTES: Record<string, ChangelogItem[]> = {
+  "0.1.37": [
+    {
+      stage: "fixed",
+      en: "The Flagship badge is easy to read in dark mode.",
+    },
+    {
+      stage: "improved",
+      en: "A model's page hides the details its lab has not published, and the Benchmark section only shows when there are results.",
+    },
+    {
+      stage: "new",
+      en: "Models on AnyRouter get an AnyRouter button that opens their page.",
+    },
+    {
+      stage: "improved",
+      en: "Long-press a story for a quick preview card that opens faster.",
+    },
+    {
+      stage: "fixed",
+      en: "Just after midnight on Monday, last week's recap and the days you already opened stay on screen instead of going blank.",
+    },
+  ],
   "0.1.36": [
     {
       stage: "new",
