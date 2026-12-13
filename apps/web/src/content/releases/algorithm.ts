@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-13",
     text: {
+      en: "Model releases now link a model's AnyRouter page when AnyRouter lists it. Each ingest run reads AnyRouter's public model list once and matches a model by its OpenRouter id, exactly or in lowercase, never by similar names. A model AnyRouter does not list shows no link, and a failed read keeps the links already stored. The app's model screen also leaves out specs and benchmarks a model never published. The order of releases does not change.",
+      vi: "Mục Model mới giờ dẫn tới trang AnyRouter của model khi AnyRouter có model đó. Mỗi lần chạy, hệ thống đọc danh sách model công khai của AnyRouter một lần và khớp model theo mã OpenRouter, đúng nguyên văn hoặc chữ thường, không bao giờ khớp theo tên gần giống. Model AnyRouter không có thì không hiện liên kết, và nếu lần đọc lỗi thì giữ các liên kết đã lưu. Màn hình model trong app cũng bỏ các thông số và benchmark mà model chưa từng công bố. Thứ tự các bản phát hành không đổi.",
+    },
+  },
+  {
+    date: "2026-12-13",
+    text: {
       en: "Model releases now reach back to 2020. The history comes from Epoch AI's public dataset of AI models (CC BY 4.0): language, vision, image, video and audio models people can use, either marked notable by Epoch or released by a company lab. A model the listings already have is matched by lab and name, so it stays one entry. Each release is now marked upstream, when the lab that trained it released it, or flagship, when it is that lab's top line, such as GPT, Claude, Gemini Pro, Llama, Grok or Qwen Max. Flagship comes from a fixed list per lab, never from a model guess. Mini, Flash and small sizes are not flagships. The timeline can show all, upstream or flagship releases, and pages back through the years. The order within a day does not change.",
       vi: "Mục Model mới giờ có lịch sử từ năm 2020. Dữ liệu lịch sử lấy từ bộ dữ liệu công khai về model AI của Epoch AI (CC BY 4.0): các model ngôn ngữ, thị giác, ảnh, video và âm thanh mà người dùng sử dụng được, do Epoch đánh dấu là đáng chú ý hoặc do phòng lab của một công ty phát hành. Model đã có trên trang niêm yết được khớp theo phòng lab và tên, nên vẫn chỉ là một mục. Mỗi bản phát hành giờ được đánh dấu là gốc, khi chính phòng lab huấn luyện model phát hành nó, hoặc chủ lực, khi đó là dòng model hàng đầu của phòng lab, như GPT, Claude, Gemini Pro, Llama, Grok hay Qwen Max. Nhãn chủ lực lấy từ một danh sách cố định cho từng phòng lab, không để model tự đoán. Các bản Mini, Flash và cỡ nhỏ không phải chủ lực. Dòng thời gian lọc được tất cả, bản gốc hoặc bản chủ lực, và xem lùi được qua các năm. Thứ tự trong một ngày không đổi.",
     },

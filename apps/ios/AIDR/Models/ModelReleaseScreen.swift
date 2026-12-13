@@ -4,8 +4,9 @@ import SwiftUI
 /// One model release: who made it and when, every spec its listing states,
 /// the benchmark results its own card states, every AI;DR story about it,
 /// and Compare, which puts it beside another model. A spec or a result the
-/// source did not state reads "Not published"; nothing is filled in. Reads
-/// the same saved page as the timeline, so it opens at once and offline.
+/// source did not state is left out, and so is a section with nothing left
+/// (owner, build 544); nothing is filled in. Reads the same saved page as the
+/// timeline, so it opens at once and offline.
 struct ModelReleaseScreen: View {
   let id: String
   let lang: Lang
@@ -49,8 +50,8 @@ struct ModelReleaseScreen: View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
           head(release)
           actions(release)
-          specs(release)
-          benchmarks(release)
+          if release.models.contains(where: { !$0.publishedSpecRows(lang).isEmpty }) { specs(release) }
+          if release.models.contains(where: { !$0.benchmarks.isEmpty }) { benchmarks(release) }
           stories(release)
         }
         .padding(.horizontal, Spacing.lg)
@@ -93,10 +94,11 @@ struct ModelReleaseScreen: View {
     .accessibilityIdentifier("model-release-head")
   }
 
-  /// Compare first, then the links out: one "Weights" and one "API page" are enough.
+  /// Compare first, then the links out: one "Weights", one "API page" and one "AnyRouter" are enough.
   private func actions(_ release: ModelRelease) -> some View {
     let weights = release.models.lazy.compactMap(\.weightsURL).first
     let api = release.models.lazy.compactMap(\.apiURL).first
+    let anyrouter = release.models.lazy.compactMap(\.anyrouterURL).first
     let buttons = Group {
       Button { comparing = true } label: {
         Label(t("So sánh", "Compare"), systemImage: "arrow.left.arrow.right")
@@ -114,6 +116,13 @@ struct ModelReleaseScreen: View {
         }
         .accessibilityIdentifier("model-api-link")
       }
+      if let anyrouter {
+        // A brand name: the same in both languages.
+        Button { web = StoryLink(url: anyrouter) } label: {
+          Label("AnyRouter", systemImage: "arrow.up.right")
+        }
+        .accessibilityIdentifier("model-anyrouter-link")
+      }
     }
     return ViewThatFits(in: .horizontal) {
       HStack(spacing: Spacing.sm) { buttons }
@@ -127,9 +136,12 @@ struct ModelReleaseScreen: View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
       ModelSectionTitle(text: t("Thông số", "Specs"))
       ForEach(release.models) { model in
-        ModelFactTable(
-          title: release.models.count > 1 ? model.name : nil, rows: model.specRows(lang), lang: lang,
-          identifier: "model-specs-\(model.key)")
+        let rows = model.publishedSpecRows(lang)
+        if !rows.isEmpty {
+          ModelFactTable(
+            title: release.models.count > 1 ? model.name : nil, rows: rows,
+            identifier: "model-specs-\(model.key)")
+        }
       }
       ModelFootnote(text: t(
         "Thông số là những gì trang niêm yết công bố.",
@@ -141,25 +153,15 @@ struct ModelReleaseScreen: View {
     let tested = release.models.filter { !$0.benchmarks.isEmpty }
     return VStack(alignment: .leading, spacing: Spacing.sm) {
       ModelSectionTitle(text: "Benchmark")
-      if tested.isEmpty {
-        Text(t(
-          "Thẻ model chưa công bố kết quả benchmark nào.",
-          "The model card publishes no benchmark results yet."))
-          .font(.inter(14, relativeTo: .subheadline))
-          .foregroundStyle(Palette.mutedForeground)
-          .fixedSize(horizontal: false, vertical: true)
-          .accessibilityIdentifier("model-benchmarks-empty")
-      } else {
-        ForEach(tested) { model in
-          ModelFactTable(
-            title: release.models.count > 1 ? model.name : nil,
-            rows: model.benchmarks.map { ModelSpecRow(id: $0.id, label: $0.label, value: ModelSpecFormat.score($0.value)) },
-            lang: lang, identifier: "model-benchmarks-\(model.key)")
-        }
-        ModelFootnote(text: t(
-          "Số liệu do chính thẻ model công bố. AI;DR không tự chấm.",
-          "Numbers are the ones the model's own card states. AI;DR runs no tests."))
+      ForEach(tested) { model in
+        ModelFactTable(
+          title: release.models.count > 1 ? model.name : nil,
+          rows: model.benchmarks.map { ModelSpecRow(id: $0.id, label: $0.label, value: ModelSpecFormat.score($0.value)) },
+          identifier: "model-benchmarks-\(model.key)")
       }
+      ModelFootnote(text: t(
+        "Số liệu do chính thẻ model công bố. AI;DR không tự chấm.",
+        "Numbers are the ones the model's own card states. AI;DR runs no tests."))
     }
   }
 
@@ -225,11 +227,10 @@ struct ModelFootnote: View {
   }
 }
 
-/// Label and value rows on paper. A row with no value says "Not published".
+/// Label and value rows on paper. Callers pass only rows that have a value.
 private struct ModelFactTable: View {
   let title: String?
   let rows: [ModelSpecRow]
-  let lang: Lang
   let identifier: String
 
   var body: some View {
@@ -248,9 +249,9 @@ private struct ModelFactTable: View {
             .font(.inter(14, relativeTo: .subheadline))
             .foregroundStyle(Palette.mutedForeground)
             .frame(maxWidth: .infinity, alignment: .leading)
-          Text(row.value ?? ModelSpecFormat.notPublished(lang))
-            .font(.inter(14, row.value == nil ? .regular : .semibold, relativeTo: .subheadline))
-            .foregroundStyle(row.value == nil ? Palette.quietForeground : Palette.foreground)
+          Text(row.value ?? "")
+            .font(.inter(14, .semibold, relativeTo: .subheadline))
+            .foregroundStyle(Palette.foreground)
             .multilineTextAlignment(.trailing)
         }
         .padding(.vertical, 10)

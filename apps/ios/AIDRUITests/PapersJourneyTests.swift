@@ -163,6 +163,9 @@ final class PapersJourneyTests: XCTestCase {
     guard waitFor(app, "model-release-head", "the release did not open") else { return }
     XCTAssertTrue(element(app, "model-release-head").label.contains("fernlab"), "who released it")
     XCTAssertTrue(element(app, "model-specs-hf:fernlab/fern-3-8b").exists, "the specs its listing states")
+    // Owner's note, build 544: the page on anyrouter.dev, when AnyRouter lists the model.
+    XCTAssertTrue(element(app, "model-anyrouter-link").exists, "AnyRouter lists Fern-3-8B")
+    XCTAssertEqual(element(app, "model-anyrouter-link").label, "AnyRouter")
     let results = element(app, "model-benchmarks-hf:fernlab/fern-3-8b")
     XCTAssertTrue(Driver.reveal(app, results), "the benchmarks its card states")
     XCTAssertTrue(
@@ -240,7 +243,7 @@ final class PapersJourneyTests: XCTestCase {
   }
 
   @MainActor
-  func testAReleaseWithNoStoryAndNoBenchmarkSaysSoInVietnamese() {
+  func testAReleaseHidesWhatItLacksInVietnamese() {
     savedPrefs = true
     let app = launch(language: "vi")
     XCTAssertTrue(Driver.waitForDigest(app), "Today painted")
@@ -251,10 +254,14 @@ final class PapersJourneyTests: XCTestCase {
     Driver.tap(app, quill)
     guard waitFor(app, "model-release-head", "the release did not open") else { return }
     let specs = element(app, "model-specs-api:quillworks/quill-swift")
-    XCTAssertTrue(specs.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Chưa công bố'")).firstMatch.exists,
-      "a spec the listing lacks reads Chưa công bố")
-    XCTAssertTrue(Driver.reveal(app, element(app, "model-benchmarks-empty")), "no benchmark, said plainly")
+    XCTAssertTrue(specs.exists, "the specs its listing states")
+    XCTAssertFalse(
+      app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Chưa công bố'")).firstMatch.exists,
+      "owner's note, build 544: a spec the listing lacks is left out, not written as Chưa công bố")
+    XCTAssertFalse(element(app, "model-anyrouter-link").exists, "AnyRouter does not list Quill Swift")
     XCTAssertTrue(Driver.reveal(app, element(app, "model-stories-empty")), "no story, said plainly")
+    XCTAssertFalse(element(app, "model-benchmarks-empty").exists, "no benchmark, no section")
+    XCTAssertFalse(app.staticTexts["Benchmark"].exists, "no benchmark, no heading")
     attachShot(app, "papers-model-release-empty-vi")
   }
 

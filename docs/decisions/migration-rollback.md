@@ -1009,6 +1009,18 @@ manual `DELETE` or `UPDATE`):
   columns the old Worker ignores). To restore the old shape, rebuild the
   table again without the new columns.
 
+## 0102_model_anyrouter.sql
+
+- Change: adds `model_releases.anyrouter_id` (TEXT, nullable), the id
+  AnyRouter's public catalog lists a model under. The `model-anyrouter`
+  ingest step fills it; `/api/models` turns it into `anyrouter_url`
+  (ALGORITHM.md §8b, "AnyRouter page").
+- Risk: additive; an old Worker ignores the column. The new Worker reads and
+  writes it, so it must deploy after this file; the deploy applies migrations
+  first. The column is NULL until the first ingest run after the deploy.
+- Rollback: roll the Worker back, then `ALTER TABLE model_releases DROP COLUMN
+  anyrouter_id;`. The ids are matched again on a later run.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

@@ -12,6 +12,7 @@ import {
   modelKind,
   parseBenchmarks,
 } from "../../worker/model-releases/facts.js";
+import { anyRouterUrl } from "../../worker/model-releases/anyrouter.js";
 import { modelOrgLogo } from "../../worker/model-releases/logos.js";
 import { archiveDateOfSec, dayBoundsSec } from "./day-archive";
 import type { DbReader } from "./db";
@@ -65,6 +66,8 @@ export interface ModelReleaseModel {
   api_url: string | null;
   /** The lab's announcement or paper, from the history source. */
   source_url: string | null;
+  /** The model's page on anyrouter.dev; null when AnyRouter does not list it. */
+  anyrouter_url: string | null;
   /** Results the model's card states; empty when it states none. */
   benchmarks: ModelBenchmark[];
 }
@@ -136,6 +139,8 @@ export interface ModelReleaseRow {
   /** JSON, as `model_releases.benchmarks` stores it. */
   benchmarks: string | null;
   source_url: string | null;
+  /** The id AnyRouter's catalog lists the model under, matched at ingest. */
+  anyrouter_id: string | null;
   open_weights: number | null;
   base_model: string | null;
   flagship: number;
@@ -168,7 +173,7 @@ export function modelReleasesSql(filter: ModelReleaseFilter): string {
 )
 SELECT r.key, r.name, r.family, r.org, o.avatar_url AS org_avatar_url, r.released_at, r.weights_url, r.api_url,
        r.license, r.params, r.context_tokens, r.price_in_per_m, r.price_out_per_m,
-       r.task, r.benchmarks, r.source_url, r.open_weights, r.base_model, r.flagship,
+       r.task, r.benchmarks, r.source_url, r.anyrouter_id, r.open_weights, r.base_model, r.flagship,
        CASE WHEN e.status IN ('published', 'merged') THEN e.llm_importance END AS item_importance,
        s.id AS story_id, s.title AS story_title, t.title AS story_title_vi,
        s.source_lang AS story_source_lang, s.published_at AS story_published_at,
@@ -311,6 +316,7 @@ export function groupModelReleases(
         weights_url: row.weights_url,
         api_url: row.api_url,
         source_url: row.source_url,
+        anyrouter_url: anyRouterUrl(row.anyrouter_id),
         benchmarks: parseBenchmarks(row.benchmarks),
       });
     }

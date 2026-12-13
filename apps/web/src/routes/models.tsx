@@ -230,6 +230,19 @@ function ReleaseCard({
                     </a>
                   </>
                 ) : null}
+                {model.anyrouter_url ? (
+                  <>
+                    {" "}
+                    <a
+                      href={model.anyrouter_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-accent hover:underline"
+                    >
+                      AnyRouter
+                    </a>
+                  </>
+                ) : null}
                 {model.source_url && !model.weights_url && !model.api_url ? (
                   <>
                     {" "}

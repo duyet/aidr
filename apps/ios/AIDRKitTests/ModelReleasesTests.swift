@@ -100,6 +100,28 @@ struct ModelReleasesTests {
     #expect(models.last?.benchmarks == [])
   }
 
+  /// Owner's note, build 544: "Hide information not available". The detail screen lists only the specs a
+  /// listing states; Compare keeps every row, so a gap on one side stays visible there.
+  @Test func theDetailListsOnlyThePublishedSpecs() throws {
+    let stated = #","params":7996156490,"license":"open-weights-1.0","weights_url":"https://labwire.news/w""#
+    let models = try Self.models("\(Self.model("a", extra: stated)),\(Self.model("b"))")
+    #expect(models[0].publishedSpecRows(.en).map(\.id) == ["weights", "params", "license"])
+    #expect(models[0].publishedSpecRows(.en).allSatisfy { $0.value != nil })
+    #expect(models[1].publishedSpecRows(.vi).map(\.id) == ["weights"], "a bare model keeps its kind, which is always known")
+    #expect(models[0].specRows(.en).count == 6, "Compare still has every row")
+  }
+
+  /// Owner's note, build 544: "Link to anyrouter.dev if existing". The server sends the page only for a
+  /// model AnyRouter lists; anything that is not an https URL is no link.
+  @Test func aModelLinksAnyRouterOnlyWhenTheServerSendsItsPage() throws {
+    func url(_ extra: String) throws -> URL? { try Self.models(Self.model("a", extra: extra)).first?.anyrouterURL }
+    #expect(try url(#","anyrouter_url":"https://anyrouter.dev/model/openai/gpt-6.3-astra""#)?.path == "/model/openai/gpt-6.3-astra")
+    #expect(try url("") == nil, "a response from before the field")
+    #expect(try url(#","anyrouter_url":null"#) == nil)
+    #expect(try url(#","anyrouter_url":"""#) == nil)
+    #expect(try url(#","anyrouter_url":42"#) == nil, "a wrong type loses the link, not the model")
+  }
+
   /// Compare never fills a gap: a spec or a result one side did not state is nil, which the screen
   /// writes as "Not published". Every spec row is there for both, and a benchmark either card states gets a row.
   @Test func aComparisonLeavesWhatASideDidNotStateEmpty() throws {

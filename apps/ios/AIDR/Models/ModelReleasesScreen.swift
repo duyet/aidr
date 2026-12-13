@@ -254,7 +254,7 @@ private struct FlagshipBadge: View {
   var body: some View {
     Text(ModelReleaseFilter.flagship.label)
       .font(.inter(10.5, .semibold, relativeTo: .caption2))
-      .foregroundStyle(Palette.signalInk)
+      .foregroundStyle(Palette.signalWashInk)
       .lineLimit(1)
       .padding(.horizontal, 6)
       .padding(.vertical, 2)

@@ -255,6 +255,8 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
   public var priceOutPerM: Double?
   public var weightsUrl: String?
   public var apiUrl: String?
+  /// The model's page on anyrouter.dev. Nil when AnyRouter does not list it.
+  public var anyrouterUrl: String?
   /// The lab's announcement or paper, when the history source links one.
   public var sourceUrl: String?
   /// Empty when the card states none.
@@ -263,7 +265,7 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
   public var id: String { key }
 
   enum CodingKeys: String, CodingKey {
-    case key, name, license, params, contextTokens, priceInPerM, priceOutPerM, weightsUrl, apiUrl, sourceUrl, benchmarks
+    case key, name, license, params, contextTokens, priceInPerM, priceOutPerM, weightsUrl, apiUrl, anyrouterUrl, sourceUrl, benchmarks
   }
 
   public init(from decoder: Decoder) throws {
@@ -277,6 +279,7 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
     priceOutPerM = try? c.decodeIfPresent(Double.self, forKey: .priceOutPerM)
     weightsUrl = try? c.decodeIfPresent(String.self, forKey: .weightsUrl)
     apiUrl = try? c.decodeIfPresent(String.self, forKey: .apiUrl)
+    anyrouterUrl = try? c.decodeIfPresent(String.self, forKey: .anyrouterUrl)
     sourceUrl = try? c.decodeIfPresent(String.self, forKey: .sourceUrl)
     benchmarks = (try? c.decodeLossy(ModelBenchmark.self, forKey: .benchmarks)) ?? []
   }
@@ -294,8 +297,14 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
     ]
   }
 
+  /// The rows whose spec the source states: the detail screen shows no "Not published" row.
+  public func publishedSpecRows(_ lang: Lang) -> [ModelSpecRow] {
+    specRows(lang).filter { $0.value != nil }
+  }
+
   public var weightsURL: URL? { PaperOfDay.webURL(weightsUrl) }
   public var apiURL: URL? { PaperOfDay.webURL(apiUrl) }
+  public var anyrouterURL: URL? { PaperOfDay.webURL(anyrouterUrl) }
   public var sourceURL: URL? { PaperOfDay.webURL(sourceUrl) }
 
   public func specs(_ lang: Lang) -> [String] {
