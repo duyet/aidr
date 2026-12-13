@@ -5,98 +5,192 @@ import UIKit
 struct ModelReleasesScreen: View {
   let lang: Lang
   let asTimeline: Bool
-  @State private var store: SavedContentStore<ModelReleasesPage>
+  @State private var timeline: ModelTimeline
+  @AppStorage(SettingsKey.modelsFilter) private var filterName = ModelReleaseFilter.all.rawValue
   @Environment(\.scenePhase) private var scenePhase
 
   init(lang: Lang, asTimeline: Bool = false) {
     self.lang = lang
     self.asTimeline = asTimeline
-    _store = State(initialValue: SavedContentStore<ModelReleasesPage>.models(lang))
+    _timeline = State(initialValue: ModelTimeline.shared(lang))
   }
 
   private func t(_ vi: String, _ en: String) -> String { lang.pick(vi, en) }
+  private var filter: ModelReleaseFilter { ModelReleaseFilter(rawValue: filterName) ?? .all }
 
   var body: some View {
     content
       .background(Palette.background)
       .navigationTitle(asTimeline ? "" : t("Model mới", "Model releases"))
       .navigationBarTitleDisplayMode(.inline)
-      .task { await store.load() }
+      .onChange(of: filterName, initial: true) { timeline.select(filter) }
+      .task(id: timeline.filter) { await timeline.load() }
       .onChange(of: scenePhase) { _, phase in
-        if phase == .active { Task { await store.load() } }
+        if phase == .active { Task { await timeline.load() } }
       }
       .accessibilityIdentifier("models-screen")
   }
 
   @ViewBuilder private var content: some View {
-    if let page = store.value {
+    if let page = timeline.page {
       ScrollView {
         LazyVStack(alignment: .leading, spacing: 0) {
-          if store.refreshFailed {
-            OfflineBanner(savedAt: store.savedAt, lang: lang, identifier: "models-offline-note")
+          if timeline.first.refreshFailed {
+            OfflineBanner(savedAt: timeline.first.savedAt, lang: lang, identifier: "models-offline-note")
               .padding(.bottom, Spacing.md)
           }
           header(page)
-          if page.releases.isEmpty {
-            ContentUnavailableView {
-              Label(t("Chưa có model mới", "No new models yet"), systemImage: "cube.transparent")
-            } description: {
-              Text(t(
-                "Model mới trong 14 ngày qua sẽ hiện ở đây khi các trang niêm yết công bố.",
-                "New models from the last 14 days show here as the listings name them."))
-            }
-            .padding(.top, Spacing.xxl)
-            .accessibilityIdentifier("models-empty")
-          }
-          ForEach(page.byDay) { day in
-            Text(TodayFormat.dayTitle(day.date, lang: lang) ?? day.date)
-              .font(.inter(13, .semibold, relativeTo: .footnote))
-              .foregroundStyle(Palette.mutedForeground)
+          filterBar
+          if page.releases.isEmpty { empty }
+          ForEach(page.byMonth) { month in
+            Text(month.title(lang))
+              .font(.headline(19, .semibold, relativeTo: .title3))
+              .foregroundStyle(Palette.foreground)
               .accessibilityAddTraits(.isHeader)
-              .padding(.top, Spacing.lg)
-              .padding(.bottom, Spacing.xs)
-            ForEach(day.releases) { release in
-              ModelTimelineRow(
-                release: release, lang: lang,
-                isFirst: release.id == day.releases.first?.id, isLast: release.id == day.releases.last?.id)
+              .accessibilityIdentifier("models-month-\(month.id)")
+              .padding(.top, Spacing.xl)
+            ForEach(month.days) { day in
+              Text(TodayFormat.dayTitle(day.date, lang: lang) ?? day.date)
+                .font(.inter(13, .semibold, relativeTo: .footnote))
+                .foregroundStyle(Palette.mutedForeground)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, Spacing.md)
+                .padding(.bottom, Spacing.xs)
+              ForEach(day.releases) { release in
+                ModelTimelineRow(
+                  release: release, lang: lang, showsFlagship: filter != .flagship,
+                  isFirst: release.id == day.releases.first?.id, isLast: release.id == day.releases.last?.id)
+              }
             }
           }
+          if page.nextBefore != nil { showMore }
+          if let credit = page.credit { creditLine(credit) }
         }
         .padding(.horizontal, Spacing.lg)
         .padding(.top, Spacing.sm)
         .padding(.bottom, Spacing.xxl)
       }
-      .refreshable { await store.load(force: true) }
-    } else if store.refreshFailed {
-      LoadFailedView(lang: lang, isRetrying: store.isRefreshing) { await store.load(force: true) }
+      .refreshable { await timeline.load(force: true) }
     } else {
-      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      VStack(spacing: 0) {
+        filterBar.padding(.horizontal, Spacing.lg)
+        if timeline.first.refreshFailed {
+          LoadFailedView(lang: lang, isRetrying: timeline.first.isRefreshing) { await timeline.load(force: true) }
+        } else {
+          ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+      }
     }
   }
 
   private func header(_ page: ModelReleasesPage) -> some View {
-    let days = page.days ?? ModelReleasesPage.window
-    let count = page.releases.count
-    return VStack(alignment: .leading, spacing: 2) {
+    VStack(alignment: .leading, spacing: 2) {
       Text(t("Model mới ra mắt", "Model releases"))
         .font(.headline(24, .semibold, relativeTo: .title2))
         .tracking(-0.3)
         .foregroundStyle(Palette.foreground)
         .accessibilityAddTraits(.isHeader)
-      Text(t(
-        "\(days) ngày qua · \(count) bản phát hành",
-        "Last \(days) days · \(count) \(count == 1 ? "release" : "releases")"))
-        .font(.inter(13, relativeTo: .footnote))
-        .foregroundStyle(Palette.mutedForeground)
+      if let subtitle = page.historySubtitle(lang) {
+        Text(subtitle)
+          .font(.inter(13, relativeTo: .footnote))
+          .foregroundStyle(Palette.mutedForeground)
+      }
     }
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("models-header")
+  }
+
+  private var filterBar: some View {
+    HStack(spacing: 2) {
+      ForEach(ModelReleaseFilter.allCases) { option in
+        let selected = option == filter
+        Button { filterName = option.rawValue } label: {
+          Text(option.label(lang))
+            .font(.inter(14, .semibold))
+            .foregroundStyle(selected ? Palette.primaryForeground : Palette.foreground)
+            .padding(.horizontal, Spacing.lg)
+            .padding(.vertical, 7)
+            .background(selected ? Palette.primary : Color.clear, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("models-filter-\(option.rawValue)")
+      }
+    }
+    .padding(3)
+    .background(Palette.muted, in: Capsule())
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.top, Spacing.md)
+  }
+
+  @ViewBuilder private var empty: some View {
+    if filter == .all {
+      ContentUnavailableView {
+        Label(t("Chưa có model mới", "No new models yet"), systemImage: "cube.transparent")
+      } description: {
+        Text(t(
+          "Model mới sẽ hiện ở đây khi các trang niêm yết công bố.",
+          "New models show here as the listings name them."))
+      }
+      .padding(.top, Spacing.xxl)
+      .accessibilityIdentifier("models-empty")
+    } else {
+      ContentUnavailableView {
+        Label(
+          t("Chưa có bản phát hành nào khớp bộ lọc này.", "No releases match this filter yet."),
+          systemImage: "line.3.horizontal.decrease.circle")
+      }
+      .padding(.top, Spacing.xxl)
+      .accessibilityIdentifier("models-empty")
+    }
+  }
+
+  private var showMore: some View {
+    VStack(spacing: Spacing.sm) {
+      if timeline.moreFailed {
+        Text(t("Không tải thêm được. Thử lại nhé.", "Couldn't load more. Try again."))
+          .font(.inter(13, relativeTo: .footnote))
+          .foregroundStyle(Palette.mutedForeground)
+          .accessibilityIdentifier("models-more-error")
+      }
+      Button { Task { await timeline.loadMore() } } label: {
+        HStack(spacing: Spacing.sm) {
+          if timeline.isLoadingMore { ProgressView() }
+          Text(t("Xem thêm", "Show more"))
+            .font(.inter(14.5, .semibold, relativeTo: .subheadline))
+        }
+      }
+      .buttonStyle(QuietButtonStyle())
+      .accessibilityIdentifier("models-show-more")
+    }
+    .frame(maxWidth: .infinity)
+    .padding(.top, Spacing.xl)
+  }
+
+  @ViewBuilder private func creditLine(_ credit: ModelCredit) -> some View {
+    let text = Text(credit.line(lang))
+    Group {
+      if let url = credit.link {
+        Link(destination: url) { text.underline() }
+          .tint(Palette.mutedForeground)
+      } else {
+        text
+      }
+    }
+    .font(.inter(12.5, relativeTo: .caption))
+    .foregroundStyle(Palette.mutedForeground)
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity)
+    .padding(.top, Spacing.lg)
+    .accessibilityIdentifier("models-credit")
   }
 }
 
 private struct ModelTimelineRow: View {
   let release: ModelRelease
   let lang: Lang
+  let showsFlagship: Bool
   /// The rail starts at the day's first dot and ends at its last.
   let isFirst: Bool
   let isLast: Bool
@@ -108,14 +202,17 @@ private struct ModelTimelineRow: View {
         ProviderMark(org: release.org, logoURL: release.logoURL, size: 32)
         VStack(alignment: .leading, spacing: 1) {
           Text(release.family)
-            .font(.inter(16, .semibold, relativeTo: .body))
+            .font(.inter(16, release.flagship ? .bold : .semibold, relativeTo: .body))
             .foregroundStyle(Palette.foreground)
             .lineLimit(2)
             .multilineTextAlignment(.leading)
-          Text(release.byline(lang))
-            .font(.inter(12.5, relativeTo: .caption))
-            .foregroundStyle(Palette.mutedForeground)
-            .lineLimit(1)
+          HStack(spacing: Spacing.xs) {
+            Text(release.byline(lang))
+              .font(.inter(12.5, relativeTo: .caption))
+              .foregroundStyle(Palette.mutedForeground)
+              .lineLimit(1)
+            if badged { FlagshipBadge(lang: lang) }
+          }
         }
         .padding(.vertical, Spacing.sm)
         Spacer(minLength: Spacing.sm)
@@ -129,9 +226,13 @@ private struct ModelTimelineRow: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .accessibilityLabel("\(release.family), \(release.byline(lang)), \(release.kind.label(lang))")
+    .accessibilityLabel(
+      ([release.family, release.byline(lang), release.kind.label(lang)] + (badged ? [ModelReleaseFilter.flagship.label(lang)] : []))
+        .joined(separator: ", "))
     .accessibilityIdentifier("model-release-\(release.id)")
   }
+
+  private var badged: Bool { release.flagship && showsFlagship }
 
   private var rail: some View {
     ZStack {
@@ -140,11 +241,27 @@ private struct ModelTimelineRow: View {
         Rectangle().fill(isLast ? Color.clear : Palette.border)
       }
       .frame(width: 1.5)
-      Circle().fill(Palette.mutedForeground).frame(width: 7, height: 7)
+      Circle().fill(release.flagship ? Palette.signal : Palette.mutedForeground).frame(width: 7, height: 7)
     }
     .frame(width: 12)
     .frame(maxHeight: .infinity)
     .accessibilityHidden(true)
+  }
+}
+
+/// "Flagship" or "Chủ lực", small, on the signal wash.
+private struct FlagshipBadge: View {
+  let lang: Lang
+
+  var body: some View {
+    Text(ModelReleaseFilter.flagship.label(lang))
+      .font(.inter(10.5, .semibold, relativeTo: .caption2))
+      .foregroundStyle(Palette.signalInk)
+      .lineLimit(1)
+      .padding(.horizontal, 6)
+      .padding(.vertical, 2)
+      .background(Palette.signal.opacity(0.16), in: Capsule())
+      .accessibilityHidden(true)
   }
 }
 

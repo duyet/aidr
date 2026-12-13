@@ -406,6 +406,7 @@
       "family": "Fern-3",
       "org": "fernlab",
       "kind": "open-weight",
+      "flagship": true,
       "story": "f1a00001c0ffee01",
       "more_stories": ["f1a00011c0ffee11"],
       "models": [
@@ -432,6 +433,7 @@
       "family": "Quill Swift",
       "org": "quillworks",
       "kind": "api",
+      "flagship": true,
       "story": null,
       "models": [
         {
@@ -447,6 +449,7 @@
       "family": "Tidecast",
       "org": "tidecast",
       "kind": "api",
+      "upstream": false,
       "story": "f1a00012c0ffee12",
       "models": [
         {
@@ -471,6 +474,38 @@
           "benchmarks": [
             { "dataset": "ReasonBench", "metric": "Accuracy", "value": 58.9 }
           ]
+        }
+      ]
+    },
+    {
+      "days_ago": 45,
+      "family": "Plover-Lite",
+      "org": "plovercraft",
+      "kind": "open-weight",
+      "upstream": false,
+      "story": null,
+      "models": [
+        {
+          "name": "Plover-Lite-3B",
+          "license": "open-weights-1.0",
+          "params": 3100000000,
+          "context_tokens": 32768
+        }
+      ]
+    },
+    {
+      "days_ago": 120,
+      "family": "Marlin-2",
+      "org": "marlinworks",
+      "kind": "api",
+      "flagship": true,
+      "story": null,
+      "models": [
+        {
+          "name": "Marlin-2",
+          "context_tokens": 200000,
+          "price_in_per_m": 3,
+          "price_out_per_m": 15
         }
       ]
     }

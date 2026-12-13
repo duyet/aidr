@@ -18,6 +18,7 @@ struct AIDRApp: App {
     SettingsHooks.applyPrefs()
     SettingsHooks.resetShareMemory()
     SettingsHooks.resetPaperCard()
+    SettingsHooks.resetModelsFilter()
     SettingsHooks.resetTaste()
     Task.detached(priority: .utility) { ContentCache.removeLegacyFiles() }
     Task.detached(priority: .userInitiated) { _ = await ContentClient.live.savedFeed() }

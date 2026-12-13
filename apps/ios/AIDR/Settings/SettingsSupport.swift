@@ -15,6 +15,14 @@ enum SettingsHooks {
     #endif
   }
 
+  static func resetModelsFilter() {
+    #if DEBUG
+    if UserDefaults.standard.bool(forKey: "aidr.ui.modelsFilterReset") {
+      UserDefaults.standard.removeObject(forKey: SettingsKey.modelsFilter)
+    }
+    #endif
+  }
+
   static func resetPaperCard() {
     #if DEBUG
     if UserDefaults.standard.bool(forKey: "aidr.ui.paperCardReset") {

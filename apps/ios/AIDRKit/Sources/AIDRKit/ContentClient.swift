@@ -109,12 +109,21 @@ public struct ContentClient: Sendable {
     case .papers:
       // Language-neutral: the origin caches it publicly with no `lang`.
       request = api.urlRequest("api/papers", query: [URLQueryItem(name: "limit", value: String(PapersPage.limit))])
-    case .models(let lang):
-      request = api.urlRequest(
-        "api/models",
-        query: [URLQueryItem(name: "lang", value: lang.rawValue), URLQueryItem(name: "days", value: String(ModelReleasesPage.window))])
+    case .models(let lang, let filter):
+      request = modelsRequest(api, lang, filter: filter)
     }
     return request
+  }
+
+  /// The newest page when `before` is nil, else the page of days before it. The first page sends no `days`, which would ask for the old 14-day window.
+  static func modelsRequest(_ api: APIClient, _ lang: Lang, filter: ModelReleaseFilter, before: String? = nil) -> URLRequest {
+    var query = [
+      URLQueryItem(name: "lang", value: lang.rawValue),
+      URLQueryItem(name: "limit", value: String(ModelReleasesPage.pageLimit)),
+      URLQueryItem(name: "filter", value: filter.rawValue),
+    ]
+    if let before { query.append(URLQueryItem(name: "before", value: before)) }
+    return api.urlRequest("api/models", query: query)
   }
 
   static func validate(

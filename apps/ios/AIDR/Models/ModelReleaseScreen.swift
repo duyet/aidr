@@ -9,7 +9,7 @@ import SwiftUI
 struct ModelReleaseScreen: View {
   let id: String
   let lang: Lang
-  @State private var store: SavedContentStore<ModelReleasesPage>
+  @State private var timeline: ModelTimeline
   @State private var web: StoryLink?
   @State private var comparing = false
   @Environment(AppState.self) private var appState
@@ -17,11 +17,11 @@ struct ModelReleaseScreen: View {
   init(id: String, lang: Lang) {
     self.id = id
     self.lang = lang
-    _store = State(initialValue: SavedContentStore<ModelReleasesPage>.models(lang))
+    _timeline = State(initialValue: ModelTimeline.shared(lang))
   }
 
   private func t(_ vi: String, _ en: String) -> String { lang.pick(vi, en) }
-  private var release: ModelRelease? { store.value?.release(id: id) }
+  private var release: ModelRelease? { timeline.page?.release(id: id) }
 
   var body: some View {
     content
@@ -32,11 +32,11 @@ struct ModelReleaseScreen: View {
         StorySafariView(url: link.url).ignoresSafeArea()
       }
       .sheet(isPresented: $comparing) {
-        if let page = store.value, let release {
+        if let page = timeline.page, let release {
           ModelCompareSheet(page: page, release: release, lang: lang)
         }
       }
-      .task { await store.load() }
+      .task { await timeline.load() }
       // A sideways swipe on one of its stories moves through this release's stories.
       .onChange(of: release?.storyIDs ?? [], initial: true) { _, ids in
         if !ids.isEmpty { appState.storyIDs = ids }
@@ -57,15 +57,15 @@ struct ModelReleaseScreen: View {
         .padding(.top, Spacing.md)
         .padding(.bottom, Spacing.xxl)
       }
-    } else if store.value != nil {
+    } else if timeline.page != nil {
       ContentUnavailableView {
         Label(t("Không còn trong danh sách", "No longer listed"), systemImage: "cube.transparent")
       } description: {
-        Text(t("Bản phát hành này đã ra khỏi 14 ngày gần nhất.", "This release is older than the last 14 days."))
+        Text(t("Bản phát hành này không có trong danh sách đã tải.", "This release is not in the list you loaded."))
       }
       .accessibilityIdentifier("model-release-gone")
-    } else if store.refreshFailed {
-      LoadFailedView(lang: lang, isRetrying: store.isRefreshing) { await store.load(force: true) }
+    } else if timeline.first.refreshFailed {
+      LoadFailedView(lang: lang, isRetrying: timeline.first.isRefreshing) { await timeline.load(force: true) }
     } else {
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     }

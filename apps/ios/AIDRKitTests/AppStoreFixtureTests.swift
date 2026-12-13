@@ -262,6 +262,28 @@ struct AppStoreFixtureTests {
     }
   }
 
+  @Test func modelHistoryPagesByBeforeAndFiltersOnTheServer() throws {
+    let fixture = try Self.fixture()
+    func page(_ query: String) throws -> ModelReleasesPage {
+      try APIClient.decode(ModelReleasesPage.self, from: Self.get(fixture, "api/models?lang=en&limit=50\(query)").body)
+    }
+    let first = try page("&filter=all")
+    #expect(first.releases.count == 4 && first.byDay.count == 2)
+    #expect(first.credit != nil)
+    let cursor = try #require(first.nextBefore, "Show more has an older page to load")
+    #expect(cursor == first.releases.last?.date)
+    let older = try page("&filter=all&before=\(cursor)")
+    #expect(older.releases.map(\.family) == ["Plover-Lite", "Marlin-2"])
+    #expect(older.releases.allSatisfy { $0.date < cursor })
+    #expect(older.nextBefore == nil, "the end of the history")
+    let flagship = try page("&filter=flagship")
+    #expect(flagship.releases.map(\.family) == ["Fern-3", "Quill Swift", "Marlin-2"])
+    #expect(flagship.releases.allSatisfy(\.flagship) && flagship.nextBefore == nil)
+    let upstream = try page("&filter=upstream")
+    #expect(upstream.releases.allSatisfy(\.upstream))
+    #expect(!upstream.releases.contains { $0.family == "Tidecast" || $0.family == "Plover-Lite" })
+  }
+
   @Test func namesNoRealCompanyProductOrPerson() throws {
     let fixture = try Self.fixture()
     let month = try #require(ArchiveCalendar.shiftMonth(ArchiveCalendar.month(of: ArchiveCalendar.today(Self.now)), -1))

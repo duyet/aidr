@@ -145,6 +145,78 @@ struct ModelReleasesTests {
     #expect(two.byline(.vi) == "o · 2 model")
   }
 
+  static let credit = #"{"name":"Epoch AI","url":"https://epoch.ai/data/ai-models","license":"CC BY 4.0","license_url":"https://creativecommons.org/licenses/by/4.0/"}"#
+
+  static func paged(_ releases: [String], next: String?, filter: String = "all") -> String {
+    let cursor = next.map { #""\#($0)""# } ?? "null"
+    return #"{"lang":"en","days":null,"before":null,"filter":"\#(filter)","next_before":\#(cursor),"credit":\#(credit),"releases":[\#(releases.joined(separator: ","))]}"#
+  }
+
+  /// A response from before the history carries none of the new fields: no more pages, no credit, an
+  /// original release that is not flagged, and no source link.
+  @Test func aPageCarriesItsCursorCreditAndFlagsOnlyWhenTheServerSendsThem() throws {
+    let old = try APIClient.decode(ModelReleasesPage.self, from: Fixtures.data("models"))
+    #expect(old.nextBefore == nil && old.credit == nil)
+    let before = try #require(old.releases.first)
+    #expect(before.upstream && !before.flagship)
+    #expect(before.models.allSatisfy { $0.sourceURL == nil })
+
+    let flagged = #"{"id":"r","family":"F","org":"o","date":"2026-12-10","kind":"api","upstream":false,"flagship":true,"models":[{"key":"a","name":"a","source_url":"https://lab.test/post"},{"key":"b","name":"b","source_url":null}],"stories":[]}"#
+    let page = try Self.page(Self.paged([flagged], next: "2026-12-10", filter: "flagship"))
+    #expect(page.nextBefore == "2026-12-10")
+    let release = try #require(page.releases.first)
+    #expect(!release.upstream && release.flagship)
+    #expect(release.models.map { $0.sourceURL?.host() } == ["lab.test", nil])
+    let credit = try #require(page.credit)
+    #expect(credit.link?.host() == "epoch.ai")
+    #expect(credit.line(.en) == "History from Epoch AI · CC BY 4.0")
+    #expect(credit.line(.vi) == "Lịch sử từ Epoch AI · CC BY 4.0")
+    #expect(try Self.page(Self.paged([], next: nil)).nextBefore == nil, "null is the end of the history")
+    #expect(try Self.page(#"{"next_before":"","releases":[]}"#).nextBefore == nil)
+  }
+
+  /// Show more adds the older page under the newest one. A release both pages hold (a refresh moved the
+  /// cut) is listed once, at its first place, and the cursor is the older page's.
+  @Test func anOlderPageFollowsTheNewestWithoutRepeatingARelease() throws {
+    let newest = try Self.page(Self.paged([Self.release("a", date: "2026-12-11"), Self.release("b", date: "2026-12-09")], next: "2026-12-09"))
+    let older = try Self.page(Self.paged([Self.release("b", date: "2026-12-09"), Self.release("c", date: "2026-11-30")], next: nil))
+    let merged = newest.appending(older)
+    #expect(merged.releases.map(\.id) == ["a", "b", "c"])
+    #expect(merged.nextBefore == nil)
+    #expect(newest.releases.map(\.id) == ["a", "b"], "the saved newest page is not changed")
+    let more = try Self.page(Self.paged([Self.release("d", date: "2026-10-01")], next: "2026-10-01"))
+    #expect(merged.appending(more).nextBefore == "2026-10-01")
+    #expect(merged.credit != nil)
+  }
+
+  @Test func monthsGroupTheDaysAndNameThemInEachLanguage() throws {
+    let page = try Self.page(Self.paged([
+      Self.release("a", date: "2026-12-11"), Self.release("b", date: "2026-12-09"),
+      Self.release("c", date: "2026-11-30"), Self.release("d", date: "2025-02-03"),
+    ], next: nil))
+    let months = page.byMonth
+    #expect(months.map(\.id) == ["2026-12", "2026-11", "2025-02"])
+    #expect(months.first?.days.map(\.date) == ["2026-12-11", "2026-12-09"], "days stay inside their month")
+    #expect(months.map { $0.title(.en) } == ["December 2026", "November 2026", "February 2025"])
+    #expect(months.map { $0.title(.vi) } == ["Tháng 12, 2026", "Tháng 11, 2026", "Tháng 2, 2025"])
+  }
+
+  @Test func theSubtitleNamesTheOldestMonthLoaded() throws {
+    let newest = try Self.page(Self.paged([Self.release("a", date: "2026-12-11")], next: "2026-12-11"))
+    #expect(newest.historySubtitle(.en) == "Back to December 2026")
+    #expect(newest.historySubtitle(.vi) == "Từ tháng 12, 2026 đến nay")
+    let more = try Self.page(Self.paged([Self.release("b", date: "2024-03-05")], next: nil))
+    #expect(newest.appending(more).historySubtitle(.en) == "Back to March 2024")
+    #expect(newest.appending(more).historySubtitle(.vi) == "Từ tháng 3, 2024 đến nay")
+    #expect(try Self.page(Self.paged([], next: nil)).historySubtitle(.en) == nil, "nothing loaded, no subtitle")
+  }
+
+  @Test func theFilterNamesItselfInEachLanguage() {
+    #expect(ModelReleaseFilter.allCases.map { $0.label(.en) } == ["All", "Upstream", "Flagship"])
+    #expect(ModelReleaseFilter.allCases.map { $0.label(.vi) } == ["Tất cả", "Gốc", "Chủ lực"])
+    #expect(ModelReleaseFilter(rawValue: "flagship") == .flagship && ModelReleaseFilter(rawValue: "x") == nil)
+  }
+
   @Test func anUnknownKindLosesOnlyThatRelease() throws {
     let json = #"{"releases":[\#(Self.release("a", date: "2026-12-11", kind: "hosted")),\#(Self.release("b", date: "2026-12-11"))]}"#
     #expect(try Self.page(json).releases.map(\.id) == ["b"])

@@ -1,7 +1,7 @@
 import AIDRKit
 import SwiftUI
 
-/// Compare, from a release: pick another model of the last 14 days, then read
+/// Compare, from a release: pick another model of the loaded history, then read
 /// the two side by side (`ModelComparison`): every spec, then every benchmark
 /// either card states. A value a source did not state reads "Not published".
 struct ModelCompareSheet: View {
@@ -50,7 +50,7 @@ struct ModelCompareSheet: View {
       ContentUnavailableView {
         Label(t("Chưa có model nào khác", "No other model yet"), systemImage: "cube.transparent")
       } description: {
-        Text(t("14 ngày qua chỉ có model này.", "This is the only model of the last 14 days."))
+        Text(t("Danh sách đã tải chỉ có model này.", "This is the only model in the list you loaded."))
       }
       .accessibilityIdentifier("compare-empty")
     } else {

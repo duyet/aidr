@@ -1,22 +1,86 @@
 import Foundation
 
+/// Which releases the timeline lists: the server filters, so a page is never empty while older matches exist.
+public enum ModelReleaseFilter: String, CaseIterable, Sendable, Identifiable {
+  case all, upstream, flagship
+
+  public var id: String { rawValue }
+
+  public func label(_ lang: Lang) -> String {
+    switch self {
+    case .all: lang == .vi ? "Tất cả" : "All"
+    case .upstream: lang == .vi ? "Gốc" : "Upstream"
+    case .flagship: lang == .vi ? "Chủ lực" : "Flagship"
+    }
+  }
+}
+
+/// Who the history comes from, as the server credits it.
+public struct ModelCredit: Decodable, Sendable, Equatable {
+  public var name: String
+  public var url: String
+  public var license: String
+
+  public var link: URL? { PaperOfDay.webURL(url) }
+
+  public func line(_ lang: Lang) -> String {
+    lang == .vi ? "Lịch sử từ \(name) · \(license)" : "History from \(name) · \(license)"
+  }
+}
+
 public struct ModelReleasesPage: Decodable, Sendable, Equatable {
+  public static let pageLimit = 50
+
   public var days: Int?
+  /// The cursor to pass as `before` for the next, older page. Nil when there is no more history.
+  public var nextBefore: String?
+  public var credit: ModelCredit?
   public var releases: [ModelRelease]
 
-  enum CodingKeys: String, CodingKey { case days, releases }
+  enum CodingKeys: String, CodingKey { case days, nextBefore, credit, releases }
 
-  public static let window = 14
-
-  public init(days: Int? = nil, releases: [ModelRelease]) {
+  public init(days: Int? = nil, nextBefore: String? = nil, credit: ModelCredit? = nil, releases: [ModelRelease]) {
     self.days = days
+    self.nextBefore = nextBefore
+    self.credit = credit
     self.releases = releases
   }
 
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     days = try? c.decodeIfPresent(Int.self, forKey: .days)
+    nextBefore = (try? c.decodeIfPresent(String.self, forKey: .nextBefore)).flatMap { $0.isEmpty ? nil : $0 }
+    credit = try? c.decodeIfPresent(ModelCredit.self, forKey: .credit)
     releases = try c.decodeLossy(ModelRelease.self, forKey: .releases)
+  }
+
+  /// This page followed by an older one: a release already listed is not listed twice, and the cursor moves on.
+  public func appending(_ older: ModelReleasesPage) -> ModelReleasesPage {
+    var seen = Set(releases.map(\.id))
+    var merged = self
+    merged.releases += older.releases.filter { seen.insert($0.id).inserted }
+    merged.nextBefore = older.nextBefore
+    return merged
+  }
+
+  /// Month sections, newest first, each holding its days.
+  public var byMonth: [ModelReleaseMonth] {
+    var out: [ModelReleaseMonth] = []
+    for day in byDay {
+      let month = String(day.date.prefix(7))
+      if out.last?.id == month {
+        out[out.count - 1].days.append(day)
+      } else {
+        out.append(ModelReleaseMonth(id: month, days: [day]))
+      }
+    }
+    return out
+  }
+
+  /// "Back to December 2026", from the oldest release loaded. Nil with nothing loaded.
+  public func historySubtitle(_ lang: Lang) -> String? {
+    guard let oldest = releases.map(\.date).min(), let month = ModelReleaseMonth.title(oldest, lang) else { return nil }
+    return lang == .vi ? "Từ \(month.lowercased()) đến nay" : "Back to \(month)"
   }
 
   public var byDay: [ModelReleaseDay] {
@@ -60,6 +124,26 @@ public struct ModelReleaseDay: Sendable, Equatable, Identifiable {
   public var id: String { date }
 }
 
+public struct ModelReleaseMonth: Sendable, Equatable, Identifiable {
+  /// "2026-12".
+  public var id: String
+  public var days: [ModelReleaseDay]
+
+  public func title(_ lang: Lang) -> String { Self.title(id, lang) ?? id }
+
+  /// "December 2026" or "Tháng 12, 2026" from a date or a month. Nil when it is neither.
+  static func title(_ date: String, _ lang: Lang) -> String? {
+    let parts = date.split(separator: "-")
+    guard parts.count >= 2, let year = Int(parts[0]), let month = Int(parts[1]), (1...12).contains(month) else { return nil }
+    return lang == .vi ? "Tháng \(month), \(year)" : "\(englishMonths[month - 1]) \(year)"
+  }
+
+  private static let englishMonths = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ]
+}
+
 public enum ModelKind: String, Decodable, Sendable, Equatable {
   case openWeight = "open-weight"
   case api
@@ -80,10 +164,14 @@ public struct ModelRelease: Decodable, Sendable, Equatable, Identifiable {
   public var logo: String?
   public var date: String
   public var kind: ModelKind
+  /// An original release by the lab that trained it, not a fine-tune or repackage. True when the server does not say.
+  public var upstream: Bool
+  /// The lab's top model line. False when the server does not say.
+  public var flagship: Bool
   public var models: [ReleasedModel]
   public var stories: [ModelReleaseStory]
 
-  enum CodingKeys: String, CodingKey { case id, family, org, logo, date, kind, models, stories }
+  enum CodingKeys: String, CodingKey { case id, family, org, logo, date, kind, upstream, flagship, models, stories }
 
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -93,6 +181,8 @@ public struct ModelRelease: Decodable, Sendable, Equatable, Identifiable {
     logo = try? c.decodeIfPresent(String.self, forKey: .logo)
     date = try c.decode(String.self, forKey: .date)
     kind = try c.decode(ModelKind.self, forKey: .kind)
+    upstream = (try? c.decodeIfPresent(Bool.self, forKey: .upstream)) ?? true
+    flagship = (try? c.decodeIfPresent(Bool.self, forKey: .flagship)) ?? false
     models = try c.decodeLossy(ReleasedModel.self, forKey: .models)
     stories = try c.decodeLossy(ModelReleaseStory.self, forKey: .stories)
   }
@@ -163,13 +253,15 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
   public var priceOutPerM: Double?
   public var weightsUrl: String?
   public var apiUrl: String?
+  /// The lab's announcement or paper, when the history source links one.
+  public var sourceUrl: String?
   /// Empty when the card states none.
   public var benchmarks: [ModelBenchmark]
 
   public var id: String { key }
 
   enum CodingKeys: String, CodingKey {
-    case key, name, license, params, contextTokens, priceInPerM, priceOutPerM, weightsUrl, apiUrl, benchmarks
+    case key, name, license, params, contextTokens, priceInPerM, priceOutPerM, weightsUrl, apiUrl, sourceUrl, benchmarks
   }
 
   public init(from decoder: Decoder) throws {
@@ -183,6 +275,7 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
     priceOutPerM = try? c.decodeIfPresent(Double.self, forKey: .priceOutPerM)
     weightsUrl = try? c.decodeIfPresent(String.self, forKey: .weightsUrl)
     apiUrl = try? c.decodeIfPresent(String.self, forKey: .apiUrl)
+    sourceUrl = try? c.decodeIfPresent(String.self, forKey: .sourceUrl)
     benchmarks = (try? c.decodeLossy(ModelBenchmark.self, forKey: .benchmarks)) ?? []
   }
 
@@ -201,6 +294,7 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
 
   public var weightsURL: URL? { PaperOfDay.webURL(weightsUrl) }
   public var apiURL: URL? { PaperOfDay.webURL(apiUrl) }
+  public var sourceURL: URL? { PaperOfDay.webURL(sourceUrl) }
 
   public func specs(_ lang: Lang) -> [String] {
     let vi = lang == .vi
