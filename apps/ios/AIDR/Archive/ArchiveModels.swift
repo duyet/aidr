@@ -312,11 +312,13 @@ final class ArchiveWeekModel {
   private(set) var phase: Phase = .loading
   private(set) var updatedAt: Date?
   private(set) var refreshFailed = false
+  private let now: () -> Date
 
-  init(week: String, client: ArchiveClient = .live()) {
+  init(week: String, client: ArchiveClient = .live(), now: @escaping () -> Date = Date.init) {
     self.week = week
     self.client = client
-    self.today = ArchiveCalendar.today()
+    self.now = now
+    self.today = ArchiveCalendar.today(now())
   }
 
   var issue: Int? { ArchiveCalendar.issue(week) }
@@ -344,21 +346,27 @@ final class ArchiveWeekModel {
 
   func load() async {
     let target = week
-    today = ArchiveCalendar.today()
+    today = ArchiveCalendar.today(now())
     if let cached = await client.cachedWeek(target) {
       guard target == week else { return }
       edition = cached.value
       phase = .loaded
       updatedAt = cached.value.updatedDate ?? cached.meta.validatedAt
-      if ContentKey.week(target).freshness(cached.meta, now: Date()) == .final { return }
+      if ContentKey.week(target).freshness(cached.meta, now: now()) == .final { return }
     }
     do {
       let fresh = try await client.fetchWeek(target)
       guard target == week else { return }
-      edition = fresh?.value
-      phase = fresh == nil ? .missing : .loaded
       refreshFailed = false
-      updatedAt = fresh.map { $0.value.updatedDate ?? $0.meta.validatedAt }
+      if let fresh {
+        edition = fresh.value
+        phase = .loaded
+        updatedAt = fresh.value.updatedDate ?? fresh.meta.validatedAt
+      } else if edition == nil {
+        // A 404 is also what the server answers in the gap between a week closing (Monday 00:00 in Vietnam)
+        // and its snapshot landing. An edition this device already read does not stop existing.
+        phase = .missing
+      }
     } catch {
       guard target == week else { return }
       refreshFailed = true
@@ -371,24 +379,33 @@ final class ArchiveWeekModel {
 @Observable
 final class ArchiveWeeksModel {
   private let client: ArchiveClient
+  private let now: () -> Date
   private(set) var today: String
-  private(set) var weeks: [String]
+  private var calendarWeeks: [String]
   private(set) var editions: [String: ArchiveWeekEdition] = [:]
   private var metas: [String: ContentMeta] = [:]
+  private var missing: Set<String> = []
   private(set) var refreshFailed = false
 
-  init(client: ArchiveClient = .live()) {
+  init(client: ArchiveClient = .live(), now: @escaping () -> Date = Date.init) {
     self.client = client
-    let today = ArchiveCalendar.today()
+    self.now = now
+    let today = ArchiveCalendar.today(now())
     self.today = today
-    self.weeks = ArchiveCalendar.weeks(today: today)
+    self.calendarWeeks = ArchiveCalendar.weeks(today: today)
+  }
+
+  /// The calendar's weeks, from the newest one the server has an edition for. The open week has none for the first
+  /// hours after Monday 00:00 in Vietnam, and the week that just closed has none until its snapshot lands.
+  var weeks: [String] {
+    Array(calendarWeeks.drop(while: { missing.contains($0) }))
   }
 
   var updatedAt: Date? { editions.values.compactMap(\.updatedDate).max() }
 
   private func isFinal(_ week: String) -> Bool {
     guard let meta = metas[week] else { return false }
-    return ContentKey.week(week).freshness(meta, now: Date()) == .final
+    return ContentKey.week(week).freshness(meta, now: now()) == .final
   }
 
   func ensure(_ week: String) async {
@@ -401,6 +418,9 @@ final class ArchiveWeeksModel {
       if let fresh = try await client.fetchWeek(week) {
         editions[week] = fresh.value
         metas[week] = fresh.meta
+        missing.remove(week)
+      } else if editions[week] == nil {
+        missing.insert(week)
       }
     } catch {
       refreshFailed = true
@@ -408,9 +428,9 @@ final class ArchiveWeeksModel {
   }
 
   func refresh() async {
-    today = ArchiveCalendar.today()
-    weeks = ArchiveCalendar.weeks(today: today)
+    today = ArchiveCalendar.today(now())
+    calendarWeeks = ArchiveCalendar.weeks(today: today)
     refreshFailed = false
-    for week in weeks { await ensure(week) }
+    for week in calendarWeeks { await ensure(week) }
   }
 }
