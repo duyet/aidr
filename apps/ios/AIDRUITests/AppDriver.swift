@@ -144,17 +144,21 @@ enum Driver {
   @discardableResult
   static func reveal(_ app: XCUIApplication, _ element: XCUIElement, maxSteps: Int = 30) -> Bool {
     let height = app.windows.firstMatch.frame.height
+    let sheet = Driver.element(app, "topic-sheet").firstMatch
     func clear() -> Bool {
       guard element.exists, element.isHittable else { return false }
       let middle = element.frame.midY
-      return middle > 150 && middle < height - 120
+      return middle > (sheet.exists ? 90 : 150) && middle < height - 120
     }
     for step in 0..<maxSteps {
       if clear() {
         Thread.sleep(forTimeInterval: 0.4)
         if clear() { return true }
       }
-      if element.exists, !element.frame.isEmpty {
+      if sheet.exists {
+        // A drag down closes the topic sheet once its list sits at the top, so inside it the list only moves up.
+        nudge(app)
+      } else if element.exists, !element.frame.isEmpty {
         nudge(app, down: element.frame.midY <= height / 2)
       } else if step < 10 {
         app.swipeUp()

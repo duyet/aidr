@@ -15,6 +15,16 @@ struct TopicMenu: View {
   @Binding var isPresented: Bool
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  /// The bar gives its items what is left of the screen after the logo and Settings, and iOS moves an item that does
+  /// not fit into the "More" overflow. The name is cut at this width, and the bar's text stops growing at Large, so
+  /// the button fits an iPhone 375 pt wide whatever the topic is called or the reader's text size. The accessibility
+  /// label and the sheet keep the full name. TimelineMenu holds the same cap.
+  static let nameWidth: CGFloat = 88
+  static let largestBarType = DynamicTypeSize.large
+  /// Even a capped name outgrew the bar at the accessibility text sizes, so there the button is its icon alone.
+  static func isIconOnly(_ size: DynamicTypeSize) -> Bool { size.isAccessibilitySize }
 
   var body: some View {
     if let feed = store.feed {
@@ -23,20 +33,40 @@ struct TopicMenu: View {
       Button {
         isPresented = true
       } label: {
-        HStack(spacing: 4) {
-          Text(heading)
-            .font(.inter(15, .medium, relativeTo: .subheadline))
-            .lineLimit(1)
-          Image(systemName: "chevron.down")
-            .font(.system(size: 11, weight: .semibold))
-            .accessibilityHidden(true)
+        Group {
+          if Self.isIconOnly(typeSize) {
+            Image(systemName: symbol(filter))
+              .font(.system(size: 17, weight: .medium))
+              .frame(minWidth: 44, minHeight: 44)
+              .accessibilityHidden(true)
+          } else {
+            HStack(spacing: 4) {
+              Text(heading)
+                .font(.inter(15, .medium, relativeTo: .subheadline))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .capped(to: Self.nameWidth)
+              Image(systemName: "chevron.down")
+                .font(.system(size: 11, weight: .semibold))
+                .accessibilityHidden(true)
+            }
+          }
         }
         .foregroundStyle(Palette.foreground)
+        .dynamicTypeSize(...Self.largestBarType)
       }
+      .accessibilityLabel(heading)
       .accessibilityIdentifier("topic-menu")
       .sensoryFeedback(.selection, trigger: heading)
       .sensoryFeedback(.selection, trigger: store.mode)
     }
+  }
+
+  /// The topic's own symbol for one followed topic, the tag's hash for a tag, else the generic topics icon.
+  private func symbol(_ filter: TodayFilter) -> String {
+    if filter.only.count == 1, let topic = filter.only.first { return topic.symbol }
+    if filter.only.isEmpty, filter.tag != nil { return "number" }
+    return "square.grid.2x2"
   }
 
   private func heading(_ filter: TodayFilter) -> String {
@@ -44,6 +74,28 @@ struct TopicMenu: View {
     if let tag = filter.tag { return "#" + tag }
     return lang == .vi ? "Chủ đề" : "All topics"
   }
+}
+
+/// Lays out its one child at its own width, but no wider than `cap`, so a long name truncates and a short one keeps
+/// its natural width. The bar proposes no width, which a plain `frame(maxWidth:)` would not cut.
+private struct CappedWidth: Layout {
+  let cap: CGFloat
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    guard let child = subviews.first else { return .zero }
+    let natural = child.sizeThatFits(.unspecified).width
+    let width = min(natural, cap, proposal.width ?? .infinity)
+    return child.sizeThatFits(ProposedViewSize(width: width, height: proposal.height))
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    subviews.first?.place(
+      at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
+  }
+}
+
+private extension View {
+  func capped(to width: CGFloat) -> some View { CappedWidth(cap: width) { self } }
 }
 
 struct TopicSheet: View {
