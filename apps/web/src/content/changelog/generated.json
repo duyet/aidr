@@ -1,5 +1,42 @@
 [
   {
+    "id": "ios-0.1.35",
+    "date": "2026-12-13",
+    "product": "ios",
+    "version": "0.1.35",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Model releases as a compact timeline, with a release screen and Compare."
+      },
+      {
+        "stage": "new",
+        "en": "Related news, models and more papers on the paper screen."
+      },
+      {
+        "stage": "new",
+        "en": "Share the Feed story page as an image plus its link."
+      },
+      {
+        "stage": "fixed",
+        "en": "Keep story placeholders as they were, give AI engineering its own icon."
+      },
+      {
+        "stage": "fixed",
+        "en": "Offer every topic in the display sheet, with icons, and count what the page shows."
+      },
+      {
+        "stage": "fixed",
+        "en": "Share the page image without setting a read-only environment value."
+      },
+      {
+        "stage": "fixed",
+        "en": "Today's filters and counts read one scope, fold quiet topics behind More topics."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.34",
     "date": "2026-12-12",
     "product": "ios",
