@@ -21,10 +21,6 @@ export const IOS_NOTES: Record<string, ChangelogItem[]> = {
       en: "Model releases show each lab's real logo, and model terms such as Open Weight stay in English.",
     },
     {
-      stage: "improved",
-      en: "Long-press a story for a quick preview card that opens faster.",
-    },
-    {
       stage: "fixed",
       en: "At the largest text sizes the topic button stays on Today's top bar instead of hiding under More.",
     },
