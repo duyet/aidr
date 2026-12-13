@@ -118,13 +118,20 @@ struct PaperPDFScreen: View {
   }
 
   private func loading(_ fraction: Double?) -> some View {
-    VStack(spacing: Spacing.md) {
+    let status: String
+    if let fraction {
+      let percent = Int(fraction * 100)
+      status = t("Đang tải PDF \(percent)%", "Loading the PDF \(percent)%")
+    } else {
+      status = t("Đang tải PDF", "Loading the PDF")
+    }
+    return VStack(spacing: Spacing.md) {
       if let fraction {
         ProgressView(value: fraction).frame(maxWidth: 220)
       } else {
         ProgressView()
       }
-      Text(fraction.map { t("Đang tải PDF \(Int($0 * 100))%", "Loading the PDF \(Int($0 * 100))%") } ?? t("Đang tải PDF", "Loading the PDF"))
+      Text(status)
         .font(.inter(15, relativeTo: .body))
         .foregroundStyle(Palette.mutedForeground)
     }
