@@ -243,6 +243,25 @@ final class PapersJourneyTests: XCTestCase {
   }
 
   @MainActor
+  func testTheModelsListingStaysEnglishInVietnamese() {
+    savedPrefs = true
+    let app = launch(language: "vi")
+    XCTAssertTrue(Driver.waitForDigest(app), "Today painted")
+    chooseTimeline(app, "models", title: "Model mới ra mắt")
+    guard waitFor(app, "models-header", "Models did not show the releases") else { return }
+    let header = element(app, "models-header")
+    XCTAssertTrue(header.label.contains("Model releases"), "owner 2026-12-14: the listing is not translated: \(header.label)")
+    XCTAssertTrue(header.label.contains("Back to"), "the subtitle is English too: \(header.label)")
+    let more = element(app, "models-show-more")
+    XCTAssertTrue(Driver.reveal(app, more), "Show more ends the list")
+    XCTAssertEqual(more.label, "Show more")
+    XCTAssertTrue(element(app, "models-credit").label.hasPrefix("History from"), "the Epoch AI credit is English")
+    let vietnamese = app.descendants(matching: .any).matching(NSPredicate(
+      format: "label CONTAINS 'Xem thêm' OR label CONTAINS 'Tháng' OR label CONTAINS 'Lịch sử' OR label CONTAINS 'Model mới'"))
+    XCTAssertEqual(vietnamese.count, 0, "no Vietnamese text on the listing")
+  }
+
+  @MainActor
   func testAReleaseHidesWhatItLacksInVietnamese() {
     savedPrefs = true
     let app = launch(language: "vi")

@@ -3,8 +3,11 @@ import SwiftUI
 import UIKit
 
 struct ModelReleasesScreen: View {
+  /// Picks the saved page the timeline loads. Nothing the reader sees on this screen follows it:
+  /// the listing is English in Vietnamese too (owner, 2026-12-14: "do not translate on model listing page").
   let lang: Lang
   let asTimeline: Bool
+  private let en = Lang.en
   @State private var timeline: ModelTimeline
   @AppStorage(SettingsKey.modelsFilter) private var filterName = ModelReleaseFilter.all.rawValue
   @Environment(\.scenePhase) private var scenePhase
@@ -15,13 +18,12 @@ struct ModelReleasesScreen: View {
     _timeline = State(initialValue: ModelTimeline.shared(lang))
   }
 
-  private func t(_ vi: String, _ en: String) -> String { lang.pick(vi, en) }
   private var filter: ModelReleaseFilter { ModelReleaseFilter(rawValue: filterName) ?? .all }
 
   var body: some View {
     content
       .background(Palette.background)
-      .navigationTitle(asTimeline ? "" : t("Model mới", "Model releases"))
+      .navigationTitle(asTimeline ? "" : "Model releases")
       .navigationBarTitleDisplayMode(.inline)
       .onChange(of: filterName, initial: true) { timeline.select(filter) }
       .task(id: timeline.filter) { await timeline.load() }
@@ -36,21 +38,21 @@ struct ModelReleasesScreen: View {
       ScrollView {
         LazyVStack(alignment: .leading, spacing: 0) {
           if timeline.first.refreshFailed {
-            OfflineBanner(savedAt: timeline.first.savedAt, lang: lang, identifier: "models-offline-note")
+            OfflineBanner(savedAt: timeline.first.savedAt, lang: en, identifier: "models-offline-note")
               .padding(.bottom, Spacing.md)
           }
           header(page)
           filterBar
           if page.releases.isEmpty { empty }
           ForEach(page.byMonth) { month in
-            Text(month.title(lang))
+            Text(month.title(en))
               .font(.headline(19, .semibold, relativeTo: .title3))
               .foregroundStyle(Palette.foreground)
               .accessibilityAddTraits(.isHeader)
               .accessibilityIdentifier("models-month-\(month.id)")
               .padding(.top, Spacing.xl)
             ForEach(month.days) { day in
-              Text(TodayFormat.dayTitle(day.date, lang: lang) ?? day.date)
+              Text(TodayFormat.dayTitle(day.date, lang: en) ?? day.date)
                 .font(.inter(13, .semibold, relativeTo: .footnote))
                 .foregroundStyle(Palette.mutedForeground)
                 .accessibilityAddTraits(.isHeader)
@@ -58,7 +60,7 @@ struct ModelReleasesScreen: View {
                 .padding(.bottom, Spacing.xs)
               ForEach(day.releases) { release in
                 ModelTimelineRow(
-                  release: release, lang: lang, showsFlagship: filter != .flagship,
+                  release: release, lang: en, showsFlagship: filter != .flagship,
                   isFirst: release.id == day.releases.first?.id, isLast: release.id == day.releases.last?.id)
               }
             }
@@ -75,7 +77,7 @@ struct ModelReleasesScreen: View {
       VStack(spacing: 0) {
         filterBar.padding(.horizontal, Spacing.lg)
         if timeline.first.refreshFailed {
-          LoadFailedView(lang: lang, isRetrying: timeline.first.isRefreshing) { await timeline.load(force: true) }
+          LoadFailedView(lang: en, isRetrying: timeline.first.isRefreshing) { await timeline.load(force: true) }
         } else {
           ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -85,12 +87,12 @@ struct ModelReleasesScreen: View {
 
   private func header(_ page: ModelReleasesPage) -> some View {
     VStack(alignment: .leading, spacing: 2) {
-      Text(t("Model mới ra mắt", "Model releases"))
+      Text("Model releases")
         .font(.headline(24, .semibold, relativeTo: .title2))
         .tracking(-0.3)
         .foregroundStyle(Palette.foreground)
         .accessibilityAddTraits(.isHeader)
-      if let subtitle = page.historySubtitle(lang) {
+      if let subtitle = page.historySubtitle(en) {
         Text(subtitle)
           .font(.inter(13, relativeTo: .footnote))
           .foregroundStyle(Palette.mutedForeground)
@@ -127,18 +129,16 @@ struct ModelReleasesScreen: View {
   @ViewBuilder private var empty: some View {
     if filter == .all {
       ContentUnavailableView {
-        Label(t("Chưa có model mới", "No new models yet"), systemImage: "cube.transparent")
+        Label("No new models yet", systemImage: "cube.transparent")
       } description: {
-        Text(t(
-          "Model mới sẽ hiện ở đây khi các trang niêm yết công bố.",
-          "New models show here as the listings name them."))
+        Text("New models show here as the listings name them.")
       }
       .padding(.top, Spacing.xxl)
       .accessibilityIdentifier("models-empty")
     } else {
       ContentUnavailableView {
         Label(
-          t("Chưa có bản phát hành nào khớp bộ lọc này.", "No releases match this filter yet."),
+          "No releases match this filter yet.",
           systemImage: "line.3.horizontal.decrease.circle")
       }
       .padding(.top, Spacing.xxl)
@@ -149,7 +149,7 @@ struct ModelReleasesScreen: View {
   private var showMore: some View {
     VStack(spacing: Spacing.sm) {
       if timeline.moreFailed {
-        Text(t("Không tải thêm được. Thử lại nhé.", "Couldn't load more. Try again."))
+        Text("Couldn't load more. Try again.")
           .font(.inter(13, relativeTo: .footnote))
           .foregroundStyle(Palette.mutedForeground)
           .accessibilityIdentifier("models-more-error")
@@ -157,7 +157,7 @@ struct ModelReleasesScreen: View {
       Button { Task { await timeline.loadMore() } } label: {
         HStack(spacing: Spacing.sm) {
           if timeline.isLoadingMore { ProgressView() }
-          Text(t("Xem thêm", "Show more"))
+          Text("Show more")
             .font(.inter(14.5, .semibold, relativeTo: .subheadline))
         }
       }
@@ -169,7 +169,7 @@ struct ModelReleasesScreen: View {
   }
 
   @ViewBuilder private func creditLine(_ credit: ModelCredit) -> some View {
-    let text = Text(credit.line(lang))
+    let text = Text(credit.line(en))
     Group {
       if let url = credit.link {
         Link(destination: url) { text.underline() }
