@@ -343,7 +343,10 @@ struct AppStoreFixtureTests {
     #expect(!found.isEmpty)
     // arxiv.org is the one real host: the PDF reader only opens arXiv links (PaperPDF.url), so the
     // catalog papers must be on it to show the reader. It is a public preprint archive, not a company.
-    #expect(found == ["aidr.today", "labwire.news", "arxiv.org"], "the listing shows no placeholder host: \(found)")
+    // anyrouter.dev is the other: a model's AnyRouter link (owner's TestFlight note, build 544) only
+    // points there, and AnyRouter is the owner's own service.
+    #expect(
+      found == ["aidr.today", "labwire.news", "arxiv.org", "anyrouter.dev"], "the listing shows no placeholder host: \(found)")
     #expect(!text.localizedCaseInsensitiveContains("example"), "the listing shows no placeholder name")
     let raw = try String(contentsOf: #require(Bundle.main.url(forResource: "appstore", withExtension: "json")), encoding: .utf8)
     #expect(!raw.localizedCaseInsensitiveContains("example."), "appstore.json names a placeholder host")
