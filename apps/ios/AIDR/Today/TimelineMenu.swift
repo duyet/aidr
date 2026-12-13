@@ -57,6 +57,7 @@ struct TimelineMenu: View {
           .accessibilityHidden(true)
       }
       .fixedSize()
+      .dynamicTypeSize(...TopicMenu.largestBarType)
       .contentShape(Rectangle())
     }
     .accessibilityLabel("AI;DR, \(current.title(lang))")

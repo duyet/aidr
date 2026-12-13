@@ -29,6 +29,40 @@ final class TodayJourneyTests: XCTestCase {
     capture(app, "today-settings-en")
   }
 
+  // iOS moves a toolbar item that does not fit into "More". The longest topic names, the largest fixed text size and
+  // the largest system text size must all leave the topic button, Settings and the logo menu in the bar.
+  @MainActor
+  func testTopicButtonStaysInTheBarWithTheLongestTopicName() {
+    let cases: [(name: String, lang: String, locale: String, title: String, prefs: String, system: [String])] = [
+      ("en-energy", "en", "en_US", "Data centers & energy", #"{"onlyMyTopics":true,"interests":["energy"]}"#, []),
+      (
+        "vi-geopolitics-xxxl", "vi", "vi_VN", "Trung Quốc, địa chính trị",
+        #"{"onlyMyTopics":true,"interests":["geopolitics"],"textSize":"xxxLarge"}"#, []
+      ),
+      (
+        "vi-geopolitics-ax5", "vi", "vi_VN", "Trung Quốc, địa chính trị",
+        #"{"onlyMyTopics":true,"interests":["geopolitics"]}"#,
+        ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+      ),
+    ]
+    for test in cases {
+      let name = test.name
+      let app = launch(language: test.lang, locale: test.locale, prefs: Self.plist(test.prefs), arguments: test.system)
+      assertDigest(app)
+      let topic = app.buttons["topic-menu"].firstMatch
+      XCTAssertTrue(topic.waitForExistence(timeout: 20), "\(name): the topic button is gone from the bar")
+      XCTAssertEqual(topic.label, test.title, "\(name): the label keeps the whole topic name")
+      let barItems = ["topic-menu", "settings-button", "timeline-menu"].map { app.buttons[$0].firstMatch }
+      for item in barItems { XCTAssertTrue(item.isHittable, "\(name): \(item.identifier) is not in the bar") }
+      XCTAssertFalse(app.buttons["OverflowBarButtonItem"].exists, "\(name): the bar moved an item into More")
+      XCTAssertLessThanOrEqual(topic.frame.maxX, app.windows.firstMatch.frame.maxX, "\(name): the button runs off the screen")
+      capture(app, "today-topic-button-\(name)")
+      topic.tap()
+      XCTAssertTrue(element(app, "topic-sheet").waitForExistence(timeout: 10), "\(name): the button opens the topic sheet")
+      app.terminate()
+    }
+  }
+
   @MainActor
   func testTodayDarkMode() {
     let app = launch(language: "en", locale: "en_US", prefs: Self.darkPrefs)
@@ -265,11 +299,14 @@ final class TodayJourneyTests: XCTestCase {
   }
 
   @MainActor
-  private func launch(language: String, locale: String, prefs: String = TodayJourneyTests.defaultPrefs) -> XCUIApplication {
+  private func launch(
+    language: String, locale: String, prefs: String = TodayJourneyTests.defaultPrefs, arguments: [String] = []
+  ) -> XCUIApplication {
     let app = XCUIApplication()
-    app.launchArguments = [
-      "-AppleLanguages", "(\(language))", "-AppleLocale", locale, "-aidr.prefs", prefs, "-aidr.ui.tab", "today",
-    ]
+    app.launchArguments =
+      [
+        "-AppleLanguages", "(\(language))", "-AppleLocale", locale, "-aidr.prefs", prefs, "-aidr.ui.tab", "today",
+      ] + arguments
     app.launch()
     return app
   }

@@ -16,6 +16,13 @@ struct TopicMenu: View {
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
 
+  /// The bar gives its items what is left of the screen after the logo and Settings, and iOS moves an item that does
+  /// not fit into the "More" overflow. The name is cut at this width, and the bar's text stops growing at Large, so
+  /// the button fits an iPhone 375 pt wide whatever the topic is called or the reader's text size. The accessibility
+  /// label and the sheet keep the full name. TimelineMenu holds the same cap.
+  static let nameWidth: CGFloat = 88
+  static let largestBarType = DynamicTypeSize.large
+
   var body: some View {
     if let feed = store.feed {
       let filter = TodayFilter(store: store, feed: feed, lang: lang, prefs: prefsStore.prefs)
@@ -27,12 +34,16 @@ struct TopicMenu: View {
           Text(heading)
             .font(.inter(15, .medium, relativeTo: .subheadline))
             .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .frame(minWidth: 0, idealWidth: Self.nameWidth, maxWidth: Self.nameWidth)
           Image(systemName: "chevron.down")
             .font(.system(size: 11, weight: .semibold))
             .accessibilityHidden(true)
         }
         .foregroundStyle(Palette.foreground)
+        .dynamicTypeSize(...Self.largestBarType)
       }
+      .accessibilityLabel(heading)
       .accessibilityIdentifier("topic-menu")
       .sensoryFeedback(.selection, trigger: heading)
       .sensoryFeedback(.selection, trigger: store.mode)
