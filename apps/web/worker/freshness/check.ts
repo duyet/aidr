@@ -1,9 +1,5 @@
 type FreshnessVerdict =
-  | "fresh"
-  | "stale"
-  | "superseded"
-  | "old_resurfaced"
-  | "unknown";
+  "fresh" | "stale" | "superseded" | "old_resurfaced" | "unknown";
 
 export interface FreshnessStory {
   id: string;

@@ -48,12 +48,7 @@ export interface RouteIndexabilityInput {
 }
 
 export type RouteIndexabilityKind =
-  | "public"
-  | "faceted"
-  | "private"
-  | "api"
-  | "not-found"
-  | "error";
+  "public" | "faceted" | "private" | "api" | "not-found" | "error";
 
 export interface RouteIndexabilityPolicy {
   kind: RouteIndexabilityKind;

@@ -288,8 +288,7 @@ interface PlannedVideo {
 }
 
 type VideoItem =
-  | { type: "video"; video: PlannedVideo }
-  | { type: "photo"; url: string };
+  { type: "video"; video: PlannedVideo } | { type: "photo"; url: string };
 
 type VideoDelivery =
   | { method: "sendVideo"; video: PlannedVideo; thumbnail: string | null }

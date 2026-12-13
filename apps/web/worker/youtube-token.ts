@@ -27,10 +27,7 @@ const DAILY_REFRESH_MS = 24 * 3600 * 1000;
 const TIMEOUT_MS = 10_000;
 
 type YoutubeTokenErrorCode =
-  | "not_configured"
-  | "invalid_grant"
-  | "refresh_failed"
-  | "network";
+  "not_configured" | "invalid_grant" | "refresh_failed" | "network";
 
 export class YoutubeTokenError extends Error {
   constructor(readonly code: YoutubeTokenErrorCode) {

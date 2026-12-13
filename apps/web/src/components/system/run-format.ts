@@ -187,12 +187,7 @@ export function hasRunDetails(
 }
 
 export type RunStatus =
-  | "ok"
-  | "degraded"
-  | "error"
-  | "empty"
-  | "in_progress"
-  | "unknown";
+  "ok" | "degraded" | "error" | "empty" | "in_progress" | "unknown";
 
 export const RUN_STALL_SEC = 30 * 60;
 
@@ -227,12 +222,7 @@ export function stepState(step: {
 }
 
 export type RunAttemptsState =
-  | "idle"
-  | "loading"
-  | "ready"
-  | "empty"
-  | "unavailable"
-  | "error";
+  "idle" | "loading" | "ready" | "empty" | "unavailable" | "error";
 
 export function runStatus(run: WorkflowRunRow): RunStatus {
   if (run.error) return "error";
@@ -425,11 +415,7 @@ export function distinctModels(attempts: LlmCallRow[]): string[] {
 }
 
 export type RunModelsDisclosure =
-  | "attributed"
-  | "pre_identity"
-  | "unavailable"
-  | "pending"
-  | "none";
+  "attributed" | "pre_identity" | "unavailable" | "pending" | "none";
 
 export function runModelsDisclosure(
   state: RunAttemptsState,

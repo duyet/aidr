@@ -15,8 +15,7 @@ import { SITE_URL } from "../lib/site";
 import type { Lang } from "../lib/types";
 
 type LoaderResult =
-  | { kind: "release"; release: Release }
-  | { kind: "missing"; lang: Lang };
+  { kind: "release"; release: Release } | { kind: "missing"; lang: Lang };
 
 export const Route = createFileRoute("/release/$version")({
   loader: async ({ params, context }): Promise<LoaderResult> => {

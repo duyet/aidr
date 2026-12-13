@@ -217,10 +217,7 @@ export interface JevCrossExamPacket {
 }
 
 export type JevDebateTrigger =
-  | "quorum_not_reached"
-  | "disagreement"
-  | "vote_tie"
-  | "category_tie";
+  "quorum_not_reached" | "disagreement" | "vote_tie" | "category_tie";
 
 export interface JevDebateSummary {
   readonly triggered: boolean;

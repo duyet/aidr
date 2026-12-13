@@ -24,12 +24,7 @@ export type InterestId =
 export type TimelineId = "news" | "papers" | "models";
 
 export type RoleId =
-  | "engineer"
-  | "researcher"
-  | "finance"
-  | "legal"
-  | "media"
-  | "marketing";
+  "engineer" | "researcher" | "finance" | "legal" | "media" | "marketing";
 
 export const INTEREST_IDS = table.interests.map((i) => i.id as InterestId);
 

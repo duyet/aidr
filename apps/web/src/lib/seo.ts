@@ -34,13 +34,7 @@ export interface HeadScript {
 }
 
 export type JsonLdValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JsonLdNode
-  | JsonLdRef
-  | JsonLdValue[];
+  string | number | boolean | null | JsonLdNode | JsonLdRef | JsonLdValue[];
 
 export interface JsonLdNode {
   "@type": string;

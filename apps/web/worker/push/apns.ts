@@ -214,11 +214,7 @@ export type PushTransport = (
 ) => Promise<Response>;
 
 export type SendOutcome =
-  | "sent"
-  | "disable"
-  | "auth_error"
-  | "retry"
-  | "failed";
+  "sent" | "disable" | "auth_error" | "retry" | "failed";
 
 export interface SendResult {
   outcome: SendOutcome;

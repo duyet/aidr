@@ -22,13 +22,7 @@ export interface TasteProfile {
 }
 
 export type TasteSignal =
-  | "like"
-  | "unlike"
-  | "hide"
-  | "unhide"
-  | "less"
-  | "open"
-  | "read";
+  "like" | "unlike" | "hide" | "unhide" | "less" | "open" | "read";
 
 export const TASTE = {
   delta: {

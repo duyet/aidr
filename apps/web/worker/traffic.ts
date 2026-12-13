@@ -33,11 +33,7 @@ export type TrafficReport =
   | { status: "unconfigured" | "error"; reason: string };
 
 export type TrafficVerdict =
-  | "normal"
-  | "low"
-  | "slow"
-  | "unconfigured"
-  | "error";
+  "normal" | "low" | "slow" | "unconfigured" | "error";
 
 interface AnalyticsRow {
   dimensions: { datetimeHour: string; status: string };

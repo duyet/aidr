@@ -56,8 +56,7 @@ export function isPipelineStep(value: unknown): value is PipelineStep {
 }
 
 type ParsedIngestMode =
-  | { ok: true; mode: IngestMode }
-  | { ok: false; error: string };
+  { ok: true; mode: IngestMode } | { ok: false; error: string };
 
 export function validateIngestMode(input: {
   dryRun?: unknown;

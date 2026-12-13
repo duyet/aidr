@@ -18,8 +18,7 @@ import { localizedPageHead, notFoundHead } from "../lib/seo";
 import type { Lang } from "../lib/types";
 
 type LoaderResult =
-  | { kind: "paper"; paper: PaperOfDay }
-  | { kind: "missing"; lang: Lang };
+  { kind: "paper"; paper: PaperOfDay } | { kind: "missing"; lang: Lang };
 
 export const Route = createFileRoute("/papers/$date")({
   loader: async ({ params, context }): Promise<LoaderResult> => {

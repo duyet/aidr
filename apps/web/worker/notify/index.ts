@@ -323,8 +323,7 @@ async function gateRules(
 }
 
 type GatedCopy<T extends ChannelCopyRow> =
-  | { ok: true; copy: ChannelCopy<T> }
-  | Extract<Postability, { ok: false }>;
+  { ok: true; copy: ChannelCopy<T> } | Extract<Postability, { ok: false }>;
 
 export function postableCopy<T extends ChannelCopyRow>(
   row: T,
@@ -636,8 +635,7 @@ async function pickDigestHighlight(
 }
 
 type HighlightOutcome =
-  | { skipped: string }
-  | { result: SendResult; storyId?: string };
+  { skipped: string } | { result: SendResult; storyId?: string };
 
 async function sendDigestHighlight(
   env: Env,
