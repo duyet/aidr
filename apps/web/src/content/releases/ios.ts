@@ -7,6 +7,28 @@
 import type { ChangelogItem } from "../../lib/changelog/types";
 
 export const IOS_NOTES: Record<string, ChangelogItem[]> = {
+  "0.1.36": [
+    {
+      stage: "new",
+      en: "Read a paper's PDF right in the app, with Open in browser and Share. The abstract page is one tap away.",
+    },
+    {
+      stage: "new",
+      en: "Model releases go back to 2020. Show more loads older months, and a filter keeps only the labs' own or flagship models.",
+    },
+    {
+      stage: "improved",
+      en: "Model releases show each lab's real logo, and model terms such as Open Weight stay in English.",
+    },
+    {
+      stage: "improved",
+      en: "Long-press a story for a quick preview card that opens faster.",
+    },
+    {
+      stage: "fixed",
+      en: "At the largest text sizes the topic button stays on Today's top bar instead of hiding under More.",
+    },
+  ],
   "0.1.35": [
     {
       stage: "fixed",
