@@ -73,7 +73,11 @@ final class InteractionTests: XCTestCase {
     let digest = Driver.row(app, row)
     XCTAssertTrue(digest.waitForExistence(timeout: 10), "digest row \(row)")
     if row > 1 { XCTAssertTrue(Driver.reveal(app, digest), "digest row \(row) never reached the screen") }
-    digest.press(forDuration: 1.2)
+    // The live lead is a tall row with a large picture that loads after the row appears. A press on a row that is
+    // still laying out can end before the menu comes up and then counts as a tap, so press once the row is hittable
+    // and its frame has stopped moving.
+    XCTAssertTrue(Driver.settle(digest), "digest row \(row) never became hittable and still")
+    digest.press(forDuration: 2)
     let open = app.buttons["Open"]
     guard open.waitForExistence(timeout: 10) else {
       let opened = Driver.element(app, "story-screen").exists
@@ -206,14 +210,23 @@ final class InteractionTests: XCTestCase {
     XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "topic items")
     attachShot(app, "interaction-display-sheet")
 
-    for chip in chips.allElementsBoundByIndex {
-      XCTAssertGreaterThan(count(chip.label), 0, "\(chip.identifier) has no story today, so it waits behind More topics")
-    }
+    // The live edition decides which state this is. A topic with no story today waits behind More topics; when every
+    // topic has a story today there is nothing to fold away and the row is absent (DESIGN.md, "Topic sheet").
     let more = Driver.element(app, "topics-more").firstMatch
-    XCTAssertTrue(more.exists, "More topics holds the topics with no story today")
-    Driver.tap(app, more)
-    XCTAssertTrue(Driver.poll(timeout: 5) { chips.count == 17 }, "More topics opens in place, \(chips.count) topics")
-    XCTAssertTrue(Driver.element(app, "topic-sheet").firstMatch.exists, "More topics keeps the sheet open")
+    let folds = more.exists
+    if folds {
+      for chip in chips.allElementsBoundByIndex {
+        XCTAssertGreaterThan(count(chip.label), 0, "\(chip.identifier) has no story today, so it waits behind More topics")
+      }
+      Driver.tap(app, more)
+      XCTAssertTrue(Driver.poll(timeout: 5) { chips.count == 17 }, "More topics opens in place, \(chips.count) topics")
+      XCTAssertTrue(Driver.element(app, "topic-sheet").firstMatch.exists, "More topics keeps the sheet open")
+    } else {
+      XCTAssertTrue(Driver.poll(timeout: 5) { chips.count == 17 }, "with no More topics row all 17 topics are shown, \(chips.count) are")
+      for chip in chips.allElementsBoundByIndex {
+        XCTAssertGreaterThan(count(chip.label), 0, "\(chip.identifier) shows no story count, yet nothing is folded away")
+      }
+    }
     let offered = chips.allElementsBoundByIndex
     XCTAssertEqual(offered.count, 17, "every topic the reader can pick is offered")
     XCTAssertEqual(Set(offered.map(\.identifier)).count, 17, "each topic once")
@@ -261,8 +274,10 @@ final class InteractionTests: XCTestCase {
         Driver.poll(timeout: 5) { !Driver.element(app, quietId).firstMatch.isSelected && !only.isEnabled },
         "unfollowing it locks the switch again")
     }
-    Driver.tap(app, more)
-    XCTAssertTrue(Driver.poll(timeout: 5) { chips.count < 17 }, "More topics folds the other topics away again")
+    if folds {
+      Driver.tap(app, more)
+      XCTAssertTrue(Driver.poll(timeout: 5) { chips.count < 17 }, "More topics folds the other topics away again")
+    }
 
     guard let first = offered.first else { return XCTFail("no topic chip") }
     let id = first.identifier
