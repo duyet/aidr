@@ -35,7 +35,7 @@ struct TopicMenu: View {
             .font(.inter(15, .medium, relativeTo: .subheadline))
             .lineLimit(1)
             .minimumScaleFactor(0.85)
-            .frame(minWidth: 0, idealWidth: Self.nameWidth, maxWidth: Self.nameWidth)
+            .capped(to: Self.nameWidth)
           Image(systemName: "chevron.down")
             .font(.system(size: 11, weight: .semibold))
             .accessibilityHidden(true)
@@ -55,6 +55,28 @@ struct TopicMenu: View {
     if let tag = filter.tag { return "#" + tag }
     return lang == .vi ? "Chủ đề" : "All topics"
   }
+}
+
+/// Lays out its one child at its own width, but no wider than `cap`, so a long name truncates and a short one keeps
+/// its natural width. The bar proposes no width, which a plain `frame(maxWidth:)` would not cut.
+private struct CappedWidth: Layout {
+  let cap: CGFloat
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    guard let child = subviews.first else { return .zero }
+    let natural = child.sizeThatFits(.unspecified).width
+    let width = min(natural, cap, proposal.width ?? .infinity)
+    return child.sizeThatFits(ProposedViewSize(width: width, height: proposal.height))
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    subviews.first?.place(
+      at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
+  }
+}
+
+private extension View {
+  func capped(to width: CGFloat) -> some View { CappedWidth(cap: width) { self } }
 }
 
 struct TopicSheet: View {

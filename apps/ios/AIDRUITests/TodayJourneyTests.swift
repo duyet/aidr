@@ -52,13 +52,20 @@ final class TodayJourneyTests: XCTestCase {
       let topic = app.buttons["topic-menu"].firstMatch
       XCTAssertTrue(topic.waitForExistence(timeout: 20), "\(name): the topic button is gone from the bar")
       XCTAssertEqual(topic.label, test.title, "\(name): the label keeps the whole topic name")
-      let barItems = ["topic-menu", "settings-button", "timeline-menu"].map { app.buttons[$0].firstMatch }
-      for item in barItems { XCTAssertTrue(item.isHittable, "\(name): \(item.identifier) is not in the bar") }
+      for id in ["topic-menu", "settings-button", "timeline-menu"] {
+        XCTAssertTrue(app.buttons[id].firstMatch.isHittable, "\(name): \(id) is not in the bar")
+      }
       XCTAssertFalse(app.buttons["OverflowBarButtonItem"].exists, "\(name): the bar moved an item into More")
-      XCTAssertLessThanOrEqual(topic.frame.maxX, app.windows.firstMatch.frame.maxX, "\(name): the button runs off the screen")
+      let window = app.windows.firstMatch.frame
+      XCTAssertLessThanOrEqual(topic.frame.maxX, window.maxX, "\(name): the button runs off the screen")
+      // The simulator is wider than the narrowest iPhone (375 pt). The free room between the logo menu and the topic
+      // button must be at least what a 375 pt screen takes away, or the button would not fit there.
+      let free = topic.frame.minX - app.buttons["timeline-menu"].firstMatch.frame.maxX
+      XCTAssertGreaterThanOrEqual(free, window.width - 375 + 8, "\(name): no room for the bar on a 375 pt iPhone")
       capture(app, "today-topic-button-\(name)")
       topic.tap()
-      XCTAssertTrue(element(app, "topic-sheet").waitForExistence(timeout: 10), "\(name): the button opens the topic sheet")
+      XCTAssertTrue(
+        element(app, "topic-sheet").waitForExistence(timeout: 10), "\(name): the button opens the topic sheet")
       app.terminate()
     }
   }
