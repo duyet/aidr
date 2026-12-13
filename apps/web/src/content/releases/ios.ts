@@ -7,6 +7,28 @@
 import type { ChangelogItem } from "../../lib/changelog/types";
 
 export const IOS_NOTES: Record<string, ChangelogItem[]> = {
+  "0.1.35": [
+    {
+      stage: "fixed",
+      en: "Just after midnight, Today keeps its trending tags and topics instead of emptying out.",
+    },
+    {
+      stage: "new",
+      en: "Model releases as a compact timeline with each lab's logo, a page per release with related news and benchmarks, and Compare.",
+    },
+    {
+      stage: "new",
+      en: "Papers show related news, related models and more papers like them, with the last three months filled in.",
+    },
+    {
+      stage: "new",
+      en: "Share on a Feed page sends a picture of the page with its link.",
+    },
+    {
+      stage: "improved",
+      en: "Every topic in the View sheet has its own icon, and quiet topics fold under More topics.",
+    },
+  ],
   "0.1.34": [
     {
       stage: "new",

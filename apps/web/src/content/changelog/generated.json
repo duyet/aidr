@@ -7,32 +7,24 @@
     "component": "ios",
     "items": [
       {
-        "stage": "new",
-        "en": "Model releases as a compact timeline, with a release screen and Compare."
-      },
-      {
-        "stage": "new",
-        "en": "Related news, models and more papers on the paper screen."
+        "stage": "fixed",
+        "en": "Just after midnight, Today keeps its trending tags and topics instead of emptying out."
       },
       {
         "stage": "new",
-        "en": "Share the Feed story page as an image plus its link."
+        "en": "Model releases as a compact timeline with each lab's logo, a page per release with related news and benchmarks, and Compare."
       },
       {
-        "stage": "fixed",
-        "en": "Keep story placeholders as they were, give AI engineering its own icon."
+        "stage": "new",
+        "en": "Papers show related news, related models and more papers like them, with the last three months filled in."
       },
       {
-        "stage": "fixed",
-        "en": "Offer every topic in the display sheet, with icons, and count what the page shows."
+        "stage": "new",
+        "en": "Share on a Feed page sends a picture of the page with its link."
       },
       {
-        "stage": "fixed",
-        "en": "Share the page image without setting a read-only environment value."
-      },
-      {
-        "stage": "fixed",
-        "en": "Today's filters and counts read one scope, fold quiet topics behind More topics."
+        "stage": "improved",
+        "en": "Every topic in the View sheet has its own icon, and quiet topics fold under More topics."
       }
     ]
   },
