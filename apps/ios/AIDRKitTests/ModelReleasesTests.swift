@@ -68,8 +68,8 @@ struct ModelReleasesTests {
     let days = try Self.page(json).byDay
     #expect(days.map(\.date) == ["2026-12-11", "2026-12-09"])
     #expect(days.first?.releases.map(\.id) == ["a", "b"])
-    #expect(days.first?.releases.last?.kind.label(.vi) == "API")
-    #expect(days.first?.releases.first?.kind.label(.vi) == "Trọng số mở")
+    #expect(days.first?.releases.last?.kind.label == "API")
+    #expect(days.first?.releases.first?.kind.label == "Open Weight")
   }
 
   @Test func aStoryTitleShowsOnlyInItsOwnLanguage() throws {
@@ -108,7 +108,7 @@ struct ModelReleasesTests {
     let models = try Self.models("\(Self.model("a", extra: left)),\(Self.model("b", extra: right))")
     let both = ModelComparison(models[0], models[1], lang: .en)
     #expect(both.specs.map(\.label) == ["Weights", "Parameters", "Context", "Input / 1M tokens", "Output / 1M tokens", "License"])
-    #expect(both.specs.map(\.left) == ["Open weights", "8B", nil, nil, nil, "open-weights-1.0"])
+    #expect(both.specs.map(\.left) == ["Open Weight", "8B", nil, nil, nil, "open-weights-1.0"])
     #expect(both.specs.map(\.right) == ["API", nil, "128K", "$0.15", "$0.6", nil])
     #expect(both.benchmarks.map(\.label) == ["ReasonBench · Accuracy", "MathSet · Accuracy", "CodeSet · Pass"])
     #expect(both.benchmarks.map(\.left) == ["71.2", "64.5", nil])
@@ -212,8 +212,7 @@ struct ModelReleasesTests {
   }
 
   @Test func theFilterNamesItselfInEachLanguage() {
-    #expect(ModelReleaseFilter.allCases.map { $0.label(.en) } == ["All", "Upstream", "Flagship"])
-    #expect(ModelReleaseFilter.allCases.map { $0.label(.vi) } == ["Tất cả", "Gốc", "Chủ lực"])
+    #expect(ModelReleaseFilter.allCases.map { $0.label } == ["All", "Upstream", "Flagship"])
     #expect(ModelReleaseFilter(rawValue: "flagship") == .flagship && ModelReleaseFilter(rawValue: "x") == nil)
   }
 

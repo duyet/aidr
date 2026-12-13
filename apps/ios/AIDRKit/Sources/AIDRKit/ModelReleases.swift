@@ -6,11 +6,12 @@ public enum ModelReleaseFilter: String, CaseIterable, Sendable, Identifiable {
 
   public var id: String { rawValue }
 
-  public func label(_ lang: Lang) -> String {
+  /// English in both languages: model terms stay untranslated on the Models timeline (owner, 2026-12-13).
+  public var label: String {
     switch self {
-    case .all: lang == .vi ? "Tất cả" : "All"
-    case .upstream: lang == .vi ? "Gốc" : "Upstream"
-    case .flagship: lang == .vi ? "Chủ lực" : "Flagship"
+    case .all: "All"
+    case .upstream: "Upstream"
+    case .flagship: "Flagship"
     }
   }
 }
@@ -148,9 +149,10 @@ public enum ModelKind: String, Decodable, Sendable, Equatable {
   case openWeight = "open-weight"
   case api
 
-  public func label(_ lang: Lang) -> String {
+  /// English in both languages: model terms stay untranslated on the Models timeline (owner, 2026-12-13).
+  public var label: String {
     switch self {
-    case .openWeight: lang == .vi ? "Trọng số mở" : "Open weights"
+    case .openWeight: "Open Weight"
     case .api: "API"
     }
   }
@@ -283,7 +285,7 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
   public func specRows(_ lang: Lang) -> [ModelSpecRow] {
     let vi = lang == .vi
     return [
-      ModelSpecRow(id: "weights", label: vi ? "Trọng số" : "Weights", value: (weightsUrl == nil ? ModelKind.api : .openWeight).label(lang)),
+      ModelSpecRow(id: "weights", label: vi ? "Trọng số" : "Weights", value: (weightsUrl == nil ? ModelKind.api : .openWeight).label),
       ModelSpecRow(id: "params", label: vi ? "Tham số" : "Parameters", value: params.map(ModelSpecFormat.params)),
       ModelSpecRow(id: "context", label: vi ? "Ngữ cảnh" : "Context", value: contextTokens.map(ModelSpecFormat.context)),
       ModelSpecRow(id: "price-in", label: vi ? "Giá vào / 1 triệu token" : "Input / 1M tokens", value: priceInPerM.map(ModelSpecFormat.usd)),

@@ -105,7 +105,7 @@ struct ModelReleasesScreen: View {
       ForEach(ModelReleaseFilter.allCases) { option in
         let selected = option == filter
         Button { filterName = option.rawValue } label: {
-          Text(option.label(lang))
+          Text(option.label)
             .font(.inter(14, .semibold))
             .foregroundStyle(selected ? Palette.primaryForeground : Palette.foreground)
             .padding(.horizontal, Spacing.lg)
@@ -211,12 +211,12 @@ private struct ModelTimelineRow: View {
               .font(.inter(12.5, relativeTo: .caption))
               .foregroundStyle(Palette.mutedForeground)
               .lineLimit(1)
-            if badged { FlagshipBadge(lang: lang) }
+            if badged { FlagshipBadge() }
           }
         }
         .padding(.vertical, Spacing.sm)
         Spacer(minLength: Spacing.sm)
-        ModelKindBadge(kind: release.kind, lang: lang)
+        ModelKindBadge(kind: release.kind)
         Image(systemName: "chevron.right")
           .font(.system(size: 12, weight: .semibold))
           .foregroundStyle(Palette.quietForeground)
@@ -227,7 +227,7 @@ private struct ModelTimelineRow: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel(
-      ([release.family, release.byline(lang), release.kind.label(lang)] + (badged ? [ModelReleaseFilter.flagship.label(lang)] : []))
+      ([release.family, release.byline(lang), release.kind.label] + (badged ? [ModelReleaseFilter.flagship.label] : []))
         .joined(separator: ", "))
     .accessibilityIdentifier("model-release-\(release.id)")
   }
@@ -249,12 +249,10 @@ private struct ModelTimelineRow: View {
   }
 }
 
-/// "Flagship" or "Chủ lực", small, on the signal wash.
+/// "Flagship", small, on the signal wash.
 private struct FlagshipBadge: View {
-  let lang: Lang
-
   var body: some View {
-    Text(ModelReleaseFilter.flagship.label(lang))
+    Text(ModelReleaseFilter.flagship.label)
       .font(.inter(10.5, .semibold, relativeTo: .caption2))
       .foregroundStyle(Palette.signalInk)
       .lineLimit(1)
@@ -265,13 +263,12 @@ private struct FlagshipBadge: View {
   }
 }
 
-/// "Open weights" or "API", small.
+/// "Open Weight" or "API", small.
 struct ModelKindBadge: View {
   let kind: ModelKind
-  let lang: Lang
 
   var body: some View {
-    Text(kind.label(lang))
+    Text(kind.label)
       .font(.inter(11, .semibold, relativeTo: .caption2))
       .foregroundStyle(Palette.foreground)
       .lineLimit(1)

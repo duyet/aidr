@@ -148,7 +148,7 @@ final class PapersJourneyTests: XCTestCase {
         format: "identifier BEGINSWITH 'model-release-' AND NOT (identifier BEGINSWITH 'model-release-story-') AND label CONTAINS %@",
         kind)).firstMatch
     }
-    XCTAssertTrue(release("Open weights").waitForExistence(timeout: 10), "an open-weight release")
+    XCTAssertTrue(release("Open Weight").waitForExistence(timeout: 10), "an open-weight release")
     XCTAssertTrue(Driver.reveal(app, release("API")), "an API release")
     attachShot(app, "papers-models-en")
 

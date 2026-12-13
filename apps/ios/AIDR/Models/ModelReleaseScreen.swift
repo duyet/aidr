@@ -84,7 +84,7 @@ struct ModelReleaseScreen: View {
           .font(.inter(13.5, relativeTo: .footnote))
           .foregroundStyle(Palette.mutedForeground)
           .fixedSize(horizontal: false, vertical: true)
-        ModelKindBadge(kind: release.kind, lang: lang)
+        ModelKindBadge(kind: release.kind)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
