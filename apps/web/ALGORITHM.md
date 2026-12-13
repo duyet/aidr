@@ -2710,7 +2710,12 @@ public (`max-age=300`), an invalid one is a 400. ETag supported. Body:
   before: string | null;
   filter: "all" | "upstream" | "flagship";
   next_before: string | null; // the next page's before; null at the end
-  credit: { name: string; url: string; license: string; license_url: string };
+  credit: {
+    name: string;
+    url: string;
+    license: string;
+    license_url: string;
+  }
   available_langs: ["en", "vi"];
   releases: {
     id: string; // "2026-12-03:qwen/qwen4", stable
