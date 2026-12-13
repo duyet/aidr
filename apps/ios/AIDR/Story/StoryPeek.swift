@@ -68,6 +68,9 @@ private struct StoryPeek: ViewModifier {
   }
 }
 
+/// The preview under a long press is one compact card, not the row blown up: a small picture, the headline and the
+/// source. It must come up fast on a tall row with a large picture (a paper page), so it loads only the row-sized
+/// picture, whose backdrop `StoryPicture` already caches, and never the story over the network.
 private struct StoryPeekCard: View {
   let id: String
   let lang: Lang
@@ -78,25 +81,28 @@ private struct StoryPeekCard: View {
   @State private var item: Item?
 
   var body: some View {
-    let picture = StoryDetail.safeURL(item?.imageUrl) ?? seedImage
-    VStack(alignment: .leading, spacing: Spacing.md) {
-      if picture != nil || thumbURL != nil {
-        StoryPeekPicture(url: picture, thumbURL: thumbURL, category: item?.category)
+    let picture = thumbURL ?? seedImage ?? StoryDetail.safeURL(item?.imageUrl)
+    HStack(alignment: .top, spacing: Spacing.md) {
+      if picture != nil {
+        StoryPicture(
+          url: picture, boxAspect: 1, glyph: TopicGlyph.symbol(forCategory: item?.category),
+          maxPixel: ImagePipeline.row, radius: Radius.picture
+        )
+        .frame(width: 96)
       }
-      Text(headline)
-        .font(.headline(20, .semibold, relativeTo: .headline))
-        .foregroundStyle(Palette.foreground)
-        .lineLimit(4)
-      if let summary = item.flatMap({ StoryDetail.summary($0, lang: lang).first }) {
-        Text(summary)
-          .font(.inter(14, relativeTo: .subheadline))
-          .lineSpacing(3)
-          .foregroundStyle(Palette.mutedForeground)
+      VStack(alignment: .leading, spacing: Spacing.sm) {
+        Text(headline)
+          .font(.headline(17, .semibold, relativeTo: .headline))
+          .foregroundStyle(Palette.foreground)
+          .lineLimit(4)
+        if let item {
+          MetaLine(meta: TodayFormat.rowMetaParts(item, now: .now, lang: lang)) {}
+        }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
     .padding(Spacing.lg)
-    .frame(width: 340, height: 420, alignment: .topLeading)
-    .clipped()
+    .frame(width: 340, alignment: .topLeading)
     .background(Palette.background)
     .task { await load() }
   }
@@ -113,47 +119,5 @@ private struct StoryPeekCard: View {
     } else {
       item = await content.savedFeed()?.value.itemsById[id]
     }
-    if let loaded = try? await content.story(id) { item = loaded.value }
-  }
-}
-
-private struct StoryPeekPicture: View {
-  let url: URL?
-  let thumbURL: URL?
-  let category: String?
-
-  @State private var loaded: PipelineImage?
-
-  private static let sizes = [ImagePipeline.card, 900, 720, 480, 420, ImagePipeline.row, 144]
-
-  var body: some View {
-    let shape = RoundedRectangle(cornerRadius: Radius.picture, style: .continuous)
-    Color.clear
-      .aspectRatio(16.0 / 9.0, contentMode: .fit)
-      .overlay {
-        Group {
-          if let picture = loaded ?? cached, !picture.isBlank {
-            PictureLayers(picture: picture, boxAspect: 16.0 / 9.0)
-          } else {
-            TopicPlaceholder(glyph: TopicGlyph.symbol(forCategory: category))
-          }
-        }
-        .readerImageFilter()
-      }
-      .clipShape(shape)
-      .task(id: url) {
-        guard let url, let full = await ImagePipeline.shared.load(url, maxPixel: ImagePipeline.card) else { return }
-        loaded = full
-      }
-      .accessibilityHidden(true)
-  }
-
-  private var cached: PipelineImage? {
-    for candidate in [url, thumbURL].compactMap({ $0 }) {
-      for size in Self.sizes {
-        if let hit = ImagePipeline.shared.cached(candidate, maxPixel: size) { return hit }
-      }
-    }
-    return nil
   }
 }

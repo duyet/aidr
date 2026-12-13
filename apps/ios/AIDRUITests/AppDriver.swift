@@ -102,6 +102,19 @@ enum Driver {
     }
   }
 
+  /// True once the element is hittable and its frame is the same on two reads in a row.
+  static func settle(_ element: XCUIElement, timeout: TimeInterval = 20) -> Bool {
+    var last = CGRect.null
+    return poll(timeout: timeout) {
+      guard element.exists, element.isHittable else {
+        last = .null
+        return false
+      }
+      defer { last = element.frame }
+      return element.frame == last
+    }
+  }
+
   static func poll(timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
     let deadline = Date().addingTimeInterval(timeout)
     while Date() < deadline {
