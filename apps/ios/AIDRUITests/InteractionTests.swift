@@ -301,7 +301,9 @@ final class InteractionTests: XCTestCase {
     guard let fewest = chips.allElementsBoundByIndex.min(by: { count($0.label) < count($1.label) }) else {
       return XCTFail("no topic chip")
     }
-    Driver.tap(app, fewest)
+    let fewestId = fewest.identifier
+    Driver.tap(app, Driver.element(app, fewestId).firstMatch)
+    XCTAssertTrue(Driver.element(app, "topic-sheet").firstMatch.exists, "tapping \(fewestId) left the topic sheet open")
     Driver.flip(app, "topic-sheet-only-mine")
     Driver.closeTopicSheet(app)
     Driver.tap(app, Driver.element(app, "earlier-more"))
