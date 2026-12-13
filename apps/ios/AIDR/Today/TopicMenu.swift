@@ -15,16 +15,16 @@ struct TopicMenu: View {
   @Binding var isPresented: Bool
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
-  @Environment(\.dynamicTypeSize) private var typeSize
 
   /// The bar gives its items what is left of the screen after the logo and Settings, and iOS moves an item that does
-  /// not fit into the "More" overflow. The name is cut at this width, and the bar's text stops growing at Large, so
-  /// the button fits an iPhone 375 pt wide whatever the topic is called or the reader's text size. The accessibility
-  /// label and the sheet keep the full name. TimelineMenu holds the same cap.
+  /// not fit into the "More" overflow. The name is cut at this width and the bar's text keeps one size at every text
+  /// size, as UIKit's bar items do, with the Large Content Viewer for readers on accessibility sizes. So the button
+  /// fits an iPhone 375 pt wide whatever the topic is called. `Font.inter` cannot be capped here: it bakes the system
+  /// size into a point size, which `.dynamicTypeSize` does not change (AX5 pushed both items into "More").
   static let nameWidth: CGFloat = 88
-  static let largestBarType = DynamicTypeSize.large
-  /// Even a capped name outgrew the bar at the accessibility text sizes, so there the button is its icon alone.
-  static func isIconOnly(_ size: DynamicTypeSize) -> Bool { size.isAccessibilitySize }
+  static func barFont(_ size: CGFloat, _ weight: Font.Weight, design: Font.Design) -> Font {
+    .system(size: size, weight: weight, design: design)
+  }
 
   var body: some View {
     if let feed = store.feed {
@@ -33,27 +33,21 @@ struct TopicMenu: View {
       Button {
         isPresented = true
       } label: {
-        Group {
-          if Self.isIconOnly(typeSize) {
-            Image(systemName: symbol(filter))
-              .font(.system(size: 17, weight: .medium))
-              .frame(minWidth: 44, minHeight: 44)
-              .accessibilityHidden(true)
-          } else {
-            HStack(spacing: 4) {
-              Text(heading)
-                .font(.inter(15, .medium, relativeTo: .subheadline))
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-                .capped(to: Self.nameWidth)
-              Image(systemName: "chevron.down")
-                .font(.system(size: 11, weight: .semibold))
-                .accessibilityHidden(true)
-            }
-          }
+        HStack(spacing: 4) {
+          Text(heading)
+            .font(Self.barFont(15, .medium, design: ReaderStyle.current.bodyFont.design))
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .capped(to: Self.nameWidth)
+          Image(systemName: "chevron.down")
+            .font(.system(size: 11, weight: .semibold))
+            .accessibilityHidden(true)
         }
         .foregroundStyle(Palette.foreground)
-        .dynamicTypeSize(...Self.largestBarType)
+      }
+      .accessibilityShowsLargeContentViewer {
+        Image(systemName: symbol(filter))
+        Text(heading)
       }
       .accessibilityLabel(heading)
       .accessibilityIdentifier("topic-menu")

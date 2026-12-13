@@ -31,7 +31,6 @@ struct TimelineMenu: View {
   let lang: Lang
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
-  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     let current = prefsStore.prefs.timeline
@@ -48,20 +47,21 @@ struct TimelineMenu: View {
     } label: {
       HStack(spacing: Spacing.sm) {
         BrandMark()
-        if !TopicMenu.isIconOnly(typeSize) {
-          Text(current.masthead(lang))
-            .font(.headline(19, .semibold, relativeTo: .title3))
-            .tracking(-0.3)
-            .foregroundStyle(Palette.foreground)
-          Image(systemName: "chevron.down")
-            .font(.system(size: 10, weight: .semibold))
-            .foregroundStyle(Palette.mutedForeground)
-            .accessibilityHidden(true)
-        }
+        Text(current.masthead(lang))
+          .font(TopicMenu.barFont(19, .semibold, design: ReaderStyle.current.headFont.design))
+          .tracking(-0.3)
+          .foregroundStyle(Palette.foreground)
+        Image(systemName: "chevron.down")
+          .font(.system(size: 10, weight: .semibold))
+          .foregroundStyle(Palette.mutedForeground)
+          .accessibilityHidden(true)
       }
       .fixedSize()
-      .dynamicTypeSize(...TopicMenu.largestBarType)
       .contentShape(Rectangle())
+    }
+    .accessibilityShowsLargeContentViewer {
+      Image(systemName: current.symbol)
+      Text(current.masthead(lang))
     }
     .accessibilityLabel("AI;DR, \(current.title(lang))")
     .accessibilityHint(lang.pick(
