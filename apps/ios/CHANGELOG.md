@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.37](https://github.com/duyet/aidr/compare/ios-v0.1.36...ios-v0.1.37) (2026-12-13)
+
+
+### ✨ Features
+
+* **ios,web:** readable Flagship badge in dark, hide unpublished model specs, link AnyRouter ([ba4b11a](https://github.com/duyet/aidr/commit/ba4b11a2b7e6133ee9254003e5094c22dc26e97f))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** keep a day the device already showed when a refetch says not found ([d70be8b](https://github.com/duyet/aidr/commit/d70be8bd483ea8d3b84706a4fa06e0c99412b307))
+* **ios:** keep the week edition a 404 cannot take back ([331d981](https://github.com/duyet/aidr/commit/331d9816b8600a3b5b525dce22ae74c7b1fe80d5))
+
 ## [0.1.36](https://github.com/duyet/aidr/compare/ios-v0.1.35...ios-v0.1.36) (2026-12-13)
 
 
