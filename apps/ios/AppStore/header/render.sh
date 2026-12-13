@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Renders the App Store creative assets: the product page header (3840x1646)
 # and the search results image (3840x2560), EN and VI.
-# Usage: render.sh <out dir> [screenshot dir]  (defaults to shots/: today-en.webp and
-# today-vi.webp, the today-ranked-<lang> captures of the ios-screenshots artifact at
-# full width, so the screens stay sharp at 3840 px)
+# Usage: render.sh <out dir> [screenshot dir]  (defaults to shots/: today-<lang>.webp
+# and feed-<lang>.webp, the 6.9 inch <lang>-02-today and <lang>-01-feed captures of
+# the ios-screenshots artifact at full width, so the screens stay sharp at 3840 px)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 chrome=${CHROME:-$(ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome 2>/dev/null | tail -1)}

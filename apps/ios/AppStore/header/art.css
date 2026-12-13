@@ -1,0 +1,71 @@
+/* Shared by header.html and search.html. */
+@font-face {
+  font-family: Viet;
+  font-weight: 500;
+  src: url("../../../../apps/web/public/fonts/be-vietnam-pro-500.ttf");
+}
+@font-face {
+  font-family: Viet;
+  font-weight: 700;
+  src: url("../../../../apps/web/public/fonts/be-vietnam-pro-700.ttf");
+}
+html,
+body {
+  margin: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+  color: #141413;
+  font-family: Viet, sans-serif;
+  font-weight: 700;
+}
+body {
+  background: #f5c518;
+}
+.phone {
+  position: absolute;
+  box-sizing: border-box;
+  border: solid #141413;
+  background: #141413;
+  overflow: hidden;
+  box-shadow: 0 60px 140px rgba(80, 55, 0, 0.38);
+}
+.phone img {
+  width: 100%;
+  display: block;
+}
+.phone.aux {
+  box-shadow: 0 40px 100px rgba(80, 55, 0, 0.22);
+}
+.phone.aux::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #f5c518;
+  opacity: 0.32;
+}
+.copy {
+  position: absolute;
+}
+.mark {
+  display: block;
+}
+h1 {
+  margin: 0;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  white-space: nowrap;
+}
+.sub {
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.28;
+  white-space: nowrap;
+  color: #3a2f05;
+}
+#safe {
+  position: absolute;
+  box-sizing: border-box;
+  border: 8px dashed #e11;
+}
