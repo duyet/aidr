@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.1.36](https://github.com/duyet/aidr/compare/ios-v0.1.35...ios-v0.1.36) (2026-12-13)
+
+
+### ✨ Features
+
+* **ios:** page the Models timeline with Show more and a flagship filter ([d5a0772](https://github.com/duyet/aidr/commit/d5a07727f51076cd4ad1a84a2f6b5c29830bdfd8))
+* **ios:** read a paper's PDF in the app and never end a paper screen empty ([ce1fe03](https://github.com/duyet/aidr/commit/ce1fe0333220ab7e74550754ba4bd182ce3f0e5d))
+* **ios:** redesign the App Store header and search results images ([4c2d773](https://github.com/duyet/aidr/commit/4c2d7733f7108dab3524992de85c6f1a61d199d0))
+* **web,ios:** show the real provider logo on model releases ([c9ed50f](https://github.com/duyet/aidr/commit/c9ed50ffcd546196a0063149a447fddb79998e76))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** keep model terms in English on the Models timeline ([513ced7](https://github.com/duyet/aidr/commit/513ced769f5955f4f3f0e30ed15a1485b7f2da8b))
+* **ios:** keep the Today bar's text one size at every text size, with the Large Content Viewer ([edfaac3](https://github.com/duyet/aidr/commit/edfaac31617bc20bf4b342a4868aa14b53d8095f))
+* **ios:** keep Today's topic button in the bar beside the logo menu ([d340e70](https://github.com/duyet/aidr/commit/d340e7015ddb6c8936e29a56b2f1da137bd83acd))
+* **ios:** let a short topic name keep its natural width in the bar ([1649273](https://github.com/duyet/aidr/commit/1649273bcdb4bee5a0516c58f62a7c64d208f222))
+* **ios:** let the failed PDF screen's retry button keep its own identifier ([b89de4b](https://github.com/duyet/aidr/commit/b89de4bb71ebca0f1832fce5c66aa9eede626d5c))
+* **ios:** show only the icons in Today's bar at accessibility text sizes ([59fcaff](https://github.com/duyet/aidr/commit/59fcaff3fd925e45540c6914a0d58ed21e87aaab))
+
+
+### ♻️ Refactoring
+
+* **ios:** build the PDF loading label with plain statements ([bca69c3](https://github.com/duyet/aidr/commit/bca69c3370621941c5cc2ff159bcbdb90301f6d1))
+
 ## [0.1.35](https://github.com/duyet/aidr/compare/ios-v0.1.34...ios-v0.1.35) (2026-12-13)
 
 
