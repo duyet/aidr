@@ -142,6 +142,9 @@ public struct AppStoreFixture: Sendable {
       return json(papers(limit: limit, now: now))
     case 2 where parts == ["api", "models"]:
       return json(models(lang: query.first { $0.name == "lang" }?.value == "vi" ? .vi : .en, now: now))
+    case 2 where parts[0] == "pdf":
+      // "…99" stands for a PDF that will not download, for the retry state.
+      return parts[1].hasSuffix("99") ? .notFound : Reply(status: 200, contentType: "application/pdf", body: Self.pdf(id: parts[1], pages: 3))
     case 3 where parts[0] == "api" && parts[1] == "story":
       return story(parts[2]).map { json(item($0, now: now)) } ?? .notFound
     case 2 where parts == ["api", "calendar"]:
@@ -353,7 +356,43 @@ public struct AppStoreFixture: Sendable {
         "explainer_en": paper.explainerEn.json, "explainer_vi": Self.orNull(paper.explainerVi?.json),
       ] as [String: Any]
     }
-    return ["papers": rows]
+    return ["papers": rows, "catalog": catalog(now: now)]
+  }
+
+  /// Catalog papers with no news or models, as most of them have: the reader
+  /// still gets more papers under them and a PDF to open.
+  private func catalog(now: Date) -> [String: Any] {
+    let today = ArchiveCalendar.today(now)
+    func listing(_ id: String, _ title: String, daysAgo: Int, upvotes: Int, trending: Bool) -> [String: Any] {
+      [
+        "paper_id": id, "title": title, "authors": ["Mira Holt", "Teo Vance"],
+        "listed_on": ArchiveCalendar.addDays(today, -daysAgo) ?? today, "upvotes": upvotes,
+        "sources": trending ? ["hf-daily", "hf-trending"] : ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/\(id)", "related_news": [], "models": [],
+      ]
+    }
+    return [
+      "trending": [
+        listing("2612.00101", "Field Notes on Sparse Routers: A Small Study", daysAgo: 1, upvotes: 88, trending: true),
+        listing("2612.00199", "Long Context Without the Cost", daysAgo: 2, upvotes: 41, trending: true),
+      ],
+      "recent": [
+        listing("2612.00150", "Tiny Vision Models on Phones", daysAgo: 1, upvotes: 30, trending: false),
+        listing("2612.00120", "Checking Agent Plans Before They Run", daysAgo: 3, upvotes: 22, trending: false),
+      ],
+    ]
+  }
+
+  /// A small PDF: `pages` pages that each name the paper and the page.
+  static func pdf(id: String, pages: Int) -> Data {
+    let bounds = CGRect(x: 0, y: 0, width: 612, height: 792)
+    return UIGraphicsPDFRenderer(bounds: bounds).pdfData { context in
+      for page in 1...pages {
+        context.beginPage()
+        let text = "Fixture paper \(id)\nPage \(page) of \(pages)" as NSString
+        text.draw(in: bounds.insetBy(dx: 72, dy: 72), withAttributes: [.font: UIFont.systemFont(ofSize: 28)])
+      }
+    }
   }
 
   private func models(lang: Lang, now: Date) -> [String: Any] {

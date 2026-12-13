@@ -70,7 +70,7 @@ struct PaperCatalogList: View {
       PaperSectionTitle(text: title)
       ForEach(Array(papers.enumerated()), id: \.element.id) { index, paper in
         NavigationLink(value: Route.paperListing(paper)) {
-          PaperRow(title: paper.title, detail: detail(paper), symbol: nil)
+          PaperRow(title: paper.title, detail: Self.detail(paper, lang: lang), symbol: nil)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -81,7 +81,7 @@ struct PaperCatalogList: View {
   }
 
   /// "Dec 11 · 128 upvotes · 2 stories · 1 model".
-  private func detail(_ paper: PaperListing) -> String {
+  static func detail(_ paper: PaperListing, lang: Lang) -> String {
     var parts = [paper.shortDate(lang)]
     if paper.upvotes > 0 { parts.append(lang.pick("\(paper.upvotes) lượt thích", "\(paper.upvotes) upvotes")) }
     let stories = paper.relatedNews.filter { $0.title(lang) != nil }.count
@@ -99,6 +99,8 @@ struct PaperListingScreen: View {
   let paper: PaperListing
   let lang: Lang
   @State private var web: StoryLink?
+  @State private var reader: PaperPDFTarget?
+  @State private var store = SavedContentStore<PapersPage>.papers()
 
   var body: some View {
     ScrollView {
@@ -131,25 +133,24 @@ struct PaperListingScreen: View {
             .foregroundStyle(Palette.mutedForeground)
             .accessibilityLabel(paper.authors.joined(separator: ", "))
         }
-        if let url = paper.paperURL {
-          Button {
-            track(.readOriginal)
-            web = StoryLink(url: url)
-          } label: {
-            Label(lang.pick("Đọc paper", "Read the paper"), systemImage: "arrow.up.right")
-          }
-          .buttonStyle(QuietButtonStyle())
-          .font(.inter(14, .medium, relativeTo: .subheadline))
-          .padding(.top, Spacing.xs)
-          .accessibilityIdentifier("paper-listing-open")
-        }
-        PaperRelated(news: paper.relatedNews, models: paper.models, lang: lang) { web = StoryLink(url: $0) }
+        PaperActions(
+          paperURL: paper.paperURL, pdfURL: paper.pdfURL, lang: lang, identifier: "paper-listing",
+          didRead: { track(.readOriginal) },
+          openReader: { reader = PaperPDFTarget(pdfURL: $0, title: paper.title) },
+          openWeb: { web = StoryLink(url: $0) }
+        )
+        .font(.inter(14, .medium, relativeTo: .subheadline))
+        .padding(.top, Spacing.xs)
         Text(lang.pick(
           "Bản preprint, chưa qua bình duyệt. Toàn văn và hình ảnh thuộc về các tác giả.",
           "A preprint, not peer reviewed. The full text and figures belong to the authors."))
           .font(.inter(12.5, relativeTo: .caption))
           .foregroundStyle(Palette.mutedForeground)
           .padding(.top, Spacing.lg)
+        PaperRelated(news: paper.relatedNews, models: paper.models, lang: lang) { web = StoryLink(url: $0) }
+        if let page = store.value {
+          PaperMoreList(papers: page.more(than: paper), lang: lang)
+        }
       }
       .padding(.horizontal, Spacing.lg)
       .padding(.top, Spacing.sm)
@@ -161,7 +162,44 @@ struct PaperListingScreen: View {
     .sheet(item: $web) { link in
       StorySafariView(url: link.url).ignoresSafeArea()
     }
+    .fullScreenCover(item: $reader) { target in
+      PaperPDFScreen(target: target, lang: lang)
+    }
+    .task { await store.load() }
     .accessibilityIdentifier("paper-listing-screen")
+  }
+}
+
+/// Other papers under one that has no news or models of its own, so the
+/// screen never ends at the abstract. Each opens its own page.
+private struct PaperMoreList: View {
+  let papers: [MorePaper]
+  let lang: Lang
+
+  var body: some View {
+    if !papers.isEmpty {
+      PaperSectionTitle(text: lang.pick("Paper khác", "More papers"))
+      ForEach(Array(papers.enumerated()), id: \.element.id) { index, item in
+        row(item)
+          .buttonStyle(.plain)
+          .accessibilityElement(children: .combine)
+          .accessibilityIdentifier("paper-more-\(index + 1)")
+        Divider()
+      }
+    }
+  }
+
+  @ViewBuilder private func row(_ item: MorePaper) -> some View {
+    switch item {
+    case .listing(let paper):
+      NavigationLink(value: Route.paperListing(paper)) {
+        PaperRow(title: paper.title, detail: PaperCatalogList.detail(paper, lang: lang), symbol: nil)
+      }
+    case .pick(let paper):
+      NavigationLink(value: Route.paper(date: paper.date)) {
+        PaperRow(title: paper.title(lang), detail: paper.shortDate(lang), symbol: nil)
+      }
+    }
   }
 }
 

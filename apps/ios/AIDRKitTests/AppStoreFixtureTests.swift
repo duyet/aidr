@@ -238,6 +238,21 @@ struct AppStoreFixtureTests {
     #expect(first.papers.count == 1)
   }
 
+  @Test func theCatalogHasPapersWithNoRelationsAndPDFsToOpen() throws {
+    let fixture = try Self.fixture()
+    let page = try APIClient.decode(PapersPage.self, from: Self.get(fixture, "api/papers?limit=30").body)
+    let catalog = try #require(page.catalog)
+    #expect(catalog.trending.count == 2 && !catalog.moreRecent.isEmpty)
+    let listings = catalog.trending + catalog.recent
+    #expect(listings.allSatisfy { $0.relatedNews.isEmpty && $0.models.isEmpty }, "the empty-screen case")
+    #expect(listings.allSatisfy { $0.pdfURL != nil }, "each is on arXiv, so each has a reader")
+    let first = try #require(catalog.trending.first)
+    #expect(!page.more(than: first).isEmpty)
+    let pdf = try Self.get(fixture, "pdf/\(first.paperId)")
+    #expect(pdf.status == 200 && pdf.contentType == "application/pdf" && pdf.body.starts(with: Data("%PDF".utf8)))
+    #expect(try Self.get(fixture, "pdf/2612.00199").status == 404, "the paper whose PDF fails shows the retry state")
+  }
+
   @Test func modelReleasesSpanTwoDaysAndLinkStoriesInEachLanguage() throws {
     let fixture = try Self.fixture()
     for lang in [Lang.en, .vi] {

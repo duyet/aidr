@@ -7,6 +7,7 @@ struct PaperScreen: View {
   var asTimeline = false
   @State private var store = SavedContentStore<PapersPage>.papers()
   @State private var web: StoryLink?
+  @State private var reader: PaperPDFTarget?
   @Environment(\.scenePhase) private var scenePhase
   @Environment(AppState.self) private var appState
 
@@ -32,6 +33,9 @@ struct PaperScreen: View {
       .sheet(item: $web) { link in
         StorySafariView(url: link.url).ignoresSafeArea()
       }
+      .fullScreenCover(item: $reader) { target in
+        PaperPDFScreen(target: target, lang: lang)
+      }
       .task { await store.load() }
       .onChange(of: scenePhase) { _, phase in
         if phase == .active { Task { await store.load() } }
@@ -51,11 +55,14 @@ struct PaperScreen: View {
               OfflineBanner(savedAt: store.savedAt, lang: lang, identifier: "paper-offline-note")
                 .padding(.bottom, Spacing.md)
             }
-            PaperHeader(paper: paper, lang: lang) { url in
-              track(.readOriginal)
-              LearnedTaste.shared.record(.open, id: paper.itemId)
-              web = StoryLink(url: url)
-            }
+            PaperHeader(
+              paper: paper, lang: lang,
+              didRead: {
+                track(.readOriginal)
+                LearnedTaste.shared.record(.open, id: paper.itemId)
+              },
+              openReader: { reader = PaperPDFTarget(pdfURL: $0, title: paper.title(lang)) },
+              openWeb: { web = StoryLink(url: $0) })
             if let explainer = paper.explainer(lang) {
               PaperExplainerView(explainer: explainer, lang: lang)
             } else {
@@ -98,7 +105,9 @@ struct PaperScreen: View {
 private struct PaperHeader: View {
   let paper: PaperOfDay
   let lang: Lang
-  let openPaper: (URL) -> Void
+  let didRead: () -> Void
+  let openReader: (URL) -> Void
+  let openWeb: (URL) -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -134,16 +143,10 @@ private struct PaperHeader: View {
           .accessibilityLabel(paper.authors.joined(separator: ", "))
       }
 
-      HStack(spacing: Spacing.sm) {
-        if let url = paper.paperURL {
-          Button {
-            openPaper(url)
-          } label: {
-            Label(lang.pick("Đọc paper", "Read the paper"), systemImage: "arrow.up.right")
-          }
-          .buttonStyle(QuietButtonStyle())
-          .accessibilityIdentifier("paper-open")
-        }
+      PaperActions(
+        paperURL: paper.paperURL, pdfURL: paper.pdfURL, lang: lang, identifier: "paper",
+        didRead: didRead, openReader: openReader, openWeb: openWeb
+      ) {
         NavigationLink(value: Route.story(id: paper.itemId)) {
           Label(lang.pick("Tin trên AI;DR", "The story"), systemImage: "newspaper")
         }
