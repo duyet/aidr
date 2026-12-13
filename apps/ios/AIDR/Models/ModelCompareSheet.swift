@@ -38,7 +38,7 @@ struct ModelCompareSheet: View {
         }
         .navigationDestination(item: $otherKey) { key in
           if let base, let other = choices.first(where: { $0.id == key }) {
-            ModelCompareTable(left: ListedModel(model: base, org: release.org), right: other, lang: lang) { dismiss() }
+            ModelCompareTable(left: ListedModel(model: base, org: release.org, logoURL: release.logoURL), right: other, lang: lang) { dismiss() }
           }
         }
     }
@@ -77,7 +77,7 @@ struct ModelCompareSheet: View {
           ForEach(choices) { choice in
             Button { otherKey = choice.id } label: {
               HStack(spacing: Spacing.md) {
-                ProviderMark(org: choice.org, size: 32)
+                ProviderMark(org: choice.org, logoURL: choice.logoURL, size: 32, isDecorative: true)
                 VStack(alignment: .leading, spacing: 1) {
                   Text(choice.model.name)
                     .font(.inter(16, .semibold, relativeTo: .body))
@@ -163,7 +163,7 @@ private struct ModelCompareTable: View {
 
   private func side(_ listed: ListedModel) -> some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
-      ProviderMark(org: listed.org, size: 32)
+      ProviderMark(org: listed.org, logoURL: listed.logoURL, size: 32, isDecorative: true)
       Text(listed.model.name)
         .font(.inter(15, .semibold, relativeTo: .subheadline))
         .foregroundStyle(Palette.foreground)

@@ -21,6 +21,25 @@ struct ModelReleasesTests {
     #expect(model.weightsURL != nil && model.apiURL == nil)
     #expect(model.specs(.vi).first == "8B tham số")
     #expect(release.story?.title(in: .vi) != nil, "the saved response was asked in Vietnamese")
+    #expect(release.logoURL?.absoluteString == "https://aidr.today/media/providers/google-v1.png")
+  }
+
+  /// The owner's note on build 524: the timeline shows the real logo. A release with no usable logo
+  /// (an older server, a null, an empty or non-https string, a bad URL) has none, so its row keeps the monogram.
+  @Test func aReleaseHasALogoOnlyWhenTheServerSendsAnHttpsURL() throws {
+    func logo(_ field: String) throws -> URL? {
+      try Self.page(#"{"releases":[{"id":"r","family":"F","org":"o"\#(field),"date":"2026-12-10","kind":"api","models":[\#(Self.model("a"))],"stories":[]}]}"#)
+        .releases.first?.logoURL
+    }
+    #expect(try logo(#","logo":"https://cdn-avatars.huggingface.co/v1/a/b.png""#)?.host() == "cdn-avatars.huggingface.co")
+    #expect(try logo("") == nil, "a response from before the field")
+    #expect(try logo(#","logo":null"#) == nil)
+    #expect(try logo(#","logo":"""#) == nil)
+    #expect(try logo(#","logo":"http://aidr.today/a.png""#) == nil)
+    #expect(try logo(#","logo":"/media/providers/openai-v1.png""#) == nil)
+    #expect(try logo(#","logo":42"#) == nil, "a wrong type loses the logo, not the release")
+    let page = try Self.page(#"{"releases":[{"id":"r","family":"F","org":"o","logo":"https://aidr.today/media/providers/qwen-v1.png","date":"2026-12-10","kind":"api","models":[\#(Self.model("a")),\#(Self.model("b"))],"stories":[]}]}"#)
+    #expect(page.models(except: "a").first?.logoURL?.lastPathComponent == "qwen-v1.png", "Compare lists a model with its organization's logo")
   }
 
   @Test func specsReadAsTheWebWritesThem() {

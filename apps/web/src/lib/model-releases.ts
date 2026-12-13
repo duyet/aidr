@@ -11,6 +11,7 @@ import {
   modelKind,
   parseBenchmarks,
 } from "../../worker/model-releases/facts.js";
+import { modelOrgLogo } from "../../worker/model-releases/logos.js";
 import { archiveDateOfSec, dayBoundsSec } from "./day-archive";
 import type { DbReader } from "./db";
 import { localizedTitle } from "./display-title";
@@ -63,6 +64,12 @@ export interface ModelRelease {
   id: string;
   family: string;
   org: string;
+  /**
+   * Absolute https URL of a square mark of the organization: a curated lab
+   * mark on our own host, else its Hugging Face avatar, else null (the app
+   * draws a monogram). Never changes per request.
+   */
+  logo: string | null;
   /** Audience-zone (ICT) day of the earliest model, YYYY-MM-DD. */
   date: string;
   released_at: number;
@@ -87,6 +94,8 @@ export interface ModelReleaseRow {
   name: string;
   family: string;
   org: string;
+  /** Stored Hugging Face avatar of `org`, when one was resolved. */
+  org_avatar_url: string | null;
   released_at: number;
   weights_url: string | null;
   api_url: string | null;
@@ -118,7 +127,7 @@ export const MODEL_RELEASES_SQL = `WITH r AS (
   ORDER BY released_at DESC, key
   LIMIT ?
 )
-SELECT r.key, r.name, r.family, r.org, r.released_at, r.weights_url, r.api_url,
+SELECT r.key, r.name, r.family, r.org, o.avatar_url AS org_avatar_url, r.released_at, r.weights_url, r.api_url,
        r.license, r.params, r.context_tokens, r.price_in_per_m, r.price_out_per_m,
        r.task, r.benchmarks,
        CASE WHEN e.status IN ('published', 'merged') THEN e.llm_importance END AS item_importance,
@@ -126,6 +135,7 @@ SELECT r.key, r.name, r.family, r.org, r.released_at, r.weights_url, r.api_url,
        s.source_lang AS story_source_lang, s.published_at AS story_published_at,
        s.llm_importance AS story_importance
 FROM r
+LEFT JOIN hf_org_avatars o ON o.org = lower(r.org)
 LEFT JOIN items e ON e.url IN (r.weights_url, r.api_url)
 LEFT JOIN items s
   ON s.id = CASE WHEN e.status = 'merged' THEN e.duplicate_of ELSE e.id END
@@ -232,6 +242,7 @@ export function groupModelReleases(
         id,
         family: row.family,
         org: row.org,
+        logo: modelOrgLogo(row.org, row.org_avatar_url),
         date,
         released_at: row.released_at,
         kind: "api",

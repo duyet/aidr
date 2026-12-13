@@ -73,7 +73,7 @@ struct ModelReleaseScreen: View {
 
   private func head(_ release: ModelRelease) -> some View {
     HStack(alignment: .center, spacing: Spacing.md) {
-      ProviderMark(org: release.org, size: 56)
+      ProviderMark(org: release.org, logoURL: release.logoURL, size: 56, isDecorative: true)
       VStack(alignment: .leading, spacing: Spacing.xs) {
         Text(release.family)
           .font(.headline(24, .semibold, relativeTo: .title2))

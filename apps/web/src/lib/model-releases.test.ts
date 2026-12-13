@@ -30,6 +30,7 @@ function database() {
   );
   raw.exec(migration("0090_model_releases.sql"));
   raw.exec(migration("0099_model_release_benchmarks.sql"));
+  raw.exec(migration("0100_hf_org_avatars.sql"));
   const statement = (sql: string, args: never[] = []) => ({
     bind: (...next: never[]) => statement(sql, next),
     all: async () => ({ results: raw.prepare(sql).all(...args) }),
@@ -97,6 +98,51 @@ function item(
 }
 
 describe("getModelReleases", () => {
+  it("gives each release the logo of its organization: a curated mark, else the stored avatar, else null", async () => {
+    const { raw, db } = database();
+    const HF = "https://huggingface.co";
+    release(raw, "hf:qwen/qwen4", {
+      family: "Qwen4",
+      org: "Qwen",
+      weights_url: `${HF}/Qwen/Qwen4`,
+    });
+    release(raw, "hf:lumineresearch/lumine2", {
+      family: "Lumine2",
+      org: "LumineResearch",
+      weights_url: `${HF}/LumineResearch/Lumine2`,
+    });
+    release(raw, "hf:quillworks/q1", {
+      family: "Q1",
+      org: "quillworks",
+      weights_url: `${HF}/quillworks/q1`,
+    });
+    release(raw, "openrouter:z-ai/glm-9", { family: "glm-9", org: "Z.AI" });
+    const avatar =
+      "https://cdn-avatars.huggingface.co/v1/production/uploads/64351475901c5734bcb64248/UmPqGILWlZFMdSBIEBjVi.png";
+    const store = raw.prepare(
+      "INSERT INTO hf_org_avatars (org, avatar_url, checked_at) VALUES (?, ?, 0)"
+    );
+    store.run("lumineresearch", avatar);
+    store.run("quillworks", null);
+    // A stored avatar never beats a curated mark, and a foreign host is dropped.
+    store.run("qwen", "https://cdn-avatars.huggingface.co/other.png");
+
+    const body = await getModelReleases(db, {
+      lang: "en",
+      nowMs: NOW_SEC * 1000,
+    });
+    const logoOf = (org: string) =>
+      body.releases.find((r) => r.org === org)?.logo;
+    expect(logoOf("Qwen")).toBe(
+      "https://aidr.today/media/providers/qwen-v1.png"
+    );
+    expect(logoOf("Z.AI")).toBe(
+      "https://aidr.today/media/providers/zai-v1.png"
+    );
+    expect(logoOf("LumineResearch")).toBe(avatar);
+    expect(logoOf("quillworks")).toBeNull();
+  });
+
   it("links a release to the story its item was merged into, not to the merged item", async () => {
     const { raw, db } = database();
     const hf = "https://huggingface.co/Qwen/Qwen4-35B-A3B";
@@ -296,6 +342,7 @@ function row(over: Partial<ModelReleaseRow>): ModelReleaseRow {
     name: "k",
     family: "k",
     org: "Lab",
+    org_avatar_url: null,
     released_at: NOW_SEC,
     weights_url: null,
     api_url: "https://openrouter.ai/k",

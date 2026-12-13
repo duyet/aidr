@@ -35,7 +35,7 @@ public struct ModelReleasesPage: Decodable, Sendable, Equatable {
 
   public func models(except key: String) -> [ListedModel] {
     releases.flatMap { release in
-      release.models.filter { $0.key != key }.map { ListedModel(model: $0, org: release.org) }
+      release.models.filter { $0.key != key }.map { ListedModel(model: $0, org: release.org, logoURL: release.logoURL) }
     }
   }
 }
@@ -45,9 +45,12 @@ public struct ListedModel: Sendable, Equatable, Identifiable {
   public var org: String
   public var id: String { model.key }
 
-  public init(model: ReleasedModel, org: String) {
+  public var logoURL: URL?
+
+  public init(model: ReleasedModel, org: String, logoURL: URL? = nil) {
     self.model = model
     self.org = org
+    self.logoURL = logoURL
   }
 }
 
@@ -73,18 +76,21 @@ public struct ModelRelease: Decodable, Sendable, Equatable, Identifiable {
   public var id: String
   public var family: String
   public var org: String
+  /// The organization's mark as the server sends it (https, square). Nil when it has none: the row draws a monogram.
+  public var logo: String?
   public var date: String
   public var kind: ModelKind
   public var models: [ReleasedModel]
   public var stories: [ModelReleaseStory]
 
-  enum CodingKeys: String, CodingKey { case id, family, org, date, kind, models, stories }
+  enum CodingKeys: String, CodingKey { case id, family, org, logo, date, kind, models, stories }
 
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     id = try c.decode(String.self, forKey: .id)
     family = try c.decode(String.self, forKey: .family)
     org = try c.decode(String.self, forKey: .org)
+    logo = try? c.decodeIfPresent(String.self, forKey: .logo)
     date = try c.decode(String.self, forKey: .date)
     kind = try c.decode(ModelKind.self, forKey: .kind)
     models = try c.decodeLossy(ReleasedModel.self, forKey: .models)
@@ -92,6 +98,8 @@ public struct ModelRelease: Decodable, Sendable, Equatable, Identifiable {
   }
 
   public var story: ModelReleaseStory? { stories.first }
+
+  public var logoURL: URL? { ProviderLogo.url(logo) }
 
   /// The stories about the release, in the server's order: a sideways swipe on one moves along these.
   public var storyIDs: [String] { stories.map(\.id) }
@@ -103,9 +111,20 @@ public struct ModelRelease: Decodable, Sendable, Equatable, Identifiable {
   }
 }
 
-/// The tile that stands for an organization: its first two letters on one of
-/// `toneCount` colors, always the same for the same name. Vendor logos are
-/// trademarks and are not bundled or hotlinked (apps/web model-mark.ts).
+/// The mark the server sends for an organization (`logo` on a release): a lab's mark on our own
+/// host or a Hugging Face avatar. Only an absolute https URL counts; anything else is no logo, so
+/// the row keeps its monogram.
+public enum ProviderLogo {
+  public static func url(_ raw: String?) -> URL? {
+    guard let raw, !raw.isEmpty, let url = URL(string: raw), url.scheme?.lowercased() == "https",
+      url.host() != nil
+    else { return nil }
+    return url
+  }
+}
+
+/// The tile that stands for an organization while its logo loads, and when it has none: its
+/// first two letters on one of `toneCount` colors, always the same for the same name.
 public struct ProviderMonogram: Sendable, Equatable {
   public static let toneCount = 8
   public var letters: String

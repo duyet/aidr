@@ -19,6 +19,8 @@ public final class ImagePipeline: @unchecked Sendable {
     init(_ value: PipelineImage) { self.value = value }
   }
 
+  /// An organization's logo: the largest tile is 56 pt at 3x.
+  public static let logo = 168
   public static let row = 288
   public static let backdrop = 48
   public static let card = 1200

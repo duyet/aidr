@@ -1,5 +1,6 @@
 import AIDRKit
 import SwiftUI
+import UIKit
 
 struct ModelReleasesScreen: View {
   let lang: Lang
@@ -104,7 +105,7 @@ private struct ModelTimelineRow: View {
     NavigationLink(value: Route.modelRelease(id: release.id)) {
       HStack(spacing: Spacing.md) {
         rail
-        ProviderMark(org: release.org, size: 32)
+        ProviderMark(org: release.org, logoURL: release.logoURL, size: 32)
         VStack(alignment: .leading, spacing: 1) {
           Text(release.family)
             .font(.inter(16, .semibold, relativeTo: .body))
@@ -163,22 +164,65 @@ struct ModelKindBadge: View {
   }
 }
 
-/// An organization's mark: its two letters on its own colour
-/// (`ProviderMonogram`). Drawn, never a vendor's logo from another host.
+/// An organization's mark: its logo on a white tile, or its two letters on its own colour
+/// (`ProviderMonogram`) while the logo loads, when it fails, and when the organization has none.
+/// The tile is white in light and dark alike, with a hairline, so a black mark still reads at night.
+/// `isDecorative` hides the mark from VoiceOver where the organization's name is read beside it.
 struct ProviderMark: View {
   let org: String
+  var logoURL: URL?
   var size: CGFloat = 32
+  var isDecorative = false
+
+  @State private var logo: UIImage?
 
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: size > 40 ? Radius.picture : Radius.mark, style: .continuous)
+    Group {
+      if let logo {
+        Color.white
+          .overlay {
+            Image(uiImage: logo)
+              .resizable()
+              .interpolation(.high)
+              .scaledToFit()
+              .padding(size * 0.16)
+          }
+          .overlay { shape.strokeBorder(Palette.border, lineWidth: 0.5) }
+      } else {
+        monogram
+      }
+    }
+    .frame(width: size, height: size)
+    .clipShape(shape)
+    .task(id: logoURL) { await load() }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(org)
+    .accessibilityAddTraits(.isImage)
+    .accessibilityHidden(isDecorative)
+  }
+
+  private var monogram: some View {
     let mark = ProviderMonogram(org: org)
-    Text(mark.letters)
+    return Text(mark.letters)
       .font(.system(size: size * 0.42, weight: .semibold, design: .rounded))
       .foregroundStyle(Palette.monogramInk)
       .frame(width: size, height: size)
-      .background(
-        Palette.monogram(mark.tone),
-        in: RoundedRectangle(cornerRadius: size > 40 ? Radius.picture : Radius.mark, style: .continuous)
-      )
-      .accessibilityHidden(true)
+      .background(Palette.monogram(mark.tone))
+  }
+
+  private func load() async {
+    guard let logoURL else {
+      logo = nil
+      return
+    }
+    let pipeline = ImagePipeline.shared
+    if let hit = pipeline.cached(logoURL, maxPixel: ImagePipeline.logo) {
+      logo = hit.image
+      return
+    }
+    let loaded = await pipeline.load(logoURL, maxPixel: ImagePipeline.logo)
+    if Task.isCancelled { return }
+    withAnimation(Motion.fade) { logo = loaded?.image }
   }
 }
