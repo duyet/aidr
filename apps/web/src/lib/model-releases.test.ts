@@ -36,6 +36,7 @@ function database() {
   raw.exec(migration("0099_model_release_benchmarks.sql"));
   raw.exec(migration("0100_hf_org_avatars.sql"));
   raw.exec(migration("0101_model_release_history.sql"));
+  raw.exec(migration("0102_model_anyrouter.sql"));
   const statement = (sql: string, args: never[] = []) => ({
     bind: (...next: never[]) => statement(sql, next),
     all: async () => ({ results: raw.prepare(sql).all(...args) }),
@@ -359,6 +360,7 @@ function row(over: Partial<ModelReleaseRow>): ModelReleaseRow {
     task: null,
     benchmarks: null,
     source_url: null,
+    anyrouter_id: null,
     open_weights: null,
     base_model: null,
     flagship: 0,
@@ -671,6 +673,26 @@ describe("getModelReleases history pages", () => {
     const { releases } = await page(db);
     expect(releases[0]).toMatchObject({ kind: "open-weight", flagship: true });
     expect(releases[0].models[0].source_url).toBe("https://ai.meta.com/llama");
+  });
+
+  it("gives a model its AnyRouter page only when AnyRouter lists it", async () => {
+    const { raw, db } = database();
+    release(raw, "openrouter:openai/gpt-6.3-astra", { family: "GPT-6.3" });
+    release(raw, "openrouter:acme/unlisted", { family: "Unlisted" });
+    raw
+      .prepare(
+        "UPDATE model_releases SET anyrouter_id = 'openai/gpt-6.3-astra' WHERE key = 'openrouter:openai/gpt-6.3-astra'"
+      )
+      .run();
+    const { releases } = await page(db);
+    const urls = Object.fromEntries(
+      releases.flatMap((r) => r.models.map((m) => [m.key, m.anyrouter_url]))
+    );
+    expect(urls).toEqual({
+      "openrouter:openai/gpt-6.3-astra":
+        "https://anyrouter.dev/model/openai/gpt-6.3-astra",
+      "openrouter:acme/unlisted": null,
+    });
   });
 
   it("keeps the dated window for a request with days, as shipped app builds send", async () => {

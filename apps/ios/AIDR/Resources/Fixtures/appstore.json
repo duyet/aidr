@@ -415,6 +415,7 @@
           "license": "open-weights-1.0",
           "params": 8030261248,
           "context_tokens": 131072,
+          "anyrouter_id": "fernlab/fern-3-8b",
           "benchmarks": [
             { "dataset": "ReasonBench", "metric": "Accuracy", "value": 71.2 },
             { "dataset": "MathSet", "metric": "Accuracy", "value": 64.5 }

@@ -103,6 +103,8 @@ public struct AppStoreFixture: Sendable {
     let contextTokens: Double?
     let priceInPerM: Double?
     let priceOutPerM: Double?
+    /// The id AnyRouter lists the model under; the page is served as `anyrouter_url`.
+    let anyrouterId: String?
     let benchmarks: [Benchmark]?
   }
 
@@ -439,6 +441,7 @@ public struct AppStoreFixture: Sendable {
           "weights_url": Self.orNull(open ? "https://labwire.news/models/\(slug)" : nil),
           "api_url": Self.orNull(open ? nil : "https://labwire.news/api-models/\(slug)"),
           "source_url": NSNull(),
+          "anyrouter_url": Self.orNull(model.anyrouterId.map { "https://anyrouter.dev/model/\($0)" }),
           "benchmarks": (model.benchmarks ?? []).map { ["dataset": $0.dataset, "metric": $0.metric, "value": $0.value] as [String: Any] },
         ] as [String: Any]
       }

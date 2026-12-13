@@ -2668,9 +2668,26 @@ These stories add no importance, so the order of releases does not move.
 
 **Benchmarks.** Only what a model's own Hugging Face card states in
 `model-index` (migration 0098, JSON on the row). No leaderboard is fetched
-and no number is read out of a story, so most models have none and the app
-says "not published". A later run with results replaces the stored ones; a
-run without keeps them.
+and no number is read out of a story, so most models have none. The app's
+release screen leaves out a spec or a section a model never published
+(Compare still reads "not published"). A later run with results replaces the
+stored ones; a run without keeps them.
+
+**AnyRouter page.** `anyrouter_id` (migration 0102) is the id AnyRouter's
+public catalog (`GET https://anyrouter.dev/api/v1/models`) lists a model
+under; AnyRouter uses OpenRouter's id space. The `model-anyrouter` ingest
+step (`worker/model-releases/anyrouter.ts`) runs after `model-releases`,
+reads the stored models that have an OpenRouter id (the part of
+`openrouter:<id>` after the colon, or the path of their `openrouter.ai`
+page, which covers open models keyed `hf:`) and fetches the catalog once per
+run, with a 15 s timeout and only when such a model exists. The match is exact,
+then lowercase, never fuzzy. Only changed rows are written, and a model the
+catalog no longer lists is cleared. A failed or empty catalog logs a warning and writes
+nothing, so the stored ids stay and no pipeline error is filed. `/api/models` gives each model
+`anyrouter_url` (`https://anyrouter.dev/model/<id>`, null when unlisted); a
+request never reaches AnyRouter. The web `/models` list and the app's release
+screen show an "AnyRouter" link only when it is set. A link is not a ranking
+input and changes no score.
 
 **Logos.** `logo` is the first that exists of: (1) a curated mark of a
 major lab (OpenAI, Anthropic, Google/DeepMind, Meta, Mistral, xAI, DeepSeek,

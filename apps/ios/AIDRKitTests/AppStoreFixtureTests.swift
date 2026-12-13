@@ -283,6 +283,11 @@ struct AppStoreFixtureTests {
       #expect(Set(tested.flatMap { $0.benchmarks.map(\.id) }).count < tested.flatMap(\.benchmarks).count)
       #expect(page.releases.contains { $0.models.allSatisfy { $0.benchmarks.isEmpty } })
       #expect(page.releases.allSatisfy { $0.models.allSatisfy { $0.weightsURL != nil || $0.apiURL != nil } })
+      // The AnyRouter link has both cases: one model AnyRouter lists, and models it does not.
+      let models = page.releases.flatMap(\.models)
+      #expect(models.filter { $0.anyrouterURL != nil }.map(\.key) == ["hf:fernlab/fern-3-8b"])
+      #expect(models.first { $0.key == "hf:fernlab/fern-3-8b" }?.anyrouterURL?.absoluteString == "https://anyrouter.dev/model/fernlab/fern-3-8b")
+      #expect(models.contains { $0.anyrouterURL == nil })
       for release in page.releases {
         guard let story = release.story else { continue }
         #expect(story.title(in: lang) != nil, "\(release.id) \(lang) title")
@@ -338,7 +343,10 @@ struct AppStoreFixtureTests {
     #expect(!found.isEmpty)
     // arxiv.org is the one real host: the PDF reader only opens arXiv links (PaperPDF.url), so the
     // catalog papers must be on it to show the reader. It is a public preprint archive, not a company.
-    #expect(found == ["aidr.today", "labwire.news", "arxiv.org"], "the listing shows no placeholder host: \(found)")
+    // anyrouter.dev is the other: a model's AnyRouter link (owner's TestFlight note, build 544) only
+    // points there, and AnyRouter is the owner's own service.
+    #expect(
+      found == ["aidr.today", "labwire.news", "arxiv.org", "anyrouter.dev"], "the listing shows no placeholder host: \(found)")
     #expect(!text.localizedCaseInsensitiveContains("example"), "the listing shows no placeholder name")
     let raw = try String(contentsOf: #require(Bundle.main.url(forResource: "appstore", withExtension: "json")), encoding: .utf8)
     #expect(!raw.localizedCaseInsensitiveContains("example."), "appstore.json names a placeholder host")

@@ -267,6 +267,14 @@ public struct PaletteLook {
     }
   }
 
+  /// Text on a faint wash of `signal` (a badge). `signalInk` is for text on solid signal: on the
+  /// wash over a dark surface it vanishes, so dark reads in the accent itself.
+  public var signalWashInk: Color {
+    if p.appearance == .eink { return Color(light: "#000000", dark: "#ffffff") }
+    if p.accent == .yellow { return Color(light: "#0a0a0a", dark: "#f5c518") }
+    return accent
+  }
+
   public var keywordNumber: Color {
     switch p.effectiveHighlight {
     case .topic: Color(light: "#8f4300", dark: "#f5c518")
@@ -317,6 +325,7 @@ public enum Palette {
   public static var primaryForeground: Color { look.primaryForeground }
   public static var signal: Color { look.signal }
   public static var signalInk: Color { look.signalInk }
+  public static var signalWashInk: Color { look.signalWashInk }
   public static func monogram(_ tone: Int) -> Color { look.monogram(tone) }
   public static var monogramInk: Color { look.monogramInk }
   public static var keywordNumber: Color { look.keywordNumber }
