@@ -40,35 +40,59 @@ export async function fetchAnyRouterIds(
   return ids;
 }
 
-/** The OpenRouter id of a stored model: from its key, else from its OpenRouter page. */
-export function openRouterIdOf(row: {
+/**
+ * The id to look up in AnyRouter's catalog: the OpenRouter id of an
+ * `openrouter:` key, else the path of the model's OpenRouter page, else the
+ * `org/name` of an `hf:` or `epoch:` key (Epoch AI squashes it, as in
+ * `google/gemini4neon`, which the matcher's squashed step reads).
+ */
+export function catalogIdOf(row: {
   key: string;
   api_url: string | null;
 }): string | null {
   if (row.key.startsWith(KEY_PREFIX)) return row.key.slice(KEY_PREFIX.length);
   if (row.api_url?.startsWith(OPENROUTER_PAGE))
     return row.api_url.slice(OPENROUTER_PAGE.length) || null;
-  return null;
+  const own = /^(?:hf|epoch):([^/]+\/.+)$/.exec(row.key);
+  return own ? own[1] : null;
 }
 
-/** Matches an OpenRouter id to the catalog's own spelling of it: exact, then lowercase. */
+/** `google/gemini-4-neon` and `google/gemini4neon` both read `google/gemini4neon`. */
+const squash = (id: string) => id.toLowerCase().replace(/[^a-z0-9/]/g, "");
+
+/**
+ * Matches a stored id to the catalog's own spelling of it: exact, then
+ * lowercase, then with punctuation dropped on both sides. The last step only
+ * answers when one catalog id squashes to that form, so two models that differ
+ * only by punctuation get no link rather than a wrong one. Org and name must
+ * both match; there is no partial or fuzzy matching.
+ */
 export function anyRouterMatcher(
   ids: readonly string[]
-): (openRouterId: string | null) => string | null {
+): (storedId: string | null) => string | null {
   const exact = new Set(ids);
   const lower = new Map<string, string>();
-  for (const id of ids)
+  const squashed = new Map<string, string | null>();
+  for (const id of ids) {
     if (!lower.has(id.toLowerCase())) lower.set(id.toLowerCase(), id);
-  return (openRouterId) => {
-    if (!openRouterId) return null;
-    if (exact.has(openRouterId)) return openRouterId;
-    return lower.get(openRouterId.toLowerCase()) ?? null;
+    const key = squash(id);
+    squashed.set(key, squashed.has(key) ? null : id);
+  }
+  return (storedId) => {
+    if (!storedId) return null;
+    if (exact.has(storedId)) return storedId;
+    return (
+      lower.get(storedId.toLowerCase()) ??
+      squashed.get(squash(storedId)) ??
+      null
+    );
   };
 }
 
 export const ANYROUTER_CANDIDATES_SQL = `SELECT key, api_url, anyrouter_id
 FROM model_releases
-WHERE key LIKE 'openrouter:%' OR api_url LIKE 'https://openrouter.ai/%'`;
+WHERE key LIKE 'openrouter:%' OR key LIKE 'hf:%' OR key LIKE 'epoch:%'
+   OR api_url LIKE 'https://openrouter.ai/%'`;
 
 export const SET_ANYROUTER_ID_SQL =
   "UPDATE model_releases SET anyrouter_id = ? WHERE key = ?";
@@ -104,7 +128,7 @@ export async function resolveAnyRouter(
   const match = anyRouterMatcher(ids);
   const set = db.prepare(SET_ANYROUTER_ID_SQL);
   const changes = rows.flatMap((row) => {
-    const id = match(openRouterIdOf(row));
+    const id = match(catalogIdOf(row));
     return id === row.anyrouter_id ? [] : [set.bind(id, row.key)];
   });
   for (let i = 0; i < changes.length; i += UPDATE_BATCH)

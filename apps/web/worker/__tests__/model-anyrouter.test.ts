@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
   anyRouterMatcher,
   anyRouterUrl,
+  catalogIdOf,
   fetchAnyRouterIds,
-  openRouterIdOf,
   resolveAnyRouter,
 } from "../model-releases/anyrouter.js";
 
@@ -65,21 +65,47 @@ describe("anyRouterMatcher", () => {
   });
 });
 
-describe("openRouterIdOf", () => {
-  it("reads the id from an openrouter key, else from the OpenRouter page of an open model", () => {
-    expect(openRouterIdOf({ key: "openrouter:a/b", api_url: null })).toBe(
-      "a/b"
-    );
+describe("catalogIdOf", () => {
+  it("reads the id from an openrouter key, the OpenRouter page, or an hf or epoch key", () => {
+    expect(catalogIdOf({ key: "openrouter:a/b", api_url: null })).toBe("a/b");
     expect(
-      openRouterIdOf({
+      catalogIdOf({
         key: "hf:qwen/qwen4",
         api_url: "https://openrouter.ai/qwen/qwen4-35b-a3b",
       })
     ).toBe("qwen/qwen4-35b-a3b");
-    expect(openRouterIdOf({ key: "hf:x/y", api_url: null })).toBeNull();
+    expect(catalogIdOf({ key: "hf:x/y", api_url: null })).toBe("x/y");
     expect(
-      openRouterIdOf({ key: "epoch:a/b", api_url: "https://x.test/a" })
-    ).toBeNull();
+      catalogIdOf({
+        key: "epoch:google/gemini4neon",
+        api_url: "https://x.test/a",
+      })
+    ).toBe("google/gemini4neon");
+    expect(catalogIdOf({ key: "epoch:noslash", api_url: null })).toBeNull();
+  });
+});
+
+describe("anyRouterMatcher on Epoch AI's squashed ids", () => {
+  const match = anyRouterMatcher([
+    "google/gemini-4-neon",
+    "qwen/qwen4-max",
+    "z-ai/glm-5.4",
+    "twin/model-1",
+    "twin/model1",
+  ]);
+
+  it("links a squashed id to the one catalog id it spells", () => {
+    expect(match("google/gemini4neon")).toBe("google/gemini-4-neon");
+    expect(match("qwen/qwen4max")).toBe("qwen/qwen4-max");
+    expect(match("zai/glm54")).toBe("z-ai/glm-5.4");
+  });
+
+  it("gives no link when two catalog ids squash alike, or the org or name differs", () => {
+    expect(match("twin/model1")).toBe("twin/model1");
+    expect(match("twin/model-1")).toBe("twin/model-1");
+    expect(match("twin/MODEL_1")).toBeNull();
+    expect(match("openai/gemini4neon")).toBeNull();
+    expect(match("google/gemini4")).toBeNull();
   });
 });
 

@@ -2677,11 +2677,15 @@ stored ones; a run without keeps them.
 public catalog (`GET https://anyrouter.dev/api/v1/models`) lists a model
 under; AnyRouter uses OpenRouter's id space. The `model-anyrouter` ingest
 step (`worker/model-releases/anyrouter.ts`) runs after `model-releases`,
-reads the stored models that have an OpenRouter id (the part of
-`openrouter:<id>` after the colon, or the path of their `openrouter.ai`
-page, which covers open models keyed `hf:`) and fetches the catalog once per
-run, with a 15 s timeout and only when such a model exists. The match is exact,
-then lowercase, never fuzzy. Only changed rows are written, and a model the
+reads each stored model's id (the part of `openrouter:<id>` after the colon,
+else the path of its `openrouter.ai` page, else the `org/name` of an `hf:`
+or `epoch:` key) and fetches the catalog once per run, with a 15 s timeout
+and only when such a model exists. The match is exact, then lowercase, then
+with punctuation dropped on both sides, since Epoch AI squashes its ids
+(`epoch:google/gemini4neon` is `google/gemini-4-neon`). That last step
+answers only when one catalog id squashes to the form, and org and name must
+both match, so there is no partial or fuzzy match. On 2026-12-13 it linked 87
+of 204 flagship models, against 1 for the exact match alone. Only changed rows are written, and a model the
 catalog no longer lists is cleared. A failed or empty catalog logs a warning and writes
 nothing, so the stored ids stay and no pipeline error is filed. `/api/models` gives each model
 `anyrouter_url` (`https://anyrouter.dev/model/<id>`, null when unlisted); a
