@@ -2814,7 +2814,10 @@ left, so a filtered page is never empty while history remains. With
 builds, which send `days=14`. The body carries `credit` (Epoch AI,
 CC BY 4.0) and both apps show it under the list.
 
-**Known gaps.** The probation caps (2 items a run per source, newest first)
+**Known gaps.** The history backfill folds an Epoch model into a stored
+listing of the same lab and name, but a listing that first appears after its
+`epoch:` row exists gets a row of its own, and a rerun does not fold the
+two. The probation caps (2 items a run per source, newest first)
 apply before the facts are read, so a family drop of eight repos shows its
 newest two until the sources graduate. Organizations outside the five org
 feeds appear only when they trend. Context windows of open models come only
