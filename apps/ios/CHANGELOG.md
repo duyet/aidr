@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.1.35](https://github.com/duyet/aidr/compare/ios-v0.1.34...ios-v0.1.35) (2026-12-13)
+
+
+### ✨ Features
+
+* **ios:** model releases as a compact timeline, with a release screen and Compare ([55b6513](https://github.com/duyet/aidr/commit/55b6513261130b1f3a5255a3e9f14fe1b2e2ff44))
+* **ios:** related news, models and more papers on the paper screen ([06fe240](https://github.com/duyet/aidr/commit/06fe2404a083383fa190f7d05c3f6580c031fedf))
+* **ios:** share the Feed story page as an image plus its link ([2e1ddbb](https://github.com/duyet/aidr/commit/2e1ddbb900a554206bcc8a515798a2c9277d6bcc))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** keep story placeholders as they were, give AI engineering its own icon ([7ca4866](https://github.com/duyet/aidr/commit/7ca4866c2dc190d11756fdf77b47bb78139e63ba))
+* **ios:** keep taste-test features and drop tooling lines in TestFlight notes ([0f14dec](https://github.com/duyet/aidr/commit/0f14decda138602d7fa508ee21f66a3bc37e0c71))
+* **ios:** offer every topic in the display sheet, with icons, and count what the page shows ([7b84f47](https://github.com/duyet/aidr/commit/7b84f476144460e74c4202700f8316caf16837c2))
+* **ios:** screenshot preflight dates the edition in Vietnam time ([6cd4f6e](https://github.com/duyet/aidr/commit/6cd4f6e3984a98723b1f1a889791c4efd8045c37))
+* **ios:** share the page image without setting a read-only environment value ([190d6c0](https://github.com/duyet/aidr/commit/190d6c01a80bb1cdf69d2d8c50f57f91e36b0bfb))
+* **ios:** Today's filters and counts read one scope, fold quiet topics behind More topics ([a4dd0de](https://github.com/duyet/aidr/commit/a4dd0ded5f44391501e7434a2d130746fbabb2b5))
+* **web:** list Hugging Face trending in its own order and never repeat the pick ([b5cdbf3](https://github.com/duyet/aidr/commit/b5cdbf3d4a86f7546ed4cd65bcb9542144bf597f))
+
 ## [0.1.34](https://github.com/duyet/aidr/compare/ios-v0.1.33...ios-v0.1.34) (2026-12-12)
 
 
