@@ -48,6 +48,12 @@
  *     (Hugging Face Daily Papers of the last N days into the paper catalog,
  *     10 days per call, oldest first, then model links for every Hugging
  *     Face release; idempotent, safe to rerun; no model call)
+ *   pnpm --filter @aidr/web agent backfill-models [--since 2020-01-01]
+ *     [--csv <path>]
+ *     (model release history from Epoch AI's all_ai_models.csv, CC BY 4.0,
+ *     downloaded or read from --csv, 100 releases per call, then the
+ *     flagship flag of every stored row recomputed; idempotent, safe to
+ *     rerun; no model call)
  *   pnpm --filter @aidr/web agent story-caption <item-id>
  *     --channel telegram|telegram-en [--apply]
  *     (rebuilds a sent story post's caption from current D1 text through
@@ -86,6 +92,12 @@ import {
   type ImageCoverageRow,
 } from "../worker/image-coverage";
 import { isPipelineStep, PIPELINE_STEPS } from "../worker/ingest/mode";
+import {
+  csvRecords,
+  EPOCH_CSV_URL,
+  epochReleaseFacts,
+} from "../worker/model-releases/epoch";
+import { HISTORY_BATCH_MAX } from "../worker/model-releases/store";
 import { loadTagBackfill, planTagBackfill } from "../worker/tag-backfill";
 import {
   batchPrompt,
@@ -697,6 +709,56 @@ async function backfillPapersCommand(args: Args): Promise<void> {
   );
 }
 
+async function backfillModelsCommand(args: Args): Promise<void> {
+  const raw = args.flags.get("since");
+  const since = typeof raw === "string" ? raw : "2020-01-01";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) fail("--since must be YYYY-MM-DD");
+  const csvPath = args.flags.get("csv");
+  let csv: string;
+  if (typeof csvPath === "string") {
+    csv = readFileSync(csvPath, "utf8");
+  } else {
+    const response = await fetch(EPOCH_CSV_URL);
+    if (!response.ok) fail(`${EPOCH_CSV_URL}: HTTP ${response.status}`);
+    csv = await response.text();
+  }
+  const facts = epochReleaseFacts(csvRecords(csv), since);
+  const totals = {
+    releases: facts.length,
+    inserted: 0,
+    merged: 0,
+    rejected: 0,
+  };
+  for (let i = 0; i < facts.length; i += HISTORY_BATCH_MAX) {
+    const r = await api<{ inserted: number; merged: number; rejected: number }>(
+      "/api/admin/models/backfill",
+      {
+        method: "POST",
+        admin: true,
+        body: { releases: facts.slice(i, i + HISTORY_BATCH_MAX) },
+      }
+    );
+    totals.inserted += r.inserted;
+    totals.merged += r.merged;
+    totals.rejected += r.rejected;
+  }
+  let after = "";
+  let reclassified = 0;
+  for (;;) {
+    const r = await api<{ changed: number; next: string | null }>(
+      "/api/admin/models/reclassify",
+      { method: "POST", admin: true, body: { after } }
+    );
+    reclassified += r.changed;
+    if (!r.next) break;
+    after = r.next;
+  }
+  print(
+    { since, totals, reclassified },
+    `backfill-models: ${totals.releases} Epoch AI releases since ${since}, ${totals.inserted} under their own key, ${totals.merged} matched to a stored model, ${totals.rejected} rejected; flagship changed on ${reclassified} rows`
+  );
+}
+
 async function storyCaption(args: Args): Promise<void> {
   const command = parseStoryCaptionCommand(args);
   if ("error" in command) fail(command.error);
@@ -948,13 +1010,15 @@ async function main(): Promise<void> {
       return unmerge(args);
     case "backfill-tags":
       return backfillTags(args);
+    case "backfill-models":
+      return backfillModelsCommand(args);
     case "backfill-papers":
       return backfillPapersCommand(args);
     case "story-caption":
       return storyCaption(args);
     default:
       fail(
-        "usage: aidr-agent audit [--run <id>] [--runs N] | diagnose | clients | ranking [--limit N] | freshness [--limit N] | tldr-preview | tldr-regenerate [--date YYYY-MM-DD] [--dry-run] | run [--steps a,b] [--force] [--wait] [--live] | rerun <step> [--force] [--wait] [--live] | day-video <YYYY-MM-DD> [--video <url|id>] [--short <url|id>] [--title <text>] [--lang en|vi] [--clear-video] [--clear-short] [--delete] | day-video-telegram <YYYY-MM-DD> --lang en|vi [--chat <id>] | day-video-posted <YYYY-MM-DD> --channel telegram-en|telegram-vi --ref <chat_id>/<message_id> | unmerge <pairs.json> [--apply] | unmerge --dangling [decisions.json] [--apply] | unmerge --dangling [decisions.json] --model-check [--confirm-llm] [--max-calls N] | unmerge --undo <batchId> [--canonical <id,...>] [--apply] | backfill-tags [--apply] | backfill-papers [--days N] | story-caption <item-id> --channel telegram|telegram-en [--apply]"
+        "usage: aidr-agent audit [--run <id>] [--runs N] | diagnose | clients | ranking [--limit N] | freshness [--limit N] | tldr-preview | tldr-regenerate [--date YYYY-MM-DD] [--dry-run] | run [--steps a,b] [--force] [--wait] [--live] | rerun <step> [--force] [--wait] [--live] | day-video <YYYY-MM-DD> [--video <url|id>] [--short <url|id>] [--title <text>] [--lang en|vi] [--clear-video] [--clear-short] [--delete] | day-video-telegram <YYYY-MM-DD> --lang en|vi [--chat <id>] | day-video-posted <YYYY-MM-DD> --channel telegram-en|telegram-vi --ref <chat_id>/<message_id> | unmerge <pairs.json> [--apply] | unmerge --dangling [decisions.json] [--apply] | unmerge --dangling [decisions.json] --model-check [--confirm-llm] [--max-calls N] | unmerge --undo <batchId> [--canonical <id,...>] [--apply] | backfill-tags [--apply] | backfill-papers [--days N] | backfill-models [--since YYYY-MM-DD] [--csv <path>] | story-caption <item-id> --channel telegram|telegram-en [--apply]"
       );
   }
 }

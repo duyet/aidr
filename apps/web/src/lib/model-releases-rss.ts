@@ -4,6 +4,7 @@ import { apiErrorResponse, resolveApiRequestLocale } from "./locale-response";
 import { localeCacheControl } from "./locale-url";
 import {
   getModelReleases,
+  MODEL_RELEASES_DEFAULT_DAYS,
   MODEL_RELEASES_PATH,
   MODEL_RELEASES_RSS_PATH,
   type ModelRelease,
@@ -123,7 +124,7 @@ export async function handleModelsXmlRequest(
   try {
     const feed = await getModelReleases(readSession(db), {
       lang,
-      days,
+      days: days ?? MODEL_RELEASES_DEFAULT_DAYS,
       before,
     });
     const policy = localeCacheControl(url.search, RSS_CACHE_CONTROL);

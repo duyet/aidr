@@ -9,6 +9,7 @@ public enum SettingsKey {
   public static let notifyWeekly = "aidr.notify.weekly"
   public static let lastRefresh = "aidr.refresh.last"
   public static let paperCardDismissed = "aidr.paperCard.dismissed"
+  public static let modelsFilter = "aidr.models.filter"
 }
 
 extension Lang {

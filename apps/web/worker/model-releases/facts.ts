@@ -31,6 +31,17 @@ export interface ModelReleaseFacts {
   task: string | null;
   paperIds: string[];
   benchmarks: ModelBenchmark[];
+  /** The lab's announcement or paper, from a history source; null from the
+   *  listing APIs, whose own pages are `weightsUrl` and `apiUrl`. */
+  sourceUrl: string | null;
+  /** Whether weights are out, when a history source says so without a
+   *  Hugging Face link; null when the source does not say. */
+  openWeights: boolean | null;
+  /** Another organization's model this one was trained from; null when the
+   *  lab trained it itself (upstream). */
+  baseModel: string | null;
+  /** The history source marks the model notable. */
+  notable: boolean;
 }
 
 /** One result a model card states: `{ "SWE-bench Verified", "resolved", 71.2 }`. */
@@ -46,8 +57,11 @@ const BENCHMARK_LABEL_MAX = 60;
 
 export type ModelKind = "open-weight" | "api";
 
-export function modelKind(weightsUrl: string | null): ModelKind {
-  return weightsUrl ? "open-weight" : "api";
+export function modelKind(
+  weightsUrl: string | null,
+  openWeights: boolean | number | null = null
+): ModelKind {
+  return weightsUrl || openWeights ? "open-weight" : "api";
 }
 
 const HF_ID_RE = /^[\w.-]+\/[\w.-]+$/;
@@ -174,6 +188,23 @@ function isRenamedFinetune(id: string, tags: readonly string[]): boolean {
   });
 }
 
+/** The other organization's model a repo was fine-tuned from
+ *  (`base_model:finetune:<org>/<repo>`), or null when the base is the
+ *  repo's own organization's or the repo names none. */
+function hfBaseModel(id: string, tags: readonly string[]): string | null {
+  const org = id.slice(0, id.indexOf("/")).toLowerCase();
+  for (const tag of tags) {
+    if (!tag.startsWith("base_model:finetune:")) continue;
+    const base = tag.slice(20);
+    if (
+      HF_ID_RE.test(base) &&
+      base.slice(0, base.indexOf("/")).toLowerCase() !== org
+    )
+      return base;
+  }
+  return null;
+}
+
 /** Facts for one entry of `huggingface.co/api/models` requested with
  *  `HF_MODEL_EXPAND`. Null when the entry has no usable id or date, or is a
  *  renamed fine-tune of another organization's model. */
@@ -201,6 +232,10 @@ export function hfReleaseFacts(
     task: str(entry.pipeline_tag) || null,
     paperIds: paperIdsFromTags(tags),
     benchmarks: hfBenchmarks(card),
+    sourceUrl: null,
+    openWeights: null,
+    baseModel: hfBaseModel(id, tags),
+    notable: false,
   };
 }
 
@@ -257,6 +292,10 @@ export function openRouterReleaseFacts(
     task: str(rec(entry.architecture).modality) || null,
     paperIds: [],
     benchmarks: [],
+    sourceUrl: null,
+    openWeights: null,
+    baseModel: null,
+    notable: false,
   };
 }
 

@@ -2672,12 +2672,31 @@ and no number is read out of a story, so most models have none and the app
 says "not published". A later run with results replaces the stored ones; a
 run without keeps them.
 
+**Logos.** `logo` is the first that exists of: (1) a curated mark of a
+major lab (OpenAI, Anthropic, Google/DeepMind, Meta, Mistral, xAI, DeepSeek,
+Alibaba/Qwen, Microsoft, NVIDIA, Cohere, Moonshot, Zhipu/Z.AI, MiniMax,
+ByteDance, Tencent, Apple, Thinking Machines from AnyRouter's mark set;
+Amazon, AI21, Reka, IBM, Stability and Black Forest Labs from their Hugging
+Face organization avatar), a 168 px PNG we serve from
+`/media/providers/<lab>-v1.png` (`scripts/render-model-logos.sh`; a mark
+change gets a new file name). Every spelling a lab goes by is an alias, the
+Hugging Face id and the OpenRouter display name alike (`ai21labs` and `AI21`). Organization names are matched by `orgKey`
+(lowercase letters and digits), so `Z.AI`, `z-ai` and `zai-org` are one lab.
+(2) The organization's Hugging Face avatar, resolved by the
+`model-org-avatars` ingest step (migration 0100, `hf_org_avatars`): at most 20
+organizations a run, only those of Hugging Face models released in the last 30
+days with no curated mark, a miss (not an organization, a 404) stored as NULL,
+each row asked again after 14 days. A Hugging Face failure writes nothing and
+ends the step, and an app request never reaches Hugging Face. (3) null: an
+API-only model of an organization with no curated mark (OpenRouter lists no
+Hugging Face id for it) shows the monogram. A logo is not a ranking input and
+changes no score.
+
 **Grouping and order.** Models of one family (`modelFamily`: the name before
 its first size or build word, `Qwen4-35B-A3B` is `Qwen4`) from one
 organization on one audience-zone day are one release. Order: newest day,
 then highest importance (the scorer's `llm_importance` of the items and
-stories, null last), then latest, then id. Window: `days` 1-14 (default 14)
-and `before` (an ICT day), as `/api/feed`; at most 300 models a request.
+stories, null last), then latest, then id. Paging: see "History and paging" below.
 
 **API contract (`GET /api/models`, for the iOS app).** Same locale rules as
 `/api/feed`: `lang` `en` or `vi`, a bare request reads the cookie or
@@ -2687,16 +2706,22 @@ public (`max-age=300`), an invalid one is a 400. ETag supported. Body:
 ```ts
 {
   lang: "en" | "vi";
-  days: number;
+  days: number | null; // null for a history page
   before: string | null;
+  filter: "all" | "upstream" | "flagship";
+  next_before: string | null; // the next page's before; null at the end
+  credit: { name: string; url: string; license: string; license_url: string };
   available_langs: ["en", "vi"];
   releases: {
     id: string; // "2026-12-03:qwen/qwen4", stable
     family: string;
     org: string;
+    logo: string | null; // https URL of a square mark of the org, null: draw a monogram
     date: string; // ICT day, YYYY-MM-DD
     released_at: number; // epoch seconds, earliest model
     kind: "open-weight" | "api";
+    upstream: boolean;
+    flagship: boolean;
     importance: number | null;
     models: {
       key: string;
@@ -2711,6 +2736,7 @@ public (`max-age=300`), an invalid one is a 400. ETag supported. Body:
       task: string | null;
       weights_url: string | null;
       api_url: string | null;
+      source_url: string | null; // the announcement, from the history
       benchmarks: {
         dataset: string;
         metric: string;
@@ -2733,10 +2759,65 @@ public (`max-age=300`), an invalid one is a 400. ETag supported. Body:
 ```
 
 Every spec may be null. A story `id` opens with `GET /api/story/<id>`.
-Paging back: pass the oldest `date` as `before`. Errors are the shared
+Paging back: pass `next_before` as `before`; null means no older history. Errors are the shared
 bilingual JSON (`database_unavailable` 503, `query_failed` 500).
 
-**Known gaps.** The probation caps (2 items a run per source, newest first)
+**History and paging (migration 0101).** The timeline reaches back to
+2020 with Epoch AI's "AI models" dataset (`all_ai_models.csv`,
+https://epoch.ai/data/ai-models, CC BY 4.0, updated daily). Sources checked
+and why this one: `plans/model-history-sources.md`. The
+`agent backfill-models --since 2020-01-01` command downloads the CSV, reads
+it (`model-releases/epoch.ts`), and posts 100 facts a call to
+`POST /api/admin/models/backfill`, then pages
+`POST /api/admin/models/reclassify` over every row. Both are idempotent: a
+rerun writes the same values. A row is kept when its domain is language,
+multimodal, vision, video, image generation, speech or audio; people can
+use it (open weights, API or hosted; not unreleased or limited); it has a
+link; it is not a quantized build; and it is either marked notable by Epoch
+(notability criteria or frontier) or an upstream release of a company lab.
+A fine-tune of another lab's model is kept only when notable. Its date is
+Epoch's publication date at 12:00 UTC.
+
+Identity: a row whose link is a Hugging Face repo takes that repo's `hf:`
+key, so it is the listing's row. Otherwise the backfill matches a stored
+model by lab and name (`modelIdentity`: `labId` from the logo aliases, the
+name with only letters and digits, so `Llama 3.1-405B` by Meta AI is
+`Llama-3.1-405B` by meta-llama) and writes under that key; else the key is
+`epoch:<lab>/<name>`. The upsert keeps the earliest date, fills
+`source_url` (the announcement), and never lowers `notable` or
+`flagship`. The rebuilt table's CHECK accepts `source_url` as the only
+link, and `open_weights` makes such a row `open-weight`.
+
+Flags. `upstream` is `base_model IS NULL`: the ingest stores the
+`base_model:finetune:` repo of another organization (a lab's own post-train
+stays upstream), Epoch's `Base model` is stored only when it belongs to
+another lab. `flagship` is `isFlagship` (`model-releases/lines.ts`): an
+upstream model whose name is in its lab's line in `FLAGSHIP_LINES` (GPT and
+o-series, Claude, Gemini and PaLM, Llama and Muse, Grok, DeepSeek V and R,
+Qwen with Max or Plus or a large size, Mistral Large and Medium, Kimi K, GLM,
+MiniMax M, Nova Pro, Command A, ERNIE, Hunyuan, Doubao Pro, Nemotron Ultra),
+not a small tier (mini, nano, lite, Flash for Gemini, Haiku), and with a
+stated size of 100B or more, or 60B or more when Epoch marks it notable. It
+is computed at write time and by the reclassify pass, never per request; a
+table edit reaches old rows on the next backfill run. The release carries
+`upstream` (every model in it) and `flagship` (any model in it).
+
+Paging. Without `days`, `/api/models` returns one page of the history:
+`filter` `all` | `upstream` | `flagship` applied in SQL, `limit`
+releases (default 50, at most 100), `before` an exclusive ICT day. It reads
+400 models newest first, groups them, and takes whole days until `limit`;
+when the read hit 400 the oldest day read may be cut, so it waits for the
+next page, unless it is the only day (the rest of that day is skipped).
+`next_before` is the oldest day taken, null when no older matching row is
+left, so a filtered page is never empty while history remains. With
+`days` (1-14) the old window stays for `/models.xml` and shipped iOS
+builds, which send `days=14`. The body carries `credit` (Epoch AI,
+CC BY 4.0) and both apps show it under the list.
+
+**Known gaps.** The history backfill folds an Epoch model into a stored
+listing of the same lab and name, but a listing that first appears after its
+`epoch:` row exists gets a row of its own, and a rerun does not fold the
+two. The probation caps (2 items a run per source, newest first)
 apply before the facts are read, so a family drop of eight repos shows its
 newest two until the sources graduate. Organizations outside the five org
 feeds appear only when they trend. Context windows of open models come only

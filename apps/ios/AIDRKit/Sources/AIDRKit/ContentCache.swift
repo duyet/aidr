@@ -8,7 +8,7 @@ public enum ContentKey: Hashable, Sendable {
   case week(String)
   case month(String)
   case papers
-  case models(Lang)
+  case models(Lang, ModelReleaseFilter = .all)
 
   enum Kind: String, CaseIterable {
     case feed, story, day, week, month, papers, models
@@ -36,7 +36,7 @@ public enum ContentKey: Hashable, Sendable {
     case .week(let week): return Self.safe(week)
     case .month(let month): return Self.safe(month)
     case .papers: return "papers"
-    case .models(let lang): return lang.rawValue
+    case .models(let lang, let filter): return filter == .all ? lang.rawValue : "\(lang.rawValue)-\(filter.rawValue)"
     }
   }
 

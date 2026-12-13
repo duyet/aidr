@@ -68,6 +68,7 @@ import {
   triggerIngest,
 } from "./handlers/ingest.js";
 import { listItems, pushItems, updateItem } from "./handlers/items.js";
+import { backfillModelHistory, reclassifyModels } from "./handlers/models.js";
 import {
   decideSubmission,
   decideSuggestion,
@@ -571,6 +572,24 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
       return handlerResponse(
         await backfillPaperModelLinks(env, read.body, actor)
       );
+    },
+  },
+  {
+    method: "POST",
+    path: "models/backfill",
+    async handle({ env, request, actor }) {
+      const read = await readOptionalJsonObject(request);
+      if ("error" in read) return badRequest(read.error);
+      return handlerResponse(await backfillModelHistory(env, read.body, actor));
+    },
+  },
+  {
+    method: "POST",
+    path: "models/reclassify",
+    async handle({ env, request, actor }) {
+      const read = await readOptionalJsonObject(request);
+      if ("error" in read) return badRequest(read.error);
+      return handlerResponse(await reclassifyModels(env, read.body, actor));
     },
   },
   {

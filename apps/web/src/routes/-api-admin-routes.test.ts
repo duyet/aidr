@@ -12,6 +12,10 @@ vi.mock("../../worker/admin/handlers/ingest.js", async (orig) => ({
   reprocessToday: echo("reprocessToday"),
   triggerIngest: echo("triggerIngest"),
 }));
+vi.mock("../../worker/admin/handlers/models.js", () => ({
+  backfillModelHistory: echo("backfillModelHistory"),
+  reclassifyModels: echo("reclassifyModels"),
+}));
 vi.mock("../../worker/admin/handlers/papers.js", async (orig) => ({
   ...(await orig<typeof import("../../worker/admin/handlers/papers.js")>()),
   backfillPaperModelLinks: echo("backfillPaperModelLinks"),
@@ -721,6 +725,16 @@ const ROWS: [Call, number, unknown][] = [
       fn: "backfillPaperModelLinks",
       args: [{ after: "hf:a/b" }, "admin-token"],
     },
+  ],
+  [
+    { method: "POST", path: "models/backfill", body: { releases: [] } },
+    200,
+    { fn: "backfillModelHistory", args: [{ releases: [] }, "admin-token"] },
+  ],
+  [
+    { method: "POST", path: "models/reclassify", body: { after: "epoch:a/b" } },
+    200,
+    { fn: "reclassifyModels", args: [{ after: "epoch:a/b" }, "admin-token"] },
   ],
   [
     { method: "POST", path: "tldr/regenerate" },

@@ -43,7 +43,9 @@ extension SavedContentStore where Value == PapersPage {
 }
 
 extension SavedContentStore where Value == ModelReleasesPage {
-  static func models(_ lang: Lang, content: ContentClient = .live) -> SavedContentStore<ModelReleasesPage> {
-    SavedContentStore(saved: { content.cachedModelReleases(lang) }, fetch: { try await content.modelReleases(lang, force: $0) })
+  static func models(_ lang: Lang, filter: ModelReleaseFilter = .all, content: ContentClient = .live) -> SavedContentStore<ModelReleasesPage> {
+    SavedContentStore(
+      saved: { content.cachedModelReleases(lang, filter: filter) },
+      fetch: { try await content.modelReleases(lang, filter: filter, force: $0) })
   }
 }

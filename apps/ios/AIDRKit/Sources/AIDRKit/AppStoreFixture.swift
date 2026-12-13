@@ -85,6 +85,8 @@ public struct AppStoreFixture: Sendable {
     let story: String?
     /// Other stories about the release, after `story`.
     let moreStories: [String]?
+    let upstream: Bool?
+    let flagship: Bool?
     let models: [Model]
   }
 
@@ -146,7 +148,7 @@ public struct AppStoreFixture: Sendable {
       let limit = query.first { $0.name == "limit" }?.value.flatMap { Int($0) } ?? 14
       return json(papers(limit: limit, now: now))
     case 2 where parts == ["api", "models"]:
-      return json(models(lang: query.first { $0.name == "lang" }?.value == "vi" ? .vi : .en, now: now))
+      return json(models(lang: query.first { $0.name == "lang" }?.value == "vi" ? .vi : .en, query: query, now: now))
     case 2 where parts[0] == "pdf":
       // "…99" stands for a PDF that will not download, for the retry state.
       return parts[1].hasSuffix("99") ? .notFound : Reply(status: 200, contentType: "application/pdf", body: Self.pdf(id: parts[1], pages: 3))
@@ -401,12 +403,30 @@ public struct AppStoreFixture: Sendable {
     }
   }
 
-  private func models(lang: Lang, now: Date) -> [String: Any] {
+  /// A fixture page holds at most this many releases, so the first page has older history to load.
+  static let modelsPageSize = 4
+
+  private func models(lang: Lang, query: [URLQueryItem], now: Date) -> [String: Any] {
+    func value(_ name: String) -> String? { query.first { $0.name == name }?.value }
     let today = ArchiveCalendar.today(now)
-    let releases: [[String: Any]] = content.models.sorted { $0.daysAgo < $1.daysAgo }.compactMap { release in
-      guard let date = ArchiveCalendar.addDays(today, -release.daysAgo), let day = ArchiveCalendar.epochDay(date) else {
-        return nil
+    let filter = value("filter").flatMap(ModelReleaseFilter.init(rawValue:)) ?? .all
+    let before = value("before")
+    let size = min(max(value("limit").flatMap { Int($0) } ?? Self.modelsPageSize, 1), Self.modelsPageSize)
+    let matching: [(date: String, release: Release)] = content.models.sorted { $0.daysAgo < $1.daysAgo }.compactMap { release in
+      guard let date = ArchiveCalendar.addDays(today, -release.daysAgo), before.map({ date < $0 }) ?? true else { return nil }
+      let kept: Bool
+      switch filter {
+      case .all: kept = true
+      case .upstream: kept = release.upstream ?? true
+      case .flagship: kept = release.flagship ?? false
       }
+      guard kept else { return nil }
+      return (date: date, release: release)
+    }
+    var count = min(size, matching.count)
+    while count < matching.count, matching[count].date == matching[count - 1].date { count += 1 }
+    let releases: [[String: Any]] = matching.prefix(count).compactMap { date, release in
+      guard let day = ArchiveCalendar.epochDay(date) else { return nil }
       let released = Int64(day) * 86_400 + 3600
       let open = release.kind == "open-weight"
       let models: [[String: Any]] = release.models.map { model in
@@ -418,6 +438,7 @@ public struct AppStoreFixture: Sendable {
           "price_out_per_m": Self.orNull(model.priceOutPerM), "task": NSNull(),
           "weights_url": Self.orNull(open ? "https://labwire.news/models/\(slug)" : nil),
           "api_url": Self.orNull(open ? nil : "https://labwire.news/api-models/\(slug)"),
+          "source_url": NSNull(),
           "benchmarks": (model.benchmarks ?? []).map { ["dataset": $0.dataset, "metric": $0.metric, "value": $0.value] as [String: Any] },
         ] as [String: Any]
       }
@@ -429,11 +450,20 @@ public struct AppStoreFixture: Sendable {
       }
       return [
         "id": "\(date):\(release.org)/\(release.family.lowercased())", "family": release.family, "org": release.org,
-        "date": date, "released_at": released, "kind": release.kind, "importance": NSNull(), "models": models,
-        "stories": stories,
+        "date": date, "released_at": released, "kind": release.kind, "importance": NSNull(),
+        "upstream": release.upstream ?? true, "flagship": release.flagship ?? false, "models": models, "stories": stories,
       ] as [String: Any]
     }
-    return ["lang": lang.rawValue, "days": ModelReleasesPage.window, "before": NSNull(), "available_langs": ["en", "vi"], "releases": releases]
+    let nextBefore: Any = count < matching.count ? matching[count - 1].date : NSNull()
+    return [
+      "lang": lang.rawValue, "days": NSNull(), "before": Self.orNull(before), "filter": filter.rawValue,
+      "next_before": nextBefore,
+      "credit": [
+        "name": "Labwire History", "url": "https://labwire.news/history", "license": "CC BY 4.0",
+        "license_url": "https://labwire.news/license",
+      ],
+      "available_langs": ["en", "vi"], "releases": releases,
+    ]
   }
 
   private static func orNull(_ value: Any?) -> Any { value ?? NSNull() }

@@ -58,6 +58,11 @@
   Cache-Control: public, max-age=2592000
 /media/ios/og-iphone-v1-vi.jpg
   Cache-Control: public, max-age=2592000
+# Lab marks /api/models returns (worker/model-releases/logos.ts), rasterized by
+# scripts/render-model-logos.sh. Same name-keyed policy: a new mark gets a new
+# version in its file name.
+/media/providers/*
+  Cache-Control: public, max-age=2592000
 # Settled story pages captured by scripts/static-pages.ts. The path names the
 # language; the file's canonical stays /{id}?lang=xx.
 /en/*

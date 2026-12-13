@@ -49,6 +49,18 @@ struct SavedContentStoreTests {
     #expect(papers.query() == "limit=30", "language-neutral, no lang")
     let models = try #require(ContentClient.request(api, .models(.vi)).url)
     #expect(models.path() == "/api/models")
-    #expect(models.query() == "lang=vi&days=14")
+    #expect(models.query() == "lang=vi&limit=50&filter=all", "no days: that would be the old 14-day window")
+    let flagship = try #require(ContentClient.request(api, .models(.en, .flagship)).url)
+    #expect(flagship.query() == "lang=en&limit=50&filter=flagship")
+    let older = try #require(ContentClient.modelsRequest(api, .vi, filter: .upstream, before: "2026-11-30").url)
+    #expect(older.query() == "lang=vi&limit=50&filter=upstream&before=2026-11-30")
+  }
+
+  @Test func eachFilterKeepsItsOwnSavedFirstPage() throws {
+    try save("models", as: .models(.vi))
+    let flagship = SavedContentStore<ModelReleasesPage>.models(.vi, filter: .flagship, content: offline())
+    #expect(flagship.value == nil)
+    #expect(ContentKey.models(.vi, .all).fileName == "vi")
+    #expect(ContentKey.models(.vi, .flagship).fileName == "vi-flagship")
   }
 }

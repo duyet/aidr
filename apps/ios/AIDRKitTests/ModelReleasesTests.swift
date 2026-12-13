@@ -21,6 +21,25 @@ struct ModelReleasesTests {
     #expect(model.weightsURL != nil && model.apiURL == nil)
     #expect(model.specs(.vi).first == "8B tham số")
     #expect(release.story?.title(in: .vi) != nil, "the saved response was asked in Vietnamese")
+    #expect(release.logoURL?.absoluteString == "https://aidr.today/media/providers/google-v1.png")
+  }
+
+  /// The owner's note on build 524: the timeline shows the real logo. A release with no usable logo
+  /// (an older server, a null, an empty or non-https string, a bad URL) has none, so its row keeps the monogram.
+  @Test func aReleaseHasALogoOnlyWhenTheServerSendsAnHttpsURL() throws {
+    func logo(_ field: String) throws -> URL? {
+      try Self.page(#"{"releases":[{"id":"r","family":"F","org":"o"\#(field),"date":"2026-12-10","kind":"api","models":[\#(Self.model("a"))],"stories":[]}]}"#)
+        .releases.first?.logoURL
+    }
+    #expect(try logo(#","logo":"https://cdn-avatars.huggingface.co/v1/a/b.png""#)?.host() == "cdn-avatars.huggingface.co")
+    #expect(try logo("") == nil, "a response from before the field")
+    #expect(try logo(#","logo":null"#) == nil)
+    #expect(try logo(#","logo":"""#) == nil)
+    #expect(try logo(#","logo":"http://aidr.today/a.png""#) == nil)
+    #expect(try logo(#","logo":"/media/providers/openai-v1.png""#) == nil)
+    #expect(try logo(#","logo":42"#) == nil, "a wrong type loses the logo, not the release")
+    let page = try Self.page(#"{"releases":[{"id":"r","family":"F","org":"o","logo":"https://aidr.today/media/providers/qwen-v1.png","date":"2026-12-10","kind":"api","models":[\#(Self.model("a")),\#(Self.model("b"))],"stories":[]}]}"#)
+    #expect(page.models(except: "a").first?.logoURL?.lastPathComponent == "qwen-v1.png", "Compare lists a model with its organization's logo")
   }
 
   @Test func specsReadAsTheWebWritesThem() {
@@ -49,8 +68,8 @@ struct ModelReleasesTests {
     let days = try Self.page(json).byDay
     #expect(days.map(\.date) == ["2026-12-11", "2026-12-09"])
     #expect(days.first?.releases.map(\.id) == ["a", "b"])
-    #expect(days.first?.releases.last?.kind.label(.vi) == "API")
-    #expect(days.first?.releases.first?.kind.label(.vi) == "Trọng số mở")
+    #expect(days.first?.releases.last?.kind.label == "API")
+    #expect(days.first?.releases.first?.kind.label == "Open Weight")
   }
 
   @Test func aStoryTitleShowsOnlyInItsOwnLanguage() throws {
@@ -89,7 +108,7 @@ struct ModelReleasesTests {
     let models = try Self.models("\(Self.model("a", extra: left)),\(Self.model("b", extra: right))")
     let both = ModelComparison(models[0], models[1], lang: .en)
     #expect(both.specs.map(\.label) == ["Weights", "Parameters", "Context", "Input / 1M tokens", "Output / 1M tokens", "License"])
-    #expect(both.specs.map(\.left) == ["Open weights", "8B", nil, nil, nil, "open-weights-1.0"])
+    #expect(both.specs.map(\.left) == ["Open Weight", "8B", nil, nil, nil, "open-weights-1.0"])
     #expect(both.specs.map(\.right) == ["API", nil, "128K", "$0.15", "$0.6", nil])
     #expect(both.benchmarks.map(\.label) == ["ReasonBench · Accuracy", "MathSet · Accuracy", "CodeSet · Pass"])
     #expect(both.benchmarks.map(\.left) == ["71.2", "64.5", nil])
@@ -124,6 +143,77 @@ struct ModelReleasesTests {
     let two = try #require(try Self.page(#"{"releases":[{"id":"r","family":"F","org":"o","date":"2026-12-10","kind":"api","models":[\#(Self.model("a")),\#(Self.model("b"))],"stories":[]}]}"#).releases.first)
     #expect(two.byline(.en) == "o · 2 models")
     #expect(two.byline(.vi) == "o · 2 model")
+  }
+
+  static let credit = #"{"name":"Epoch AI","url":"https://epoch.ai/data/ai-models","license":"CC BY 4.0","license_url":"https://creativecommons.org/licenses/by/4.0/"}"#
+
+  static func paged(_ releases: [String], next: String?, filter: String = "all") -> String {
+    let cursor = next.map { #""\#($0)""# } ?? "null"
+    return #"{"lang":"en","days":null,"before":null,"filter":"\#(filter)","next_before":\#(cursor),"credit":\#(credit),"releases":[\#(releases.joined(separator: ","))]}"#
+  }
+
+  /// A response from before the history carries none of the new fields: no more pages, no credit, an
+  /// original release that is not flagged, and no source link.
+  @Test func aPageCarriesItsCursorCreditAndFlagsOnlyWhenTheServerSendsThem() throws {
+    let old = try APIClient.decode(ModelReleasesPage.self, from: Fixtures.data("models"))
+    #expect(old.nextBefore == nil && old.credit == nil)
+    let before = try #require(old.releases.first)
+    #expect(before.upstream && !before.flagship)
+    #expect(before.models.allSatisfy { $0.sourceURL == nil })
+
+    let flagged = #"{"id":"r","family":"F","org":"o","date":"2026-12-10","kind":"api","upstream":false,"flagship":true,"models":[{"key":"a","name":"a","source_url":"https://lab.test/post"},{"key":"b","name":"b","source_url":null}],"stories":[]}"#
+    let page = try Self.page(Self.paged([flagged], next: "2026-12-10", filter: "flagship"))
+    #expect(page.nextBefore == "2026-12-10")
+    let release = try #require(page.releases.first)
+    #expect(!release.upstream && release.flagship)
+    #expect(release.models.map { $0.sourceURL?.host() } == ["lab.test", nil])
+    let credit = try #require(page.credit)
+    #expect(credit.link?.host() == "epoch.ai")
+    #expect(credit.line(.en) == "History from Epoch AI · CC BY 4.0")
+    #expect(credit.line(.vi) == "Lịch sử từ Epoch AI · CC BY 4.0")
+    #expect(try Self.page(Self.paged([], next: nil)).nextBefore == nil, "null is the end of the history")
+    #expect(try Self.page(#"{"next_before":"","releases":[]}"#).nextBefore == nil)
+  }
+
+  /// Show more adds the older page under the newest one. A release both pages hold (a refresh moved the
+  /// cut) is listed once, at its first place, and the cursor is the older page's.
+  @Test func anOlderPageFollowsTheNewestWithoutRepeatingARelease() throws {
+    let newest = try Self.page(Self.paged([Self.release("a", date: "2026-12-11"), Self.release("b", date: "2026-12-09")], next: "2026-12-09"))
+    let older = try Self.page(Self.paged([Self.release("b", date: "2026-12-09"), Self.release("c", date: "2026-11-30")], next: nil))
+    let merged = newest.appending(older)
+    #expect(merged.releases.map(\.id) == ["a", "b", "c"])
+    #expect(merged.nextBefore == nil)
+    #expect(newest.releases.map(\.id) == ["a", "b"], "the saved newest page is not changed")
+    let more = try Self.page(Self.paged([Self.release("d", date: "2026-10-01")], next: "2026-10-01"))
+    #expect(merged.appending(more).nextBefore == "2026-10-01")
+    #expect(merged.credit != nil)
+  }
+
+  @Test func monthsGroupTheDaysAndNameThemInEachLanguage() throws {
+    let page = try Self.page(Self.paged([
+      Self.release("a", date: "2026-12-11"), Self.release("b", date: "2026-12-09"),
+      Self.release("c", date: "2026-11-30"), Self.release("d", date: "2025-02-03"),
+    ], next: nil))
+    let months = page.byMonth
+    #expect(months.map(\.id) == ["2026-12", "2026-11", "2025-02"])
+    #expect(months.first?.days.map(\.date) == ["2026-12-11", "2026-12-09"], "days stay inside their month")
+    #expect(months.map { $0.title(.en) } == ["December 2026", "November 2026", "February 2025"])
+    #expect(months.map { $0.title(.vi) } == ["Tháng 12, 2026", "Tháng 11, 2026", "Tháng 2, 2025"])
+  }
+
+  @Test func theSubtitleNamesTheOldestMonthLoaded() throws {
+    let newest = try Self.page(Self.paged([Self.release("a", date: "2026-12-11")], next: "2026-12-11"))
+    #expect(newest.historySubtitle(.en) == "Back to December 2026")
+    #expect(newest.historySubtitle(.vi) == "Từ tháng 12, 2026 đến nay")
+    let more = try Self.page(Self.paged([Self.release("b", date: "2024-03-05")], next: nil))
+    #expect(newest.appending(more).historySubtitle(.en) == "Back to March 2024")
+    #expect(newest.appending(more).historySubtitle(.vi) == "Từ tháng 3, 2024 đến nay")
+    #expect(try Self.page(Self.paged([], next: nil)).historySubtitle(.en) == nil, "nothing loaded, no subtitle")
+  }
+
+  @Test func theFilterNamesItselfInEachLanguage() {
+    #expect(ModelReleaseFilter.allCases.map { $0.label } == ["All", "Upstream", "Flagship"])
+    #expect(ModelReleaseFilter(rawValue: "flagship") == .flagship && ModelReleaseFilter(rawValue: "x") == nil)
   }
 
   @Test func anUnknownKindLosesOnlyThatRelease() throws {

@@ -1,3 +1,4 @@
+import { resolveOrgAvatars } from "../model-releases/org-avatars.js";
 import { releaseFactsOf, writeModelReleases } from "../model-releases/store.js";
 import { recordStep } from "../run-stats.js";
 import { safeStep } from "../workflow-step.js";
@@ -22,5 +23,13 @@ export async function collectModelReleases(
     { steps }
   );
   recordStep(steps, "model-releases", `${written} upserted`);
+  const avatars = await safeStep(
+    step,
+    "model-org-avatars",
+    0,
+    () => resolveOrgAvatars(env.DB, Math.floor(Date.now() / 1000)),
+    { steps }
+  );
+  recordStep(steps, "model-org-avatars", `${avatars} resolved`);
   return written;
 }

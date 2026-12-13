@@ -1,7 +1,7 @@
 import AIDRKit
 import SwiftUI
 
-/// Compare, from a release: pick another model of the last 14 days, then read
+/// Compare, from a release: pick another model of the loaded history, then read
 /// the two side by side (`ModelComparison`): every spec, then every benchmark
 /// either card states. A value a source did not state reads "Not published".
 struct ModelCompareSheet: View {
@@ -38,7 +38,7 @@ struct ModelCompareSheet: View {
         }
         .navigationDestination(item: $otherKey) { key in
           if let base, let other = choices.first(where: { $0.id == key }) {
-            ModelCompareTable(left: ListedModel(model: base, org: release.org), right: other, lang: lang) { dismiss() }
+            ModelCompareTable(left: ListedModel(model: base, org: release.org, logoURL: release.logoURL), right: other, lang: lang) { dismiss() }
           }
         }
     }
@@ -50,7 +50,7 @@ struct ModelCompareSheet: View {
       ContentUnavailableView {
         Label(t("Chưa có model nào khác", "No other model yet"), systemImage: "cube.transparent")
       } description: {
-        Text(t("14 ngày qua chỉ có model này.", "This is the only model of the last 14 days."))
+        Text(t("Danh sách đã tải chỉ có model này.", "This is the only model in the list you loaded."))
       }
       .accessibilityIdentifier("compare-empty")
     } else {
@@ -77,7 +77,7 @@ struct ModelCompareSheet: View {
           ForEach(choices) { choice in
             Button { otherKey = choice.id } label: {
               HStack(spacing: Spacing.md) {
-                ProviderMark(org: choice.org, size: 32)
+                ProviderMark(org: choice.org, logoURL: choice.logoURL, size: 32, isDecorative: true)
                 VStack(alignment: .leading, spacing: 1) {
                   Text(choice.model.name)
                     .font(.inter(16, .semibold, relativeTo: .body))
@@ -163,7 +163,7 @@ private struct ModelCompareTable: View {
 
   private func side(_ listed: ListedModel) -> some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
-      ProviderMark(org: listed.org, size: 32)
+      ProviderMark(org: listed.org, logoURL: listed.logoURL, size: 32, isDecorative: true)
       Text(listed.model.name)
         .font(.inter(15, .semibold, relativeTo: .subheadline))
         .foregroundStyle(Palette.foreground)

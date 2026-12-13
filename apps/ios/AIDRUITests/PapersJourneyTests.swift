@@ -23,6 +23,7 @@ final class PapersJourneyTests: XCTestCase {
       "-AIDR_FIXTURE", "appstore",
       "-aidr.ui.tab", tab,
       "-aidr.read.reset", "YES",
+      "-aidr.ui.modelsFilterReset", "YES",
     ]
     if !keepPrefs { app.launchArguments += ["-aidr.ui.prefs", #"{"language":"\#(language)"}"#] }
     if !keepCard { app.launchArguments += ["-aidr.ui.paperCardReset", "YES"] }
@@ -147,7 +148,7 @@ final class PapersJourneyTests: XCTestCase {
         format: "identifier BEGINSWITH 'model-release-' AND NOT (identifier BEGINSWITH 'model-release-story-') AND label CONTAINS %@",
         kind)).firstMatch
     }
-    XCTAssertTrue(release("Open weights").waitForExistence(timeout: 10), "an open-weight release")
+    XCTAssertTrue(release("Open Weight").waitForExistence(timeout: 10), "an open-weight release")
     XCTAssertTrue(Driver.reveal(app, release("API")), "an API release")
     attachShot(app, "papers-models-en")
 
@@ -172,7 +173,7 @@ final class PapersJourneyTests: XCTestCase {
     // Compare: pick another model, read the two side by side, and a gap stays a gap.
     Driver.tap(app, element(app, "model-compare"))
     let other = element(app, "compare-pick-hf:pebblestack/pebble-vision-2b")
-    XCTAssertTrue(other.waitForExistence(timeout: 10), "the other models of the last 14 days")
+    XCTAssertTrue(other.waitForExistence(timeout: 10), "the other models in the list")
     XCTAssertTrue(element(app, "compare-pick-api:quillworks/quill-swift").exists, "an API model can be picked too")
     XCTAssertFalse(element(app, "compare-pick-hf:fernlab/fern-3-8b").exists, "a model is not compared with itself")
     other.tap()
@@ -196,6 +197,46 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertEqual(stories.count, 2, "both stories about Fern-3")
     Driver.tap(app, stories.firstMatch)
     XCTAssertTrue(element(app, "story-headline").waitForExistence(timeout: 20), "the release opened its story")
+  }
+
+  @MainActor
+  func testTheModelsTimelineFiltersToFlagshipAndShowsMoreHistory() {
+    let app = launch()
+    XCTAssertTrue(Driver.waitForDigest(app), "Today painted")
+    Driver.openTopicSheet(app)
+    let pick = element(app, "daily-pick-models")
+    XCTAssertTrue(pick.waitForExistence(timeout: 5), "Daily picks in the topic sheet")
+    Driver.tap(app, pick)
+    guard waitFor(app, "models-header", "Model releases did not open") else { return }
+    func row(_ name: String) -> XCUIElement {
+      app.descendants(matching: .any).matching(NSPredicate(
+        format: "identifier BEGINSWITH 'model-release-' AND label CONTAINS %@", name)).firstMatch
+    }
+    XCTAssertTrue(row("Tidecast").waitForExistence(timeout: 10), "the newest page lists every release")
+    XCTAssertTrue(row("Quill Swift").exists)
+    XCTAssertTrue(row("Quill Swift").label.contains("Flagship"), "a flagship row wears the badge: \(row("Quill Swift").label)")
+    XCTAssertFalse(row("Tidecast").label.contains("Flagship"))
+    XCTAssertFalse(row("Plover-Lite").exists, "older history waits behind Show more")
+
+    Driver.tap(app, element(app, "models-filter-flagship"))
+    XCTAssertTrue(row("Marlin-2").waitForExistence(timeout: 10), "the flagship filter reaches back to an older flagship")
+    XCTAssertTrue(row("Fern-3").exists && row("Quill Swift").exists)
+    XCTAssertTrue(Driver.poll(timeout: 10) { !row("Tidecast").exists }, "no release that is not a flagship")
+    XCTAssertFalse(row("Pebble-Vision").exists)
+    XCTAssertFalse(row("Plover-Lite").exists)
+    XCTAssertFalse(element(app, "models-show-more").exists, "the filter's history fits one page")
+    attachShot(app, "papers-models-flagship-en")
+
+    Driver.tap(app, element(app, "models-filter-all"))
+    XCTAssertTrue(row("Tidecast").waitForExistence(timeout: 10), "All brings every release back")
+    let more = element(app, "models-show-more")
+    XCTAssertTrue(Driver.reveal(app, more), "Show more ends the list")
+    Driver.tap(app, more)
+    let older = row("Plover-Lite")
+    XCTAssertTrue(Driver.reveal(app, older), "the second page adds an older release")
+    XCTAssertTrue(row("Marlin-2").exists || Driver.reveal(app, row("Marlin-2")), "and the one before it")
+    XCTAssertTrue(Driver.poll(timeout: 10) { !more.exists }, "Show more goes when there is no more history")
+    attachShot(app, "papers-models-history-en")
   }
 
   @MainActor

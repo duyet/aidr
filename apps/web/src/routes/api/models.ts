@@ -8,7 +8,10 @@ import {
   resolveApiRequestLocale,
 } from "../../lib/locale-response";
 import { localeCacheControl } from "../../lib/locale-url";
-import { getModelReleases } from "../../lib/model-releases";
+import {
+  getModelReleases,
+  parseModelReleaseFilter,
+} from "../../lib/model-releases";
 
 const MODELS_CACHE_CONTROL =
   "public, max-age=300, s-maxage=600, stale-while-revalidate=1800";
@@ -41,11 +44,14 @@ export const Route = createFileRoute("/api/models")({
 
         const url = new URL(request.url);
         const { days, before } = feedDaysAndBefore(url.searchParams);
+        const limit = Number.parseInt(url.searchParams.get("limit") ?? "", 10);
         try {
           const body = await getModelReleases(readSession(db), {
             lang,
             days,
             before,
+            filter: parseModelReleaseFilter(url.searchParams.get("filter")),
+            limit: Number.isFinite(limit) ? limit : undefined,
           });
           const policy = localeCacheControl(url.search, MODELS_CACHE_CONTROL);
           return withEtag(

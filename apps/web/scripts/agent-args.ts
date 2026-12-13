@@ -35,6 +35,7 @@ const COMMAND_FLAGS: Record<string, readonly string[]> = {
   ],
   "backfill-tags": ["apply"],
   "backfill-papers": ["days"],
+  "backfill-models": ["since", "csv"],
   "story-caption": ["channel", "apply"],
 };
 
@@ -55,6 +56,8 @@ const VALUE_FLAGS = new Set([
   "canonical",
   "max-calls",
   "days",
+  "since",
+  "csv",
 ]);
 
 export function parseArgs(argv: readonly string[]): Args | { error: string } {
