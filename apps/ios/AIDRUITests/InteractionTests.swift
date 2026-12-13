@@ -1,6 +1,7 @@
 import XCTest
 
 final class InteractionTests: XCTestCase {
+  private static let galleryStoryID = "f1a00003c0ffee03"
   private var savedPrefs = false
 
   override func setUp() {
@@ -40,15 +41,50 @@ final class InteractionTests: XCTestCase {
 
   @MainActor
   func testLongPressingADigestRowOffersItsStory() {
-    let app = launchToday()
-    Driver.row(app, 1).press(forDuration: 1.2)
+    openFromMenu(launchToday(), row: 1)
+  }
+
+  @MainActor
+  func testLongPressingAGalleryLeadRowOffersItsStory() {
+    openFromMenu(launchGalleryFixture(lead: Self.galleryStoryID), row: 1)
+  }
+
+  @MainActor
+  func testLongPressingAGalleryRowBelowTheLeadOffersItsStory() {
+    openFromMenu(launchGalleryFixture(lead: nil), row: 2)
+  }
+
+  @MainActor
+  private func launchGalleryFixture(lead: String?) -> XCUIApplication {
+    XCUIDevice.shared.appearance = .light
+    let app = Driver.app()
+    app.launchArguments += ["-AIDR_FIXTURE", "appstore", "-aidr.ui.fixtureGallery", "YES"]
+    if let lead { app.launchArguments += ["-aidr.ui.fixtureLead", lead] }
+    app.launch()
+    if !Driver.waitForDigest(app) {
+      failWithScreen(app, "interaction-gallery-today", "digest row 1 never appeared")
+    }
+    Thread.sleep(forTimeInterval: 2)
+    return app
+  }
+
+  @MainActor
+  private func openFromMenu(_ app: XCUIApplication, row: Int) {
+    let digest = Driver.row(app, row)
+    XCTAssertTrue(digest.waitForExistence(timeout: 10), "digest row \(row)")
+    if row > 1 { XCTAssertTrue(Driver.reveal(app, digest), "digest row \(row) never reached the screen") }
+    digest.press(forDuration: 1.2)
     let open = app.buttons["Open"]
     guard open.waitForExistence(timeout: 10) else {
-      return failWithScreen(app, "interaction-peek", "no menu after a long press on digest row 1")
+      let opened = Driver.element(app, "story-screen").exists
+      return failWithScreen(
+        app, "interaction-peek",
+        "no menu after a long press on digest row \(row)" + (opened ? ": the press opened the story instead" : ""))
     }
     XCTAssertTrue(app.buttons["Like"].exists || app.buttons["Unlike"].exists, "Like")
     XCTAssertTrue(app.buttons["Share"].exists, "Share")
     XCTAssertTrue(app.buttons["Copy link"].exists, "Copy link")
+    XCTAssertFalse(Driver.element(app, "story-screen").exists, "the press alone must not open the story")
     attachShot(app, "interaction-peek-menu")
     open.tap()
     XCTAssertTrue(Driver.element(app, "story-screen").waitForExistence(timeout: 15), "story screen")

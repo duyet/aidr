@@ -94,6 +94,20 @@ struct AppStoreFixtureTests {
     #expect(AppStoreFixture.localVideo(for: video.url) == nil, "outside the fixture a video plays its own file")
   }
 
+  @Test func aLeadStoryMovesToDigestRowOne() throws {
+    let url = try #require(Bundle.main.url(forResource: "appstore", withExtension: "json"))
+    let data = try Data(contentsOf: url)
+    let plain = try #require(Self.feed(AppStoreFixture(data: data, gallery: true)).tldr).bulletsEn.compactMap(\.itemIds.first)
+    let pictures = try #require(plain.count >= 3 ? plain[2] : nil, "digest row 3")
+
+    let led = try Self.feed(AppStoreFixture(data: data, gallery: true, lead: pictures))
+    let rows = try #require(led.tldr).bulletsEn.compactMap(\.itemIds.first)
+    #expect(rows.first == pictures, "the lead story is digest row 1")
+    #expect(Array(rows.dropFirst()) == plain.filter { $0 != pictures }, "the others keep their order")
+    let lead = try #require(led.days.flatMap(\.items).first { $0.id == pictures })
+    #expect(StoryDetail.media(lead).count == 3, "the lead is a gallery of three pictures")
+  }
+
   @Test func everyStoryOpensByItsShortId() throws {
     let fixture = try Self.fixture()
     for item in try Self.feed(fixture).days.flatMap(\.items) {

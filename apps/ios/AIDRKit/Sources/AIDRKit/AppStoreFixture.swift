@@ -14,6 +14,7 @@ public struct AppStoreFixture: Sendable {
   public static var trendingRequested: Bool { UserDefaults.standard.bool(forKey: "aidr.ui.fixtureTrending") }
   public static var galleryRequested: Bool { UserDefaults.standard.bool(forKey: "aidr.ui.fixtureGallery") }
   public static var noPictureStory: String? { UserDefaults.standard.string(forKey: "aidr.ui.fixtureNoPicture") }
+  public static var leadStory: String? { UserDefaults.standard.string(forKey: "aidr.ui.fixtureLead") }
   static let clipName = "gallery-clip"
 
   struct Source: Decodable, Sendable {
@@ -123,12 +124,16 @@ public struct AppStoreFixture: Sendable {
   let trending: Bool
   let gallery: Bool
   let noPicture: String?
+  let lead: String?
 
-  public init(data: Data, trending: Bool = false, gallery: Bool = false, noPicture: String? = nil) throws {
+  public init(
+    data: Data, trending: Bool = false, gallery: Bool = false, noPicture: String? = nil, lead: String? = nil
+  ) throws {
     content = try APIClient.decode(Content.self, from: data)
     self.trending = trending
     self.gallery = gallery
     self.noPicture = noPicture
+    self.lead = lead
   }
 
   public func reply(to url: URL, now: Date = Date()) -> Reply {
@@ -214,7 +219,8 @@ public struct AppStoreFixture: Sendable {
     }
     let byId = Dictionary(uniqueKeysWithValues: content.stories.map { ($0.id, $0) })
     func bullets(_ text: (Bullet) -> String) -> [[String: Any]] {
-      content.digest.compactMap { bullet in
+      let ordered = content.digest.filter { $0.story == lead } + content.digest.filter { $0.story != lead }
+      return ordered.compactMap { bullet in
         guard let story = byId[bullet.story] else { return nil }
         return [
           "text": text(bullet), "item_ids": [story.id], "image_url": Self.pictureURL(story),
@@ -464,7 +470,8 @@ extension AppStoreFixture {
     let fixture: AppStoreFixture
     do {
       fixture = try AppStoreFixture(
-        data: Data(contentsOf: url), trending: trendingRequested, gallery: galleryRequested, noPicture: noPictureStory)
+        data: Data(contentsOf: url), trending: trendingRequested, gallery: galleryRequested, noPicture: noPictureStory,
+        lead: leadStory)
     } catch {
       fatalError("-AIDR_FIXTURE appstore: appstore.json does not decode: \(error)")
     }
