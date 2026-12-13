@@ -49,6 +49,17 @@ describe("lab aliases", () => {
       "ByteDance Seed": "bytedance",
       "bytedance-seed": "bytedance",
       MoonshotAI: "moonshotai",
+      Amazon: "amazon",
+      AI21: "ai21",
+      ai21labs: "ai21",
+      Reka: "reka",
+      RekaAI: "reka",
+      IBM: "ibm",
+      "ibm-granite": "ibm",
+      "Stability AI": "stability",
+      stabilityai: "stability",
+      "black-forest-labs": "blackforestlabs",
+      "Black Forest Labs": "blackforestlabs",
     };
     for (const [org, slug] of Object.entries(seen)) {
       expect(labOf(org), org).toBe(slug);
@@ -57,7 +68,6 @@ describe("lab aliases", () => {
 
   it("leaves other organizations to the Hugging Face avatar", () => {
     for (const org of [
-      "black-forest-labs",
       "ideogram-ai",
       "ACE-Music",
       "Nanbeige",

@@ -2675,18 +2675,22 @@ run without keeps them.
 **Logos.** `logo` is the first that exists of: (1) a curated mark of a
 major lab (OpenAI, Anthropic, Google/DeepMind, Meta, Mistral, xAI, DeepSeek,
 Alibaba/Qwen, Microsoft, NVIDIA, Cohere, Moonshot, Zhipu/Z.AI, MiniMax,
-ByteDance, Tencent, Apple, Thinking Machines), a 168 px PNG we serve from
+ByteDance, Tencent, Apple, Thinking Machines from AnyRouter's mark set;
+Amazon, AI21, Reka, IBM, Stability and Black Forest Labs from their Hugging
+Face organization avatar), a 168 px PNG we serve from
 `/media/providers/<lab>-v1.png` (`scripts/render-model-logos.sh`; a mark
-change gets a new file name). Organization names are matched by `orgKey`
+change gets a new file name). Every spelling a lab goes by is an alias, the
+Hugging Face id and the OpenRouter display name alike (`ai21labs` and `AI21`). Organization names are matched by `orgKey`
 (lowercase letters and digits), so `Z.AI`, `z-ai` and `zai-org` are one lab.
 (2) The organization's Hugging Face avatar, resolved by the
 `model-org-avatars` ingest step (migration 0100, `hf_org_avatars`): at most 20
 organizations a run, only those of Hugging Face models released in the last 30
 days with no curated mark, a miss (not an organization, a 404) stored as NULL,
 each row asked again after 14 days. A Hugging Face failure writes nothing and
-ends the step, and an app request never reaches Hugging Face. (3) null. Labs
-with no curated mark (Amazon, Black Forest Labs, Stability, IBM, AI21, Reka)
-take path 2. A logo is not a ranking input and changes no score.
+ends the step, and an app request never reaches Hugging Face. (3) null: an
+API-only model of an organization with no curated mark (OpenRouter lists no
+Hugging Face id for it) shows the monogram. A logo is not a ranking input and
+changes no score.
 
 **Grouping and order.** Models of one family (`modelFamily`: the name before
 its first size or build word, `Qwen4-35B-A3B` is `Qwen4`) from one

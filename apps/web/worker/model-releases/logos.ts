@@ -37,6 +37,12 @@ const LAB_ALIASES = {
   tencent: ["tencent", "tencenthunyuan", "hunyuan"],
   apple: ["apple"],
   thinkingmachines: ["thinkingmachines", "thinkingmachineslab"],
+  amazon: ["amazon", "aws"],
+  ai21: ["ai21", "ai21labs"],
+  reka: ["reka", "rekaai", "rekalabs"],
+  ibm: ["ibm", "ibmgranite", "ibmresearch"],
+  stability: ["stability", "stabilityai"],
+  blackforestlabs: ["blackforestlabs", "bfl"],
 } as const;
 
 export type LabSlug = keyof typeof LAB_ALIASES;
