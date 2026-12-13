@@ -190,8 +190,7 @@ type ClerkWebhookEventResult =
   | { action: "ignored"; type: string };
 
 type ClerkEventParseResult =
-  | { ok: true; result: ClerkWebhookEventResult }
-  | { ok: false; error: string };
+  { ok: true; result: ClerkWebhookEventResult } | { ok: false; error: string };
 
 const HANDLED_EVENT_TYPES: ClerkWebhookEventType[] = [
   "user.created",

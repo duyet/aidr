@@ -45,11 +45,7 @@ export type SuggestionField = "title" | "summary";
 type SuggestionTarget = SuggestionField | "auto";
 export type SuggestionLang = "vi" | "en";
 type SuggestionStatus =
-  | "pending"
-  | "reviewing"
-  | "accepted"
-  | "needs_review"
-  | "rejected";
+  "pending" | "reviewing" | "accepted" | "needs_review" | "rejected";
 
 interface SubmitSuggestionInput {
   itemId: string;
@@ -62,8 +58,7 @@ interface SubmitSuggestionInput {
 }
 
 type SubmitSuggestionResult =
-  | { ok: true; id: string }
-  | { ok: false; error: string };
+  { ok: true; id: string } | { ok: false; error: string };
 
 export function validateSuggestionText(suggestion: string): string | null {
   const trimmed = suggestion.trim();

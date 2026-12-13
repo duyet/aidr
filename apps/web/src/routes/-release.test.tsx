@@ -69,8 +69,7 @@ const FIXTURE: Release = {
 };
 
 type Loaded =
-  | { kind: "release"; release: Release }
-  | { kind: "missing"; lang: Lang };
+  { kind: "release"; release: Release } | { kind: "missing"; lang: Lang };
 
 function render(data: Loaded, lang: Lang): string {
   vi.spyOn(Route, "useLoaderData").mockReturnValue(data);

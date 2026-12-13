@@ -23,8 +23,7 @@ const EVENT_MIN_SHARED_TOKENS = 3;
 type GateReason = "chrome" | "short" | "missing" | "draft" | "qa";
 
 export type Postability =
-  | { ok: true }
-  | { ok: false; reason: GateReason; issues?: string[] };
+  { ok: true } | { ok: false; reason: GateReason; issues?: string[] };
 
 export function postability(story: {
   title: string;

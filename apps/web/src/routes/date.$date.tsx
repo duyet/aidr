@@ -34,8 +34,7 @@ import type { Lang } from "../lib/types";
 import { weekPath } from "../lib/week";
 
 type LoaderResult =
-  | { kind: "day"; archive: DayArchive }
-  | { kind: "missing"; lang: Lang };
+  { kind: "day"; archive: DayArchive } | { kind: "missing"; lang: Lang };
 
 function isEmptyArchive(archive: DayArchive): boolean {
   return !archive.day && !archive.tldr;

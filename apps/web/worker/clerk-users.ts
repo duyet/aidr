@@ -337,11 +337,7 @@ export function parseClerkUserList(
 }
 
 type ClerkUserSyncStatus =
-  | "ok"
-  | "unconfigured"
-  | "not_found"
-  | "throttled"
-  | "error";
+  "ok" | "unconfigured" | "not_found" | "throttled" | "error";
 
 const CLERK_SYNC_MIN_INTERVAL_SEC = 10;
 

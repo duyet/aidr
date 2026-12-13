@@ -123,8 +123,7 @@ interface McpResourceRead {
 }
 
 type McpResourceReadResult =
-  | { ok: true; value: McpResourceRead }
-  | { ok: false; error: string };
+  { ok: true; value: McpResourceRead } | { ok: false; error: string };
 
 export async function readMcpResource(
   db: D1Database,

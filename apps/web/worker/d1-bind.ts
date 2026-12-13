@@ -148,11 +148,7 @@ export function prepareTranslationQaInvalidation(
 const CONTENT_LOG_FIELDS = ["title", "summary"] as const;
 type ContentLogField = (typeof CONTENT_LOG_FIELDS)[number];
 export type ContentChangeReason =
-  | "ingest"
-  | "backfill"
-  | "suggestion"
-  | "admin"
-  | "correction";
+  "ingest" | "backfill" | "suggestion" | "admin" | "correction";
 
 function translationFieldLogSql(field: ContentLogField): string {
   return `INSERT INTO item_content_log (

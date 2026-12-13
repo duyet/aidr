@@ -29,8 +29,7 @@ import { getStoryCandidates } from "../../src/lib/story-queries.js";
 import type { FeedItem } from "../../src/lib/types.js";
 
 type PublicReadResult =
-  | { ok: true; value: unknown }
-  | { ok: false; error: string };
+  { ok: true; value: unknown } | { ok: false; error: string };
 
 async function runLatestAiNews(
   reader: DbReader,

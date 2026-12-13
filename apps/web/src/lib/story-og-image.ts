@@ -1,8 +1,5 @@
 export type StoryOgMime =
-  | "image/png"
-  | "image/jpeg"
-  | "image/gif"
-  | "image/webp";
+  "image/png" | "image/jpeg" | "image/gif" | "image/webp";
 
 export type RasterFormat = "png" | "jpeg" | "gif" | "webp";
 

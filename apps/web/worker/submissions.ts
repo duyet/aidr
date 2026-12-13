@@ -103,8 +103,7 @@ interface SubmitStoryInput {
 }
 
 type SubmitStoryResult =
-  | { ok: true; id: string }
-  | { ok: false; error: string };
+  { ok: true; id: string } | { ok: false; error: string };
 
 export async function submitStory(
   db: D1Database,

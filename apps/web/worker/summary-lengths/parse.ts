@@ -35,8 +35,7 @@ export type LengthRejectReason =
   | "missing";
 
 export type LengthVerdict =
-  | { ok: true; text: string }
-  | { ok: false; reason: LengthRejectReason };
+  { ok: true; text: string } | { ok: false; reason: LengthRejectReason };
 
 export interface LengthCheckInput {
   lang: "en" | "vi";

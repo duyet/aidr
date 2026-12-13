@@ -26,8 +26,7 @@ import {
 import { weeklyTitle } from "../lib/weekly-title";
 
 type LoaderResult =
-  | { kind: "week"; edition: WeekEdition }
-  | { kind: "missing"; lang: Lang };
+  { kind: "week"; edition: WeekEdition } | { kind: "missing"; lang: Lang };
 
 function otherLang(lang: Lang): Lang {
   return lang === "vi" ? "en" : "vi";

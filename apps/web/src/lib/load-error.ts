@@ -1,13 +1,7 @@
 import type { Lang } from "./types";
 
 export type LoadErrorSubject =
-  | "day"
-  | "story"
-  | "week"
-  | "weeks"
-  | "calendar"
-  | "papers"
-  | "models";
+  "day" | "story" | "week" | "weeks" | "calendar" | "papers" | "models";
 
 interface LoadErrorCopy {
   title: string;

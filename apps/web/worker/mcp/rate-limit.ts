@@ -13,8 +13,7 @@ async function readKey(request: Request): Promise<string> {
 }
 
 type McpReadLimitResult =
-  | { ok: true; remaining: number }
-  | { ok: false; retryAfterSec: number };
+  { ok: true; remaining: number } | { ok: false; retryAfterSec: number };
 
 export async function checkAnonymousMcpReadLimit(
   request: Request,

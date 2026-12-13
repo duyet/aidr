@@ -65,9 +65,7 @@ interface LocaleSources {
 }
 
 export type LocaleErrorCode =
-  | "invalid_locale"
-  | "repeated_locale"
-  | "conflicting_locale";
+  "invalid_locale" | "repeated_locale" | "conflicting_locale";
 
 export type LocaleResolution =
   | {
