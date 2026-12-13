@@ -50,7 +50,11 @@ final class TodayJourneyTests: XCTestCase {
       let app = launch(language: test.lang, locale: test.locale, prefs: Self.plist(test.prefs), arguments: test.system)
       assertDigest(app)
       let topic = app.buttons["topic-menu"].firstMatch
-      XCTAssertTrue(topic.waitForExistence(timeout: 20), "\(name): the topic button is gone from the bar")
+      guard topic.waitForExistence(timeout: 20) else {
+        failWithScreen(app, "topic-button-\(name)", "\(name): the topic button is gone from the bar")
+        app.terminate()
+        continue
+      }
       XCTAssertEqual(topic.label, test.title, "\(name): the label keeps the whole topic name")
       for id in ["topic-menu", "settings-button", "timeline-menu"] {
         XCTAssertTrue(app.buttons[id].firstMatch.isHittable, "\(name): \(id) is not in the bar")
