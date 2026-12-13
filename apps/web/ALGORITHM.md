@@ -2711,7 +2711,12 @@ public (`max-age=300`), an invalid one is a 400. ETag supported. Body:
       task: string | null;
       weights_url: string | null;
       api_url: string | null;
-      benchmarks: { dataset: string; metric: string; value: number }[]; // [] when the card states none
+      benchmarks: {
+        dataset: string;
+        metric: string;
+        value: number;
+      }
+      []; // [] when the card states none
     }
     [];
     stories: {
