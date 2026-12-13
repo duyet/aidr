@@ -68,6 +68,26 @@ struct ArchiveModelsTests {
     server.requests.filter { request in request.url?.path().hasSuffix(".md") == true }.count
   }
 
+  @Test func theDayKeepsTheEditionItAlreadyReadWhenTheServerSaysNotFound() async throws {
+    let cache = ContentCache(directory: dir)
+    let early = Date(timeIntervalSince1970: TimeInterval(ArchiveCalendar.epochDay("2026-11-21")! * 86_400))
+    try cache.write(Data(ArchiveDayTests.en.utf8), meta: ContentMeta(fetchedAt: early), for: .day("2026-11-20", .en))
+    let server = StubServer { _ in Reply(status: 404, body: Data(#"{"error":"not_found"}"#.utf8)) }
+    let model = ArchiveDayModel(date: "2026-11-20", lang: .en, client: ArchiveClient(api: server.client(), cache: cache))
+    await model.load(lang: .en)
+    #expect(dayRequests(server) == 1, "it did ask again")
+    #expect(model.phase == .loaded)
+    #expect(model.day == ArchiveDay.parse(markdown: ArchiveDayTests.en, date: "2026-11-20", lang: .en))
+  }
+
+  @Test func aDayNobodyHasReadIsEmptyWhenTheServerSaysNotFound() async throws {
+    let server = StubServer { _ in Reply(status: 404, body: Data(#"{"error":"not_found"}"#.utf8)) }
+    let model = ArchiveDayModel(date: "2026-11-20", lang: .en, client: client(server))
+    await model.load(lang: .en)
+    #expect(model.phase == .empty)
+    #expect(model.day == nil)
+  }
+
   // MARK: The week boundary, 2026-12-13T17:07Z = Monday 00:07 in Vietnam
 
   private nonisolated static let boundary = Date(

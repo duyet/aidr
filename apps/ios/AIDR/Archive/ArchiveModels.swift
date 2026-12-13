@@ -282,10 +282,15 @@ final class ArchiveDayModel {
     do {
       let fresh = try await client.fetchDay(target, lang: lang)
       guard target == date, lang == self.lang else { return }
-      day = fresh?.value
-      phase = fresh == nil ? .empty : .loaded
       refreshFailed = false
-      updatedAt = fresh?.meta.validatedAt
+      if let fresh {
+        day = fresh.value
+        phase = .loaded
+        updatedAt = fresh.meta.validatedAt
+      } else if day == nil {
+        // A 404 can be the server between two states; a day this device already showed does not stop existing.
+        phase = .empty
+      }
     } catch {
       guard target == date, lang == self.lang else { return }
       refreshFailed = true
