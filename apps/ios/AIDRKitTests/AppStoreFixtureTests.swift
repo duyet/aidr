@@ -278,9 +278,9 @@ struct AppStoreFixtureTests {
     #expect(older.nextBefore == nil, "the end of the history")
     let flagship = try page("&filter=flagship")
     #expect(flagship.releases.map(\.family) == ["Fern-3", "Quill Swift", "Marlin-2"])
-    #expect(flagship.releases.allSatisfy(\.flagship) && flagship.nextBefore == nil)
+    #expect(flagship.releases.allSatisfy { $0.flagship } && flagship.nextBefore == nil)
     let upstream = try page("&filter=upstream")
-    #expect(upstream.releases.allSatisfy(\.upstream))
+    #expect(upstream.releases.allSatisfy { $0.upstream })
     #expect(!upstream.releases.contains { $0.family == "Tidecast" || $0.family == "Plover-Lite" })
   }
 
