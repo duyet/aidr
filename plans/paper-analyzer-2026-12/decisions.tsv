@@ -49,3 +49,4 @@ ts	phase	decision	why	evidence	result
 2026-12-14T11:12:10Z	papers	paper thumbnails: arXiv first figure, HF social thumb, repo og, typographic fallback; web + iOS	owner request	feat/paper-thumbnails (sonnet high)	
 2026-12-14T11:13:41Z	ops	issue sweep: close fixed, fix small, list blocked; renovate rebase; worktree cleanup (9 removed)	owner: fix all issues, merge, release, clean up	sonnet high lane	
 2026-12-14T11:30:01Z	papers	owner picked B visual-first + all viz kinds (deck figures, source+context, concept map, trend over time)	AskUserQuestion answer	feat/papers-visual-first (opus medium)	
+2026-12-14T11:40:31Z	ops	review 18 stale remote branches: superseded/obsolete/land; delete list with SHAs	owner: review and merge all branches, clean up stale	sonnet high lane	
