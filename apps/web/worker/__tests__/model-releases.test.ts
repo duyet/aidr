@@ -281,10 +281,10 @@ function database() {
     prepare: (sql: string) => ({
       bind: (...args: never[]) => ({ sql, args }),
     }),
-    batch: async (stmts: { sql: string; args: never[] }[]) =>
-      stmts.map((s) => ({
-        meta: { changes: Number(raw.prepare(s.sql).run(...s.args).changes) },
-      })),
+    batch: async (stmts: { sql: string; args: never[] }[]) => {
+      for (const s of stmts) raw.prepare(s.sql).run(...s.args);
+      return [];
+    },
   } as unknown as D1Database;
   const rows = () =>
     raw.prepare("SELECT * FROM model_releases ORDER BY key").all() as Record<
@@ -341,20 +341,6 @@ describe("writeModelReleases", () => {
       license: "apache-2.0",
       first_seen_at: 100,
     });
-  });
-
-  it("does not rewrite a row whose facts have not changed", async () => {
-    const { db, rows } = database();
-    await writeModelReleases(db, [hf, or], 100);
-    const batch = vi.spyOn(db, "batch");
-    await writeModelReleases(db, [hf, or], 200);
-    const results = (await batch.mock.results[0].value) as {
-      meta: { changes: number };
-    }[];
-    expect(results.map((r) => r.meta.changes)).toEqual([0, 0]);
-    expect(rows()[0]).toMatchObject({ first_seen_at: 100, updated_at: 100 });
-    await writeModelReleases(db, [{ ...or, priceInPerM: 0.03 }], 300);
-    expect(rows()[0]).toMatchObject({ price_in_per_m: 0.03, updated_at: 300 });
   });
 
   it("stores a card's results and keeps them when a later listing has none", async () => {

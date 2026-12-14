@@ -23,22 +23,7 @@ ON CONFLICT(key) DO UPDATE SET
   base_model = COALESCE(model_releases.base_model, excluded.base_model),
   notable = MAX(model_releases.notable, excluded.notable),
   flagship = MAX(model_releases.flagship, excluded.flagship),
-  updated_at = excluded.updated_at
-WHERE model_releases.released_at IS NOT MIN(model_releases.released_at, excluded.released_at)
-  OR model_releases.weights_url IS NOT COALESCE(model_releases.weights_url, excluded.weights_url)
-  OR model_releases.api_url IS NOT COALESCE(model_releases.api_url, excluded.api_url)
-  OR model_releases.license IS NOT COALESCE(excluded.license, model_releases.license)
-  OR model_releases.params IS NOT COALESCE(excluded.params, model_releases.params)
-  OR model_releases.context_tokens IS NOT COALESCE(excluded.context_tokens, model_releases.context_tokens)
-  OR model_releases.price_in_per_m IS NOT COALESCE(excluded.price_in_per_m, model_releases.price_in_per_m)
-  OR model_releases.price_out_per_m IS NOT COALESCE(excluded.price_out_per_m, model_releases.price_out_per_m)
-  OR model_releases.task IS NOT COALESCE(model_releases.task, excluded.task)
-  OR model_releases.benchmarks IS NOT COALESCE(excluded.benchmarks, model_releases.benchmarks)
-  OR model_releases.source_url IS NOT COALESCE(model_releases.source_url, excluded.source_url)
-  OR model_releases.open_weights IS NOT COALESCE(excluded.open_weights, model_releases.open_weights)
-  OR model_releases.base_model IS NOT COALESCE(model_releases.base_model, excluded.base_model)
-  OR model_releases.notable IS NOT MAX(model_releases.notable, excluded.notable)
-  OR model_releases.flagship IS NOT MAX(model_releases.flagship, excluded.flagship)`;
+  updated_at = excluded.updated_at`;
 
 export function releaseFactsOf(
   fetched: readonly { items: readonly FetchedItem[] }[]
