@@ -81,8 +81,6 @@ better explanation". This replaces "we read no full text" for decks.
   failed every measured deck. Measurements:
   `plans/paper-analyzer-2026-12/fulltext-results.md`.
 
-
-
 Both endpoints are public, language-neutral JSON, cached 5 minutes in the
 browser and 15 at the edge (`PAPERS_CACHE_CONTROL`), with an ETag.
 
