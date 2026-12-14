@@ -15,7 +15,7 @@ enum DailyPick: String, CaseIterable, Identifiable {
   func title(_ lang: Lang) -> String {
     switch self {
     case .paper: lang.pick("Paper trong ngày", "Paper of the day")
-    case .models: lang.pick("Model mới ra mắt", "Model releases")
+    case .models: "Model releases"
     }
   }
 

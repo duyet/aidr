@@ -14,7 +14,7 @@ extension TodayTimeline {
     switch self {
     case .news: "AI;DR"
     case .papers: lang.pick("Paper", "Papers")
-    case .models: lang.pick("Model", "Models")
+    case .models: "Models"
     }
   }
 

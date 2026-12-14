@@ -247,7 +247,7 @@ final class PapersJourneyTests: XCTestCase {
     savedPrefs = true
     let app = launch(language: "vi")
     XCTAssertTrue(Driver.waitForDigest(app), "Today painted")
-    chooseTimeline(app, "models", title: "Model mới ra mắt")
+    chooseTimeline(app, "models", title: "Model releases")
     guard waitFor(app, "models-header", "Models did not show the releases") else { return }
     let header = element(app, "models-header")
     XCTAssertTrue(header.label.contains("Model releases"), "owner 2026-12-14: the listing is not translated: \(header.label)")
@@ -266,7 +266,7 @@ final class PapersJourneyTests: XCTestCase {
     savedPrefs = true
     let app = launch(language: "vi")
     XCTAssertTrue(Driver.waitForDigest(app), "Today painted")
-    chooseTimeline(app, "models", title: "Model mới ra mắt")
+    chooseTimeline(app, "models", title: "Model releases")
     guard waitFor(app, "models-header", "Models did not show the releases") else { return }
     let quill = app.descendants(matching: .any).matching(NSPredicate(
       format: "identifier BEGINSWITH 'model-release-' AND label CONTAINS 'Quill Swift'")).firstMatch
