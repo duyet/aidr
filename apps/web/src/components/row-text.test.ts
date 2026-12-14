@@ -95,3 +95,35 @@ describe("storySummaries", () => {
     ).toEqual([{ lang: "en", text: "English body" }]);
   });
 });
+
+describe("storySummaries length", () => {
+  const item = {
+    summary: "Short.",
+    summary_vi: "Ngắn.",
+    summary_very_short: "Tiny.",
+    summary_very_short_vi: "Rất ngắn.",
+    summary_medium: "Medium text that two lines cannot hold.",
+    summary_medium_vi: "Vừa.",
+  };
+
+  it("shows the very short version in a row when the reader picked it", () => {
+    expect(
+      storySummaries(item, "en", { ...single, summaryLength: "very_short" })
+    ).toEqual([{ lang: "en", text: "Tiny." }]);
+  });
+
+  it("keeps short in a row for medium, since two lines cannot hold it", () => {
+    expect(
+      storySummaries(item, "vi", { ...single, summaryLength: "medium" })
+    ).toEqual([{ lang: "vi", text: "Ngắn." }]);
+  });
+
+  it("falls back to short when the very short version is missing", () => {
+    expect(
+      storySummaries({ ...item, summary_very_short: null }, "en", {
+        ...single,
+        summaryLength: "very_short",
+      })
+    ).toEqual([{ lang: "en", text: "Short." }]);
+  });
+});

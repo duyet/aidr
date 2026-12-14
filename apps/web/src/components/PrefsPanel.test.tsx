@@ -27,6 +27,10 @@ Element.prototype.scrollIntoView = () => {};
 Element.prototype.checkVisibility = () => true;
 
 vi.mock("../lib/analytics/track", () => ({ track: vi.fn() }));
+const features = vi.hoisted(() => ({ summaryLengths: false }));
+vi.mock("../lib/features-fn", () => ({
+  fetchFeatures: async () => ({ summaryLengths: features.summaryLengths }),
+}));
 const themes = vi.hoisted(() => ({ theme: "system", setTheme: vi.fn() }));
 vi.mock("next-themes", () => ({
   useTheme: () => ({
@@ -44,6 +48,7 @@ afterEach(() => {
   vi.mocked(track).mockClear();
   themes.setTheme.mockClear();
   themes.theme = "system";
+  features.summaryLengths = false;
   window.matchMedia = realMatchMedia;
   document.documentElement.classList.remove("dark");
 });
@@ -504,5 +509,28 @@ describe("PrefsPanel quick looks and reset", () => {
     expect(prefs()).toEqual(DEFAULT_PREFS);
     expect(themes.setTheme).toHaveBeenCalledWith("system");
     expect(track).toHaveBeenCalledWith("prefs_change", { pref: "reset" });
+  });
+});
+
+describe("PrefsPanel summary length", () => {
+  it("has no length control while the Worker flag is off", async () => {
+    renderPanel();
+    await openPanel();
+    expect(
+      screen.queryByRole("radiogroup", { name: "Summary length" })
+    ).toBeNull();
+  });
+
+  it("shows the control when the flag is on, and saves and tracks the pick", async () => {
+    features.summaryLengths = true;
+    const { prefs } = renderPanel();
+    await openPanel();
+    expect(checked("Summary length")).toEqual(["Short"]);
+    await pick("Summary length", "Very short");
+    expect(prefs().summaryLength).toBe("very_short");
+    expect(track).toHaveBeenCalledWith("prefs_change", {
+      pref: "summaryLength",
+      pref_value: "very_short",
+    });
   });
 });

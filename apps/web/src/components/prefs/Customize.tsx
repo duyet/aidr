@@ -1,9 +1,10 @@
 import { THEME_IDS, THEMES } from "@aidr/ui/themes";
 import { Button } from "@ui-sdk/react/button";
 import { useTheme } from "next-themes";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { EventParams } from "../../lib/analytics/events";
 import { track } from "../../lib/analytics/track";
+import { fetchFeatures } from "../../lib/features-fn";
 import { useLang } from "../../lib/lang-context";
 import {
   type Accent,
@@ -22,6 +23,7 @@ import {
   type TldrView,
   usePrefs,
 } from "../../lib/prefs";
+import type { SummaryLength } from "../../lib/summary-length";
 import type { Lang } from "../../lib/types";
 import { Bi } from "../Bi";
 import { TasteControls } from "../topics/TasteControls";
@@ -45,7 +47,8 @@ type EnumPref =
   | "tldrCount"
   | "tldrCols"
   | "tldrView"
-  | "feedDays";
+  | "feedDays"
+  | "summaryLength";
 type FlagPref = "thumbs" | "votes" | "sidebar" | "summaries" | "infiniteDays";
 
 const LAYOUTS: Option<Layout>[] = [
@@ -98,6 +101,12 @@ const LANGS: Option<Lang | "both">[] = [
 const LEADS: Option<Lang>[] = [
   { value: "vi", vi: "VI trước", en: "VI first" },
   { value: "en", vi: "EN trước", en: "EN first" },
+];
+
+const SUMMARY_LENGTH_OPTIONS: Option<SummaryLength>[] = [
+  { value: "very_short", vi: "Rất ngắn", en: "Very short" },
+  { value: "short", vi: "Ngắn", en: "Short" },
+  { value: "medium", vi: "Vừa", en: "Medium" },
 ];
 
 const NEXT_THEME: Record<Mode, string> = {
@@ -189,6 +198,18 @@ export function Customize({
   const { prefs, setPrefs } = usePrefs();
   const { theme, resolvedTheme, setTheme } = useTheme();
   const [more, setMore] = useState(false);
+  const [lengthsOn, setLengthsOn] = useState(false);
+  useEffect(() => {
+    let stale = false;
+    fetchFeatures()
+      .then((features) => {
+        if (!stale) setLengthsOn(features.summaryLengths);
+      })
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+  }, []);
   const mode = modeOf(prefs.bg, theme);
 
   const lead = (next: Lang) => {
@@ -494,6 +515,14 @@ export function Customize({
               checked={prefs.summaries}
               onChange={(on) => setFlag("summaries", on)}
             />
+            {lengthsOn && (
+              <PrefChoice
+                inline
+                pref="summaryLength"
+                label={{ vi: "Độ dài tóm tắt", en: "Summary length" }}
+                options={SUMMARY_LENGTH_OPTIONS}
+              />
+            )}
             <Toggle
               label={<Bi vi="Chủ đề" en="Categories" inline />}
               checked={prefs.sections.categories}

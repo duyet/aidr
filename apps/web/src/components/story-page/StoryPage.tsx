@@ -62,7 +62,11 @@ export function StoryPage({
   const [sheetOpen, setSheetOpen] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
 
-  const view = { bilingual: prefs.bilingual, first: prefs.bilingualFirst };
+  const view = {
+    bilingual: prefs.bilingual,
+    first: prefs.bilingualFirst,
+    length: prefs.summaryLength,
+  };
   const titles = titleParts(item, lang, view);
   const summaries = summaryParts(item, lang, view);
   const fallbackFromEnglish = !prefs.bilingual && titles[0]?.lang !== lang;

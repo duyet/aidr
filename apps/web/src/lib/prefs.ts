@@ -12,6 +12,11 @@ import {
 } from "@aidr/ui/themes";
 import { createContext, useContext } from "react";
 import { cleanInterests, type InterestId } from "./interests";
+import {
+  DEFAULT_SUMMARY_LENGTH,
+  SUMMARY_LENGTHS,
+  type SummaryLength,
+} from "./summary-length";
 
 export type ReaderFont = "sans" | "serif";
 export type ReaderDensity =
@@ -103,6 +108,7 @@ export interface Prefs {
   votes: boolean;
   sidebar: boolean;
   summaries: boolean;
+  summaryLength: SummaryLength;
   feedDays: FeedDays;
   infiniteDays: boolean;
   interests: InterestId[];
@@ -140,6 +146,7 @@ export const DEFAULT_PREFS: Prefs = {
   votes: false,
   sidebar: true,
   summaries: false,
+  summaryLength: DEFAULT_SUMMARY_LENGTH,
   feedDays: 3,
   infiniteDays: false,
   interests: [],
@@ -166,6 +173,7 @@ const PREF_CHOICES = {
   tldrView: TLDR_VIEWS,
   newsCols: NEWS_COLS,
   feedDays: FEED_DAYS,
+  summaryLength: SUMMARY_LENGTHS,
 } as const satisfies { [K in keyof Prefs]?: readonly Prefs[K][] };
 
 type ChoicePref = keyof typeof PREF_CHOICES;
@@ -245,6 +253,7 @@ export function parsePrefs(raw: string | null): Prefs {
     votes: flag(s, "votes"),
     sidebar: flag(s, "sidebar"),
     summaries: flag(s, "summaries"),
+    summaryLength: choice(s, "summaryLength"),
     feedDays: choice(s, "feedDays"),
     infiniteDays: flag(s, "infiniteDays"),
     interests: cleanInterests(s.interests),

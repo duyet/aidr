@@ -162,3 +162,39 @@ describe("DialogHeader", () => {
     );
   });
 });
+
+describe("StoryDetail summary length", () => {
+  const long = {
+    ...item,
+    summary_very_short: "Tiny.",
+    summary_medium: "A much longer English summary.",
+  };
+
+  it("renders short with the default prefs the server uses, then swaps to the saved length", () => {
+    const server = detail({}, "en", { item: long });
+    expect(server).toContain("English summary.");
+    expect(server).not.toContain("Tiny.");
+    const client = detail({ summaryLength: "very_short" }, "en", {
+      item: long,
+    });
+    expect(client).toContain("Tiny.");
+    expect(client).not.toContain(">English summary.<");
+    expect(detail({ summaryLength: "medium" }, "en", { item: long })).toContain(
+      "A much longer English summary."
+    );
+  });
+
+  it("keeps a Vietnamese reader on Vietnamese short when no Vietnamese version exists", () => {
+    const html = detail({ summaryLength: "medium" }, "vi", { item: long });
+    expect(html).toContain("Bản tiếng Việt.");
+    expect(html).not.toContain("much longer");
+  });
+
+  it("does not offer a suggestion on a version other than short", () => {
+    const html = detail({ summaryLength: "very_short" }, "en", { item: long });
+    expect(html).not.toContain('data-suggest-field="summary"');
+    expect(detail({}, "vi", { item: long })).toContain(
+      'data-suggest-field="summary"'
+    );
+  });
+});

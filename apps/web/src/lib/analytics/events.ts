@@ -14,6 +14,7 @@ import type {
   TldrCount,
   TldrView,
 } from "../prefs";
+import type { SummaryLength } from "../summary-length";
 import {
   count,
   dim,
@@ -175,6 +176,11 @@ const TLDR_VIEWS = [
 ] as const satisfies readonly TldrView[];
 const NEWS_COLS = ["2", "3"] as const satisfies readonly `${NewsCols}`[];
 const FEED_DAYS = ["1", "3", "7"] as const satisfies readonly `${FeedDays}`[];
+const SUMMARY_LENGTHS = [
+  "very_short",
+  "short",
+  "medium",
+] as const satisfies readonly SummaryLength[];
 const LOOKS = ["compact", "newspaper", "night", "bilingual"] as const;
 
 export const PREF_VALUES = {
@@ -204,6 +210,7 @@ export const PREF_VALUES = {
   sidebar: ON_OFF,
   summaries: ON_OFF,
   feedDays: FEED_DAYS,
+  summaryLength: SUMMARY_LENGTHS,
   infiniteDays: ON_OFF,
   look: LOOKS,
   skin: THEME_IDS,

@@ -84,3 +84,65 @@ describe("summaryField", () => {
     expect(summaryField(en, false)).toBe("summary");
   });
 });
+
+describe("summaryParts length", () => {
+  const withLengths = {
+    ...item,
+    summary_very_short: "Very short.",
+    summary_very_short_vi: "Rất ngắn.",
+    summary_medium: "A longer English summary of the story.",
+    summary_medium_vi: null,
+  };
+
+  it("picks the saved length in the page language", () => {
+    expect(
+      summaryParts(withLengths, "en", { ...single, length: "very_short" })
+    ).toEqual([
+      { lang: "en", text: "Very short.", second: false, length: "very_short" },
+    ]);
+    expect(
+      summaryParts(withLengths, "en", { ...single, length: "medium" })[0]?.text
+    ).toBe("A longer English summary of the story.");
+  });
+
+  it("falls back to short in the same language, never to the other one", () => {
+    expect(
+      summaryParts(withLengths, "vi", { ...single, length: "medium" })
+    ).toEqual([
+      {
+        lang: "vi",
+        text: "Tóm tắt tiếng Việt.",
+        second: false,
+      },
+    ]);
+    const noEnglishMedium = { ...withLengths, summary_medium: undefined };
+    expect(
+      summaryParts(noEnglishMedium, "en", { ...single, length: "medium" })[0]
+    ).toMatchObject({ text: "English summary." });
+  });
+
+  it("uses the same length in each bilingual column", () => {
+    expect(
+      summaryParts(withLengths, "en", {
+        ...both("vi"),
+        length: "very_short",
+      }).map((p) => p.text)
+    ).toEqual(["Rất ngắn.", "Very short."]);
+  });
+
+  it("never marks a version other than short as the editable summary", () => {
+    const [part] = summaryParts(withLengths, "vi", {
+      ...single,
+      length: "very_short",
+    });
+    expect(summaryField(part, false)).toBeUndefined();
+    const [short] = summaryParts(withLengths, "vi", single);
+    expect(summaryField(short, false)).toBe("summary");
+  });
+
+  it("is today's short summary when no length is saved", () => {
+    expect(summaryParts(withLengths, "en", single)[0]?.text).toBe(
+      "English summary."
+    );
+  });
+});

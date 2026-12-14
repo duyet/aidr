@@ -1,16 +1,55 @@
 import { localizedTitle } from "../../lib/display-title";
 import { stripTitleMarker } from "../../lib/plain-text";
+import {
+  pickSummary,
+  type SummaryLength,
+  type SummaryVersions,
+} from "../../lib/summary-length";
 import type { FeedItem, Lang } from "../../lib/types";
 
 export interface StoryTextPart {
   lang: Lang;
   text: string;
   second: boolean;
+  length?: SummaryLength;
 }
 
 export interface BilingualView {
   bilingual: boolean;
   first: Lang;
+  length?: SummaryLength;
+}
+
+type SummaryFields = Pick<FeedItem, "summary" | "summary_vi"> &
+  Partial<
+    Pick<
+      FeedItem,
+      | "summary_very_short"
+      | "summary_very_short_vi"
+      | "summary_medium"
+      | "summary_medium_vi"
+    >
+  >;
+
+export function chosenSummary(
+  item: SummaryFields,
+  lang: Lang,
+  wanted: SummaryLength = "short"
+): { text: string | null; length: SummaryLength } {
+  const versions: SummaryVersions =
+    lang === "vi"
+      ? {
+          very_short: item.summary_very_short_vi ?? null,
+          short: item.summary_vi,
+          medium: item.summary_medium_vi ?? null,
+        }
+      : {
+          very_short: item.summary_very_short ?? null,
+          short: item.summary,
+          medium: item.summary_medium ?? null,
+        };
+  const picked = pickSummary(versions, wanted);
+  return picked ?? { text: null, length: "short" };
 }
 
 const present = (text: string | null | undefined): text is string =>
@@ -30,6 +69,7 @@ export function summaryField(
   part: StoryTextPart,
   bilingual: boolean
 ): "summary" | undefined {
+  if (part.length && part.length !== "short") return undefined;
   return bilingual && part.lang !== "vi" ? undefined : "summary";
 }
 
@@ -52,17 +92,24 @@ export function titleParts(
 }
 
 export function summaryParts(
-  item: Pick<FeedItem, "summary" | "summary_vi">,
+  item: SummaryFields,
   lang: Lang,
   view: BilingualView
 ): StoryTextPart[] {
+  const picked = {
+    vi: chosenSummary(item, "vi", view.length),
+    en: chosenSummary(item, "en", view.length),
+  };
+  const part = (l: Lang, i: number): StoryTextPart => ({
+    lang: l,
+    text: picked[l].text as string,
+    second: i > 0,
+    ...(picked[l].length === "short" ? {} : { length: picked[l].length }),
+  });
   if (view.bilingual) {
-    return columns({ vi: item.summary_vi, en: item.summary }, view.first);
+    const order: Lang[] = view.first === "vi" ? ["vi", "en"] : ["en", "vi"];
+    return order.filter((l) => present(picked[l].text)).map(part);
   }
-  if (lang === "vi" && present(item.summary_vi)) {
-    return [{ lang: "vi", text: item.summary_vi, second: false }];
-  }
-  return present(item.summary)
-    ? [{ lang: "en", text: item.summary, second: false }]
-    : [];
+  if (lang === "vi" && present(picked.vi.text)) return [part("vi", 0)];
+  return present(picked.en.text) ? [part("en", 0)] : [];
 }

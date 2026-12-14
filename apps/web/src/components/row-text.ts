@@ -1,6 +1,8 @@
 import { localizedTitle } from "../lib/display-title";
 import type { Prefs } from "../lib/prefs";
+import type { SummaryLength } from "../lib/summary-length";
 import type { FeedItem, Lang } from "../lib/types";
+import { chosenSummary } from "./story/story-text";
 
 export interface RowText {
   lang: Lang;
@@ -8,7 +10,9 @@ export interface RowText {
   fallbackFromEnglish?: boolean;
 }
 
-type View = Pick<Prefs, "bilingual" | "bilingualFirst">;
+type View = Pick<Prefs, "bilingual" | "bilingualFirst"> & {
+  summaryLength?: SummaryLength;
+};
 
 function languages(lang: Lang, view: View): Lang[] {
   if (!view.bilingual) return [lang];
@@ -35,14 +39,17 @@ export function storyTitles(
   );
 }
 
+type RowSummaryFields = Parameters<typeof chosenSummary>[0];
+
 export function storySummaries(
-  item: Pick<FeedItem, "summary" | "summary_vi">,
+  item: RowSummaryFields,
   lang: Lang,
   view: View
 ): RowText[] {
+  const wanted = view.summaryLength === "very_short" ? "very_short" : "short";
   const own: Record<Lang, string | null> = {
-    vi: item.summary_vi?.trim() || null,
-    en: item.summary?.trim() || null,
+    vi: chosenSummary(item, "vi", wanted).text?.trim() || null,
+    en: chosenSummary(item, "en", wanted).text?.trim() || null,
   };
   return languages(lang, view).flatMap((l) =>
     own[l] ? [{ lang: l, text: own[l] }] : []

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { readSession } from "./db";
+import { readerFeatures } from "./features";
 import { renderedStoryCardUrls } from "./og-cards";
 import { getStory } from "./story-queries";
 import type { FeedItem } from "./types";
@@ -12,7 +13,11 @@ export const fetchStory = createServerFn({ method: "GET" })
     if (!db) return null;
     try {
       const session = readSession(db);
-      const story = await getStory(session, data.idPrefix);
+      const story = await getStory(session, data.idPrefix, {
+        summaryLengths: readerFeatures(
+          env as { SUMMARY_LENGTHS_ENABLED?: string }
+        ).summaryLengths,
+      });
       if (!story) return null;
       return {
         ...story,

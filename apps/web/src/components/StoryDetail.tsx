@@ -13,7 +13,7 @@ import { ContentHistory } from "./story/ContentHistory";
 import { splitParagraphs } from "./story/lib";
 import { StoryMetaAside } from "./story/StoryMetaAside";
 import { StorySources } from "./story/StorySources";
-import { summaryField, summaryParts } from "./story/story-text";
+import { chosenSummary, summaryField, summaryParts } from "./story/story-text";
 import { TasteBar } from "./topics/TasteBar";
 
 export { fmtTime } from "./story/lib";
@@ -42,13 +42,18 @@ export function StoryDetail({
   const parts = summaryParts(item, lang, {
     bilingual: stacked,
     first: prefs.bilingualFirst,
+    length: prefs.summaryLength,
   });
   const vietnameseVisible =
     lang === "vi" || showBilingual || parts.some((part) => part.lang === "vi");
 
   const imageUrl = sanitizeImageUrl(item.image_url);
-  const paragraphsEn = splitParagraphs(item.summary);
-  const paragraphsVi = splitParagraphs(item.summary_vi);
+  const paragraphsEn = splitParagraphs(
+    chosenSummary(item, "en", prefs.summaryLength).text
+  );
+  const paragraphsVi = splitParagraphs(
+    chosenSummary(item, "vi", prefs.summaryLength).text
+  );
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const {

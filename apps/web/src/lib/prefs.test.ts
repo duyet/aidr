@@ -189,6 +189,7 @@ describe("prefs", () => {
       votes: false,
       sidebar: true,
       summaries: false,
+      summaryLength: "short",
       feedDays: 3,
       infiniteDays: false,
       interests: [],
@@ -211,6 +212,7 @@ describe("prefs", () => {
       votes: true,
       sidebar: false,
       summaries: true,
+      summaryLength: "very_short",
       feedDays: 7,
       infiniteDays: true,
     };
@@ -232,6 +234,7 @@ describe("prefs", () => {
         votes: 1,
         sidebar: "no",
         summaries: 1,
+        summaryLength: "long",
         feedDays: 5,
         infiniteDays: null,
       })
@@ -250,6 +253,7 @@ describe("prefs", () => {
       votes: false,
       sidebar: true,
       summaries: false,
+      summaryLength: "short",
       feedDays: 3,
       infiniteDays: false,
     });
