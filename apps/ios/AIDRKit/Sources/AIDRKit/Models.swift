@@ -31,21 +31,24 @@ public struct Feed: Decodable, Sendable, Equatable {
       && lhs.updatedAt == rhs.updatedAt && lhs.hasMore == rhs.hasMore
   }
 
+  /// A bad tldr, count or timestamp becomes nil; it never takes the stories down with it.
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
-    tldr = try c.decodeIfPresent(Tldr.self, forKey: .tldr)
+    tldr = try? c.decodeIfPresent(Tldr.self, forKey: .tldr)
     days = try c.decodeLossy(Day.self, forKey: .days)
     categories = try c.decodeLossy(CategoryCount.self, forKey: .categories)
     trending = try c.decodeLossy(TrendingTag.self, forKey: .trending)
     trendingPosts = try c.decodeLossy(TrendingPost.self, forKey: .trendingPosts)
     learnedKeywords = try c.decodeLossy(String.self, forKey: .learnedKeywords)
-    totalStories = try c.decodeIfPresent(Int.self, forKey: .totalStories)
-    updatedAt = try c.decodeIfPresent(Int64.self, forKey: .updatedAt)
+    totalStories = try? c.decodeIfPresent(Int.self, forKey: .totalStories)
+    updatedAt = try? c.decodeIfPresent(Int64.self, forKey: .updatedAt)
     hasMore = try c.decodeIfPresent(Bool.self, forKey: .hasMore)
     var byId: [String: Item] = [:]
     for day in days { for item in day.items where byId[item.id] == nil { byId[item.id] = item } }
     itemsById = byId
   }
+
+  var storyCount: Int { days.reduce(0) { $0 + $1.items.count } }
 
   public var updatedDate: Date? {
     updatedAt.map { Date(timeIntervalSince1970: TimeInterval($0) / 1000) }

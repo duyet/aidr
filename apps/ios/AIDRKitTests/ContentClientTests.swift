@@ -70,6 +70,67 @@ struct ContentClientTests {
     #expect(content.cached(.feed)?.data == good)
   }
 
+  private func feedBody(_ edit: (inout [String: Any]) -> Void) throws -> Data {
+    var json = try #require(try JSONSerialization.jsonObject(with: Fixtures.data("feed")) as? [String: Any])
+    edit(&json)
+    return try JSONSerialization.data(withJSONObject: json)
+  }
+
+  private func replacingGoodFeed(with bad: Data) async throws {
+    let good = try Fixtures.data("feed")
+    let flipped = OSAllocatedUnfairLock(initialState: false)
+    let server = StubServer { _ in
+      flipped.withLock { $0 } ? Reply(headers: ["ETag": "W/\"v2\""], body: bad) : Reply(headers: ["ETag": "W/\"v1\""], body: good)
+    }
+    let content = client(server)
+    let first = try #require(try await content.fetch(.feed))
+    flipped.withLock { $0 = true }
+    await #expect(throws: (any Error).self) { try await content.fetch(.feed) }
+    #expect(content.cached(.feed)?.data == good)
+    #expect(content.cached(.feed)?.meta.etag == "W/\"v1\"")
+    #expect(content.cached(.feed)?.meta.fetchedAt == first.meta.fetchedAt)
+  }
+
+  @Test func aFeedWhoseEveryStoryFailsToDecodeNeverReplacesAGoodCopy() async throws {
+    let bad = try feedBody { json in
+      var days = json["days"] as? [[String: Any]] ?? []
+      for index in days.indices {
+        let items = days[index]["items"] as? [[String: Any]] ?? []
+        days[index]["items"] = items.map { item -> [String: Any] in
+          var copy = item
+          copy["id"] = 7
+          return copy
+        }
+      }
+      json["days"] = days
+    }
+    try await replacingGoodFeed(with: bad)
+  }
+
+  @Test func aFeedWithNoDaysNeverReplacesAGoodCopy() async throws {
+    try await replacingGoodFeed(with: try feedBody { $0["days"] = [] as [Any] })
+  }
+
+  @Test func anEmptyFeedIsKeptWhenNothingIsSaved() async throws {
+    let body = try feedBody { $0["days"] = [] as [Any] }
+    let content = client(StubServer { _ in Reply(body: body) })
+    _ = try await content.fetch(.feed)
+    #expect(content.cached(.feed)?.data == body, "with nothing saved there is nothing to protect")
+  }
+
+  @Test func aBadTldrOrCountStillStoresTheFeed() async throws {
+    let body = try feedBody { json in
+      json["tldr"] = ["date": 5, "bullets_en": [String: Any]()] as [String: Any]
+      json["totalStories"] = "152"
+      json["updatedAt"] = "soon"
+    }
+    let content = client(StubServer { _ in Reply(body: body) })
+    _ = try await content.fetch(.feed)
+    let feed = try #require(content.cachedFeed())
+    #expect(feed.value.days.count == 4)
+    #expect(feed.value.totalStories == nil)
+  }
+
   @Test func aMissingDayOrWeekIsNilNotAnError() async throws {
     let server = StubServer { _ in Reply(status: 404) }
     let content = client(server)

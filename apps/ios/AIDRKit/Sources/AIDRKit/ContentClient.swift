@@ -79,7 +79,7 @@ public struct ContentClient: Sendable {
     case 404 where key.mayBeMissing:
       return nil
     case 200..<300:
-      let (provisional, remember) = try Self.validate(key, body, at: cache.fileURL(key))
+      let (provisional, remember) = try Self.validate(key, body, at: cache.fileURL(key), saved: { cache.read(key)?.data })
       let meta = ContentMeta(
         fetchedAt: now, etag: http?.value(forHTTPHeaderField: "ETag"), provisional: provisional)
       let changed: Bool
@@ -126,15 +126,22 @@ public struct ContentClient: Sendable {
   }
 
   static func validate(
-    _ key: ContentKey, _ body: Data, at url: URL?
+    _ key: ContentKey, _ body: Data, at url: URL?, saved: () -> Data?
   ) throws -> (provisional: Bool, remember: (@Sendable (ContentMeta) -> Void)?) {
     switch key {
-    case .feed: return (false, try decoded(Feed.self, body, at: url))
-    case .story: return (false, try decoded(Item.self, body, at: url))
+    case .feed:
+      let (feed, remember) = try decoded(Feed.self, body, at: url)
+      if feed.storyCount == 0, let old = saved(),
+        let kept = try? APIClient.decode(Feed.self, from: old), kept.storyCount > 0
+      {
+        throw ContentError.feedLostItsStories
+      }
+      return (false, remember)
+    case .story: return (false, try decoded(Item.self, body, at: url).remember)
     case .month: _ = try JSONDecoder().decode(ArchiveMonth.self, from: body)  // explicit snake_case keys
     case .week: return (try APIClient.decode(ArchiveWeekEdition.self, from: body).isProvisional, nil)
-    case .papers: return (false, try decoded(PapersPage.self, body, at: url))
-    case .models: return (false, try decoded(ModelReleasesPage.self, body, at: url))
+    case .papers: return (false, try decoded(PapersPage.self, body, at: url).remember)
+    case .models: return (false, try decoded(ModelReleasesPage.self, body, at: url).remember)
     case .day:
       guard String(data: body, encoding: .utf8) != nil else { throw CocoaError(.fileReadInapplicableStringEncoding) }
     }
@@ -143,17 +150,23 @@ public struct ContentClient: Sendable {
 
   private static func decoded<Value: Decodable & Sendable>(
     _ type: Value.Type, _ body: Data, at url: URL?
-  ) throws -> (@Sendable (ContentMeta) -> Void)? {
+  ) throws -> (value: Value, remember: (@Sendable (ContentMeta) -> Void)?) {
     guard let url else {
-      _ = try APIClient.decode(type, from: body)
-      return nil
+      return (try APIClient.decode(type, from: body), nil)
     }
     let value = try DecodedMemo.shared.decode(type, from: body, for: url)
-    return { meta in
-      let memo = DecodedMemo.shared
-      memo.store(Loaded(value: value, meta: meta), url, token: memo.token(url))
-    }
+    return (
+      value,
+      { meta in
+        let memo = DecodedMemo.shared
+        memo.store(Loaded(value: value, meta: meta), url, token: memo.token(url))
+      }
+    )
   }
+}
+
+enum ContentError: Error, Equatable {
+  case feedLostItsStories
 }
 
 extension ContentKey {

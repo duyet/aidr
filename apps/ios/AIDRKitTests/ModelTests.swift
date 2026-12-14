@@ -37,6 +37,15 @@ struct ModelTests {
     #expect(item.title(in: .vi) == nil)
   }
 
+  @Test func aBadTldrOrCountIsNilNotAFailure() throws {
+    let json = #"{"tldr":{"date":5,"bullets_en":{}},"days":[{"date":"2026-11-28","items":[{"id":"a"}]}],"totalStories":"x","updatedAt":"y"}"#
+    let feed = try APIClient.decode(Feed.self, from: Data(json.utf8))
+    #expect(feed.tldr == nil)
+    #expect(feed.totalStories == nil)
+    #expect(feed.updatedAt == nil)
+    #expect(feed.days[0].items.map(\.id) == ["a"])
+  }
+
   @Test func aNullSourceUrlKeepsTheFeed() throws {
     let json = #"""
     {"tldr":{"date":"2026-11-28","bulletsEn":[{"text":"One","itemIds":["a"]},{"itemIds":["b"]},"junk"],"bulletsVi":null},
