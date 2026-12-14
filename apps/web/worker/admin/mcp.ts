@@ -17,12 +17,6 @@ import {
   validateSearchNews,
 } from "../../src/lib/public-read-tools.js";
 import { classifyClient, recordUsage } from "../../src/lib/usage.js";
-import { isAgentRunId } from "../review-agent/actions.js";
-import {
-  AGENT_RUN_HEADER,
-  agentToolCall,
-  isAgentAdminTool,
-} from "../review-agent/scope.js";
 import { ADMIN_MCP_TOOLS, isAdminMcpToolName } from "../mcp/admin-tools.js";
 import { runPublicReadTool } from "../mcp/public-tools.js";
 import {
@@ -35,6 +29,9 @@ import {
   parseMcpResourceUri,
   readMcpResource,
 } from "../mcp/resources.js";
+import { isAgentRunId } from "../review-agent/actions.js";
+import { agentToolCall } from "../review-agent/scope.js";
+import { AGENT_RUN_HEADER, isAgentAdminTool } from "../review-agent/tools.js";
 import type { Env } from "../types.js";
 import {
   checkAdminAuthRateLimit,

@@ -1,0 +1,74 @@
+/**
+ * What one review run does, decided from the environment before any model
+ * call (scripts/claude-review.ts, ALGORITHM.md "Review agent"). No key means
+ * the run is skipped, not failed: the agent is an add-on.
+ */
+import { AUDIENCE_TIMEZONE, localCalendarDate } from "../time.js";
+
+export const REVIEW_MODEL_DEFAULT = "claude-opus-5-5";
+export const REVIEW_EFFORT = "medium";
+/** Model round trips in one run; the SDK stops with error_max_turns past it. */
+export const REVIEW_MAX_TURNS = 60;
+/** The SDK stops with error_max_budget_usd past this estimated cost. */
+export const REVIEW_MAX_BUDGET_USD = 5;
+
+export type ReviewMode = "propose" | "apply";
+
+export type ReviewPlan =
+  | { kind: "skip"; reason: string }
+  | { kind: "error"; reason: string }
+  | {
+      kind: "run";
+      runId: string;
+      day: string;
+      mode: ReviewMode;
+      model: string;
+      auth: { ANTHROPIC_API_KEY: string } | { CLAUDE_CODE_OAUTH_TOKEN: string };
+      adminToken: string;
+      baseUrl: string;
+    };
+
+const DAY_MS = 24 * 3600 * 1000;
+const set = (value: string | undefined) =>
+  value?.trim() ? value.trim() : null;
+
+export function planReviewRun(
+  env: Record<string, string | undefined>,
+  now: number
+): ReviewPlan {
+  const apiKey = set(env.ANTHROPIC_API_KEY);
+  const oauth = set(env.CLAUDE_CODE_OAUTH_TOKEN);
+  if (!apiKey && !oauth) return { kind: "skip", reason: "no key" };
+  const adminToken = set(env.NEWS_ADMIN_TOKEN);
+  if (!adminToken)
+    return { kind: "error", reason: "NEWS_ADMIN_TOKEN is not set" };
+  const mode = set(env.CLAUDE_AGENT_MODE) ?? "propose";
+  if (mode !== "propose" && mode !== "apply") {
+    return {
+      kind: "error",
+      reason: "CLAUDE_AGENT_MODE must be propose or apply",
+    };
+  }
+  const day =
+    set(env.CLAUDE_AGENT_DATE) ??
+    localCalendarDate(now - DAY_MS, AUDIENCE_TIMEZONE);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+    return { kind: "error", reason: "CLAUDE_AGENT_DATE must be YYYY-MM-DD" };
+  }
+  const githubRun = set(env.GITHUB_RUN_ID);
+  return {
+    kind: "run",
+    runId: githubRun ? `gh-${githubRun}` : `local-${now}`,
+    day,
+    mode,
+    model: set(env.CLAUDE_AGENT_MODEL) ?? REVIEW_MODEL_DEFAULT,
+    auth: apiKey
+      ? { ANTHROPIC_API_KEY: apiKey }
+      : { CLAUDE_CODE_OAUTH_TOKEN: oauth as string },
+    adminToken,
+    baseUrl: (set(env.AIDR_BASE_URL) ?? "https://aidr.today").replace(
+      /\/$/,
+      ""
+    ),
+  };
+}

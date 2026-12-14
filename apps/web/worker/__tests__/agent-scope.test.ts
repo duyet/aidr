@@ -36,7 +36,7 @@ const { deleteSource } = await import("../admin/handlers/sources.js");
 const { PUBLIC_READ_TOOLS } = await import(
   "../../src/lib/public-read-tools.js"
 );
-const { AGENT_ADMIN_TOOLS } = await import("../review-agent/scope.js");
+const { AGENT_ADMIN_TOOLS } = await import("../review-agent/tools.js");
 
 const TOKEN = ["admin", "scope", "test"].join("-");
 

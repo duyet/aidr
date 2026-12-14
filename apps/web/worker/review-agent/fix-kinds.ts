@@ -68,7 +68,8 @@ function summarySlot(itemId: string, field: SummaryField): Slot {
   const spec = SUMMARY_FIELDS[field];
   return {
     table: spec.table,
-    key: spec.table === "items" ? { id: itemId } : { item_id: itemId, lang: "vi" },
+    key:
+      spec.table === "items" ? { id: itemId } : { item_id: itemId, lang: "vi" },
     columns: spec.columns,
   };
 }
@@ -103,6 +104,31 @@ async function readStory(env: Env, itemId: string) {
     .first<StoryRow>();
 }
 
+const ID_PREFIX_RE = /^[0-9a-f]{8,64}$/;
+
+/** A story id or a unique prefix of 8 or more characters, as the read tools print it. */
+async function resolveStoryId(
+  env: Env,
+  value: unknown,
+  name: string
+): Promise<string | HandlerError> {
+  if (typeof value !== "string" || !ID_PREFIX_RE.test(value)) {
+    return {
+      error: `${name}: a story id or its first 8 or more characters`,
+      status: 400,
+    };
+  }
+  const { results } = await env.DB.prepare(
+    "SELECT id FROM items WHERE id >= ? AND id < ? LIMIT 2"
+  )
+    .bind(value, `${value}g`)
+    .all<{ id: string }>();
+  if (!results?.length) return { error: `${name}: no such story`, status: 404 };
+  if (results.length > 1)
+    return { error: `${name}: ambiguous id prefix`, status: 400 };
+  return results[0].id;
+}
+
 function text(value: unknown, name: string): string | HandlerError {
   if (typeof value !== "string" || !value.trim()) {
     return { error: `${name} is required`, status: 400 };
@@ -116,7 +142,7 @@ function text(value: unknown, name: string): string | HandlerError {
 const summaryFix: FixKindSpec = {
   effect: "content",
   async prepare(env, args) {
-    const itemId = text(args.item_id, "item_id");
+    const itemId = await resolveStoryId(env, args.item_id, "item_id");
     if (typeof itemId !== "string") return itemId;
     if (!isSummaryField(args.field)) {
       return {
@@ -210,20 +236,23 @@ async function publishedRank(env: Env, id: string) {
 const rankFeedback: FixKindSpec = {
   effect: "data",
   async prepare(env, args) {
-    const storyId = text(args.story_id, "story_id");
+    const storyId = await resolveStoryId(env, args.story_id, "story_id");
     if (typeof storyId !== "string") return storyId;
     const relation = args.relation;
     if (!RANK_RELATIONS.includes(relation as RankRelation)) {
       return { error: "relation: above, below or missed", status: 400 };
     }
     const otherId =
-      relation === "missed" ? null : text(args.other_id, "other_id");
+      relation === "missed"
+        ? null
+        : await resolveStoryId(env, args.other_id, "other_id");
     if (otherId !== null && typeof otherId !== "string") return otherId;
     if (otherId === storyId) {
       return { error: "other_id must name another story", status: 400 };
     }
     const story = await publishedRank(env, storyId);
-    if (!story) return { error: "story not found or not published", status: 404 };
+    if (!story)
+      return { error: "story not found or not published", status: 404 };
     const other = otherId ? await publishedRank(env, otherId) : null;
     if (otherId && !other) {
       return { error: "other story not found or not published", status: 404 };
@@ -253,7 +282,9 @@ export function isFixKind(value: unknown): value is FixKind {
 }
 
 /** Content kinds the Worker var CLAUDE_AGENT_AUTO_APPLY lets a run apply. */
-export function autoApplyKinds(env: Pick<Env, "CLAUDE_AGENT_AUTO_APPLY">): FixKind[] {
+export function autoApplyKinds(
+  env: Pick<Env, "CLAUDE_AGENT_AUTO_APPLY">
+): FixKind[] {
   return (env.CLAUDE_AGENT_AUTO_APPLY ?? "")
     .split(",")
     .map((s) => s.trim())
@@ -270,7 +301,10 @@ function keyWhere(slot: Slot): { sql: string; args: ColumnValue[] } {
   };
 }
 
-function columnArgs(slot: Slot, values: Record<string, unknown>): ColumnValue[] {
+function columnArgs(
+  slot: Slot,
+  values: Record<string, unknown>
+): ColumnValue[] {
   return slot.columns.map((c) => {
     const v = values[c];
     return typeof v === "string" || typeof v === "number" ? v : null;

@@ -1,0 +1,65 @@
+name: Claude review
+
+# Daily Claude review of the AI;DR edition (apps/web/ALGORITHM.md "Review
+# agent"). An add-on: nothing depends on it. Off until the repository
+# variable CLAUDE_AGENT_ENABLED is "true"; with no ANTHROPIC_API_KEY or
+# CLAUDE_CODE_OAUTH_TOKEN secret the script prints "skipped: no key" and
+# exits 0. A failed run is red here and changes nothing else.
+#
+# 18:10 UTC is 01:10 in Asia/Ho_Chi_Minh: the day it reviews (yesterday,
+# ICT) closed at 17:00 UTC, so its story set and TL;DR no longer change, and
+# the last ingest of that day has finished. Telegram and email for that day
+# went out at 08:00 ICT, so fixes reach the site, the apps and the archive.
+#
+# This repository is public, so its Actions logs are too: the script prints
+# only ids, counts, tool names and cost. The report is stored in D1 and read
+# in /data (admin). No artifact is uploaded: artifacts of a public repository
+# can be downloaded by any signed-in GitHub user.
+on:
+  schedule:
+    - cron: "10 18 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: propose writes nothing to the site; apply applies kinds in CLAUDE_AGENT_AUTO_APPLY
+        type: choice
+        options: [propose, apply]
+        default: propose
+      date:
+        description: Day to review, YYYY-MM-DD (default yesterday, Asia/Ho_Chi_Minh)
+        required: false
+
+concurrency:
+  group: claude-review
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    if: vars.CLAUDE_AGENT_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - uses: pnpm/action-setup@v6
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Review the edition
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          NEWS_ADMIN_TOKEN: ${{ secrets.NEWS_ADMIN_TOKEN }}
+          CLAUDE_AGENT_MODEL: ${{ vars.CLAUDE_AGENT_MODEL }}
+          CLAUDE_AGENT_MODE: ${{ inputs.mode || vars.CLAUDE_AGENT_MODE || 'propose' }}
+          CLAUDE_AGENT_DATE: ${{ inputs.date }}
+        run: pnpm --filter @aidr/web exec tsx scripts/claude-review.ts

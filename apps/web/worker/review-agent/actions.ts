@@ -67,7 +67,8 @@ export async function startAgentRun(
   now = Date.now()
 ): Promise<Record<string, unknown> | HandlerError> {
   const { run_id: runId, day, mode, model } = args;
-  if (!isAgentRunId(runId)) return { error: "run_id: 1 to 64 of A-Z a-z 0-9 . _ -", status: 400 };
+  if (!isAgentRunId(runId))
+    return { error: "run_id: 1 to 64 of A-Z a-z 0-9 . _ -", status: 400 };
   if (typeof day !== "string" || !DAY_RE.test(day)) {
     return { error: "day: YYYY-MM-DD", status: 400 };
   }
@@ -148,7 +149,10 @@ export async function proposeFix(
   const { run_id: runId, kind, reason } = args;
   if (!isAgentRunId(runId)) return { error: "run_id is required", status: 400 };
   if (!isFixKind(kind)) {
-    return { error: `kind: one of ${Object.keys(FIX_KINDS).join(", ")}`, status: 400 };
+    return {
+      error: `kind: one of ${Object.keys(FIX_KINDS).join(", ")}`,
+      status: 400,
+    };
   }
   if (typeof reason !== "string" || !reason.trim()) {
     return { error: "reason is required", status: 400 };
@@ -165,7 +169,10 @@ export async function proposeFix(
     .bind(kind, prepared.target, runId)
     .first<{ n: number; same: number | null }>();
   if ((stored?.n ?? 0) >= AGENT_RUN_PROPOSAL_CAP && !stored?.same) {
-    return { error: `a run stores at most ${AGENT_RUN_PROPOSAL_CAP} fixes`, status: 429 };
+    return {
+      error: `a run stores at most ${AGENT_RUN_PROPOSAL_CAP} fixes`,
+      status: 429,
+    };
   }
   const status = prepared.issues.length ? "rejected" : "proposed";
   const row = await env.DB.prepare(
@@ -261,7 +268,11 @@ export async function applyFix(
     return { error: "fix belongs to another run", status: 403 };
   }
   const slot = contentSlot(action);
-  if (!slot) return { error: `${action.kind} is data and is never applied`, status: 400 };
+  if (!slot)
+    return {
+      error: `${action.kind} is data and is never applied`,
+      status: 400,
+    };
   if (action.status !== "proposed") {
     return { error: `fix is ${action.status}`, status: 409 };
   }
@@ -269,7 +280,10 @@ export async function applyFix(
     return { error: "the run is propose-only", status: 403 };
   }
   if (!autoApplyKinds(env).includes(action.kind as FixKind)) {
-    return { error: `${action.kind} is not in CLAUDE_AGENT_AUTO_APPLY`, status: 403 };
+    return {
+      error: `${action.kind} is not in CLAUDE_AGENT_AUTO_APPLY`,
+      status: 403,
+    };
   }
   const before = parse(action.before);
   const after = parse(action.after);
@@ -292,8 +306,14 @@ export async function applyFix(
   ]);
   if (claim.meta.changes === 0) {
     return (await appliedSince(env, since)) >= AGENT_APPLY_DAILY_CAP
-      ? { error: `the daily cap of ${AGENT_APPLY_DAILY_CAP} applied fixes is used`, status: 429 }
-      : { error: "the content changed since the fix was proposed", status: 409 };
+      ? {
+          error: `the daily cap of ${AGENT_APPLY_DAILY_CAP} applied fixes is used`,
+          status: 429,
+        }
+      : {
+          error: "the content changed since the fix was proposed",
+          status: 409,
+        };
   }
   await afterContentWrite(env, slot, "agent.apply", actor);
   return { id: action.id, status: "applied" };
@@ -339,7 +359,8 @@ export async function undoFix(
 
 export async function listAgentReview(env: Env, limitParam?: string | null) {
   const parsed = Number(limitParam);
-  const limit = Number.isInteger(parsed) && parsed > 0 ? Math.min(parsed, 60) : 14;
+  const limit =
+    Number.isInteger(parsed) && parsed > 0 ? Math.min(parsed, 60) : 14;
   const { results: runs } = await env.DB.prepare(
     `SELECT id, day, mode, model, status, attempts, outcome, report, turns,
             input_tokens, output_tokens, cost_usd, started_at, finished_at
@@ -356,5 +377,9 @@ export async function listAgentReview(env: Env, limitParam?: string | null) {
   )
     .bind(limit)
     .all();
-  return { runs: runs ?? [], actions: actions ?? [], daily_cap: AGENT_APPLY_DAILY_CAP };
+  return {
+    runs: runs ?? [],
+    actions: actions ?? [],
+    daily_cap: AGENT_APPLY_DAILY_CAP,
+  };
 }

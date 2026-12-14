@@ -27,6 +27,9 @@ let db: Awaited<ReturnType<Miniflare["getD1Database"]>>;
 const env = (autoApply = "summary_fix") =>
   ({ DB: db, CLAUDE_AGENT_AUTO_APPLY: autoApply }) as unknown as Env;
 
+const A1 = "a1a1a1a1a1a1a1a1";
+const B1 = "b1b1b1b1b1b1b1b1";
+const S = (i: number) => `c${String(i).padStart(15, "0")}`;
 const TITLE = "Acme releases Atlas, a 70B open model";
 const SOURCE =
   "Acme released Atlas on Tuesday, an open-weights model with 70B parameters trained on 12T tokens. The weights are available under an Apache 2.0 license.";
@@ -132,7 +135,7 @@ beforeEach(async () => {
     db.prepare("DELETE FROM translations"),
     db.prepare("DELETE FROM items"),
   ]);
-  await insertStory("a1");
+  await insertStory(A1);
 });
 
 describe("review agent fixes", () => {
@@ -145,7 +148,7 @@ describe("review agent fixes", () => {
     const invented = await proposeFix(
       env(),
       enFix(
-        "a1",
+        A1,
         "Acme released Atlas, an open-weights model with 80B parameters."
       )
     );
@@ -156,7 +159,7 @@ describe("review agent fixes", () => {
     const english = await proposeFix(env(), {
       run_id: "run-1",
       kind: "summary_fix",
-      item_id: "a1",
+      item_id: A1,
       field: "vi.title",
       text: "Acme releases Atlas, an open model",
       reason: "title reads stiff",
@@ -174,7 +177,7 @@ describe("review agent fixes", () => {
     ).toMatchObject({
       status: 409,
     });
-    expect(await story("a1")).toEqual({
+    expect(await story(A1)).toEqual({
       summary_en: CARD,
       summary_en_revision: 3,
       vi_title: VI_TITLE,
@@ -192,7 +195,7 @@ describe("review agent fixes", () => {
     const proposed = await proposeFix(env(), {
       run_id: "run-1",
       kind: "summary_fix",
-      item_id: "a1",
+      item_id: A1,
       field: "vi.summary",
       text: vi,
       reason: "the card leaves out the training data",
@@ -205,7 +208,7 @@ describe("review agent fixes", () => {
       { id: (proposed as { id: number }).id },
       "agent:run-1"
     );
-    expect(await story("a1")).toMatchObject({
+    expect(await story(A1)).toMatchObject({
       vi_title: VI_TITLE,
       vi_summary: vi,
     });
@@ -218,7 +221,7 @@ describe("review agent fixes", () => {
       mode: "propose",
     });
     expect(started).toMatchObject({ auto_apply: [] });
-    const proposed = await proposeFix(env(), enFix("a1"));
+    const proposed = await proposeFix(env(), enFix(A1));
     expect(proposed).toMatchObject({ status: "proposed" });
     expect(
       await applyFix(
@@ -227,7 +230,7 @@ describe("review agent fixes", () => {
         "agent:run-1"
       )
     ).toMatchObject({ status: 403 });
-    expect(await story("a1")).toMatchObject({ summary_en: CARD });
+    expect(await story(A1)).toMatchObject({ summary_en: CARD });
     expect((await actions()).map((a) => a.status)).toEqual(["proposed"]);
   });
 
@@ -237,17 +240,17 @@ describe("review agent fixes", () => {
       day: "2026-12-13",
       mode: "apply",
     });
-    const proposed = (await proposeFix(env(""), enFix("a1"))) as { id: number };
+    const proposed = (await proposeFix(env(""), enFix(A1))) as { id: number };
     expect(
       await applyFix(env(""), { id: proposed.id }, "agent:run-1")
     ).toMatchObject({
       status: 403,
     });
-    expect(await story("a1")).toMatchObject({ summary_en: CARD });
+    expect(await story(A1)).toMatchObject({ summary_en: CARD });
   });
 
   it("holds the daily write cap across runs", async () => {
-    for (let i = 0; i <= AGENT_APPLY_DAILY_CAP; i++) await insertStory(`s${i}`);
+    for (let i = 0; i <= AGENT_APPLY_DAILY_CAP; i++) await insertStory(S(i));
     await startAgentRun(env(), {
       run_id: "run-1",
       day: "2026-12-13",
@@ -262,7 +265,7 @@ describe("review agent fixes", () => {
     for (let i = 0; i <= AGENT_APPLY_DAILY_CAP; i++) {
       const run = i < 6 ? "run-1" : "run-2";
       const proposed = (await proposeFix(env(), {
-        ...enFix(`s${i}`),
+        ...enFix(S(i)),
         run_id: run,
       })) as {
         id: number;
@@ -273,26 +276,27 @@ describe("review agent fixes", () => {
       results.filter((r) => "status" in r && r.status === "applied")
     ).toHaveLength(AGENT_APPLY_DAILY_CAP);
     expect(results.at(-1)).toMatchObject({ status: 429 });
-    expect(await story(`s${AGENT_APPLY_DAILY_CAP}`)).toMatchObject({
+    expect(await story(S(AGENT_APPLY_DAILY_CAP))).toMatchObject({
       summary_en: CARD,
     });
   });
 
   it("undo restores the text and revision the fix replaced", async () => {
     await db
-      .prepare("UPDATE items SET summary_en_revision = 2 WHERE id = 'a1'")
+      .prepare("UPDATE items SET summary_en_revision = 2 WHERE id = ?")
+      .bind(A1)
       .run();
     await startAgentRun(env(), {
       run_id: "run-1",
       day: "2026-12-13",
       mode: "apply",
     });
-    const proposed = (await proposeFix(env(), enFix("a1"))) as { id: number };
+    const proposed = (await proposeFix(env(), enFix(A1))) as { id: number };
     expect(await applyFix(env(), { id: proposed.id }, "agent:run-1")).toEqual({
       id: proposed.id,
       status: "applied",
     });
-    expect(await story("a1")).toMatchObject({
+    expect(await story(A1)).toMatchObject({
       summary_en: FIXED,
       summary_en_revision: 3,
     });
@@ -300,7 +304,7 @@ describe("review agent fixes", () => {
       id: proposed.id,
       status: "undone",
     });
-    expect(await story("a1")).toMatchObject({
+    expect(await story(A1)).toMatchObject({
       summary_en: CARD,
       summary_en_revision: 2,
     });
@@ -315,22 +319,23 @@ describe("review agent fixes", () => {
       day: "2026-12-13",
       mode: "apply",
     });
-    const first = (await proposeFix(env(), enFix("a1"))) as { id: number };
+    const first = (await proposeFix(env(), enFix(A1))) as { id: number };
     await db
       .prepare(
-        "UPDATE items SET summary_en = 'Newer pipeline text.' WHERE id = 'a1'"
+        "UPDATE items SET summary_en = 'Newer pipeline text.' WHERE id = ?"
       )
+      .bind(A1)
       .run();
     expect(
       await applyFix(env(), { id: first.id }, "agent:run-1")
     ).toMatchObject({ status: 409 });
-    expect(await story("a1")).toMatchObject({
+    expect(await story(A1)).toMatchObject({
       summary_en: "Newer pipeline text.",
     });
 
     await db
-      .prepare("UPDATE items SET summary_en = ? WHERE id = 'a1'")
-      .bind(CARD)
+      .prepare("UPDATE items SET summary_en = ? WHERE id = ?")
+      .bind(CARD, A1)
       .run();
     await startAgentRun(env(), {
       run_id: "run-2",
@@ -338,7 +343,7 @@ describe("review agent fixes", () => {
       mode: "apply",
     });
     const second = (await proposeFix(env(), {
-      ...enFix("a1"),
+      ...enFix(A1),
       run_id: "run-2",
     })) as {
       id: number;
@@ -346,37 +351,38 @@ describe("review agent fixes", () => {
     await applyFix(env(), { id: second.id }, "agent:run-2");
     await db
       .prepare(
-        "UPDATE items SET summary_en = 'Newer pipeline text.' WHERE id = 'a1'"
+        "UPDATE items SET summary_en = 'Newer pipeline text.' WHERE id = ?"
       )
+      .bind(A1)
       .run();
     expect(await undoFix(env(), { id: second.id }, "admin")).toMatchObject({
       status: 409,
     });
-    expect(await story("a1")).toMatchObject({
+    expect(await story(A1)).toMatchObject({
       summary_en: "Newer pipeline text.",
     });
   });
 
   it("keeps one row per run and target, and stores rank feedback as data only", async () => {
-    await insertStory("b1");
+    await insertStory(B1);
     await startAgentRun(env(), {
       run_id: "run-1",
       day: "2026-12-13",
       mode: "apply",
     });
-    await proposeFix(env(), enFix("a1"));
-    await proposeFix(env(), enFix("a1"));
+    await proposeFix(env(), enFix(A1));
+    await proposeFix(env(), enFix(A1));
     const feedback = (await proposeFix(env(), {
       run_id: "run-1",
       kind: "rank_feedback",
-      story_id: "a1",
+      story_id: A1,
       relation: "above",
-      other_id: "b1",
+      other_id: B1.slice(0, 8),
       reason: "a model release beats a funding note",
     })) as { id: number };
     expect((await actions()).map((a) => [a.kind, a.target, a.status])).toEqual([
-      ["summary_fix", "a1:en.summary", "proposed"],
-      ["rank_feedback", "a1:above:b1", "proposed"],
+      ["summary_fix", `${A1}:en.summary`, "proposed"],
+      ["rank_feedback", `${A1}:above:${B1}`, "proposed"],
     ]);
     expect(
       await applyFix(env(), { id: feedback.id }, "agent:run-1")
@@ -390,6 +396,6 @@ describe("review agent fixes", () => {
       status: "done",
       actions: { proposed: 2, applied: 0, undone: 0, rejected: 0 },
     });
-    expect(await proposeFix(env(), enFix("a1"))).toMatchObject({ status: 409 });
+    expect(await proposeFix(env(), enFix(A1))).toMatchObject({ status: 409 });
   });
 });
