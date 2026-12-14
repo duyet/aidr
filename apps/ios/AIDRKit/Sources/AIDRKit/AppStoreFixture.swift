@@ -15,6 +15,7 @@ public struct AppStoreFixture: Sendable {
   public static var galleryRequested: Bool { UserDefaults.standard.bool(forKey: "aidr.ui.fixtureGallery") }
   public static var noPictureStory: String? { UserDefaults.standard.string(forKey: "aidr.ui.fixtureNoPicture") }
   public static var leadStory: String? { UserDefaults.standard.string(forKey: "aidr.ui.fixtureLead") }
+  public static var manyLabsRequested: Bool { UserDefaults.standard.bool(forKey: "aidr.ui.fixtureManyLabs") }
   static let clipName = "gallery-clip"
 
   struct Source: Decodable, Sendable {
@@ -130,15 +131,18 @@ public struct AppStoreFixture: Sendable {
   let gallery: Bool
   let noPicture: String?
   let lead: String?
+  let manyLabs: Bool
 
   public init(
-    data: Data, trending: Bool = false, gallery: Bool = false, noPicture: String? = nil, lead: String? = nil
+    data: Data, trending: Bool = false, gallery: Bool = false, noPicture: String? = nil, lead: String? = nil,
+    manyLabs: Bool = false
   ) throws {
     content = try APIClient.decode(Content.self, from: data)
     self.trending = trending
     self.gallery = gallery
     self.noPicture = noPicture
     self.lead = lead
+    self.manyLabs = manyLabs
   }
 
   public func reply(to url: URL, now: Date = Date()) -> Reply {
@@ -410,6 +414,15 @@ public struct AppStoreFixture: Sendable {
   static let modelsPageSize = 4
   /// How many models state a context window: past the floor the sheet needs to offer the Context filter.
   static let knownContext = 24
+  /// The key the server gives a lab: its name in lowercase letters and digits.
+  static func labKey(_ name: String) -> String { name.lowercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) } }
+  /// Labs with no release in the fixture, for a filter sheet that has to hide some behind "Show all labs". Made up, but as
+  /// long as the real ones: the last four are as wide as a phone or more.
+  static let extraLabs = [
+    "Aurelia Labs", "Birchwood Systems", "Cinder Analytics", "Dunmore Research", "Eastgate Computing", "Fjord Machines",
+    "Kestrel Advanced Institute of Science and Technology", "Marrowfield University Centre for Artificial Intelligence Research",
+    "Saltmarsh Data and Artificial Intelligence Authority", "Willowmere Research / Willowmere AI / 柳林研究院（杭州）有限公司",
+  ]
 
   private func models(lang: Lang, query: [URLQueryItem], now: Date) -> [String: Any] {
     func value(_ name: String) -> String? { query.first { $0.name == name }?.value }
@@ -441,9 +454,12 @@ public struct AppStoreFixture: Sendable {
       guard kept(release) else { return nil }
       return (date: date, release: release)
     }
-    let labFacets: [[String: Any]] = Dictionary(grouping: content.models, by: \.org).map { org, releases in
+    var labFacets: [[String: Any]] = Dictionary(grouping: content.models, by: \.org).map { org, releases in
       ["key": org, "name": org, "count": releases.count] as [String: Any]
     }.sorted { ($0["name"] as? String ?? "") < ($1["name"] as? String ?? "") }
+    if manyLabs {
+      labFacets += Self.extraLabs.map { ["key": Self.labKey($0), "name": $0, "count": 0] as [String: Any] }
+    }
     let facets: Any = before == nil ? ["labs": labFacets, "context": ["known": Self.knownContext]] as [String: Any] : NSNull()
     var count = min(size, matching.count)
     while count < matching.count, matching[count].date == matching[count - 1].date { count += 1 }
@@ -566,7 +582,7 @@ extension AppStoreFixture {
     do {
       fixture = try AppStoreFixture(
         data: Data(contentsOf: url), trending: trendingRequested, gallery: galleryRequested, noPicture: noPictureStory,
-        lead: leadStory)
+        lead: leadStory, manyLabs: manyLabsRequested)
     } catch {
       fatalError("-AIDR_FIXTURE appstore: appstore.json does not decode: \(error)")
     }
