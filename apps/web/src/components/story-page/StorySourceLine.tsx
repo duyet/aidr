@@ -35,13 +35,13 @@ export function StorySourceLine({
       aria-labelledby={headingId}
       tabIndex={-1}
       data-kb=""
-      className="grid gap-2 rounded-md text-sm"
+      className="flex flex-wrap items-start gap-2 rounded-md text-sm"
     >
       <h2 id={headingId} className="sr-only">
         <Bi vi="Nguồn" en="Sources" inline />
       </h2>
       {main.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
+        <ul className="contents">
           {main.map((s) => (
             <li key={s.key} className="min-w-0">
               {s.href ? (
@@ -65,7 +65,7 @@ export function StorySourceLine({
         </ul>
       )}
       {more.length > 0 && (
-        <details className="group">
+        <details className="group min-w-0 [&[open]]:basis-full">
           <summary
             className={`${CHIP} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
           >

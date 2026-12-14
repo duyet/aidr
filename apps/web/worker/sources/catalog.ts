@@ -1004,7 +1004,10 @@ export function buildSourceSeedSql(): string {
 ON CONFLICT(id) DO UPDATE SET
   name = excluded.name,
   type = excluded.type,
-  config = excluded.config`;
+  config = excluded.config
+WHERE sources.name IS NOT excluded.name
+  OR sources.type IS NOT excluded.type
+  OR sources.config IS NOT excluded.config`;
 }
 
 export interface SourceMigrationOptions {

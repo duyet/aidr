@@ -174,19 +174,55 @@ export interface StaticPageEntry extends SitemapStory {
 }
 
 export interface StaticManifest {
-  version: 1;
   pages: StaticPageEntry[];
+}
+
+/**
+ * On disk each distinct asset list is stored once and a page names it by
+ * index: 11,593 pages shared 51 lists, and writing every page's list in full
+ * passed the Workers 25 MiB asset limit on 2026-12-14.
+ */
+export function serializeStaticManifest(
+  pages: readonly StaticPageEntry[]
+): string {
+  const assetSets: string[][] = [];
+  const indexOf = new Map<string, number>();
+  const rows = pages.map(({ assets, ...page }) => {
+    const setKey = JSON.stringify(assets);
+    let assetSet = indexOf.get(setKey);
+    if (assetSet === undefined) {
+      assetSet = assetSets.push(assets) - 1;
+      indexOf.set(setKey, assetSet);
+    }
+    return { ...page, assetSet };
+  });
+  return `${JSON.stringify({ version: 2, assetSets, pages: rows })}\n`;
 }
 
 function isRecord(raw: unknown): raw is Record<string, unknown> {
   return typeof raw === "object" && raw !== null && !Array.isArray(raw);
 }
 
+function isAssetList(raw: unknown): raw is string[] {
+  return (
+    Array.isArray(raw) &&
+    raw.every((a) => typeof a === "string" && ASSET_REF.test(a))
+  );
+}
+
 export function parseStaticManifest(raw: unknown): StaticManifest {
-  if (!isRecord(raw) || raw.version !== 1 || !Array.isArray(raw.pages)) {
-    throw new Error("static manifest must be { version: 1, pages: [...] }");
+  if (!isRecord(raw) || raw.version !== 2 || !Array.isArray(raw.pages)) {
+    throw new Error("static manifest must be { version: 2, assetSets, pages }");
+  }
+  const { assetSets } = raw;
+  if (!Array.isArray(assetSets) || !assetSets.every(isAssetList)) {
+    throw new Error("static manifest assetSets is malformed");
   }
   const pages = raw.pages.map((page, i): StaticPageEntry => {
+    const assets =
+      isRecord(page) && typeof page.assetSet === "number"
+        ? assetSets[page.assetSet]
+        : undefined;
     if (
       !isRecord(page) ||
       typeof page.id !== "string" ||
@@ -197,8 +233,7 @@ export function parseStaticManifest(raw: unknown): StaticManifest {
       !/^\d{4}-\d{2}-\d{2}$/.test(page.lastmod) ||
       typeof page.sha256 !== "string" ||
       !/^[0-9a-f]{64}$/.test(page.sha256) ||
-      !Array.isArray(page.assets) ||
-      !page.assets.every((a) => typeof a === "string" && ASSET_REF.test(a))
+      !isAssetList(assets)
     ) {
       throw new Error(`static manifest page ${i} is malformed`);
     }
@@ -207,10 +242,10 @@ export function parseStaticManifest(raw: unknown): StaticManifest {
       lang: page.lang,
       lastmod: page.lastmod,
       sha256: page.sha256,
-      assets: page.assets as string[],
+      assets: [...assets],
     };
   });
-  return { version: 1, pages };
+  return { pages };
 }
 
 const key = (s: StaticStory) => `${s.lang}/${s.id}`;

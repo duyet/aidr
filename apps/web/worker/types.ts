@@ -32,11 +32,14 @@ export interface Env {
   ANYROUTER_MODEL: string;
   ANYROUTER_TRANSLATE_MODEL?: string;
   ANYROUTER_TLDR_MODEL?: string;
+  ANYROUTER_PAPER_DECK_MODEL?: string;
   ANYROUTER_ENGLISH_TRANSLATE_MODEL?: string;
   ANYROUTER_REVIEW_MODEL?: string;
   TRANSLATION_REVIEW_ENABLED?: string;
   FRESHNESS_CHECK?: string;
   FIRECRAWL_API_KEY?: string;
+  /** Artificial Analysis key (header x-api-key). Unset or empty: the AA benchmark source is skipped. */
+  AA_API_KEY?: string;
   ANYROUTER_QA_MODEL?: string;
   ANYROUTER_JEV_MODEL?: string;
   ANYROUTER_DECISION_MODEL?: string;

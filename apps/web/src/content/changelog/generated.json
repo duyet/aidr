@@ -1,5 +1,22 @@
 [
   {
+    "id": "ios-0.1.39",
+    "date": "2026-12-14",
+    "product": "ios",
+    "version": "0.1.39",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Filter Models from the sliders button instead of the tabs."
+      },
+      {
+        "stage": "fixed",
+        "en": "Keep the logo and timeline name in Today's bar on a narrow window."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.38",
     "date": "2026-12-14",
     "product": "ios",

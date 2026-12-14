@@ -36,8 +36,10 @@ abstract states it.
   republish it; they link to `arxiv.org/abs/<id>`.
 - **Paper bodies and figures are not ours.** Each paper keeps the license
   its authors chose (most use arXiv's non-exclusive license, which grants
-  reuse to no one else). So we read no full text and copy no figure. The
-  diagram is drawn by our own component from our own fields.
+  reuse to no one else). We copy no figure, and the diagram is drawn by our
+  own component from our own fields. The daily explainer above reads the
+  abstract only. Paper decks read the full text, under the rules in the next
+  section.
 - **arXiv robots.txt** allows `/abs`, `/pdf` and `/html`, disallows `/api`,
   and sets a 15s crawl delay. The step makes no arXiv request: candidates
   come from rows the `arxiv-research` RSS source (`rss.arxiv.org`, no
@@ -46,7 +48,38 @@ abstract states it.
   day to `/api/daily_papers?date=<D-1>` for upvotes, the full abstract and
   author names. HF's `ai_summary` is another model's text and is not used.
 
-## API contract (for iOS)
+## Full text for paper decks
+
+Owner decision, 2026-12-14: paper decks "should read full text to have
+better explanation". This replaces "we read no full text" for decks.
+
+- **What is read.** The arXiv HTML of the paper (`arxiv.org/html/<id>`,
+  allowed by robots.txt). Nothing fetches it in production yet; the fetcher
+  that does must send one request per paper and keep arXiv's 15 s crawl
+  delay. `pickSections` in `apps/web/worker/papers/deck.ts` keeps the
+  introduction, method, results and experiments, limitations and conclusion,
+  and figure captions. It drops related work, background, references,
+  acknowledgements, appendices and every section after the conclusion, and
+  cuts the rest to a 28,000-character evidence budget.
+- **Sent to the model, never stored.** The selected text goes into the
+  prompt and nowhere else: no D1 row, no R2 object. The call log keeps only
+  the prompt's length, and the call is marked `sensitive`, so a failed
+  answer's snippet is not kept either. The deck stores only its own slides and glossary.
+- **Never quoted at length.** The prompt asks for the deck in our own words.
+  The eval (`scripts/paper-deck-eval.ts`) counts 10-word runs a deck
+  shares with the full text and not with the abstract. On the shipped code
+  4 of 50 accepted decks shared one phrase of 10 to 15 words (for example
+  "a workday passes only when both tracks pass in the same run"); none
+  copied more. The check runs in the eval only, not at publish time. A number on a deck must appear in the sources, or
+  `parseDeck` rejects the deck.
+- **Cost.** Section selection cuts a paper from 9,700 to 57,000 tokens of
+  full text to 3,800 to 5,500. On `openai/gpt-6-luna` a deck attempt reads
+  a median 6,600 prompt tokens (English) and 5,600 (Vietnamese) and writes
+  about 2,100 to 2,400; with retries that is about $0.001 per language, $0.002
+  per paper, and a median 60 s (English) plus 47 s (Vietnamese). The free
+  model first in the chain adds 80 to 120 s per attempt when it fails, and it
+  failed every measured deck. Measurements:
+  `plans/paper-analyzer-2026-12/fulltext-results.md`.
 
 Both endpoints are public, language-neutral JSON, cached 5 minutes in the
 browser and 15 at the edge (`PAPERS_CACHE_CONTROL`), with an ETag.

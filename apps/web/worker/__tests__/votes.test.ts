@@ -7,6 +7,7 @@ import {
   rankScore,
 } from "../ranking.js";
 import { applyVote, listReaderVotes, nextVote, setVote } from "../votes.js";
+import { ITEM_TAGS_SQL } from "./item-tags-schema.js";
 
 const ITEM = "a".repeat(64);
 const OTHER = "b".repeat(64);
@@ -55,6 +56,7 @@ function d1(db: DatabaseSync): D1Database {
 
 function seed() {
   const db = new DatabaseSync(":memory:");
+  db.exec(ITEM_TAGS_SQL);
   db.exec(`CREATE TABLE items (
       id TEXT PRIMARY KEY, status TEXT, published_at INTEGER,
       llm_importance REAL, llm_quality REAL, category TEXT, rank_score REAL,

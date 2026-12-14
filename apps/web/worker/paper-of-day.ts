@@ -32,7 +32,7 @@ import {
 import { viSystemPrompt } from "./translation-knowledge.js";
 import type { Env } from "./types.js";
 
-export const PAPER_RETRY_MS = 6 * 60 * 60 * 1000;
+export const PAPER_RETRY_MS = 60 * 60 * 1000;
 const PAPER_BACKFILL_DAYS = 2;
 export const PAPER_FALLBACK_DAYS = 4;
 export const PAPER_MIN_ABSTRACT = 300;

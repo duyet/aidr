@@ -1,7 +1,8 @@
 /** @vitest-environment happy-dom */
 
+import { Tabs } from "@aidr/ui";
 import { cleanup, render, screen } from "@testing-library/react";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AudienceStats } from "../../lib/audience-queries";
 import { useSystemData } from "../../lib/use-system-stats";
@@ -9,13 +10,6 @@ import { AudienceTab } from "./AudienceTab";
 import { API } from "./endpoints";
 
 vi.mock("../../lib/use-system-stats", () => ({ useSystemData: vi.fn() }));
-
-vi.mock("@aidr/ui", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@aidr/ui")>()),
-  TabsContent: ({ children }: { children?: ReactNode }) => (
-    <div>{children}</div>
-  ),
-}));
 
 vi.mock("./MailStatsCard", () => ({
   MailStatsCard: () => <div data-testid="mail-stats-card" />,
@@ -80,7 +74,11 @@ function respondWith(state: {
 describe("AudienceTab", () => {
   it("reads one audience endpoint", () => {
     respondWith({ data: null });
-    render(<AudienceTab lang="en" />);
+    render(
+      <Tabs value="audience">
+        <AudienceTab lang="en" />
+      </Tabs>
+    );
 
     expect(mockUseSystemData).toHaveBeenCalledWith(API.audience);
   });
@@ -96,7 +94,11 @@ describe("AudienceTab", () => {
         { confirmed: 120, new28d: 9, new7d: 3 }
       ),
     });
-    render(<AudienceTab lang="en" />);
+    render(
+      <Tabs value="audience">
+        <AudienceTab lang="en" />
+      </Tabs>
+    );
 
     expect(screen.getByText("Page views")).toBeTruthy();
     expect(screen.getByText("4.2k")).toBeTruthy();
@@ -110,7 +112,11 @@ describe("AudienceTab", () => {
 
   it("shows the digest delivery card beside the signup sources", () => {
     respondWith({ data: statsWith({ status: "available" }, { confirmed: 1 }) });
-    render(<AudienceTab lang="en" />);
+    render(
+      <Tabs value="audience">
+        <AudienceTab lang="en" />
+      </Tabs>
+    );
 
     const sources = screen
       .getByText("Subscribers by signup source")
@@ -123,7 +129,11 @@ describe("AudienceTab", () => {
     respondWith({
       data: statsWith({ status: "unconfigured" }, { confirmed: 12 }),
     });
-    render(<AudienceTab lang="en" />);
+    render(
+      <Tabs value="audience">
+        <AudienceTab lang="en" />
+      </Tabs>
+    );
 
     expect(screen.getAllByText("Unavailable").length).toBeGreaterThan(0);
     expect(
@@ -134,7 +144,11 @@ describe("AudienceTab", () => {
 
   it("states a broken snapshot instead of showing a fake zero", () => {
     respondWith({ data: statsWith({ status: "error" }) });
-    render(<AudienceTab lang="en" />);
+    render(
+      <Tabs value="audience">
+        <AudienceTab lang="en" />
+      </Tabs>
+    );
 
     expect(screen.getAllByText("Unavailable").length).toBeGreaterThan(0);
     expect(
@@ -152,7 +166,11 @@ describe("AudienceTab", () => {
         fetchedAt: nowSec - 5 * 24 * 60 * 60,
       }),
     });
-    render(<AudienceTab lang="en" />);
+    render(
+      <Tabs value="audience">
+        <AudienceTab lang="en" />
+      </Tabs>
+    );
 
     expect(screen.getByText("4.2k")).toBeTruthy();
     expect(screen.getAllByText("Snapshot 5d ago").length).toBeGreaterThan(0);
@@ -174,7 +192,11 @@ describe("AudienceTab", () => {
         }
       ),
     });
-    render(<AudienceTab lang="en" />);
+    render(
+      <Tabs value="audience">
+        <AudienceTab lang="en" />
+      </Tabs>
+    );
 
     expect(screen.getByText("Subscribers by signup source")).toBeTruthy();
     expect(screen.getByText("Extension")).toBeTruthy();
@@ -195,7 +217,11 @@ describe("AudienceTab", () => {
         ],
       }),
     });
-    render(<AudienceTab lang="en" />);
+    render(
+      <Tabs value="audience">
+        <AudienceTab lang="en" />
+      </Tabs>
+    );
 
     expect(screen.getByText("Top pages")).toBeTruthy();
     expect(screen.getByText("/news")).toBeTruthy();
@@ -218,7 +244,11 @@ describe("AudienceTab", () => {
         { bySource: [{ name: "extension", count: 6 }] }
       ),
     });
-    render(<AudienceTab lang="en" />);
+    render(
+      <Tabs value="audience">
+        <AudienceTab lang="en" />
+      </Tabs>
+    );
 
     expect(screen.getByText("Channels")).toBeTruthy();
     expect(screen.getByText("Organic Social")).toBeTruthy();
@@ -233,7 +263,11 @@ describe("AudienceTab", () => {
 
   it("states an unconfigured GA4 on the acquisition cards", () => {
     respondWith({ data: statsWith({ status: "unconfigured" }) });
-    render(<AudienceTab lang="en" />);
+    render(
+      <Tabs value="audience">
+        <AudienceTab lang="en" />
+      </Tabs>
+    );
 
     expect(screen.getByText("Channels")).toBeTruthy();
     expect(screen.queryByText("No sessions recorded yet.")).toBeNull();
@@ -242,14 +276,22 @@ describe("AudienceTab", () => {
 
   it("claims no numbers while the endpoint is in flight", () => {
     respondWith({ data: null });
-    const { container } = render(<AudienceTab lang="en" />);
+    const { container } = render(
+      <Tabs value="audience">
+        <AudienceTab lang="en" />
+      </Tabs>
+    );
 
     expect(container.textContent).not.toMatch(/\b\d+\b/);
   });
 
   it("states a transport failure instead of a blank tab", () => {
     respondWith({ data: null, error: true });
-    render(<AudienceTab lang="en" />);
+    render(
+      <Tabs value="audience">
+        <AudienceTab lang="en" />
+      </Tabs>
+    );
 
     expect(screen.getByText("Couldn't load audience data.")).toBeTruthy();
   });
@@ -266,7 +308,11 @@ describe("AudienceTab", () => {
         { confirmed: 1, newPerDay: [] }
       ),
     });
-    render(<AudienceTab lang="en" />);
+    render(
+      <Tabs value="audience">
+        <AudienceTab lang="en" />
+      </Tabs>
+    );
     expect(screen.getByText("Page views per day")).toBeTruthy();
   });
 
@@ -296,7 +342,9 @@ describe("AudienceTab", () => {
       }, []);
       return (
         <div data-testid="audience-rerender" data-tick={tick}>
-          <AudienceTab lang="en" />
+          <Tabs value="audience">
+            <AudienceTab lang="en" />
+          </Tabs>
         </div>
       );
     }

@@ -86,6 +86,9 @@ class FakeD1 {
   }
 
   private exec(sql: string, args: unknown[]): unknown {
+    if (/^(DELETE FROM|INSERT INTO) item_tags\b/.test(sql)) {
+      return { success: true, meta: { changes: 0 } };
+    }
     this.statementOrder.push(sql);
 
     if (sql.startsWith("SELECT id FROM workflow_runs WHERE id = ?")) {

@@ -1033,6 +1033,68 @@ manual `DELETE` or `UPDATE`):
 - Rollback: roll the Worker back, then `ALTER TABLE model_releases DROP COLUMN
   announcement_url;`. The links are found again on a later run.
 
+## 0104_paper_sources.sql
+
+- Change: adds the `paper_sources` table (one row per paper, source kind and
+  url, the `facts` of one public source as JSON) and the columns
+  `papers.dossier_at` and `papers.dossier_due`, and the index
+  `idx_papers_listed` on `papers(listed_on DESC, upvotes DESC)` for the
+  14-day trend window. The `paper-dossier` ingest
+  step fills them (ALGORITHM.md §10e, "Paper dossier").
+- Risk: additive; an old Worker ignores the table and the columns. The new
+  Worker reads and writes them, so it must deploy after this file; the deploy
+  applies migrations first. The table is empty until the first ingest run after
+  the deploy, and that run sweeps at most 3 papers.
+- Rollback: roll the Worker back, then `DROP TABLE paper_sources;`, `DROP INDEX
+  idx_papers_dossier_due;`, `DROP INDEX idx_papers_listed;`, `ALTER TABLE papers DROP COLUMN dossier_due;` and
+  `ALTER TABLE papers DROP COLUMN dossier_at;`. Later sweeps rebuild the rows
+  from the public sources.
+
+## 0105_model_benchmarks.sql
+
+- Change: adds `model_benchmarks` (one score per model, benchmark and source:
+  `card`, `epoch`, `aa`), `benchmark_source_rows` (every row a leaderboard
+  source gave, matched or not) and `benchmark_sync` (last download per source).
+  The model-benchmarks ingest step fills the tables; `/api/models`,
+  `/api/models/compare`, `/api/models/leaderboard` and `/api/models/pareto`
+  read them (ALGORITHM.md §8b, "Benchmarks"). `model_releases.benchmarks`
+  (migration 0099) stays so the Worker running during the deploy keeps working;
+  nothing reads it after this deploy, and a later migration drops it.
+- Risk: additive. An older Worker ignores the new tables.
+- Rollback: roll the Worker back, then
+  `DROP TABLE IF EXISTS model_benchmarks; DROP TABLE IF EXISTS benchmark_source_rows; DROP TABLE IF EXISTS benchmark_sync;`
+## 0106_item_tags.sql
+
+- Change: adds `item_tags` (one row per story, facet and value: entity,
+  kind, modality, topic, audience, region) with indexes on
+  `(facet, value, day)` and `(day, facet)`. Ingest and rescore write it;
+  `/api/tags`, trend velocity and the rank query read it (ALGORITHM.md,
+  "Content tags"). `items.tags` is unchanged and still written.
+- Risk: additive. An older Worker ignores the table. The new Worker's rank
+  query reads `item_tags` through a subquery, so it must deploy after this
+  file; the deploy applies migrations first. Stories ingested before the
+  deploy have no rows until `scripts/content-tags-backfill.ts` is applied
+  (owner step); until then they rank with kind weight 1, as before.
+- Rollback: roll the Worker back, then `DROP TABLE IF EXISTS item_tags;`.
+  The backfill script rebuilds every row from `items`.
+
+## 0107_model_specs_source.sql
+
+- Change: adds `model_releases.context_source` (TEXT, nullable),
+  `config_checked_at` and `catalog_checked_at` (INTEGER, nullable). The `model-specs` ingest step fills
+  `context_tokens` and the two prices from OpenRouter's and AnyRouter's catalogs
+  and from a repo's `config.json`, and records where a window came from and when
+  a config was read (ALGORITHM.md §8b, "Context window and price").
+  `catalog_checked_at` limits the catalog fetches to once a day for rows no
+  catalog names.
+- Risk: additive; an old Worker ignores the columns. The new Worker reads and
+  writes them, so it must deploy after this file; the deploy applies migrations
+  first. Nothing is filled until the first ingest run after the deploy.
+- Rollback: roll the Worker back, then `ALTER TABLE model_releases DROP COLUMN
+  context_source;`, `ALTER TABLE model_releases DROP COLUMN
+  config_checked_at;` and `ALTER TABLE model_releases DROP COLUMN
+  catalog_checked_at;`. The filled values stay and are refilled on a later run.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

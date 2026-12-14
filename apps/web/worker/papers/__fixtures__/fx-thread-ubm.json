@@ -1,0 +1,146 @@
+{
+  "code": 200,
+  "status": {
+    "id": "2130621090518974743",
+    "url": "https://x.com/JeanRemiKing/status/2130621090518974743",
+    "text": "We're very happy to release Universal Brain Model 🧠\n\nA single foundation model to scale with human brain activity: trained on >100k hours of EEG, MEG, intracranial, fMRI & fNIRS recordings, it ranks first on every device of NeuralBench.\n\n🔍 Demo: https://aidemos.atmeta.com/universal-brain/\n📄 Paper: https://github.com/facebookresearch/universal-brain/blob/main/paper/universal_brain_model.pdf\n💻 Code: https://github.com/facebookresearch/universal-brain\n🤗 Weights: https://huggingface.co/facebook/universal-brain-base\n📊 Benchmark: https://github.com/facebookresearch/neuroai/tree/main/neuralbench-repo\n🧵Thread:👇",
+    "author": {
+      "screen_name": "JeanRemiKing",
+      "name": "Jean-Rémi King"
+    },
+    "likes": 11480,
+    "reposts": 1959,
+    "views": 1167924,
+    "media": {
+      "videos": [
+        {
+          "url": "https://video.twimg.com/amplify_video/2130619366391623680/vid/avc1/1080x1080/q80KPd_J1VeHf0Wu.mp4?tag=29",
+          "thumbnail_url": "https://pbs.twimg.com/amplify_video_thumb/2130619366391623680/img/oenLlBTCnVyy6aRj.jpg",
+          "duration": 85,
+          "width": 1080,
+          "height": 1080,
+          "format": "video/mp4",
+          "formats": [
+            {
+              "url": "https://video.twimg.com/amplify_video/2130619366391623680/pl/Ek96HRgeV-n47rIJ.m3u8?tag=29&v=1d8",
+              "container": "m3u8"
+            },
+            {
+              "url": "https://video.twimg.com/amplify_video/2130619366391623680/vid/avc1/320x320/aT6iEwcTddlUxejJ.mp4?tag=29",
+              "container": "mp4",
+              "bitrate": 432000,
+              "codec": "h264"
+            },
+            {
+              "url": "https://video.twimg.com/amplify_video/2130619366391623680/vid/avc1/540x540/FLpQAoLTNglpqqDA.mp4?tag=29",
+              "container": "mp4",
+              "bitrate": 832000,
+              "codec": "h264"
+            },
+            {
+              "url": "https://video.twimg.com/amplify_video/2130619366391623680/vid/avc1/720x720/ja_TRaxXvmDnv29t.mp4?tag=29",
+              "container": "mp4",
+              "bitrate": 1280000,
+              "codec": "h264"
+            },
+            {
+              "url": "https://video.twimg.com/amplify_video/2130619366391623680/vid/avc1/1080x1080/q80KPd_J1VeHf0Wu.mp4?tag=29",
+              "container": "mp4",
+              "bitrate": 8768000,
+              "codec": "h264"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "thread": [
+    {
+      "id": "2130621090518974743",
+      "url": "https://x.com/JeanRemiKing/status/2130621090518974743",
+      "text": "We're very happy to release Universal Brain Model 🧠\n\nA single foundation model to scale with human brain activity: trained on >100k hours of EEG, MEG, intracranial, fMRI & fNIRS recordings, it ranks first on every device of NeuralBench.\n\n🔍 Demo: https://aidemos.atmeta.com/universal-brain/\n📄 Paper: https://github.com/facebookresearch/universal-brain/blob/main/paper/universal_brain_model.pdf\n💻 Code: https://github.com/facebookresearch/universal-brain\n🤗 Weights: https://huggingface.co/facebook/universal-brain-base\n📊 Benchmark: https://github.com/facebookresearch/neuroai/tree/main/neuralbench-repo\n🧵Thread:👇",
+      "author": {
+        "screen_name": "JeanRemiKing",
+        "name": "Jean-Rémi King"
+      },
+      "likes": 11480,
+      "reposts": 1959,
+      "views": 1167924,
+      "media": {
+        "videos": [
+          {
+            "url": "https://video.twimg.com/amplify_video/2130619366391623680/vid/avc1/1080x1080/q80KPd_J1VeHf0Wu.mp4?tag=29",
+            "thumbnail_url": "https://pbs.twimg.com/amplify_video_thumb/2130619366391623680/img/oenLlBTCnVyy6aRj.jpg",
+            "duration": 85,
+            "width": 1080,
+            "height": 1080,
+            "format": "video/mp4",
+            "formats": [
+              {
+                "url": "https://video.twimg.com/amplify_video/2130619366391623680/pl/Ek96HRgeV-n47rIJ.m3u8?tag=29&v=1d8",
+                "container": "m3u8"
+              },
+              {
+                "url": "https://video.twimg.com/amplify_video/2130619366391623680/vid/avc1/320x320/aT6iEwcTddlUxejJ.mp4?tag=29",
+                "container": "mp4",
+                "bitrate": 432000,
+                "codec": "h264"
+              },
+              {
+                "url": "https://video.twimg.com/amplify_video/2130619366391623680/vid/avc1/540x540/FLpQAoLTNglpqqDA.mp4?tag=29",
+                "container": "mp4",
+                "bitrate": 832000,
+                "codec": "h264"
+              },
+              {
+                "url": "https://video.twimg.com/amplify_video/2130619366391623680/vid/avc1/720x720/ja_TRaxXvmDnv29t.mp4?tag=29",
+                "container": "mp4",
+                "bitrate": 1280000,
+                "codec": "h264"
+              },
+              {
+                "url": "https://video.twimg.com/amplify_video/2130619366391623680/vid/avc1/1080x1080/q80KPd_J1VeHf0Wu.mp4?tag=29",
+                "container": "mp4",
+                "bitrate": 8768000,
+                "codec": "h264"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2130621094348611668",
+      "url": "https://x.com/JeanRemiKing/status/2130621094348611668",
+      "text": "🧠 The challenge: neuroscientists record the brain with many devices, each at its own speed and resolution.\n\nAs a result, the field is fragmented across different datasets, models and methods.",
+      "author": {
+        "screen_name": "JeanRemiKing",
+        "name": "Jean-Rémi King"
+      },
+      "likes": 400,
+      "reposts": 31,
+      "views": 51587,
+      "media": {
+        "videos": []
+      }
+    },
+    {
+      "id": "2130621099599937727",
+      "url": "https://x.com/JeanRemiKing/status/2130621099599937727",
+      "text": "📦 The data: 113,000 hours of public recordings, about thirteen years of brain activity, from 526 studies and more than 35,000 people.",
+      "author": {
+        "screen_name": "JeanRemiKing",
+        "name": "Jean-Rémi King"
+      },
+      "likes": 199,
+      "reposts": 17,
+      "views": 29986,
+      "media": {
+        "videos": []
+      }
+    }
+  ],
+  "author": {
+    "screen_name": "JeanRemiKing"
+  }
+}

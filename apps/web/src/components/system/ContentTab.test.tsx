@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 
+import { Tabs } from "@aidr/ui";
 import { cleanup, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SystemActivity, SystemOverview } from "../../lib/system-queries";
 import { useSystemData } from "../../lib/use-system-stats";
@@ -9,13 +9,6 @@ import { ContentTab } from "./ContentTab";
 import { API } from "./endpoints";
 
 vi.mock("../../lib/use-system-stats", () => ({ useSystemData: vi.fn() }));
-
-vi.mock("@aidr/ui", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@aidr/ui")>()),
-  TabsContent: ({ children }: { children?: ReactNode }) => (
-    <div>{children}</div>
-  ),
-}));
 
 vi.mock("./DitherCharts", () => ({ CategoryDonut: () => null }));
 
@@ -92,7 +85,11 @@ function valueFor(label: string): string {
 describe("ContentTab catalog", () => {
   it("shows an em dash when a stale overview omits catalog counts", () => {
     serve(overview(BASE_TOTALS));
-    render(<ContentTab lang="en" />);
+    render(
+      <Tabs value="content">
+        <ContentTab lang="en" />
+      </Tabs>
+    );
 
     for (const label of CATALOG_LABELS) {
       expect(screen.getByText(label)).toBeTruthy();
@@ -114,7 +111,11 @@ describe("ContentTab catalog", () => {
         contentEdits: 4,
       })
     );
-    render(<ContentTab lang="en" />);
+    render(
+      <Tabs value="content">
+        <ContentTab lang="en" />
+      </Tabs>
+    );
 
     expect(valueFor("Vietnamese titles")).toBe("1,100");
     expect(valueFor("Vietnamese summaries")).toBe("1,000");
@@ -130,7 +131,11 @@ describe("ContentTab catalog", () => {
         contentEdits: 4,
       })
     );
-    render(<ContentTab lang="en" />);
+    render(
+      <Tabs value="content">
+        <ContentTab lang="en" />
+      </Tabs>
+    );
 
     expect(valueFor("Vietnamese titles")).toBe("—");
     expect(valueFor("Vietnamese summaries")).toBe("—");

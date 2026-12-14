@@ -31,6 +31,7 @@ export type LlmTask =
   | "review"
   | "mail"
   | "caption"
+  | "paper-deck"
   | "other";
 
 export interface LlmCallLogEntry {

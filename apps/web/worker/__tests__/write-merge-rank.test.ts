@@ -10,6 +10,7 @@ import {
 } from "../ingest/write.js";
 import { rankScore, rankSignals } from "../ranking.js";
 import type { Env } from "../types.js";
+import { ITEM_TAGS_SQL } from "./item-tags-schema.js";
 
 function d1(db: DatabaseSync) {
   return {
@@ -44,6 +45,7 @@ describe("writeItems: merge into an existing canonical", () => {
     const now = Date.UTC(2026, 9, 1, 12);
     const nowSec = now / 1000;
     const db = new DatabaseSync(":memory:");
+    db.exec(ITEM_TAGS_SQL);
     db.exec(`CREATE TABLE items (id TEXT PRIMARY KEY, status TEXT,
         published_at INTEGER, points INTEGER, comments INTEGER,
         llm_importance REAL, llm_quality REAL, category TEXT, rank_score REAL,
@@ -258,6 +260,7 @@ describe("writeItems: an official post takes the canonical", () => {
 
   function seeded(): DatabaseSync {
     const db = new DatabaseSync(":memory:");
+    db.exec(ITEM_TAGS_SQL);
     db.exec(`CREATE TABLE items (id TEXT PRIMARY KEY, status TEXT, duplicate_of TEXT);
       CREATE TABLE item_votes (item_id TEXT NOT NULL, user_id TEXT NOT NULL,
         value INTEGER NOT NULL, updated_at INTEGER NOT NULL,
@@ -347,6 +350,7 @@ describe("writeItems: an official post takes the canonical", () => {
     const now = Date.UTC(2026, 9, 1, 12);
     const nowSec = now / 1000;
     const db = new DatabaseSync(":memory:");
+    db.exec(ITEM_TAGS_SQL);
     db.exec(`CREATE TABLE items (id TEXT PRIMARY KEY, source_id TEXT,
         external_id TEXT, url TEXT, title TEXT, summary TEXT,
         published_at INTEGER, fetched_at INTEGER, points INTEGER,

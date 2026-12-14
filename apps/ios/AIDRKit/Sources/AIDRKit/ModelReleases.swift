@@ -320,9 +320,16 @@ public struct ModelReleaseStory: Decodable, Sendable, Equatable, Identifiable {
   public var id: String
   public var title: String
   public var titleLang: Lang?
+  /// The story's own picture, as the server sends it (`image_url`). Nil from an older server or a story with none: the row keeps its text layout.
+  public var imageUrl: String?
 
   public func title(in lang: Lang) -> String? {
     titleLang == lang && !title.isEmpty ? title : nil
+  }
+
+  /// The row's thumbnail, through the same `/api/thumb` proxy the Today rows use. Nil with no picture.
+  public func thumbURL(base: URL = APIClient.production) -> URL? {
+    ThumbURL.url(base: base, itemId: id, image: imageUrl)
   }
 }
 

@@ -38,6 +38,7 @@ import {
   type SitemapStory,
   STATIC_MANIFEST_PATH,
   type StaticPageEntry,
+  serializeStaticManifest,
   sha256Hex,
   staticStoryFile,
   staticStoryPath,
@@ -249,7 +250,7 @@ async function main() {
   );
   writeFileSync(
     join(clientRoot, STATIC_MANIFEST_PATH),
-    `${JSON.stringify({ version: 1, pages: shipped })}\n`
+    serializeStaticManifest(shipped)
   );
   for (const [reason, n] of carryMisses) warn(`not carried: ${n} x ${reason}`);
   for (const line of rejected.slice(0, 20)) warn(`not captured: ${line}`);

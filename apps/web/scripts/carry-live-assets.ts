@@ -23,6 +23,7 @@ import {
   pinnedAssets,
   STATIC_MANIFEST_PATH,
   type StaticPageEntry,
+  serializeStaticManifest,
   staticStoryFile,
 } from "../src/lib/static-pages";
 
@@ -57,10 +58,7 @@ function dropPagesMissingAssets(pages: StaticPageEntry[]): number {
   for (const page of missing) {
     rmSync(join(clientRoot, staticStoryFile(page)), { force: true });
   }
-  writeFileSync(
-    manifestPath,
-    `${JSON.stringify({ version: 1, pages: ship })}\n`
-  );
+  writeFileSync(manifestPath, serializeStaticManifest(ship));
   return missing.length;
 }
 

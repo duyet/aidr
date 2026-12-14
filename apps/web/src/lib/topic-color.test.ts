@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   CATEGORY_NAMES,
   categoryColor,
+  interestColor,
   isKnownCategory,
   NEUTRAL_CATEGORY_COLOR,
   TOPIC_COLOR_PALETTE,
@@ -194,5 +195,24 @@ describe("topic-colored surfaces", () => {
     expect(mixPercent("topic-muted")).toBeLessThan(mixPercent("topic-colored"));
     expect(css).toContain("var(--tc-light) 35%");
     expect(css).toContain("var(--tc-dark) 35%");
+  });
+});
+
+describe("interestColor", () => {
+  it("covers every picker interest with a palette color", async () => {
+    const { INTEREST_IDS } = await import("./interests");
+    for (const id of INTEREST_IDS) {
+      expect(TOPIC_COLOR_PALETTE).toContainEqual(interestColor(id));
+    }
+  });
+
+  it("reuses the category color for a category-backed interest", () => {
+    expect(interestColor("models")).toEqual(categoryColor("models"));
+    expect(interestColor("policy")).toEqual(categoryColor("regulation"));
+  });
+
+  it("gives the five December topics distinct colors", () => {
+    const ids = ["safety", "security", "geopolitics", "energy", "science"];
+    expect(new Set(ids.map((id) => interestColor(id).light)).size).toBe(5);
   });
 });

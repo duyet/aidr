@@ -44,9 +44,11 @@ import { Route as ApiReadRouteImport } from './routes/api/read'
 import { Route as ApiReportRouteImport } from './routes/api/report'
 import { Route as ApiSubscribeRouteImport } from './routes/api/subscribe'
 import { Route as ApiSystemRouteImport } from './routes/api/system'
+import { Route as ApiTagsRouteImport } from './routes/api/tags'
 import { Route as ContributeIndexRouteImport } from './routes/contribute.index'
 import { Route as ContributeNewRouteImport } from './routes/contribute.new'
 import { Route as DateDateRouteImport } from './routes/date.$date'
+import { Route as ModelsCompareRouteImport } from './routes/models_.compare'
 import { Route as PapersIndexRouteImport } from './routes/papers.index'
 import { Route as PapersDateRouteImport } from './routes/papers.$date'
 import { Route as ReleaseIndexRouteImport } from './routes/release.index'
@@ -57,6 +59,9 @@ import { Route as WeekWeekRouteImport } from './routes/week.$week'
 import { Route as ApiAdminSplatRouteImport } from './routes/api/admin.$'
 import { Route as ApiFeedFreshnessRouteImport } from './routes/api/feed.freshness'
 import { Route as ApiInternalYoutubeTokenRouteImport } from './routes/api/internal.youtube-token'
+import { Route as ApiModelsCompareRouteImport } from './routes/api/models.compare'
+import { Route as ApiModelsLeaderboardRouteImport } from './routes/api/models.leaderboard'
+import { Route as ApiModelsParetoRouteImport } from './routes/api/models.pareto'
 import { Route as ApiOgIdRouteImport } from './routes/api/og.$id'
 import { Route as ApiPapersDateRouteImport } from './routes/api/papers.$date'
 import { Route as ApiPushDevicesRouteImport } from './routes/api/push.devices'
@@ -81,9 +86,11 @@ import { Route as ApiSystemTrendsRouteImport } from './routes/api/system.trends'
 import { Route as ApiThumbIdRouteImport } from './routes/api/thumb.$id'
 import { Route as ApiWebhooksClerkRouteImport } from './routes/api/webhooks.clerk'
 import { Route as ApiWeekWeekRouteImport } from './routes/api/week.$week'
+import { Route as ModelsBenchmarksBenchmarkRouteImport } from './routes/models_.benchmarks.$benchmark'
 import { Route as ApiInternalYoutubeAuthCallbackRouteImport } from './routes/api/internal.youtube-auth.callback'
 import { Route as ApiInternalYoutubeAuthStartRouteImport } from './routes/api/internal.youtube-auth.start'
 import { Route as ApiOgDateDateRouteImport } from './routes/api/og.date.$date'
+import { Route as ModelsSourceOrgNameRouteImport } from './routes/models_.$source.$org.$name'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -260,6 +267,11 @@ const ApiSystemRoute = ApiSystemRouteImport.update({
   path: '/api/system',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTagsRoute = ApiTagsRouteImport.update({
+  id: '/api/tags',
+  path: '/api/tags',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ContributeIndexRoute = ContributeIndexRouteImport.update({
   id: '/contribute/',
   path: '/contribute/',
@@ -273,6 +285,11 @@ const ContributeNewRoute = ContributeNewRouteImport.update({
 const DateDateRoute = DateDateRouteImport.update({
   id: '/date/$date',
   path: '/date/$date',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModelsCompareRoute = ModelsCompareRouteImport.update({
+  id: '/models_/compare',
+  path: '/models/compare',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PapersIndexRoute = PapersIndexRouteImport.update({
@@ -324,6 +341,21 @@ const ApiInternalYoutubeTokenRoute = ApiInternalYoutubeTokenRouteImport.update({
   id: '/api/internal/youtube-token',
   path: '/api/internal/youtube-token',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiModelsCompareRoute = ApiModelsCompareRouteImport.update({
+  id: '/compare',
+  path: '/compare',
+  getParentRoute: () => ApiModelsRoute,
+} as any)
+const ApiModelsLeaderboardRoute = ApiModelsLeaderboardRouteImport.update({
+  id: '/leaderboard',
+  path: '/leaderboard',
+  getParentRoute: () => ApiModelsRoute,
+} as any)
+const ApiModelsParetoRoute = ApiModelsParetoRouteImport.update({
+  id: '/pareto',
+  path: '/pareto',
+  getParentRoute: () => ApiModelsRoute,
 } as any)
 const ApiOgIdRoute = ApiOgIdRouteImport.update({
   id: '/api/og/$id',
@@ -445,6 +477,12 @@ const ApiWeekWeekRoute = ApiWeekWeekRouteImport.update({
   path: '/api/week/$week',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ModelsBenchmarksBenchmarkRoute =
+  ModelsBenchmarksBenchmarkRouteImport.update({
+    id: '/models_/benchmarks/$benchmark',
+    path: '/models/benchmarks/$benchmark',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiInternalYoutubeAuthCallbackRoute =
   ApiInternalYoutubeAuthCallbackRouteImport.update({
     id: '/api/internal/youtube-auth/callback',
@@ -460,6 +498,11 @@ const ApiInternalYoutubeAuthStartRoute =
 const ApiOgDateDateRoute = ApiOgDateDateRouteImport.update({
   id: '/api/og/date/$date',
   path: '/api/og/date/$date',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModelsSourceOrgNameRoute = ModelsSourceOrgNameRouteImport.update({
+  id: '/models_/$source/$org/$name',
+  path: '/models/$source/$org/$name',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -492,15 +535,17 @@ export interface FileRoutesByFullPath {
   '/api/feed': typeof ApiFeedRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/mcp': typeof ApiMcpRoute
-  '/api/models': typeof ApiModelsRoute
+  '/api/models': typeof ApiModelsRouteWithChildren
   '/api/papers': typeof ApiPapersRouteWithChildren
   '/api/public': typeof ApiPublicRoute
   '/api/read': typeof ApiReadRoute
   '/api/report': typeof ApiReportRoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
+  '/api/tags': typeof ApiTagsRoute
   '/contribute/new': typeof ContributeNewRoute
   '/date/$date': typeof DateDateRoute
+  '/models/compare': typeof ModelsCompareRoute
   '/papers/$date': typeof PapersDateRoute
   '/release/$version': typeof ReleaseVersionRoute
   '/sign-in/$': typeof SignInSplatRoute
@@ -512,6 +557,9 @@ export interface FileRoutesByFullPath {
   '/api/admin/$': typeof ApiAdminSplatRoute
   '/api/feed/freshness': typeof ApiFeedFreshnessRoute
   '/api/internal/youtube-token': typeof ApiInternalYoutubeTokenRoute
+  '/api/models/compare': typeof ApiModelsCompareRoute
+  '/api/models/leaderboard': typeof ApiModelsLeaderboardRoute
+  '/api/models/pareto': typeof ApiModelsParetoRoute
   '/api/og/$id': typeof ApiOgIdRoute
   '/api/papers/$date': typeof ApiPapersDateRoute
   '/api/push/devices': typeof ApiPushDevicesRoute
@@ -536,9 +584,11 @@ export interface FileRoutesByFullPath {
   '/api/thumb/$id': typeof ApiThumbIdRoute
   '/api/webhooks/clerk': typeof ApiWebhooksClerkRoute
   '/api/week/$week': typeof ApiWeekWeekRoute
+  '/models/benchmarks/$benchmark': typeof ModelsBenchmarksBenchmarkRoute
   '/api/internal/youtube-auth/callback': typeof ApiInternalYoutubeAuthCallbackRoute
   '/api/internal/youtube-auth/start': typeof ApiInternalYoutubeAuthStartRoute
   '/api/og/date/$date': typeof ApiOgDateDateRoute
+  '/models/$source/$org/$name': typeof ModelsSourceOrgNameRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -569,15 +619,17 @@ export interface FileRoutesByTo {
   '/api/feed': typeof ApiFeedRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/mcp': typeof ApiMcpRoute
-  '/api/models': typeof ApiModelsRoute
+  '/api/models': typeof ApiModelsRouteWithChildren
   '/api/papers': typeof ApiPapersRouteWithChildren
   '/api/public': typeof ApiPublicRoute
   '/api/read': typeof ApiReadRoute
   '/api/report': typeof ApiReportRoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
+  '/api/tags': typeof ApiTagsRoute
   '/contribute/new': typeof ContributeNewRoute
   '/date/$date': typeof DateDateRoute
+  '/models/compare': typeof ModelsCompareRoute
   '/papers/$date': typeof PapersDateRoute
   '/release/$version': typeof ReleaseVersionRoute
   '/sign-in/$': typeof SignInSplatRoute
@@ -589,6 +641,9 @@ export interface FileRoutesByTo {
   '/api/admin/$': typeof ApiAdminSplatRoute
   '/api/feed/freshness': typeof ApiFeedFreshnessRoute
   '/api/internal/youtube-token': typeof ApiInternalYoutubeTokenRoute
+  '/api/models/compare': typeof ApiModelsCompareRoute
+  '/api/models/leaderboard': typeof ApiModelsLeaderboardRoute
+  '/api/models/pareto': typeof ApiModelsParetoRoute
   '/api/og/$id': typeof ApiOgIdRoute
   '/api/papers/$date': typeof ApiPapersDateRoute
   '/api/push/devices': typeof ApiPushDevicesRoute
@@ -613,9 +668,11 @@ export interface FileRoutesByTo {
   '/api/thumb/$id': typeof ApiThumbIdRoute
   '/api/webhooks/clerk': typeof ApiWebhooksClerkRoute
   '/api/week/$week': typeof ApiWeekWeekRoute
+  '/models/benchmarks/$benchmark': typeof ModelsBenchmarksBenchmarkRoute
   '/api/internal/youtube-auth/callback': typeof ApiInternalYoutubeAuthCallbackRoute
   '/api/internal/youtube-auth/start': typeof ApiInternalYoutubeAuthStartRoute
   '/api/og/date/$date': typeof ApiOgDateDateRoute
+  '/models/$source/$org/$name': typeof ModelsSourceOrgNameRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -647,15 +704,17 @@ export interface FileRoutesById {
   '/api/feed': typeof ApiFeedRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/mcp': typeof ApiMcpRoute
-  '/api/models': typeof ApiModelsRoute
+  '/api/models': typeof ApiModelsRouteWithChildren
   '/api/papers': typeof ApiPapersRouteWithChildren
   '/api/public': typeof ApiPublicRoute
   '/api/read': typeof ApiReadRoute
   '/api/report': typeof ApiReportRoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
+  '/api/tags': typeof ApiTagsRoute
   '/contribute/new': typeof ContributeNewRoute
   '/date/$date': typeof DateDateRoute
+  '/models_/compare': typeof ModelsCompareRoute
   '/papers/$date': typeof PapersDateRoute
   '/release/$version': typeof ReleaseVersionRoute
   '/sign-in/$': typeof SignInSplatRoute
@@ -667,6 +726,9 @@ export interface FileRoutesById {
   '/api/admin/$': typeof ApiAdminSplatRoute
   '/api/feed/freshness': typeof ApiFeedFreshnessRoute
   '/api/internal/youtube-token': typeof ApiInternalYoutubeTokenRoute
+  '/api/models/compare': typeof ApiModelsCompareRoute
+  '/api/models/leaderboard': typeof ApiModelsLeaderboardRoute
+  '/api/models/pareto': typeof ApiModelsParetoRoute
   '/api/og/$id': typeof ApiOgIdRoute
   '/api/papers/$date': typeof ApiPapersDateRoute
   '/api/push/devices': typeof ApiPushDevicesRoute
@@ -691,9 +753,11 @@ export interface FileRoutesById {
   '/api/thumb/$id': typeof ApiThumbIdRoute
   '/api/webhooks/clerk': typeof ApiWebhooksClerkRoute
   '/api/week/$week': typeof ApiWeekWeekRoute
+  '/models_/benchmarks/$benchmark': typeof ModelsBenchmarksBenchmarkRoute
   '/api/internal/youtube-auth/callback': typeof ApiInternalYoutubeAuthCallbackRoute
   '/api/internal/youtube-auth/start': typeof ApiInternalYoutubeAuthStartRoute
   '/api/og/date/$date': typeof ApiOgDateDateRoute
+  '/models_/$source/$org/$name': typeof ModelsSourceOrgNameRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -733,8 +797,10 @@ export interface FileRouteTypes {
     | '/api/report'
     | '/api/subscribe'
     | '/api/system'
+    | '/api/tags'
     | '/contribute/new'
     | '/date/$date'
+    | '/models/compare'
     | '/papers/$date'
     | '/release/$version'
     | '/sign-in/$'
@@ -746,6 +812,9 @@ export interface FileRouteTypes {
     | '/api/admin/$'
     | '/api/feed/freshness'
     | '/api/internal/youtube-token'
+    | '/api/models/compare'
+    | '/api/models/leaderboard'
+    | '/api/models/pareto'
     | '/api/og/$id'
     | '/api/papers/$date'
     | '/api/push/devices'
@@ -770,9 +839,11 @@ export interface FileRouteTypes {
     | '/api/thumb/$id'
     | '/api/webhooks/clerk'
     | '/api/week/$week'
+    | '/models/benchmarks/$benchmark'
     | '/api/internal/youtube-auth/callback'
     | '/api/internal/youtube-auth/start'
     | '/api/og/date/$date'
+    | '/models/$source/$org/$name'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -810,8 +881,10 @@ export interface FileRouteTypes {
     | '/api/report'
     | '/api/subscribe'
     | '/api/system'
+    | '/api/tags'
     | '/contribute/new'
     | '/date/$date'
+    | '/models/compare'
     | '/papers/$date'
     | '/release/$version'
     | '/sign-in/$'
@@ -823,6 +896,9 @@ export interface FileRouteTypes {
     | '/api/admin/$'
     | '/api/feed/freshness'
     | '/api/internal/youtube-token'
+    | '/api/models/compare'
+    | '/api/models/leaderboard'
+    | '/api/models/pareto'
     | '/api/og/$id'
     | '/api/papers/$date'
     | '/api/push/devices'
@@ -847,9 +923,11 @@ export interface FileRouteTypes {
     | '/api/thumb/$id'
     | '/api/webhooks/clerk'
     | '/api/week/$week'
+    | '/models/benchmarks/$benchmark'
     | '/api/internal/youtube-auth/callback'
     | '/api/internal/youtube-auth/start'
     | '/api/og/date/$date'
+    | '/models/$source/$org/$name'
   id:
     | '__root__'
     | '/'
@@ -887,8 +965,10 @@ export interface FileRouteTypes {
     | '/api/report'
     | '/api/subscribe'
     | '/api/system'
+    | '/api/tags'
     | '/contribute/new'
     | '/date/$date'
+    | '/models_/compare'
     | '/papers/$date'
     | '/release/$version'
     | '/sign-in/$'
@@ -900,6 +980,9 @@ export interface FileRouteTypes {
     | '/api/admin/$'
     | '/api/feed/freshness'
     | '/api/internal/youtube-token'
+    | '/api/models/compare'
+    | '/api/models/leaderboard'
+    | '/api/models/pareto'
     | '/api/og/$id'
     | '/api/papers/$date'
     | '/api/push/devices'
@@ -924,9 +1007,11 @@ export interface FileRouteTypes {
     | '/api/thumb/$id'
     | '/api/webhooks/clerk'
     | '/api/week/$week'
+    | '/models_/benchmarks/$benchmark'
     | '/api/internal/youtube-auth/callback'
     | '/api/internal/youtube-auth/start'
     | '/api/og/date/$date'
+    | '/models_/$source/$org/$name'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -958,15 +1043,17 @@ export interface RootRouteChildren {
   ApiFeedRoute: typeof ApiFeedRouteWithChildren
   ApiHealthRoute: typeof ApiHealthRoute
   ApiMcpRoute: typeof ApiMcpRoute
-  ApiModelsRoute: typeof ApiModelsRoute
+  ApiModelsRoute: typeof ApiModelsRouteWithChildren
   ApiPapersRoute: typeof ApiPapersRouteWithChildren
   ApiPublicRoute: typeof ApiPublicRoute
   ApiReadRoute: typeof ApiReadRoute
   ApiReportRoute: typeof ApiReportRoute
   ApiSubscribeRoute: typeof ApiSubscribeRouteWithChildren
   ApiSystemRoute: typeof ApiSystemRouteWithChildren
+  ApiTagsRoute: typeof ApiTagsRoute
   ContributeNewRoute: typeof ContributeNewRoute
   DateDateRoute: typeof DateDateRoute
+  ModelsCompareRoute: typeof ModelsCompareRoute
   PapersDateRoute: typeof PapersDateRoute
   ReleaseVersionRoute: typeof ReleaseVersionRoute
   SignInSplatRoute: typeof SignInSplatRoute
@@ -984,9 +1071,11 @@ export interface RootRouteChildren {
   ApiThumbIdRoute: typeof ApiThumbIdRoute
   ApiWebhooksClerkRoute: typeof ApiWebhooksClerkRoute
   ApiWeekWeekRoute: typeof ApiWeekWeekRoute
+  ModelsBenchmarksBenchmarkRoute: typeof ModelsBenchmarksBenchmarkRoute
   ApiInternalYoutubeAuthCallbackRoute: typeof ApiInternalYoutubeAuthCallbackRoute
   ApiInternalYoutubeAuthStartRoute: typeof ApiInternalYoutubeAuthStartRoute
   ApiOgDateDateRoute: typeof ApiOgDateDateRoute
+  ModelsSourceOrgNameRoute: typeof ModelsSourceOrgNameRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1236,6 +1325,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSystemRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/tags': {
+      id: '/api/tags'
+      path: '/api/tags'
+      fullPath: '/api/tags'
+      preLoaderRoute: typeof ApiTagsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/contribute/': {
       id: '/contribute/'
       path: '/contribute'
@@ -1255,6 +1351,13 @@ declare module '@tanstack/react-router' {
       path: '/date/$date'
       fullPath: '/date/$date'
       preLoaderRoute: typeof DateDateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/models_/compare': {
+      id: '/models_/compare'
+      path: '/models/compare'
+      fullPath: '/models/compare'
+      preLoaderRoute: typeof ModelsCompareRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/papers/': {
@@ -1326,6 +1429,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/internal/youtube-token'
       preLoaderRoute: typeof ApiInternalYoutubeTokenRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/models/compare': {
+      id: '/api/models/compare'
+      path: '/compare'
+      fullPath: '/api/models/compare'
+      preLoaderRoute: typeof ApiModelsCompareRouteImport
+      parentRoute: typeof ApiModelsRoute
+    }
+    '/api/models/leaderboard': {
+      id: '/api/models/leaderboard'
+      path: '/leaderboard'
+      fullPath: '/api/models/leaderboard'
+      preLoaderRoute: typeof ApiModelsLeaderboardRouteImport
+      parentRoute: typeof ApiModelsRoute
+    }
+    '/api/models/pareto': {
+      id: '/api/models/pareto'
+      path: '/pareto'
+      fullPath: '/api/models/pareto'
+      preLoaderRoute: typeof ApiModelsParetoRouteImport
+      parentRoute: typeof ApiModelsRoute
     }
     '/api/og/$id': {
       id: '/api/og/$id'
@@ -1495,6 +1619,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWeekWeekRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/models_/benchmarks/$benchmark': {
+      id: '/models_/benchmarks/$benchmark'
+      path: '/models/benchmarks/$benchmark'
+      fullPath: '/models/benchmarks/$benchmark'
+      preLoaderRoute: typeof ModelsBenchmarksBenchmarkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/internal/youtube-auth/callback': {
       id: '/api/internal/youtube-auth/callback'
       path: '/api/internal/youtube-auth/callback'
@@ -1516,6 +1647,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOgDateDateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/models_/$source/$org/$name': {
+      id: '/models_/$source/$org/$name'
+      path: '/models/$source/$org/$name'
+      fullPath: '/models/$source/$org/$name'
+      preLoaderRoute: typeof ModelsSourceOrgNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1529,6 +1667,22 @@ const ApiFeedRouteChildren: ApiFeedRouteChildren = {
 
 const ApiFeedRouteWithChildren =
   ApiFeedRoute._addFileChildren(ApiFeedRouteChildren)
+
+interface ApiModelsRouteChildren {
+  ApiModelsCompareRoute: typeof ApiModelsCompareRoute
+  ApiModelsLeaderboardRoute: typeof ApiModelsLeaderboardRoute
+  ApiModelsParetoRoute: typeof ApiModelsParetoRoute
+}
+
+const ApiModelsRouteChildren: ApiModelsRouteChildren = {
+  ApiModelsCompareRoute: ApiModelsCompareRoute,
+  ApiModelsLeaderboardRoute: ApiModelsLeaderboardRoute,
+  ApiModelsParetoRoute: ApiModelsParetoRoute,
+}
+
+const ApiModelsRouteWithChildren = ApiModelsRoute._addFileChildren(
+  ApiModelsRouteChildren,
+)
 
 interface ApiPapersRouteChildren {
   ApiPapersDateRoute: typeof ApiPapersDateRoute
@@ -1623,15 +1777,17 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFeedRoute: ApiFeedRouteWithChildren,
   ApiHealthRoute: ApiHealthRoute,
   ApiMcpRoute: ApiMcpRoute,
-  ApiModelsRoute: ApiModelsRoute,
+  ApiModelsRoute: ApiModelsRouteWithChildren,
   ApiPapersRoute: ApiPapersRouteWithChildren,
   ApiPublicRoute: ApiPublicRoute,
   ApiReadRoute: ApiReadRoute,
   ApiReportRoute: ApiReportRoute,
   ApiSubscribeRoute: ApiSubscribeRouteWithChildren,
   ApiSystemRoute: ApiSystemRouteWithChildren,
+  ApiTagsRoute: ApiTagsRoute,
   ContributeNewRoute: ContributeNewRoute,
   DateDateRoute: DateDateRoute,
+  ModelsCompareRoute: ModelsCompareRoute,
   PapersDateRoute: PapersDateRoute,
   ReleaseVersionRoute: ReleaseVersionRoute,
   SignInSplatRoute: SignInSplatRoute,
@@ -1649,9 +1805,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiThumbIdRoute: ApiThumbIdRoute,
   ApiWebhooksClerkRoute: ApiWebhooksClerkRoute,
   ApiWeekWeekRoute: ApiWeekWeekRoute,
+  ModelsBenchmarksBenchmarkRoute: ModelsBenchmarksBenchmarkRoute,
   ApiInternalYoutubeAuthCallbackRoute: ApiInternalYoutubeAuthCallbackRoute,
   ApiInternalYoutubeAuthStartRoute: ApiInternalYoutubeAuthStartRoute,
   ApiOgDateDateRoute: ApiOgDateDateRoute,
+  ModelsSourceOrgNameRoute: ModelsSourceOrgNameRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -94,41 +94,22 @@ struct ModelReleaseScreen: View {
     .accessibilityIdentifier("model-release-head")
   }
 
-  /// Compare first, then the links out: one "Official post", "Weights", "API page" and "AnyRouter" are enough.
+  /// Compare first, then the links out: "Official post", "Weights", "API page" and "AnyRouter", each with the logo of where it goes.
   private func actions(_ release: ModelRelease) -> some View {
-    let weights = release.models.lazy.compactMap(\.weightsURL).first
-    let api = release.models.lazy.compactMap(\.apiURL).first
-    let anyrouter = release.models.lazy.compactMap(\.anyrouterURL).first
-    let announcement = release.models.lazy.compactMap(\.announcementURL).first
     let buttons = Group {
       Button { comparing = true } label: {
         Label(t("So sánh", "Compare"), systemImage: "arrow.left.arrow.right")
       }
       .accessibilityIdentifier("model-compare")
-      if let announcement {
-        Button { web = StoryLink(url: announcement) } label: {
-          Label(t("Bài công bố", "Official post"), systemImage: "arrow.up.right")
+      ForEach(ModelLinks.links(for: release)) { link in
+        Button { web = StoryLink(url: link.url) } label: {
+          HStack(spacing: Spacing.xs) {
+            ModelLinkLogo(link: link, org: release.org, logoURL: release.logoURL)
+            Text(link.title(lang))
+          }
         }
-        .accessibilityIdentifier("model-announcement-link")
-      }
-      if let weights {
-        Button { web = StoryLink(url: weights) } label: {
-          Label(t("Trọng số", "Weights"), systemImage: "arrow.up.right")
-        }
-        .accessibilityIdentifier("model-weights-link")
-      }
-      if let api {
-        Button { web = StoryLink(url: api) } label: {
-          Label(t("Trang API", "API page"), systemImage: "arrow.up.right")
-        }
-        .accessibilityIdentifier("model-api-link")
-      }
-      if let anyrouter {
-        // A brand name: the same in both languages.
-        Button { web = StoryLink(url: anyrouter) } label: {
-          Label("AnyRouter", systemImage: "arrow.up.right")
-        }
-        .accessibilityIdentifier("model-anyrouter-link")
+        .accessibilityLabel(link.accessibilityLabel(lang))
+        .accessibilityIdentifier("model-\(link.kind.rawValue)-link")
       }
     }
     return ViewThatFits(in: .horizontal) {
@@ -192,6 +173,12 @@ struct ModelReleaseScreen: View {
                   .foregroundStyle(Palette.foreground)
                   .multilineTextAlignment(.leading)
                   .frame(maxWidth: .infinity, alignment: .leading)
+                // The story's picture, as on the Today rows. No picture: no box, the row stays text.
+                if let thumb = story.thumbURL(base: ThumbSource.base) {
+                  StoryPicture(url: thumb, boxAspect: 1, maxPixel: 288, radius: Radius.picture)
+                    .frame(width: 64)
+                    .accessibilityHidden(true)
+                }
                 Image(systemName: "chevron.right")
                   .font(.system(size: 12, weight: .semibold))
                   .foregroundStyle(Palette.quietForeground)
@@ -202,13 +189,35 @@ struct ModelReleaseScreen: View {
               .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityIdentifier("model-release-story-\(story.id)")
+            // A row with a picture says so in its identifier, so a UI test can tell the two layouts apart.
+            .accessibilityIdentifier(
+              story.thumbURL(base: ThumbSource.base) == nil ? "model-release-story-\(story.id)" : "model-release-story-thumb-\(story.id)")
           }
         }
         .padding(.horizontal, Spacing.lg)
         .background(Palette.muted, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
       }
     }
+  }
+}
+
+/// The logo on a link pill: AnyRouter's mark, a bundled source mark, or the lab's logo (a letter tile when the lab has none).
+/// The pill's own label names it for VoiceOver, so the logo itself is hidden.
+private struct ModelLinkLogo: View {
+  let link: ModelLink
+  let org: String
+  let logoURL: URL?
+
+  var body: some View {
+    Group {
+      switch link.logo {
+      case .asset(let name):
+        SourceMarkView(mark: SourceMark(id: link.logoName.lowercased(), name: link.logoName, asset: name), size: 18)
+      case .lab:
+        ProviderMark(org: org, logoURL: logoURL, size: 18, isDecorative: true)
+      }
+    }
+    .accessibilityHidden(true)
   }
 }
 

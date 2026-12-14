@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { type ClerkModule, ClerkModuleContext } from "../lib/clerk-user";
 import { LangContext } from "../lib/lang-context";
 import { DEFAULT_PREFS, type Prefs, PrefsContext } from "../lib/prefs";
 import type { DayGroup, FeedItem, FeedResponse } from "../lib/types";
@@ -24,6 +25,8 @@ vi.mock("../lib/vote-fn", () => ({
 }));
 vi.mock("../lib/analytics/reads", () => ({ recordRead: vi.fn() }));
 vi.mock("../lib/analytics/track", () => ({ track: vi.fn() }));
+
+import { track } from "../lib/analytics/track";
 
 function story(id: string, title: string, category = "Models"): FeedItem {
   return {
@@ -97,13 +100,40 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const noClerk = {
+  mod: null,
+  publishableKey: undefined,
+  preloadClerk: () => {},
+};
+const signedIn = {
+  ...noClerk,
+  publishableKey: "pk",
+  mod: {
+    useAuth: () => ({ isLoaded: true, isSignedIn: true }),
+  } as never as ClerkModule,
+};
+const signedOutWithClerk = {
+  ...signedIn,
+  mod: {
+    useAuth: () => ({ isLoaded: true, isSignedIn: false }),
+  } as never as ClerkModule,
+};
+const loadingClerk = {
+  ...signedIn,
+  mod: {
+    useAuth: () => ({ isLoaded: false, isSignedIn: undefined }),
+  } as never as ClerkModule,
+};
+
 function Harness({
   initial,
   prefs = {},
   q,
   selected = [],
   showList = true,
+  clerk = signedIn,
 }: {
+  clerk?: typeof noClerk | typeof signedIn;
   initial: FeedResponse;
   prefs?: Partial<Prefs>;
   q?: string;
@@ -113,31 +143,33 @@ function Harness({
   const [feed, setFeed] = useState(initial);
   return (
     <LangContext.Provider value="en">
-      <PrefsContext.Provider
-        value={{ prefs: { ...DEFAULT_PREFS, ...prefs }, setPrefs: () => {} }}
-      >
-        <FeedDays
-          feed={feed}
-          lang="en"
-          selectedTag={null}
-          q={q}
-          selectedCategories={new Set(selected)}
-          showList={showList}
-          onMergeOlder={(more) =>
-            setFeed((prev) => ({
-              ...prev,
-              days: [...prev.days, ...more.days],
-              hasMore: more.hasMore,
-            }))
-          }
-          onLoadDay={(full) =>
-            setFeed((prev) => ({
-              ...prev,
-              days: prev.days.map((d) => (d.date === full.date ? full : d)),
-            }))
-          }
-        />
-      </PrefsContext.Provider>
+      <ClerkModuleContext.Provider value={clerk}>
+        <PrefsContext.Provider
+          value={{ prefs: { ...DEFAULT_PREFS, ...prefs }, setPrefs: () => {} }}
+        >
+          <FeedDays
+            feed={feed}
+            lang="en"
+            selectedTag={null}
+            q={q}
+            selectedCategories={new Set(selected)}
+            showList={showList}
+            onMergeOlder={(more) =>
+              setFeed((prev) => ({
+                ...prev,
+                days: [...prev.days, ...more.days],
+                hasMore: more.hasMore,
+              }))
+            }
+            onLoadDay={(full) =>
+              setFeed((prev) => ({
+                ...prev,
+                days: prev.days.map((d) => (d.date === full.date ? full : d)),
+              }))
+            }
+          />
+        </PrefsContext.Provider>
+      </ClerkModuleContext.Provider>
     </LangContext.Provider>
   );
 }
@@ -557,5 +589,70 @@ describe("infinite days", () => {
     await waitFor(() =>
       expect(FakeObserver.instances[0].disconnected).toBe(true)
     );
+  });
+});
+
+describe("older days behind sign-in", () => {
+  const olderButton = () => screen.getByRole("button", { name: /Older days/ });
+
+  it("asks a signed-out reader to sign in, fetches nothing and reports the gate", () => {
+    const fetchMock = stubFeedFetch(() => json(feedOf([older], false)));
+    render(
+      <Harness
+        initial={feedOf([today], true)}
+        prefs={{ feedDays: 7 }}
+        clerk={noClerk}
+      />
+    );
+    expect(screen.queryByText("Sign in to read earlier days")).toBeNull();
+    fireEvent.click(olderButton());
+    expect(screen.getByText("Sign in to read earlier days")).toBeTruthy();
+    const link = screen.getByRole("link", { name: "Sign in" });
+    expect(link.getAttribute("href")).toContain("/sign-in");
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(track).toHaveBeenCalledWith("older_days_gated", { from: "list" });
+  });
+
+  it("keeps the first load as it was and never autoloads or watches the end signed out", () => {
+    const fetchMock = stubFeedFetch(() => json(feedOf([older], false)));
+    vi.stubGlobal("IntersectionObserver", FakeObserver);
+    render(
+      <Harness
+        initial={feedOf([today], true)}
+        prefs={{ feedDays: 7, infiniteDays: true }}
+        clerk={signedOutWithClerk}
+      />
+    );
+    expect(screen.getByText("Lead story")).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(FakeObserver.instances).toHaveLength(0);
+  });
+
+  it("shows no prompt and fetches nothing while sign-in state loads", () => {
+    const fetchMock = stubFeedFetch(() => json(feedOf([older], false)));
+    render(
+      <Harness
+        initial={feedOf([today], true)}
+        prefs={{ feedDays: 7 }}
+        clerk={loadingClerk}
+      />
+    );
+    expect(olderButton().hasAttribute("disabled")).toBe(true);
+    expect(screen.queryByText("Sign in to read earlier days")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("loads older days for a signed-in reader", async () => {
+    const fetchMock = stubFeedFetch(() => json(feedOf([older], false)));
+    render(
+      <Harness
+        initial={feedOf([today], true)}
+        prefs={{ feedDays: 7 }}
+        clerk={signedIn}
+      />
+    );
+    await waitFor(() => expect(screen.getByText("Older story")).toBeTruthy());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Sign in to read earlier days")).toBeNull();
   });
 });

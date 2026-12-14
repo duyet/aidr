@@ -5,7 +5,6 @@ import {
   HF_MODEL_EXPAND,
   hfBenchmarks,
   hfReleaseFacts,
-  MODEL_BENCHMARK_LIMIT,
   type ModelReleaseFacts,
   modelFamily,
   openRouterReleaseFacts,
@@ -72,7 +71,7 @@ describe("model release facts", () => {
     });
   });
 
-  it("reads the results a card states in model-index and nothing else", () => {
+  it("reads the results a card states for registry benchmarks and nothing else", () => {
     const card = {
       "model-index": [
         {
@@ -89,34 +88,41 @@ describe("model release facts", () => {
               ],
             },
             { dataset: { type: "mmlu" }, metrics: [{ type: "acc", value: 0 }] },
+            {
+              dataset: { name: "MTEB" },
+              metrics: [{ type: "acc", value: 50 }],
+            },
             { dataset: {}, metrics: [{ type: "acc", value: 1 }] },
           ],
         },
       ],
     };
     expect(hfBenchmarks(card)).toEqual([
-      { dataset: "SWE-bench Verified", metric: "Resolved", value: 71.2 },
-      { dataset: "SWE-bench Verified", metric: "cost", value: 0.42 },
-      { dataset: "mmlu", metric: "acc", value: 0 },
+      { benchmark: "swe_bench_verified", value: 71.2 },
+      { benchmark: "mmlu", value: 0 },
     ]);
     expect(hfBenchmarks({})).toEqual([]);
     expect(hfBenchmarks({ "model-index": "none" })).toEqual([]);
     expect(
       hfReleaseFacts({ ...HF_QWEN4, cardData: card }, HF_QWEN4.tags)?.benchmarks
-    ).toHaveLength(3);
+    ).toHaveLength(2);
     expect(openRouterReleaseFacts(OR_QWEN4)?.benchmarks).toEqual([]);
   });
 
-  it("keeps a card with hundreds of results to a screenful", () => {
-    const metrics = Array.from({ length: 40 }, (_, i) => ({
-      type: `m${i}`,
-      value: i,
-    }));
-    expect(
+  it("leaves out a card number it cannot read as a percentage", () => {
+    const only = (value: number) =>
       hfBenchmarks({
-        "model-index": [{ results: [{ dataset: { name: "MTEB" }, metrics }] }],
-      })
-    ).toHaveLength(MODEL_BENCHMARK_LIMIT);
+        "model-index": [
+          {
+            results: [
+              { dataset: { name: "GPQA Diamond" }, metrics: [{ value }] },
+            ],
+          },
+        ],
+      });
+    expect(only(0.71)).toEqual([]);
+    expect(only(140)).toEqual([]);
+    expect(only(71)).toEqual([{ benchmark: "gpqa_diamond", value: 71 }]);
   });
 
   it("leaves a spec null when the source does not give it", () => {
@@ -277,6 +283,12 @@ function database() {
       "utf8"
     )
   );
+  raw.exec(
+    readFileSync(
+      new URL("../../migrations/0105_model_benchmarks.sql", import.meta.url),
+      "utf8"
+    )
+  );
   const db = {
     prepare: (sql: string) => ({
       bind: (...args: never[]) => ({ sql, args }),
@@ -291,7 +303,7 @@ function database() {
       string,
       unknown
     >[];
-  return { db, rows };
+  return { db, rows, raw };
 }
 
 describe("writeModelReleases", () => {
@@ -311,13 +323,13 @@ describe("writeModelReleases", () => {
         released_at: hf.releasedAt,
         weights_url: "https://huggingface.co/Qwen/Qwen4-35B-A3B",
         api_url: "https://openrouter.ai/qwen/qwen4-35b-a3b",
+        benchmarks: null,
         license: "apache-2.0",
         params: 56823261843,
         context_tokens: 1048576,
         price_in_per_m: 0.024,
         price_out_per_m: 0.144,
         task: "text+image+video->text",
-        benchmarks: null,
         first_seen_at: 100,
         updated_at: 200,
         source_url: null,
@@ -344,12 +356,23 @@ describe("writeModelReleases", () => {
   });
 
   it("stores a card's results and keeps them when a later listing has none", async () => {
-    const { db, rows } = database();
-    const results = [
-      { dataset: "SWE-bench Verified", metric: "Resolved", value: 71.2 },
-    ];
+    const { db, raw } = database();
+    const results = [{ benchmark: "swe_bench_verified", value: 71.2 }];
     await writeModelReleases(db, [{ ...hf, benchmarks: results }], 100);
     await writeModelReleases(db, [or], 200);
-    expect(JSON.parse(rows()[0].benchmarks as string)).toEqual(results);
+    expect(
+      raw
+        .prepare(
+          "SELECT release_id, benchmark, source, value FROM model_benchmarks"
+        )
+        .all()
+    ).toEqual([
+      {
+        release_id: "hf:qwen/qwen4-35b-a3b",
+        benchmark: "swe_bench_verified",
+        source: "card",
+        value: 71.2,
+      },
+    ]);
   });
 });

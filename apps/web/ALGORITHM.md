@@ -156,7 +156,7 @@ inside the Workflow. The mode travels as `create({ id, params })` and
 `worker/ingest/mode.ts` owns the step names:
 `fetch, dedupe, score, translate, write, backfill-content,
 backfill-translate, backfill-en-summary, backfill-score, qa-translations, inbound-email,
-review-suggestions, review-submissions, freshness, tldr, explain, related, weekly, papers, paper, day-card, email, notify, push`. In a dry run
+review-suggestions, review-submissions, freshness, tldr, explain, related, weekly, papers, paper-dossier, paper, day-card, email, notify, push`. In a dry run
 `inbound-email` only classifies the pending batch (no rows written, no
 acknowledgements sent).
 
@@ -1842,6 +1842,53 @@ Batches of 5.
   `scripts/fixtures/quality-bench/`; keep a change only if it does not
   lower the composite.
 
+### 4b. Content tags (typed facets)
+
+Every story also carries typed tags in `item_tags` (migration 0106; plan:
+`plans/content-tags-2026-12.md`). `items.tags` stays the free label list
+above, as the compatibility list, until its readers move.
+
+- One closed vocabulary per facet (`src/lib/tag-facets.ts`): entity (labs,
+  companies, model families, products, people; ids are the `items.tags`
+  slugs), kind (release, research, funding, policy, benchmark, open-source,
+  tutorial, opinion, incident, people), modality (text, image, video, audio,
+  code, agents, robotics), topic (the `interests.json` ids), audience
+  (builder, researcher, business) and region (12). Aliases fold spellings;
+  `normalizeFacetValue` returns null for anything else. English and
+  Vietnamese labels are separate and never fall back to each other.
+- `deriveFacets` (`worker/tag-facets.ts`) is pure, cheapest source first:
+  registry (headline matched against `ENTITY_PATTERNS`; every model-release
+  lab maps to a lab entity; a model adds its owner), rule (kind from headline,
+  then source, then category; modality, audience, region and topic), then the
+  scorer. Jev gets three more choice questions in the same request
+  (`content_kind`, `modality`, `audience`); the chat rubric returns the same
+  three fields. A Jev answer is kept at its probability when it is 0.5 or
+  more, a chat answer at 0.6. A scorer kind is used only when no rule names
+  one. No new model call.
+- Ingest `write-d1` and rescore write the rows in the same batch as the item
+  (`itemTagStatements`): rows the story lost are deleted, unchanged rows are
+  not rewritten, so a rerun changes 0 rows. `day` is the UTC ingest day.
+  Writers of `items.tags` that do not write `item_tags` yet: the merge into
+  an existing canonical, the admin item edit, the tag backfill and unmerge.
+  `scripts/content-tags-backfill.ts` (dry run by default; `--apply` is an
+  owner step) repairs them and fills old rows.
+- Ranking reads only rule kinds (`RANK_KIND_COLUMN`): `FACET_KIND_WEIGHTS`
+  opinion 0.9, tutorial 0.95, benchmark 1.05, others 1. Only kinds the
+  category cannot see are weighted, so nothing doubles `STORY_KIND_WEIGHTS`.
+  Replay (`rank-replay` `base+K4+T3`, 14 days to 2026-12-14): 0 of 10
+  top-10 positions changed at the noon edition on every day; breaking reach
+  87% to 86%; duplicate slots, staleness and TL;DR overlap unchanged. Not
+  shipped: incident 1.1 (`T1`, breaking reach 85%) and entity heat (`T2`,
+  duplicate slots 0.62 to 0.65, five-vote reach 0.95 to 0.93). Scorer kinds
+  stay out of ranking until `kind-eval` measures them at 85% precision (#919).
+- Precision by hand on the last 14 days: entity 35/35, modality 24/25,
+  region 20/20, rule kind 34/40. Coverage of 1915 published stories from
+  rules and registries alone: entity 59.9%, kind 56.7%, modality 21.3%,
+  audience 60.2%, region 16.8%, topic 100%.
+- `GET /api/tags?days=7&lang=` returns published-story counts per facet value
+  and `trending`: entity and kind values whose last 24 hours beat their 7-day
+  daily mean (`tagVelocity`, both sides plus one, at least 3 stories).
+
 ### 5. Merge (LLM + title similarity)
 
 One clustering call, plus a
@@ -2623,15 +2670,15 @@ There is no LLM call: every spec is a field the API returned, and a spec the
 API does not give stays null. The adapters attach a `modelRelease` facts
 object to the item they already emit, so the feed costs no fetch.
 
-| field                               | Hugging Face                                                              | OpenRouter                                  |
-| ----------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------- |
-| `released_at`                       | `createdAt`                                                               | `created`                                   |
-| `license`                           | `cardData.license` (`license_name` when `other`), else the `license:` tag | none                                        |
-| `params`                            | `safetensors.total` (every tensor, so `Qwen4-35B-A3B` reads 57B)          | none                                        |
-| `context_tokens`                    | none                                                                      | `context_length`                            |
-| `price_in_per_m`, `price_out_per_m` | none                                                                      | `pricing.prompt`, `pricing.completion` x 1M |
-| `task`                              | `pipeline_tag`                                                            | `architecture.modality`                     |
-| `benchmarks`                        | `cardData["model-index"]` results (dataset, metric, number), first 12     | none                                        |
+| field                               | Hugging Face                                                                 | OpenRouter                                  |
+| ----------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------- |
+| `released_at`                       | `createdAt`                                                                  | `created`                                   |
+| `license`                           | `cardData.license` (`license_name` when `other`), else the `license:` tag    | none                                        |
+| `params`                            | `safetensors.total` (every tensor, so `Qwen4-35B-A3B` reads 57B)             | none                                        |
+| `context_tokens`                    | none (filled from `config.json`, see "Context window and price")             | `context_length`                            |
+| `price_in_per_m`, `price_out_per_m` | none                                                                         | `pricing.prompt`, `pricing.completion` x 1M |
+| `task`                              | `pipeline_tag`                                                               | `architecture.modality`                     |
+| `benchmarks`                        | `cardData["model-index"]` results, only registry benchmarks (see Benchmarks) | none                                        |
 
 `expand[]` on the Hugging Face list API replaces the default field set, so
 `HF_MODEL_EXPAND` names every field the two HF adapters read, `likes`,
@@ -2672,12 +2719,83 @@ not in "Qwen 4.5"). Candidates are the published stories from a day before
 the window to seven days after it, one indexed read of at most 2000 titles.
 These stories add no importance, so the order of releases does not move.
 
-**Benchmarks.** Only what a model's own Hugging Face card states in
-`model-index` (migration 0098, JSON on the row). No leaderboard is fetched
-and no number is read out of a story, so most models have none. The app's
-release screen leaves out a spec or a section a model never published
-(Compare still reads "not published"). A later run with results replaces the
-stored ones; a run without keeps them.
+**Benchmarks.** Scores live in one D1 table, `model_benchmarks`
+(migration 0105): one row per `(release_id, benchmark, source)` with
+`value`, `as_of` (the day it was measured, from the data, never the fetch
+day), `url`, `source_model` (the name the source used) and `cost` (USD per
+task, where the source states one). `BENCHMARKS` in
+`worker/model-benchmarks/registry.ts` is the only list of benchmarks: id,
+label, unit (`pct`, `elo`, `minutes`, `index`, `score`), direction,
+category and each source's key. Three sources, each its own row, never
+merged into one number:
+
+- `card`: the `model-index` of a Hugging Face card, mapped to the registry
+  by dataset name. A percent value must be 0 to 100; a value in (0, 1] is
+  dropped as ambiguous. A dataset outside the registry is not stored.
+- `epoch`: Epoch AI's benchmark hub, `https://epoch.ai/data/benchmark_data.zip`
+  (CC BY 4.0, credit "Epoch AI, epoch.ai/benchmarks"), one request, unzipped
+  in the Worker (`fflate`), only the registry's CSV files read. Epoch names a
+  model by `model_group` in `model_metadata.csv`; a settings variant
+  (`_max`, `_high`) is the same model, so the best row of a group counts.
+- `aa`: Artificial Analysis, only when the optional `AA_API_KEY` Worker
+  secret is set (header `x-api-key`, `/api/v2/language/models/free`); no
+  request and no write when it is empty. Never scraped from HTML. The
+  response shape follows AA's public API docs and has not been run against
+  a real key. LMArena is not read.
+
+The `model-benchmarks` ingest step (`worker/ingest/model-benchmarks.ts`)
+runs at the end of `collectModelReleases`. Epoch is downloaded at most once
+every 23 hours (`benchmark_sync.fetched_at`), so the first run after a
+deploy backfills every stored model from the full zip and the next ones
+only check the clock. Every source row is kept in `benchmark_source_rows`
+(source model, org, value, as_of, url, matched or not), so a model added
+later is matched from D1 with no refetch and the unmatched ones can be
+audited (`WHERE matches = 0`). Only changed rows are written: a second run
+with the same zip writes 0 rows, and a failed download keeps what is
+stored. The step records `N written` and "M models matched, K source models
+unmatched" in the run steps.
+
+Matching is `modelIdentity(org, name)` (lab id plus the name squashed to
+letters and digits), exact only. A dated snapshot (`Gemini 1.5 Pro (Sept
+2024)`) or a model D1 has no row for stays unmatched on purpose. One source
+row can match several stored rows (the listing and its history rows). Measured on
+2026-12-14 against the real zip and the 1388 production models: 14
+benchmarks, 1553 source rows, 443 source models, 294 matched (66.4%); 294 of
+1388 stored models (21.2%) have an Epoch score, 143 of 204 flagship models (70%).
+
+`GET /api/models` rows carry `scores`. The old `benchmarks` field
+(`{dataset, metric, value}`, at most 12) stays for the shipped iOS app,
+which decodes it; `legacyBenchmarks()` derives it from `scores` in one place
+(one entry per benchmark from the first of epoch, aa, card; `metric` is the
+source name). The iOS lane moves to `scores` and then deletes it. The
+app's release screen leaves out a spec or a section a model never
+published (Compare still reads "not published").
+
+The web lists each release on `/models` as one row (logo, name, lab, kind
+and at most three facts from `releaseFacts` in `src/lib/model-row.ts`: top
+leaderboard score, parameter range, context, price, model count, task, in
+that order, whichever the sources fill), with an optional context window
+filter (`ctx=128k|200k|1m`, sent as `ctx_min`; shown once
+`MIN_KNOWN_CONTEXT` models state a window, the app's rule). Each row opens
+`/models/<source>/<org>/<name>` (the model key with its colon as a slash,
+`src/lib/model-path.ts`): the model's links, specs, siblings in its
+release, scores in a table per category with source badge and as-of date,
+its place among the leaders of its first leaderboard benchmark
+(`getModelDetail` in `src/lib/model-detail.ts`, which reads the listing's
+own query) and the stories that cover it. The model page is edge-cached by
+locale like a story page (`MODEL_SSR_PATH`). Two more pages read the
+scores: `/models/compare?ids=a,b,c,d` (aligned
+table, best in bold, a bar chart) and `/models/benchmarks/<id>` (ranked
+bar chart, leaderboard table, score-against-cost chart). Charts are plain
+SVG, one fixed colour per lab (`src/lib/lab-colors.ts`), with a table
+fallback. The frontier is `paretoFrontier` in
+`worker/model-benchmarks/chart.ts`: sort by cost, keep a model only when
+its score beats every cheaper one; equal cost and score are all kept.
+The cost axis is `cost_per_task` where a source states it (ARC-AGI-2 today)
+or the listed price per 1M tokens (input and output blended 3:1). Prices
+come from OpenRouter or AnyRouter for the models those catalogs list (see
+"Context window and price"), so the price view covers 136 of 1388 models,
+and the old Epoch history stays empty.
 
 **AnyRouter page.** `anyrouter_id` (migration 0102) is the id AnyRouter's
 public catalog (`GET https://anyrouter.dev/api/v1/models`) lists a model
@@ -2698,6 +2816,90 @@ nothing, so the stored ids stay and no pipeline error is filed. `/api/models` gi
 request never reaches AnyRouter. The web `/models` list and the app's release
 screen show an "AnyRouter" link only when it is set. A link is not a ranking
 input and changes no score.
+
+**Context window and price.** Only a new OpenRouter listing stated them, so on
+2026-12-14 production had a window and a price for 1 of 1388 models, and the
+other 1267 are Epoch AI history rows no listing names. The `model-specs` step
+(`worker/model-releases/model-specs.ts`, after `model-anyrouter`) fills what
+is still null, in this order, and the first source to state a value keeps it
+(each `UPDATE` repeats `IS NULL` in its WHERE, so a rerun writes nothing and
+the OpenRouter listing's own upsert is never undone):
+
+1. **OpenRouter's catalog** (`GET https://openrouter.ai/api/v1/models`, one
+   request, no key): `context_length`, and the base `pricing.prompt` and
+   `completion` per token x 1M (an `overrides` tier above a prompt size is
+   ignored; a pair of zeros or a negative price is not a price). Prices come
+   only from here. A model matches by the repo in `hugging_face_id` (a `hf:`
+   key), the id AnyRouter linked, the id its key spells (the squash rule of
+   AnyRouter, unique ids only), or the same lab by `modelIdentity` (`mistral`
+   is `mistralai`) and the same name with only letters and digits. An entry
+   whose name differs by a plus sign never matches (Epoch's key for "Command A+"
+   squashes to "Command A"'s). There is no partial or fuzzy match; models no
+   entry names are counted as unmatched.
+2. **AnyRouter's catalog** (the one `model-anyrouter` reads, fetched again in
+   this step because a step result is not shared): the same match, window only.
+   AnyRouter's `context_length` is the longest window of any backend it routes
+   to (GPT-4o reads 1,048,576, OpenAI states 128,000), so it counts only when
+   more than half of the backends that state a window state that one. Its
+   prices are never read: `pricing` adds its margin (Claude Fable 5 is 11
+   there, 10 at OpenRouter) or is 0 on a free tier, and `list_pricing` is
+   wrong for some labs (Gemini 4 Carbon reads 2/10, Google lists 4/20; GPT-5
+   Pro reads 12/96, OpenAI lists 15/120).
+3. **The repo's `config.json`** for a model with a Hugging Face
+   `weights_url` (`https://huggingface.co/<repo>/resolve/main/config.json`):
+   `max_position_embeddings` of the config or its `text_config` / `llm_config`,
+   or `rope_scaling.original_max_position_embeddings` x `factor` when that is
+   longer (a Llama 3 config already holds the scaled 131072, so 8192 x 8 never
+   lowers it). Ten repos a run at most, newest first; a repo is asked once
+   (`config_checked_at`, written whether or not it gave a window, so a gated
+   repo or a music or image model is not asked every run) and again after 30
+   days. A 429, a 5xx or a network error is not recorded and ends the run's
+   reads. A repo with a window is never asked again. An encoder or embedding
+   model states its own limit (NASA's BERT reads 514), which is that model's
+   input length, not a chat window.
+
+The two catalogs (0.9 MB and 3.4 MB) are fetched only when a row that still
+lacks a window or price has not been looked up in them for a day
+(`catalog_checked_at`, `CATALOG_RECHECK_SEC`). About 1,250 rows stay empty
+for good, so without it every 30-minute run would fetch and parse both; with
+it they cost one fetch a day, and a new model is looked up on the next run.
+
+`context_source` (`anyrouter`, `openrouter`, `hf-config`) says where a filled
+window came from; NULL beside a value means the OpenRouter listing wrote it
+(migration 0107). A price is OpenRouter's listed price: the lab's own for a
+closed model (checked for OpenAI, Anthropic, Google and Z.ai), a host's for an
+open one (DeepSeek-V4-Pro reads 0.83 input there, DeepSeek's page lists less).
+The run's steps record `N missing; openrouter M matched, K unmatched, ...`.
+
+Cost: at steady state about 1250 models stay empty for good (Epoch's older and
+non-text rows), so every run makes one OpenRouter request (0.9 MB) and one
+AnyRouter request (3.4 MB, a second one beside `model-anyrouter`'s) and parses
+both, whether or not anything changes; the step is skipped only when no stored
+model lacks a window or a price. Config requests are at most ten a run, and
+D1 writes only rows that change, so a second run writes nothing.
+
+Measured on 2026-12-14 with the real code over the live catalogs and Hugging
+Face, on an in-memory copy of the 1388 production models (15 runs, 107 config
+requests: 83 answered 200, 13 gated, 11 missing), share of models with a value:
+
+| set                | window before | window after | price before | price after |
+| ------------------ | ------------- | ------------ | ------------ | ----------- |
+| all 1388           | 1 (0.1%)      | 221 (15.9%)  | 1 (0.1%)     | 136 (9.8%)  |
+| released last 90 d | 1 of 70       | 32 (45.7%)   | 1 of 70      | 26 (37.1%)  |
+| flagship, 237      | 1 (0.4%)      | 106 (44.7%)  | 1 (0.4%)     | 83 (35.0%)  |
+
+Windows by source: OpenRouter 135, AnyRouter 28, config 57; prices:
+OpenRouter 135. OpenRouter named 135 of the 1387 models still empty, AnyRouter
+40 more (28 with a window most of its backends agree on). Most of the 70
+releases of the last 90 days that stay empty are image, voice, video and music
+models, which have no window. Spot-checked against the labs' own pages: GPT-5
+(400,000; $1.25 and $10), GPT-4o (128,000; $2.50 and $10), GPT-4.1
+(1,047,576; $2 and $8), GPT-5.5 (1,050,000; $5 and $30), GLM-5.1 (204,800 for
+the page's 200K; $1.40 and $4.40), Claude Fable 5.2 ($8 and $40), Claude Opus
+5.5 ($4 and $20), Claude Opus 4 ($15 and $75, 200K), and three config windows
+(Nanbeige4.3-3B 524,288, Hy3 262,144, Solar Open 100B 131,072) against their
+cards. One was wrong and is now guarded: "Command A+" took Command A's 256,000
+(Cohere lists 128,000).
 
 **Official post.** `announcement_url` (migration 0103) is the lab's own
 release post, shown as "Official post" ("Bài công bố") on `/models`. It
@@ -2754,6 +2956,21 @@ public (`max-age=300`), an invalid one is a 400. ETag supported. Body:
   lang: "en" | "vi";
   days: number | null; // null for a history page
   before: string | null;
+  benchmark_defs: {
+    id: string;
+    label: string; // English in both languages
+    unit: "pct" | "elo" | "minutes" | "index" | "score";
+    higher_is_better: boolean;
+    category: "reasoning" | "coding" | "agentic" | "math" | "knowledge" | "multimodal";
+    leaderboard: boolean; // Epoch feeds it, so a leaderboard page exists
+  }
+  []; // the registry, so a client never hard-codes a benchmark
+  benchmark_sources: Record<"card" | "epoch" | "aa", {
+    name: string;
+    url: string | null;
+    license: string | null;
+    license_url: string | null;
+  }>; // show name (and license, when set) next to a score
   filter: "all" | "upstream" | "flagship";
   criteria: {
     // the filters applied, invalid values dropped
@@ -2805,12 +3022,22 @@ public (`max-age=300`), an invalid one is a 400. ETag supported. Body:
       api_url: string | null;
       source_url: string | null; // the announcement or paper, from the history
       announcement_url: string | null; // the lab's own release post, null when none was found
+      scores: {
+        benchmark: string; // BenchmarkDefinition.id
+        source: "card" | "epoch" | "aa";
+        value: number;
+        as_of: string; // YYYY-MM-DD, the day it was measured
+        url: string | null;
+        cost: number | null; // USD per task, when the source states it
+      }
+      []; // [] when no source has one; best source first per benchmark
       benchmarks: {
+        // legacy, derived from scores, for shipped iOS builds; use scores
         dataset: string;
         metric: string;
         value: number;
       }
-      []; // [] when the card states none
+      [];
     }
     [];
     stories: {
@@ -2829,6 +3056,34 @@ public (`max-age=300`), an invalid one is a 400. ETag supported. Body:
 Every spec may be null. A story `id` opens with `GET /api/story/<id>`.
 Paging back: pass `next_before` as `before`; null means no older history. Errors are the shared
 bilingual JSON (`database_unavailable` 503, `query_failed` 500).
+
+**Benchmark endpoints.** All read D1 only, return the `benchmark_defs` and
+`benchmark_sources` above, are public (`max-age=300`) with an ETag, and
+use the same errors plus `400 unknown_benchmark` and, for compare,
+`400 ids_required` (fewer than two keys). `lab_colors` maps a lab id to
+`{light, dark}` hex; each model carries `lab` (the key) and `lab_name`.
+
+```ts
+type ChartModel = { key: string; name: string; org: string; lab: string; lab_name: string; logo: string | null };
+
+// GET /api/models/compare?ids=<key>,<key>[,<key>,<key>]  (4 at most, order kept)
+{ models: ChartModel[]; lab_colors; benchmark_defs; benchmark_sources;
+  rows: { benchmark: string; source: "card" | "epoch" | "aa";
+          // one cell per model in models order, null when it has none
+          cells: ({ value: number; as_of: string; url: string | null; best: boolean } | null)[] }[] }
+// a row compares one source only; best is set when two or more cells have a value, ties all marked
+
+// GET /api/models/leaderboard?benchmark=<id>[&source=epoch|aa|card][&limit=25]  (limit 1..100)
+{ benchmark: BenchmarkDefinition; source; sources: { source; count: number }[]; total: number;
+  lab_colors; benchmark_defs; benchmark_sources;
+  entries: { rank: number; model: ChartModel; value: number; as_of: string; url: string | null }[] } // ties share a rank
+
+// GET /api/models/pareto?benchmark=<id>[&source=][&x=cost_per_task|price_per_m]
+{ benchmark: BenchmarkDefinition; source; x_kind: "cost_per_task" | "price_per_m"; x_kinds: string[];
+  lab_colors; benchmark_defs; benchmark_sources;
+  attractive: { x_max: number; y_min: number } | null; // medians; null under 4 points
+  points: { model: ChartModel; x: number; y: number; as_of: string; url: string | null; frontier: boolean }[] } // cheapest first
+```
 
 **History and paging (migration 0101).** The timeline reaches back to
 2020 with Epoch AI's "AI models" dataset (`all_ai_models.csv`,
@@ -2884,8 +3139,12 @@ filtered page is never empty while an older match exists. The client sends
 the same filters with `before=<next_before>` for the next page. `facets`
 describe the whole history, not the current filter, so the sheet's counts do
 not move while a reader picks. On 2026-12-14 production stated `context_tokens`
-for 1 of 1388 models, so `ctx_*` leaves almost every row out until more
-context windows are known; `facets.context.known` says how many are.
+for 1 of 1388 models; the `model-specs` step (below) brings that to about 221,
+and `facets.context.known` says how many are known. The rest, mostly Epoch's
+older and non-text models, never pass a `ctx_*` bound. The app offers the
+Context section from 20 known models (`ModelFacets.minKnownContext`), with
+three floors (128K, 200K, 1M) that, over the 221 known values, keep 171, 139
+and 82 models (77%, 63%, 37%).
 
 Paging. Without `days`, `/api/models` returns one page of the history:
 `filter` `all` | `upstream` | `flagship` applied in SQL, `limit`
@@ -3429,7 +3688,8 @@ chunk-by-chunk PNG validation.
   unpicked.
 - **Gate (cheap).** One `SELECT` of the two dates' flags. A row with both
   explainers → skip. A row with an explainer still NULL → retry at most
-  every 6h (`PAPER_RETRY_MS`). At most one LLM call per run.
+  every hour (`PAPER_RETRY_MS`): a rate-limited chain clears in minutes, and a
+  6h wait left a whole day's paper without copy. At most one LLM call per run.
 - **Candidates.** Published stories in the window whose canonical or any
   merged row is a paper: source `hf-papers` or `arxiv-research`, or a link
   to `arxiv.org/abs|pdf|html/<id>` or `huggingface.co/papers/<id>`
@@ -3547,6 +3807,87 @@ is called, and `hf-papers` and `arxiv-research` keep their caps.
   request and about a thousand inserts. Measured locally on real data: 90
   days of Daily Papers is 3,495 papers in about 50 seconds.
 
+#### Paper dossier
+
+`worker/papers/` (`dossier.ts`, `dossier-parse.ts`, `read-source.ts`,
+`trend-load.ts`), step `paper-dossier` (right after `papers`), table
+`paper_sources` and the columns `papers.dossier_at` and `papers.dossier_due`
+and the index `idx_papers_listed` (0104; the 14-day window was a full scan of
+about 4,100 rows four times a run). Types: `src/lib/paper-source.ts`. Unit 3 of
+[`plans/paper-analyzer-2026-12/DESIGN.md`](../../plans/paper-analyzer-2026-12/DESIGN.md).
+It gathers what several public sources say about a paper, once, so the deck
+step reads D1 and not the web. A data step: no ranking, no prompt and no model
+call, so it adds no `algorithm.ts` entry.
+
+- **Which papers.** The 14-day window is ranked with `trendScore`
+  (`trend-load.ts` reads the inputs from D1: upvotes, trending rank, stars and
+  author likes from stored sources, linked stories, new models). The top 8 are
+  the pool. Of those, at most 3 whose sweep is due are read in one run, best
+  score first. A sweep is due at first sight, then 6, 24 and 72 hours after the
+  paper was first seen (`first_seen_at`), then the dossier is frozen
+  (`dossier_due` NULL). A sweep that finds no source is retried in an hour and
+  leaves `dossier_at` NULL. No new paper starts after 20 seconds of step time.
+- **Sources, in the order a paper spends its 8 subrequests.** Hugging Face
+  `/api/papers/{id}` (abstract, `ai_summary`, keywords, repo and stars,
+  project page, media, linked models); paperswithcode.co
+  `/api/v1/papers/{id}` (tldr, tasks, methods with their origin paper, model
+  repos); the arXiv HTML `/html/{id}`; the README of the linked repo
+  (`raw.githubusercontent.com`, the repo from Hugging Face or from
+  paperswithcode.co's source link); an author's X thread through
+  `api.fxtwitter.com/2/thread/{id}`; one Hugging Face model card that cites the
+  paper (the most liked of its linked models). Nothing is matched by title.
+  Hugging Face, paperswithcode.co, fxtwitter and the model card never go to
+  Firecrawl: a failure is a miss.
+- **X threads are read only when a link is known.** No source links a thread
+  (SOURCE-PROBE.md). A thread is read from an id attached by hand (a stored
+  `x` row of that paper, which a sweep reads again), one in paperswithcode.co's
+  `x_threads`, or one in the README. Finding a thread by a Firecrawl search of
+  the title is not built (DESIGN.md §14, question 5 is open). `isAuthor` is a
+  match of the account's display name with a Hugging Face author name; a lab
+  account is `false`.
+- **Full text, not stored.** The arXiv HTML is parsed into sections and figure
+  captions (`arxivFullText`, 2 to 9 ms for 220 KB to 2.1 MB, measured), and the
+  row keeps only its url, the SHA-256 of the section text, the character count,
+  the section headings and the caption count. The deck step calls
+  `readFulltext(arxivId, ...)` and reads the text again at deck time (owner
+  decision, 2026-12-14). When the HTML is missing (404, blocked or too thin),
+  Firecrawl scrapes the PDF page and the same row records `via: firecrawl` and
+  the PDF url. arXiv requests are 3 seconds apart; a response over 2.5 MB is
+  dropped.
+- **`readSource(url, ctx, { parse, fallback })`** fetches with the SSRF-safe
+  fetch, then runs the parser. Only when the fetch is blocked (403, 429, 5xx or
+  a network error), empty (the parser finds nothing), or a 404 the caller marks
+  as worth a second try, it calls Firecrawl `/v2/scrape` (markdown) and runs the
+  same parser. Firecrawl is allowed only for the full text and the README, at
+  most 2 a run and 20 a day (the day's count is the stored rows with
+  `via = 'firecrawl'` written that UTC day, so it undercounts a failed scrape);
+  with no `FIRECRAWL_API_KEY` there is no fallback.
+- **The cap.** One `SubrequestBudget` of 8 per paper counts every request,
+  Firecrawl's included. A spent budget marks the remaining kinds
+  `skipped: budget`. The best case is 6 requests, the worst 8 (the HTML and the
+  README both falling back). A redirect is a further subrequest the budget
+  cannot see; the sources above answer without one, and the tests and the
+  script count real `fetch` calls.
+- **Rows.** `paper_sources` is keyed (paper, kind, url) with `via`, the last
+  HTTP `status` and `facts` (the `PaperSource` variant as JSON). The upsert
+  writes only when `facts`, `via` or `status` differ, so a rerun on unchanged
+  sources writes no source row and `fetched_at` keeps the time the facts last
+  changed. A source that did not answer leaves its old row, which is not proof
+  that it is gone. Kinds: `hf`, `pwc`, `fulltext`, `repo`, `x`, `model-card`.
+- **Run stats.** The step line reads "N of M due papers swept (pool P); R source
+  rows changed; S subrequests, F firecrawl;" then one `paper source count
+  seconds` item per paper.
+- **Rebuild a dossier by hand.** `pnpm --filter @aidr/web exec tsx
+  scripts/paper-dossier.ts <arXiv id>... [ubm]` runs the same sweep against an
+  in-memory D1 with real network reads, prints which kinds each paper has, the
+  subrequests and seconds, and the rows a second run writes (`--x
+  <paper>=<status id>` attaches a thread, `--pwc <paper>=<id>` names a paper with
+  no arXiv id).
+- **Not here yet.** `papers` is still keyed by arXiv id, so a paper with no
+  arXiv id has no dossier in the step (the script handles one by hand); the
+  rebuild of `papers` is unit 5. No `mergeDossier`, no `arxiv` listing kind, no
+  `project` page kind, no paperswithcode.co `/related`.
+
 ### 10f. Explain (LLM)
 
 `worker/explain/` (`step.ts`, `prompt.ts`, `parse.ts`), step `explain`
@@ -3639,8 +3980,10 @@ call, so no model var.
   and T on C as `follow_up` when T shares enough evidence. An old story gains
   its follow-ups without being read again. At most 8 rows per story (the
   lowest score goes first).
-- **Store.** Upsert rows (replay-safe), prune each touched story to 8, then
-  insert the targets into `story_related_checked`, last, so a story with no
+- **Store.** Read the stored rows of each touched story, keep its best 8 over
+  stored and new (score, then related id), write only a new or changed row that
+  makes the 8 and delete only a stored row that falls out (replay-safe, and no
+  row is written just to be pruned in the same batch), then insert the targets into `story_related_checked`, last, so a story with no
   match is read once and a story marked checked has all its rows.
 - **Read.** `GET /api/story/:id` sends `related`: the best 4 rows whose
   `related_id` is still published, best score first, each with the story's
@@ -4490,18 +4833,41 @@ in the log sits at the 20s first-token cap.
 calls in the 7 days before (cluster 0 of 48, score 0 of 41).
 
 This chain also runs the cluster call. On the gold cluster set, Laguna
-scored F1 0.51, while Gemma, GLM 5.2 and the preset scored 1.0. TL;DR uses
-`openai/gpt-5.6-luna`, then Laguna (`anyrouter/auto` served 0 of 26 tldr
-calls over 7 days). Translate, summarize and the VI→EN generator run
+scored F1 0.51, while Gemma, GLM 5.2 and the preset scored 1.0. TL;DR has
+its own three-id chain (below). Translate, summarize and the VI→EN generator run
 Laguna, then `google/gemma-latest`. A third id on those chains shrinks the head hop: translate's 50s slice in
-a 70s batch becomes 30s, and luna's EN-only TL;DR retry can drop from 40s to
-20s. The VI→EN generator keeps only its first 2 ids. On 2026-10-14 `google/gemini-3-flash`
+a 70s batch becomes 30s, and a third id on the TL;DR chain cuts the EN-only
+retry's first hop from 40s to 20s. The VI→EN generator keeps only its first 2 ids. On 2026-10-14 `google/gemini-3-flash`
 stopped serving (404, 502) and the `gemma-4-31b` :free route had served
 nothing since 10-12, so both left every chain (#663). The rolling
 aliases follow new models without a deploy, so re-probe what they serve
 before reading a bench row as a fixed model.
 
-TL;DR runs on one model without Jev: `openai/gpt-5.6-luna`. Translate and
+TL;DR runs without Jev on `openai/gpt-6-luna`, then `openai/gpt-5.6-luna`, then
+`minimax/minimax-m3.1-flash` (`ANYROUTER_TLDR_MODEL`; the paper of the day, the
+weekly and the story explainer use it too). It was one model until 2026-12-14,
+when a luna rate limit at 07:07 UTC failed the TL;DR and the paper step together
+("rate limit cooldown", and the 429 skip is model-wide). In the local bench on
+the 6 TL;DR cases (3 runs for gpt-6-luna, 2 for gpt-5.6-luna and Haiku, 1 for the rest):
+
+| model                                                                                                                         | valid cases         | p50 / p95           | quality          | bullets past the length check | list price per 1M   |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------- | ---------------- | ----------------------------- | ------------------- |
+| `openai/gpt-6-luna`                                                                                                           | 6 of 6, every run   | 15-21s / 34-102s    | 0.74, 0.74, 0.66 | 16-28%                        | $0.05 in, $0.25 out |
+| `openai/gpt-5.6-luna`                                                                                                         | 6 of 6, both runs   | 15-31s / 35-80s     | 0.82, 0.74       | 7-8%                          | $0.10 in, $0.60 out |
+| `minimax/minimax-m3.1-flash`                                                                                                  | 6 of 6              | 15s / 62s           | 0.77             | 12%                           | $0.15 in, $0.60 out |
+| `anthropic/claude-sonnet-5-5`                                                                                                 | 6 of 6              | 20s / 58s           | 0.75             | 32%                           | $2.20 in, $11 out   |
+| `anthropic/claude-haiku-5-5`                                                                                                  | 1 of 6, then 0 of 6 |                     |                  |                               | $0.10 in, $0.50 out |
+| `deepseek/deepseek-v4-flash`, `qwen/qwen4-35b-a3b`, `qwen/qwen3.7-plus`, `qwen/qwen3.8-flash`, `google/gemini-3.5-flash-lite` | 0 of 6              | 403, 502 or timeout |                  |                               |                     |
+
+Quality is the bench's blend of the bilingual check, the digest checks per
+bullet and a blind judge, and it swings by about 0.08 between runs of one
+model. gpt-6-luna heads the chain because it is valid on every case at half the
+price of gpt-5.6-luna, and the owner asked for the cheap model first; it pays
+for that in length, so gpt-5.6-luna sits second as the better writer. MiniMax is
+the tail so that one provider's rate limit cannot empty the chain; its
+Vietnamese judged weaker (natural-VI 0.48 against 0.46-0.67 for the lunas).
+Claude Sonnet also served every case but costs 30 to 60 times more per run and
+stays off this chain. Translate and
 summarize run `google/gemma-latest`, then `deepseek/deepseek-v4-flash`, then
 `anthropic/claude-sonnet-5-5` (all concrete ids). The VI→EN generator keeps
 its first 2 ids, so it stays on Gemma, then DeepSeek. Sonnet joined on
@@ -4526,9 +4892,10 @@ translate time, and no site, email or Telegram query filters on the `qa_*`
 columns, so the pause leaves every published translation as it was. While
 paused, `qa-translations` still creates VI→EN candidates, logs one
 `translation_review.paused` line, reports "review paused", and makes no
-review or repair call. `gpt-5.6-luna` stays off the reviewer chain while it
-heads `ANYROUTER_TLDR_MODEL`. Review timeouts no longer trip the id for
-TL;DR, but the 429 skip is model-wide, so a reviewer 429 on luna would move
+review or repair call. `gpt-6-luna`, `gpt-5.6-luna` and `minimax-m3.1-flash` stay off the
+reviewer chain while they are on `ANYROUTER_TLDR_MODEL`, and the reviewer
+(`z-ai/glm-4.6`) shares no id with it. Review timeouts no longer trip the id for
+TL;DR, but the 429 skip is model-wide, so a reviewer 429 on gpt-6-luna would move
 TL;DR onto its fallback for 2 minutes (#663). Re-enable after a measured probe on review prompts picks a
 reviewer; the probe needs `ANYROUTER_LOCAL_API_KEY` (#656).
 

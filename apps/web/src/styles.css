@@ -1093,3 +1093,78 @@
 .bi-sep {
   opacity: 0.5;
 }
+
+/* Topic picker chips (TopicPicker). Unselected: a tinted border, a hue dot and
+   label text in the topic color, mixed with the foreground like
+   .topic-colored so it stays AA on the card. Selected: filled with the
+   palette hue, text in the page background (light hues in dark mode, dark
+   hues in light mode both clear AA against it). */
+.topic-chip {
+  border-color: var(--input);
+  color: var(--foreground);
+}
+
+.topic-chip-dot {
+  background-color: var(--muted-foreground);
+}
+
+.topic-chip[data-pressed] {
+  border-color: var(--foreground);
+  background-color: var(--foreground);
+  color: var(--background);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  .topic-chip {
+    border-color: color-mix(in srgb, var(--tc-light) 45%, transparent);
+    color: color-mix(in srgb, var(--tc-light) 70%, var(--foreground));
+  }
+
+  .topic-chip:hover {
+    background-color: color-mix(in srgb, var(--tc-light) 10%, transparent);
+  }
+
+  .topic-chip-dot {
+    background-color: var(--tc-light);
+  }
+
+  .topic-chip[data-pressed] {
+    border-color: var(--tc-light);
+    background-color: var(--tc-light);
+    color: #fff;
+  }
+
+  .topic-chip[data-pressed] .topic-chip-dot {
+    background-color: #fff;
+  }
+
+  .dark .topic-chip {
+    border-color: color-mix(in srgb, var(--tc-dark) 50%, transparent);
+    color: color-mix(in srgb, var(--tc-dark) 70%, var(--foreground));
+  }
+
+  .dark .topic-chip:hover {
+    background-color: color-mix(in srgb, var(--tc-dark) 14%, transparent);
+  }
+
+  .dark .topic-chip-dot {
+    background-color: var(--tc-dark);
+  }
+
+  .dark .topic-chip[data-pressed] {
+    border-color: var(--tc-dark);
+    background-color: var(--tc-dark);
+    color: #0a0a0a;
+  }
+
+  .dark .topic-chip[data-pressed] .topic-chip-dot {
+    background-color: #0a0a0a;
+  }
+}
+
+@media (forced-colors: active) {
+  .topic-chip[data-pressed] {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}

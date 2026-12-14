@@ -1,0 +1,144 @@
+{
+  "id": "134857",
+  "arxiv_id": null,
+  "source": "external",
+  "source_url": "https://github.com/facebookresearch/universal-brain/blob/main/paper/universal_brain_model.pdf",
+  "url_abs": "https://github.com/facebookresearch/universal-brain/blob/main/paper/universal_brain_model.pdf",
+  "url_pdf": null,
+  "title": "Universal Brain Model: a unified architecture to scale with human brain activity",
+  "abstract": "Human brain activity can be recorded with a variety of devices to resolve, down to the millisecond and the sub-millimeter scales, the unfolding of neural processes. This technical diversity has led clinical and cognitive neuroscience to a scattered set of practices, datasets and models. Here, we introduce Universal Brain Model, the first foundation model to unify five major modalities of human brain recording: electroencephalography (EEG), magnetoencephalography (MEG), intracranial EEG (iEEG), functional MRI (fMRI), and functional near-infrared spectroscopy (fNIRS). We trained a single architecture on more than 100,000 hours of recordings from over 35,000 individuals, using both self-supervised and supervised learning. We compare it with 60 foundation and task-specific models on NeuralBench, a benchmark we here extend to all five devices with 74 cognitive, physiological and clinical tasks. Universal Brain Model obtains the highest overall score on every device and is in the top-3 on 73 % of task-device pairs. It outperforms highly specialized architectures on competitive tasks such as epileptic seizure detection or image and text decoding. Performance improves regularly with model size and pretraining compute on all five devices, demonstrating the scalability of this approach. We make the training code, the weights of smaller versions of Universal Brain Model and NeuralBench publicly available to accelerate progress in cognitive and clinical neuroscience.",
+  "authors": ["Hubert Banville", "Stéphane d'Ascoli", "Simon Dahan"],
+  "published": "2026-12-09",
+  "conference": null,
+  "conference_url_abs": null,
+  "conference_url_pdf": null,
+  "proceeding": null,
+  "conference_slug": null,
+  "conference_name": null,
+  "conference_award": null,
+  "version": "v1",
+  "is_latest_version": true,
+  "trending_rank": 1,
+  "citation_count": 0,
+  "semantic_scholar_id": null,
+  "citation_updated_at": null,
+  "primary_category": null,
+  "all_categories": [],
+  "urls_extracted": true,
+  "tldr": "Universal Brain Model unifies EEG, MEG, iEEG, fMRI, and fNIRS in one architecture, pretrained on over 100,000 hours from 35,000 people. It scores highest overall on each device and ranks in the top three on 73% of task-device pairs.",
+  "num_pages": null,
+  "document_type": null,
+  "evaluated_benchmarks": [],
+  "page_title": "Universal Brain Model: a unified architecture to scale with human brain activity | Papers with Code",
+  "hf_models": [
+    "https://huggingface.co/facebook/universal-brain-xtiny",
+    "https://huggingface.co/facebook/universal-brain-tiny",
+    "https://huggingface.co/facebook/universal-brain-small",
+    "https://huggingface.co/facebook/universal-brain-base"
+  ],
+  "hf_datasets": [],
+  "hf_spaces": [],
+  "hf_artifact_summary": {
+    "model_count": 4,
+    "dataset_count": 0,
+    "space_count": 0,
+    "best_kind": "model",
+    "best_count": 4,
+    "best_url": "https://huggingface.co/facebook/universal-brain-xtiny"
+  },
+  "linked_hf_artifacts": null,
+  "has_official_implementation": true,
+  "code_repository_count": 1,
+  "repositories": null,
+  "project_pages": null,
+  "x_threads": null,
+  "tasks": [
+    {
+      "id": "821",
+      "name": "Brain-Computer Interface",
+      "slug": "brain-computer-interface"
+    },
+    {
+      "id": "416",
+      "name": "Healthcare & Medical AI",
+      "slug": "healthcare"
+    }
+  ],
+  "methods": [
+    {
+      "id": "103",
+      "name": "Pre-training",
+      "slug": "pre-training",
+      "introduced_year": null,
+      "source_paper_id": null,
+      "source_url": null,
+      "source_title": null,
+      "code_snippet_url": null
+    },
+    {
+      "id": "121",
+      "name": "Self-supervised learning",
+      "slug": "self-supervised-learning",
+      "introduced_year": null,
+      "source_paper_id": null,
+      "source_url": null,
+      "source_title": null,
+      "code_snippet_url": null
+    }
+  ],
+  "introduced_benchmarks": null,
+  "introduced_frameworks": null,
+  "predecessor_papers": null,
+  "successor_papers": null,
+  "organizations": [
+    {
+      "id": "813",
+      "name": "Centre National de la Recherche Scientifique",
+      "slug": "cnrs",
+      "logo_url": "/api/v1/organizations/cnrs/logo/8ba79669c5bb431a2c0233a94f573e3f7f265ec8de057c061cf93296ce6242f6.webp",
+      "source": "curation",
+      "added_by_hf_username": null
+    },
+    {
+      "id": "819",
+      "name": "Inria",
+      "slug": "inria",
+      "logo_url": "/api/v1/organizations/inria/logo/e6559a318d16003a95152fcb58ed309bc7e3b7f61144550e41994a9c0f2b8b92.webp",
+      "source": "curation",
+      "added_by_hf_username": null
+    },
+    {
+      "id": "11",
+      "name": "Meta",
+      "slug": "facebook",
+      "logo_url": "/api/v1/organizations/facebook/logo/aa8d978925d2d225adb7937038404d3ae94b4d2a411ad8a6ba914ab1bcff5b28.webp",
+      "source": "curation",
+      "added_by_hf_username": null
+    },
+    {
+      "id": "1116",
+      "name": "Université de Montpellier",
+      "slug": "universite-de-montpellier",
+      "logo_url": "/api/v1/organizations/universite-de-montpellier/logo/5c99776260d63e92e8a3a0d224fd54bc52c68ea2dfb3a25b658082d1d8633327.webp",
+      "source": "curation",
+      "added_by_hf_username": null
+    },
+    {
+      "id": "1115",
+      "name": "Université Paris-Saclay",
+      "slug": "universite-paris-saclay",
+      "logo_url": "/api/v1/organizations/universite-paris-saclay/logo/15dd6aa470e980593b24d71ee52acbfe11c3505d3519907f254a410a3864b543.webp",
+      "source": "curation",
+      "added_by_hf_username": null
+    },
+    {
+      "id": "670",
+      "name": "University of California at San Diego",
+      "slug": "ucsandiego",
+      "logo_url": "/api/v1/organizations/ucsandiego/logo/1b230c2191683eb414de6f5ad58fa3b2f9cb0f04585de462eb5019238bc02d20.webp",
+      "source": "curation",
+      "added_by_hf_username": null
+    }
+  ],
+  "leaderboard_ranks": null
+}

@@ -72,6 +72,7 @@ const WORKER_OPTIONAL = [
   "APNS_KEY_P8",
   "APNS_KEY_ID",
   "APNS_TEAM_ID",
+  "AA_API_KEY",
 ] as const;
 
 const GITHUB_REQUIRED = [

@@ -4,6 +4,8 @@ import SwiftUI
 /// Compare, from a release: pick another model of the loaded history, then read
 /// the two side by side (`ModelComparison`): every spec, then every benchmark
 /// either card states. A value a source did not state reads "Not published".
+/// The models to pick from narrow by the Models filter (`ModelFilterSheet`, kept in `aidr.models.filter`, so a
+/// choice made here is the one the Models list shows too): the sheet asks the server for its own filtered page.
 struct ModelCompareSheet: View {
   let page: ModelReleasesPage
   let release: ModelRelease
@@ -11,18 +13,29 @@ struct ModelCompareSheet: View {
   /// The model of this release on the left: its first, or the size the reader picked.
   @State private var baseKey: String
   @State private var otherKey: String?
+  @State private var timeline: ModelTimeline
+  @State private var choosing = false
+  @AppStorage(SettingsKey.modelsFilter) private var storedFilter = ""
   @Environment(\.dismiss) private var dismiss
+  @Environment(ReaderPrefsStore.self) private var prefsStore
 
   init(page: ModelReleasesPage, release: ModelRelease, lang: Lang) {
     self.page = page
     self.release = release
     self.lang = lang
     _baseKey = State(initialValue: release.models.first?.key ?? "")
+    _timeline = State(initialValue: ModelTimeline(lang: lang))
   }
 
   private func t(_ vi: String, _ en: String) -> String { lang.pick(vi, en) }
   private var base: ReleasedModel? { release.models.first { $0.key == baseKey } }
-  private var choices: [ListedModel] { page.models(except: baseKey) }
+  private var filter: ModelFilter { ModelFilter(stored: storedFilter) }
+  private var filterBinding: Binding<ModelFilter> {
+    Binding(get: { ModelFilter(stored: storedFilter) }, set: { storedFilter = $0.stored })
+  }
+  /// The filtered page; until it arrives, the page the screen holds when nothing is filtered.
+  private var source: ModelReleasesPage? { timeline.page ?? (filter.isDefault ? page : nil) }
+  private var choices: [ListedModel] { source?.models(except: baseKey) ?? [] }
 
   var body: some View {
     NavigationStack {
@@ -31,6 +44,9 @@ struct ModelCompareSheet: View {
         .navigationTitle(t("So sánh với", "Compare with"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+          ToolbarItem(placement: .topBarLeading) {
+            ModelFilterButton(count: filter.activeCount, lang: lang, identifier: "compare-filter-button") { choosing = true }
+          }
           ToolbarItem(placement: .confirmationAction) {
             Button(t("Xong", "Done")) { dismiss() }
               .accessibilityIdentifier("compare-done")
@@ -43,10 +59,31 @@ struct ModelCompareSheet: View {
         }
     }
     .presentationDetents([.large])
+    .sheet(isPresented: $choosing) {
+      ModelFilterSheet(filter: filterBinding, facets: timeline.facets, lang: lang)
+        .preferredColorScheme(prefsStore.prefs.appearance.colorScheme)
+        .dynamicTypeSize(prefsStore.prefs.textSize.dynamicTypeRange)
+    }
+    .onChange(of: storedFilter, initial: true) { timeline.select(filter) }
+    .task(id: timeline.filter) { await timeline.load() }
   }
 
   @ViewBuilder private var picker: some View {
-    if choices.isEmpty {
+    if source == nil {
+      if timeline.first.refreshFailed {
+        LoadFailedView(lang: lang, isRetrying: timeline.first.isRefreshing) { await timeline.load(force: true) }
+      } else {
+        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      }
+    } else if choices.isEmpty && !filter.isDefault {
+      ContentUnavailableView {
+        Label(t("Không có model nào khớp bộ lọc", "No models match these filters"), systemImage: "line.3.horizontal.decrease.circle")
+      } actions: {
+        Button(t("Đặt lại", "Reset")) { storedFilter = ModelFilter.unfiltered.stored }
+          .accessibilityIdentifier("compare-filter-reset")
+      }
+      .accessibilityIdentifier("compare-filter-empty")
+    } else if choices.isEmpty {
       ContentUnavailableView {
         Label(t("Chưa có model nào khác", "No other model yet"), systemImage: "cube.transparent")
       } description: {

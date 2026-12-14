@@ -6,6 +6,7 @@ import {
   BREAKING_IMPORTANCE,
   buildRerankQuery,
   ENGAGEMENT_BOOST_CAP,
+  FACET_KIND_WEIGHTS,
   IMPORTANCE_EXPONENT,
   LOW_IMPORTANCE_ENGAGEMENT_CAP,
   RANK_SIGNAL_COLUMNS,
@@ -25,6 +26,7 @@ import {
   storyKindWeight,
   voteFactor,
 } from "../ranking.js";
+import { ITEM_TAGS_SQL } from "./item-tags-schema.js";
 
 const NOW = Date.now();
 
@@ -271,6 +273,7 @@ describe("corroboration counts independent outlets, not tweets", () => {
 
   it("reads the merged members back through the real SQL", () => {
     const db = new DatabaseSync(":memory:");
+    db.exec(ITEM_TAGS_SQL);
     db.exec(`CREATE TABLE items (id TEXT PRIMARY KEY, source_id TEXT,
       points INTEGER, comments INTEGER, status TEXT, duplicate_of TEXT,
       url TEXT);
@@ -291,6 +294,9 @@ describe("corroboration counts independent outlets, not tweets", () => {
     db.prepare(
       "INSERT INTO item_votes VALUES ('canon', 'user_a', 1, 1), ('alone', 'user_a', 1, 1), ('alone', 'user_b', -1, 1)"
     ).run();
+    db.exec(`INSERT INTO item_tags VALUES
+      ('canon', 'kind', 'benchmark', 'rule', 1, '2026-12-14'),
+      ('alone', 'kind', 'opinion', 'scorer', 0.9, '2026-12-14')`);
     const read = (id: string) =>
       rowRankSignals(
         db
@@ -304,12 +310,14 @@ describe("corroboration counts independent outlets, not tweets", () => {
       comments: 90,
       sourceCount: 2,
       voteNet: 1,
+      kind: "benchmark",
     });
     expect(read("alone")).toEqual({
       points: 30,
       comments: 5,
       sourceCount: 1,
       voteNet: 0,
+      kind: null,
     });
     expect(read("post").sourceCount).toBe(2);
   });
@@ -741,5 +749,31 @@ describe("rankScoreForRow", () => {
         NOW
       )
     ).toBe(rankScoreForRow(row, NOW, fresh));
+  });
+});
+
+describe("content kind weight", () => {
+  const input = {
+    importance: 7,
+    quality: 7,
+    points: 0,
+    comments: 0,
+    publishedAt: 0,
+    now: 3_600_000,
+    category: "Research" as const,
+  };
+
+  it("lowers an opinion piece and lifts a benchmark, within the table's bounds", () => {
+    const plain = rankScore(input);
+    expect(rankScore({ ...input, kind: "opinion" })).toBeCloseTo(plain * 0.9);
+    expect(rankScore({ ...input, kind: "benchmark" })).toBeCloseTo(
+      plain * 1.05
+    );
+    expect(rankScore({ ...input, kind: "release" })).toBe(plain);
+    expect(rankScore({ ...input, kind: "toString" })).toBe(plain);
+    for (const w of Object.values(FACET_KIND_WEIGHTS)) {
+      expect(w).toBeGreaterThanOrEqual(0.9);
+      expect(w).toBeLessThanOrEqual(1.1);
+    }
   });
 });

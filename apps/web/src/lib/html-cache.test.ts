@@ -25,6 +25,10 @@ const HTML_POLICY_FILES: Record<string, string> = {
   "src/routes/weeks.tsx": "/weeks?lang=en",
   "src/lib/paper-api.ts": "/papers?lang=en",
   "src/routes/models.tsx": "/models?lang=en",
+  "src/routes/models_.$source.$org.$name.tsx":
+    "/models/hf/qwen/qwen4-35b-a3b?lang=en",
+  "src/routes/models_.benchmarks.$benchmark.tsx":
+    "/models/benchmarks/gpqa_diamond?lang=en",
   "src/lib/day-archive.ts": "/date/2026-01-01?lang=en",
   "src/lib/week.ts": "/week/2026-W01?lang=en",
   "src/routes/api/subscribe.preview.ts": "/api/subscribe/preview?lang=en",
@@ -37,6 +41,7 @@ const NON_HTML_FILES = new Set([
   "src/lib/feed-freshness.ts",
   "src/lib/lang.ts",
   "src/lib/llms-txt.ts",
+  "src/lib/models-api.ts",
   "src/lib/og-cache.ts",
   "src/lib/og-cards.ts",
   "src/lib/page-markdown.ts",
@@ -54,6 +59,7 @@ const NON_HTML_FILES = new Set([
   "src/routes/api/og.$id.tsx",
   "src/routes/api/og.date.$date.tsx",
   "src/routes/api/story.$id.ts",
+  "src/routes/api/tags.ts",
   "src/routes/api/thumb.$id.ts",
   "src/lib/story-thumb.ts",
   "worker/apple-app-site-association.ts",
