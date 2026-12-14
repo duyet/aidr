@@ -84,6 +84,7 @@ import type {
   UnmergeResult,
 } from "../worker/admin/handlers/unmerge";
 import type { ClientUsageReport } from "../worker/client-usage";
+import { auditClusterGate, parseClusterGate } from "../worker/cluster-gate";
 import { clusterPrompt } from "../worker/cluster-llm";
 import type { DiagnosticsReport } from "../worker/diagnostics";
 import {
@@ -228,6 +229,7 @@ interface RunRow {
     tldrPreview?: unknown;
     weeklyPreview?: unknown;
     clusterRefs?: unknown;
+    clusterGate?: unknown;
     published?: number;
     tokens?: number;
   } | null;
@@ -249,6 +251,7 @@ function compactRun(run: RunRow) {
     tldrPreview: run.stats?.tldrPreview,
     weeklyPreview: run.stats?.weeklyPreview,
     clusterRefs: run.stats?.clusterRefs,
+    clusterGate: auditClusterGate(parseClusterGate(run.stats?.clusterGate)),
     steps: (run.stats?.steps ?? []).map((s) =>
       s.reason
         ? `${s.name}: ${s.action} (${s.reason})`
@@ -323,6 +326,9 @@ async function audit(args: Args): Promise<void> {
       totals: overview.totals,
     },
     runs: runs.slice(0, runCount).map(compactRun),
+    clusterGate: auditClusterGate(
+      ...runs.map((r) => parseClusterGate(r.stats?.clusterGate))
+    ),
     attempts: attempts
       ? {
           runId: target?.id,

@@ -234,14 +234,42 @@ function clusterGateLines(tally: ClusterGateTally): string[] {
     .map(([model, m]) => `${model}: ${m.rejected}/${m.proposed} (${pct(m)})`);
 }
 
+function overAlertRate(m: ModelClusterGate): boolean {
+  return (
+    m.proposed >= CLUSTER_GATE_MIN_PROPOSED &&
+    m.rejected / m.proposed > CLUSTER_GATE_ALERT_RATE
+  );
+}
+
+export interface ClusterGateAuditRow {
+  model: string;
+  proposed: number;
+  rejected: number;
+  rate: number;
+  alerting: boolean;
+}
+
+export function auditClusterGate(
+  ...tallies: readonly ClusterGateTally[]
+): ClusterGateAuditRow[] {
+  return Object.entries(mergeClusterGate(...tallies))
+    .sort((a, b) => b[1].proposed - a[1].proposed)
+    .map(([model, m]) => ({
+      model,
+      proposed: m.proposed,
+      rejected: m.rejected,
+      rate: Math.round((m.rejected / m.proposed) * 1000) / 1000,
+      alerting: overAlertRate(m),
+    }));
+}
+
 export function evaluateClusterGate(
   tally: ClusterGateTally,
   alerted: ReadonlySet<string>
 ): HealthIssue[] {
   const issues: HealthIssue[] = [];
   for (const [model, m] of Object.entries(tally)) {
-    if (m.proposed < CLUSTER_GATE_MIN_PROPOSED) continue;
-    if (m.rejected / m.proposed <= CLUSTER_GATE_ALERT_RATE) continue;
+    if (!overAlertRate(m)) continue;
     const key = clusterGateKey(model);
     if (alerted.has(key)) continue;
     issues.push({

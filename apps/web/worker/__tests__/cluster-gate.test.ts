@@ -10,6 +10,7 @@ vi.mock("../bugsink.js", () => ({
 }));
 
 import {
+  auditClusterGate,
   backsExisting,
   CLUSTER_GATE_ALERT_RATE,
   CLUSTER_GATE_MIN_PROPOSED,
@@ -805,5 +806,49 @@ describe("cluster gate version (#802)", () => {
       { version: CLUSTER_GATE_VERSION, pairs: pairs.length, fingerprint },
       "a cluster-gate.ts change moved a labelled decision: bump CLUSTER_GATE_VERSION so stored unmerge verdicts are checked again, then pin the new values"
     ).toEqual({ version: 1, pairs: 115, fingerprint: "26b81186ae0519d5" });
+  });
+});
+
+describe("auditClusterGate", () => {
+  it("merges runs and flags the models the cluster-unrelated alert fires on", () => {
+    const rows = auditClusterGate(
+      {
+        "m/loud": { proposed: 15, rejected: 4 },
+        "m/quiet": { proposed: 30, rejected: 1 },
+      },
+      { "m/loud": { proposed: 10, rejected: 2 } }
+    );
+    expect(rows).toEqual([
+      {
+        model: "m/quiet",
+        proposed: 30,
+        rejected: 1,
+        rate: 0.033,
+        alerting: false,
+      },
+      {
+        model: "m/loud",
+        proposed: 25,
+        rejected: 6,
+        rate: 0.24,
+        alerting: true,
+      },
+    ]);
+    const fired = evaluateClusterGate(
+      mergeClusterGate({
+        "m/loud": { proposed: 25, rejected: 6 },
+        "m/quiet": { proposed: 30, rejected: 1 },
+      }),
+      new Set()
+    ).map((i) => i.key);
+    expect(fired).toEqual(
+      rows.filter((r) => r.alerting).map((r) => clusterGateKey(r.model))
+    );
+  });
+
+  it("does not flag a high rate on too few proposals", () => {
+    expect(
+      auditClusterGate({ "m/x": { proposed: 5, rejected: 5 } })[0]?.alerting
+    ).toBe(false);
   });
 });
