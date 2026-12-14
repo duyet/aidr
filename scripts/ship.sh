@@ -38,7 +38,7 @@ if [ -n "$web" ] || echo "$changed" | grep -qE '^packages/'; then
   pnpm --filter @aidr/web check-types
   [ -z "$web" ] || (cd apps/web && echo "$web" | xargs pnpm exec vitest related --run)
   # Whole-graph checks that no single changed file is "related" to.
-  [ -z "$web" ] || (cd apps/web && pnpm exec vitest run src/routes/-route-tree-imports.test.ts src/lib/no-secret-literals.test.ts)
+  [ -z "$web" ] || (cd apps/web && pnpm exec vitest run src/routes/-route-tree-imports.test.ts src/lib/no-secret-literals.test.ts worker/__tests__/prompt-injection.test.ts worker/__tests__/llm-reader-data-callers.test.ts)
 fi
 if echo "$changed" | grep -qE '^(apps/web/migrations/|docs/decisions/migration-rollback\.md)'; then
   (cd apps/web && pnpm run check:migration-order && pnpm exec vitest run worker/__tests__/migration-rollback-notes.test.ts)
