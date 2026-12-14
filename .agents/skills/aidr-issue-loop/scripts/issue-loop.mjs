@@ -52,6 +52,13 @@ import {
   missingWebPages,
   planIosRelease,
 } from "./release.mjs";
+import {
+  isoWeek,
+  REPORT_LABELS,
+  feedbackTicket as readerFeedbackTicket,
+  reportTickets,
+  summaryTicket,
+} from "./reports.mjs";
 import { collectSweepFacts, planSweep } from "./sweep.mjs";
 
 export const REPO = "duyet/aidr";
@@ -66,6 +73,8 @@ export const LABELS = {
   "source:testflight": ["C5DEF5", "Filed by issue intake from TestFlight"],
   "source:monitor": ["C5DEF5", "Filed by the monitor from the live smoke"],
   "source:lanes": ["C5DEF5", "Filed by local:lanes for a lane branch"],
+  "source:reader": ["C5DEF5", "Filed by issue intake from reader reports"],
+  "area:content": ["EDEDED", "Story text, translations and pictures"],
   "area:ci": ["EDEDED", "CI and repo tooling"],
   "area:ios": ["EDEDED", "iPhone app"],
   "area:web": ["EDEDED", "Website and Worker"],
@@ -120,6 +129,15 @@ export function labelsFor(key) {
   if (source === "live-smoke") return ["bug", "source:monitor", "area:web"];
   if (source === "lane-red" || source === "lane-fail") {
     return ["bug", "source:lanes", "area:ci"];
+  }
+  // Without needs-owner: an owner who answers drops it, and relabelling an
+  // open issue here would put it back.
+  if (
+    source === "reader-report" ||
+    source === "reader-feedback" ||
+    source === "summary-report"
+  ) {
+    return REPORT_LABELS;
   }
   return null;
 }
@@ -745,6 +763,97 @@ function textOf(number) {
   return [view?.body, ...(view?.comments || []).map((c) => c.body)].join("\n");
 }
 
+const ADMIN_URL = "https://aidr.today";
+const DECIDE_CHUNK = 200;
+
+/**
+ * Files escalated reader reports and the two weekly issues. `decide` marks
+ * report rows `filed` through the admin route (an API write, not D1). A group
+ * whose issue already exists is marked again, so a failed decide heals on the
+ * next run.
+ */
+export async function fileReaderReports({
+  escalated,
+  week,
+  now,
+  index,
+  w,
+  decide,
+  log,
+}) {
+  const weekKey = isoWeek(now);
+  const weekly = week.length
+    ? [readerFeedbackTicket(week, weekKey), summaryTicket(week, weekKey)]
+    : [];
+  for (const action of planTickets(weekly, index)) {
+    log(w.create(action).trim() || action.title);
+  }
+  let filed = 0;
+  for (const ticket of reportTickets(escalated)) {
+    let number = (index.get(ticket.key) || [])[0]?.number;
+    if (!number) {
+      const out = w.create(ticket);
+      log(out.trim() || ticket.title);
+      number = Number(/\/issues\/(\d+)/.exec(out)?.[1]);
+    }
+    if (!Number.isInteger(number) || number < 1) continue;
+    for (let at = 0; at < ticket.ids.length; at += DECIDE_CHUNK) {
+      await decide(ticket.ids.slice(at, at + DECIDE_CHUNK), number);
+    }
+    filed += 1;
+  }
+  return { filed };
+}
+
+async function readerReports({ env, index, dryRun, log, notes }) {
+  const token = env.NEWS_ADMIN_TOKEN;
+  if (!token) {
+    notes.push("NEWS_ADMIN_TOKEN missing: reader reports skipped.");
+    return { failed: false };
+  }
+  const call = async (path, init) => {
+    const res = await fetch(`${ADMIN_URL}${path}`, {
+      ...init,
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+    return res.json();
+  };
+  try {
+    const [escalated, week] = await Promise.all([
+      call("/api/admin/reports?status=escalated&days=90"),
+      call("/api/admin/reports?days=7"),
+    ]);
+    if (!Array.isArray(escalated.reports) || !Array.isArray(week.reports)) {
+      throw new Error("reports: the admin route returned no list");
+    }
+    const { filed } = await fileReaderReports({
+      escalated: escalated.reports,
+      week: week.reports,
+      now: new Date(),
+      index,
+      w: writer({ dryRun, log }),
+      log,
+      decide: (ids, issue) =>
+        dryRun
+          ? log(`DRY_RUN decide ${ids.length} reports filed as #${issue}`)
+          : call("/api/admin/reports/decide", {
+              method: "POST",
+              body: JSON.stringify({ ids, status: "filed", issue }),
+            }),
+    });
+    log(`reader reports: ${filed} escalated tickets handled`);
+    return { failed: false };
+  } catch (error) {
+    notes.push(`reader reports: ${error.message || error}`);
+    return { failed: true };
+  }
+}
+
 async function intake({
   dryRun,
   env = process.env,
@@ -800,6 +909,8 @@ async function intake({
   const day = new Date().toISOString().slice(0, 10);
   actions.push(...planSmoke(smoke, index, { textOf, day }));
   apply(actions, writer({ dryRun, log }), log);
+  const reader = await readerReports({ env, index, dryRun, log, notes });
+  if (reader.failed) failed = true;
   for (const note of notes) log(note);
   log(
     `intake: ${tickets.length} TestFlight tickets read, ${smoke.length} smoke checks, ${actions.length} actions${dryRun ? " (dry run)" : ""}`

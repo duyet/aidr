@@ -12,7 +12,9 @@ One loop: **intake → triage → fix → ship → close or revert → notify**.
 
 ## Who owns what
 
-Intake files one issue per finding and dedupes on a title key, matched exactly against every issue, open and closed. Never change a key (`[testflight-crash <hash>]`, `[testflight-feedback <id>]`, `[testflight-upload <build>]`, `[ci-failure <workflow>]`, `[live-smoke health|doctor|deploy-lag]`). `bugsink-triage` files `[bugsink AIDR-n]`, and the Worker files health alerts (`owner-alerts.ts`, label `aidr-alert`). Intake and `monitor` close their issue when the check passes again.
+Intake files one issue per finding and dedupes on a title key, matched exactly against every issue, open and closed. Never change a key (`[testflight-crash <hash>]`, `[testflight-feedback <id>]`, `[testflight-upload <build>]`, `[ci-failure <workflow>]`, `[live-smoke health|doctor|deploy-lag]`, `[review <sha7>/<file>]`, `[reader-report <id8>/<target>]`, `[reader-feedback YYYY-Www]`, `[summary-report YYYY-Www]`). `bugsink-triage` files `[bugsink AIDR-n]`, and the Worker files health alerts (`owner-alerts.ts`, label `aidr-alert`). Intake and `monitor` close their issue when the check passes again.
+
+Reader reports (`reader_reports`) come in through the admin API, so intake reads them only where `NEWS_ADMIN_TOKEN` is set (herdr-desk loads it from `.env.local`; `issue-intake.yml` has no such secret, by owner decision 5, and skips them with one line). Each escalated group becomes `[reader-report <id8>/<target>]` with `source:reader`, `area:content` and `needs-owner`, then its rows are marked `filed` through `POST /api/admin/reports/decide`. Once a week intake files `[reader-feedback YYYY-Www]` and `[summary-report YYYY-Www]` with counts only. Reporter notes never go into an issue.
 
 Labels: `source:*` and `area:*` from intake. `auto-fix` (the loop may fix and ship it), `auto-fix:wip` (claimed by a run), `auto-fix:failed` (one fix was reverted) and `needs-owner` (the loop skips it) come from this skill. `desk:github-issues` skips `auto-fix` issues, so two desks never fix one issue.
 
@@ -20,7 +22,7 @@ Labels: `source:*` and `area:*` from intake. `auto-fix` (the loop may fix and sh
 
 Write `changes.md` in the run folder as you go. Wrap every network or long command in `timeout`.
 
-1. **Intake.** Load the App Store Connect key if this machine has one (`set -a; . ./.env.local; set +a` from the main checkout; it needs `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8`, `ASC_KEY_PATH` or `ASC_KEY_P8_PATH`). Then `node $L/issue-loop.mjs intake`. A missing key skips the TestFlight sources with one line, and that is fine. A non-zero exit means a source failed: note it and go on.
+1. **Intake.** Load the App Store Connect key if this machine has one (`set -a; . ./.env.local; set +a` from the main checkout; it needs `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8`, `ASC_KEY_PATH` or `ASC_KEY_P8_PATH`). Then `node $L/issue-loop.mjs intake`. A missing key skips the TestFlight sources with one line, and that is fine. Load `NEWS_ADMIN_TOKEN` from the same `.env.local` for the reader-report sources; without it they are skipped the same way. A non-zero exit means a source failed: note it and go on.
 
 2. **Triage.** `node $L/issue-loop.mjs queue --limit 3`. For each issue in `triage`, read it (`gh issue view <n> --comments`) and label it once:
    - `auto-fix` only when all hold: the cause is in this repo's code; the fix is small (the guard caps it at 12 files and 400 lines); a test can show it; and it needs none of: a D1 migration or remote D1 write, a secret, `wrangler.toml` or a model chain, ranking, scoring, clustering or prompts (those need the `algorithm.ts` entry rule and an owner), release-please, a deploy workflow, or a product decision.
