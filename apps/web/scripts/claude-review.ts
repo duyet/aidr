@@ -146,6 +146,15 @@ async function main(): Promise<number> {
           }
         }
       }
+      if (message.type === "system" && message.subtype === "init") {
+        const server = message.mcp_servers.find((s) => s.name === MCP_NAME);
+        const tools = message.tools.filter((t) =>
+          t.startsWith(`mcp__${MCP_NAME}__`)
+        ).length;
+        console.log(
+          `mcp ${MCP_NAME}: ${server?.status ?? "missing"}, ${tools} tools; built-in: ${message.tools.filter((t) => !t.startsWith("mcp__")).join(" ")}`
+        );
+      }
       if (message.type === "result") result = message;
     }
   } catch (error) {
@@ -156,6 +165,11 @@ async function main(): Promise<number> {
   }
 
   const ok = result?.subtype === "success" && !result.is_error;
+  const outcome = crashed
+    ? "crashed"
+    : result?.is_error
+      ? "error"
+      : (result?.subtype ?? "no_result");
   const usage = result?.usage;
   const inputTokens = usage
     ? usage.input_tokens +
@@ -165,7 +179,7 @@ async function main(): Promise<number> {
   const finished = await operator("finish_agent_run", {
     run_id: plan.runId,
     status: ok ? "done" : "failed",
-    outcome: crashed ? "crashed" : (result?.subtype ?? "no_result"),
+    outcome,
     report: result?.subtype === "success" ? result.result : undefined,
     turns: result?.num_turns,
     input_tokens: inputTokens ?? undefined,
@@ -174,7 +188,7 @@ async function main(): Promise<number> {
   });
   const actions = finished.actions as Record<string, number>;
   console.log(
-    `run ${plan.runId}: ${result?.subtype ?? "no result"}, ${result?.num_turns ?? 0} turns, ${inputTokens ?? 0} input and ${usage?.output_tokens ?? 0} output tokens, $${(result?.total_cost_usd ?? 0).toFixed(2)}`
+    `run ${plan.runId}: ${outcome}, ${result?.num_turns ?? 0} turns, ${inputTokens ?? 0} input and ${usage?.output_tokens ?? 0} output tokens, $${(result?.total_cost_usd ?? 0).toFixed(2)}`
   );
   console.log(
     `fixes: ${actions.proposed} proposed, ${actions.applied} applied, ${actions.rejected} rejected, ${actions.undone} undone`

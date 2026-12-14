@@ -4739,7 +4739,8 @@ tables or change when it fails. Code: `apps/web/scripts/claude-review.ts`,
 
 - **When.** 18:10 UTC daily (01:10 ICT), on the ICT day that closed at 17:00
   UTC: its stories and TL;DR no longer change and its last ingest has run.
-  Telegram and email for that day went out at 08:00 ICT, so a fix reaches the
+  Telegram and email for that day went out at 08:00 ICT that morning, and its
+  paper of the day at 00:30 UTC, so a fix reaches the
   site, the apps, the archive and the weekly edition, never a sent message.
   `workflow_dispatch` takes `mode` (propose | apply) and `date`.
 - **Off switches.** The job runs only while the repository variable
@@ -4750,8 +4751,9 @@ tables or change when it fails. Code: `apps/web/scripts/claude-review.ts`,
 - **Model and cost.** `vars.CLAUDE_AGENT_MODEL`, default `claude-opus-5-5`,
   effort `medium`, the SDK's `maxTurns` 60 and `maxBudgetUsd` 5 (the SDK
   stops the session past either). Estimate, not measured (no key on the dev
-  machine): about 30 turns, 1 to 1.5M input tokens mostly read from cache and
-  15K output, roughly $1 to $2 a run at API prices. Each run stores its turns,
+  machine): about 30 turns, 1 to 1.5M input tokens mostly read from cache, and
+  50K to 150K output tokens counting adaptive thinking, roughly $2 to $4 a run
+  at API prices ($4 in, $20 out, $0.20 cache reads per million), capped at $5. Each run stores its turns,
   tokens and cost in `agent_runs`.
 - **What the model can do.** The Agent SDK runs with no built-in tools except
   WebSearch and WebFetch (`tools`), `permissionMode: "dontAsk"` with an
@@ -4760,8 +4762,8 @@ tables or change when it fails. Code: `apps/web/scripts/claude-review.ts`,
   the MCP server's headers, with `X-Aidr-Agent-Run: <run id>`. With that
   header `/api/mcp` lists and runs only the read tools, `preview_ranking`,
   `list_reader_reports` (notes removed: a reader's note never reaches a model),
-  `decide_reader_reports` (apply runs only), `propose_fix` and `apply_fix`,
-  and writes into the header's run whatever run id the model names.
+  `decide_reader_reports` (apply runs only), `propose_fix` and `apply_fix`;
+  the header's run id replaces any run id the model passes.
   `undo_fix`, the source tools, `trigger_ingest` and the Telegram tools are
   refused. Story text is untrusted; the limits live in the tools, not the
   prompt.
