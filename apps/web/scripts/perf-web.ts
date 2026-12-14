@@ -41,7 +41,7 @@ import { gzipSync } from "node:zlib";
 
 const webRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 function arg(name: string, fallback: string): string {
-  const i = process.argv.indexOf("--" + name);
+  const i = process.argv.indexOf(`--${name}`);
   return i === -1 ? fallback : (process.argv[i + 1] ?? fallback);
 }
 const RUNS = Number(arg("runs", "3"));
@@ -66,10 +66,10 @@ const sql = (v: unknown) =>
     ? "NULL"
     : typeof v === "number"
       ? String(v)
-      : "'" + String(v).replaceAll("'", "''") + "'";
+      : `'${String(v).replaceAll("'", "''")}'`;
 const STORIES = 40;
 const cloneId = (i: number) =>
-  "e" + i.toString(16).padStart(7, "0") + story.id.slice(8);
+  `e${i.toString(16).padStart(7, "0")}${story.id.slice(8)}`;
 const now = Math.floor(Date.now() / 1000);
 const lines = [
   "INSERT OR IGNORE INTO sources (id, name, type) VALUES (" +
@@ -84,8 +84,8 @@ for (let i = 0; i < STORIES; i++) {
       [
         id,
         story.source_id,
-        story.url + "?clone=" + i,
-        story.title + " #" + i,
+        `${story.url}?clone=${i}`,
+        `${story.title} #${i}`,
         story.summary,
         at,
         at,
@@ -104,7 +104,7 @@ for (let i = 0; i < STORIES; i++) {
         .join(", ") +
       ");",
     "INSERT OR REPLACE INTO translations (item_id, lang, title, summary) VALUES (" +
-      [id, "vi", story.title_vi + " #" + i, story.summary_vi]
+      [id, "vi", `${story.title_vi} #${i}`, story.summary_vi]
         .map(sql)
         .join(", ") +
       ");"
@@ -135,7 +135,7 @@ lines.push(
     ");"
 );
 const persist = join(work, "state");
-writeFileSync(join(work, "seed.sql"), lines.join("\n") + "\n");
+writeFileSync(join(work, "seed.sql"), `${lines.join("\n")}\n`);
 const wrangler = (args: string[]) =>
   execFileSync("pnpm", ["exec", "wrangler", ...args], {
     cwd: webRoot,
@@ -203,12 +203,12 @@ await new Promise<void>((ready, fail) => {
   };
   dev.stdout?.on("data", watch);
   dev.stderr?.on("data", watch);
-  dev.on("exit", (code) => fail(new Error("wrangler dev exited " + code)));
+  dev.on("exit", (code) => fail(new Error(`wrangler dev exited ${code}`)));
 });
-const origin = "http://127.0.0.1:" + PORT;
+const origin = `http://127.0.0.1:${PORT}`;
 const PAGES = [
   { name: "home", path: "/?lang=en" },
-  { name: "story", path: "/" + cloneId(0).slice(0, 8) + "?lang=en" },
+  { name: "story", path: `/${cloneId(0).slice(0, 8)}?lang=en` },
   { name: "ios", path: "/ios?lang=en" },
 ];
 for (const p of PAGES) {
@@ -216,7 +216,7 @@ for (const p of PAGES) {
     headers: { accept: "text/html" },
   });
   await res.text();
-  if (res.status !== 200) throw new Error(p.name + ": HTTP " + res.status);
+  if (res.status !== 200) throw new Error(`${p.name}: HTTP ${res.status}`);
 }
 
 type Node = {
@@ -227,7 +227,7 @@ type Node = {
 type Profile = { nodes: Node[]; samples: number[]; timeDeltas: number[] };
 async function connectInspector(): Promise<WebSocket> {
   for (let attempt = 0; ; attempt++) {
-    const socket = new WebSocket("ws://127.0.0.1:" + INSPECTOR_PORT + "/ws", {
+    const socket = new WebSocket(`ws://127.0.0.1:${INSPECTOR_PORT}/ws`, {
       headers: { Origin: "http://127.0.0.1" },
     } as unknown as string[]);
     const ok = await new Promise<boolean>((done) => {
@@ -254,7 +254,7 @@ const send = (method: string, params: Record<string, unknown> = {}) =>
   new Promise<unknown>((done, fail) => {
     const id = nextId++;
     const timer = setTimeout(
-      () => fail(new Error(method + ": no reply in 60s")),
+      () => fail(new Error(`${method}: no reply in 60s`)),
       60_000
     );
     pending.set(id, (value) => {
@@ -309,7 +309,7 @@ for (const p of PAGES) {
       });
       await res.text();
       if (res.status !== 200)
-        throw new Error(p.name + " cpu: HTTP " + res.status);
+        throw new Error(`${p.name} cpu: HTTP ${res.status}`);
     }
     const { profile } = (await send("Profiler.stop")) as { profile: Profile };
     cpuMs += appCpu(profile);
@@ -363,7 +363,7 @@ for (const p of PAGES) {
         "--quiet",
         "--form-factor=mobile",
         "--only-categories=performance",
-        ...THIRD_PARTY.map((p) => "--blocked-url-patterns=" + p),
+        ...THIRD_PARTY.map((p) => `--blocked-url-patterns=${p}`),
         "--chrome-flags=--headless=new --no-sandbox",
       ],
       {
@@ -373,7 +373,7 @@ for (const p of PAGES) {
       }
     );
     if (res.status !== 0)
-      throw new Error(res.stderr || "lighthouse exited " + res.status);
+      throw new Error(res.stderr || `lighthouse exited ${res.status}`);
     const audits = (JSON.parse(res.stdout) as { audits: Record<string, Audit> })
       .audits;
     samples.push({
@@ -410,6 +410,6 @@ for (const p of PAGES) {
 }
 stopDev();
 const out = arg("out", "");
-if (out) writeFileSync(out, JSON.stringify(report, null, 2) + "\n");
+if (out) writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
 console.log(JSON.stringify(report, null, 2));
 process.exit(0);
