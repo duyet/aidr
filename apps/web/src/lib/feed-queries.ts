@@ -1,4 +1,3 @@
-import { enSummarySql } from "../../worker/en-summary.js";
 import { canonicalizeMediaUrl, publicStoryMedia } from "../../worker/media.js";
 import { VOTE_NET_COLUMN, VOTE_NET_JOIN_I } from "../../worker/ranking.js";
 import { READ_COUNT_COLUMN, readFactor } from "../../worker/reads.js";
@@ -14,6 +13,13 @@ import {
 import { archiveDateOfSec, dayBoundsSec } from "./day-archive";
 import { DAY_VIDEO_TITLE_MAX, type DayVideo, isYoutubeId } from "./day-video";
 import type { DbReader } from "./db";
+import {
+  EN_SUMMARY_SQL,
+  EN_TITLE_SQL,
+  EN_TRANSLATION_JOIN,
+  VI_SUMMARY_SQL,
+  VI_TITLE_SQL,
+} from "./en-copy-sql.js";
 import { NEWEST_PUBLISHED_FETCHED_AT_SQL } from "./feed-freshness";
 import { markStage } from "./request-timing";
 import { parseStoredBullets } from "./tldr-bullets";
@@ -59,24 +65,25 @@ interface ItemRow {
 }
 
 const ITEM_SELECT_BASE = `
-  SELECT i.id, i.url, i.title, t.title AS title_vi,
+  SELECT i.id, i.url, ${EN_TITLE_SQL} AS title, ${VI_TITLE_SQL} AS title_vi,
          {summary}, i.category,
          i.published_at, i.points, i.comments, i.rank_score, i.source_id, i.source_lang, i.tags,
          COALESCE(i.llm_tokens, 0) AS llm_tokens, i.image_url, i.media_manifest,
          ${VOTE_NET_COLUMN}{reads}{detail}{lengths}
   FROM items i
   ${VOTE_NET_JOIN_I}
-  LEFT JOIN translations t ON t.item_id = i.id AND t.lang = 'vi'{lengthJoins}
+  LEFT JOIN translations t ON t.item_id = i.id AND t.lang = 'vi'
+  ${EN_TRANSLATION_JOIN}{lengthJoins}
   WHERE i.status = 'published'
 `;
 
-const SUMMARY_COLUMNS = `${enSummarySql("i")} AS summary,
-         t.summary AS summary_vi`;
+const SUMMARY_COLUMNS = `${EN_SUMMARY_SQL} AS summary,
+         ${VI_SUMMARY_SQL} AS summary_vi`;
 
 const COLLAPSED_COLUMNS = `NULL AS summary, NULL AS summary_vi`;
 const DETAIL_COLUMNS = `,
-         CASE WHEN COALESCE(${enSummarySql("i")}, '') != ''
-                OR COALESCE(t.summary, '') != ''
+         CASE WHEN COALESCE(${EN_SUMMARY_SQL}, '') != ''
+                OR COALESCE(${VI_SUMMARY_SQL}, '') != ''
                 OR EXISTS (SELECT 1 FROM item_sources s WHERE s.item_id = i.id)
               THEN 1 ELSE 0 END AS has_detail,
          (SELECT COUNT(*) FROM item_sources s WHERE s.item_id = i.id) AS source_count`;

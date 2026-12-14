@@ -12,6 +12,7 @@ import {
 } from "../../src/lib/feed-queries.js";
 import { dayFeedParams, homepageFeedUrl } from "../../src/lib/homepage-feed.js";
 import { handleFeedXmlRequest } from "../../src/lib/rss.js";
+import { getStory } from "../../src/lib/story-queries.js";
 import type { FeedResponse } from "../../src/lib/types.js";
 import { Route as FeedRoute } from "../../src/routes/api/feed.js";
 import { READ_DAY_CAP } from "../reads.js";
@@ -384,6 +385,83 @@ describe("source_lang rides on every feed row", () => {
     expect(langs(full.days.flatMap((d) => d.items))).toEqual(expected);
     expect(langs(collapsed.days.flatMap((d) => d.items))).toEqual(expected);
     expect(langs(await getItemsByIds(db, [en, vi]))).toEqual(expected);
+  });
+});
+
+describe("a Vietnamese-source story reads in English from its stored en translation", () => {
+  const viStory = storyId(0);
+  const enStory = storyId(1);
+
+  function seed(en: { title: string; summary: string | null } | null) {
+    addStory(viStory, "vnexpress", 5);
+    sqlite
+      .prepare(
+        "UPDATE items SET source_lang = 'vi', title = 'Tiêu đề gốc', summary = 'Tóm tắt gốc.' WHERE id = ?"
+      )
+      .run(viStory);
+    if (en) {
+      sqlite
+        .prepare(
+          "INSERT INTO translations (item_id, lang, title, summary) VALUES (?, 'en', ?, ?)"
+        )
+        .run(viStory, en.title, en.summary);
+    }
+  }
+
+  const read = async () => {
+    const full = (await getFeed(db, { readOrder: true })).days.flatMap(
+      (d) => d.items
+    );
+    const collapsed = (
+      await getFeed(db, { readOrder: true, detail: false })
+    ).days.flatMap((d) => d.items);
+    return {
+      feed: full.find((i) => i.id === viStory),
+      collapsed: collapsed.find((i) => i.id === viStory),
+      byId: (await getItemsByIds(db, [viStory]))[0],
+      story: await getStory(db, viStory),
+    };
+  };
+
+  it("gives English readers the English title and summary and keeps the original in the Vietnamese slot (defect: English readers saw Vietnamese)", async () => {
+    seed({ title: "English title", summary: "English summary." });
+    const { feed, collapsed, byId, story } = await read();
+    for (const item of [feed, byId, story]) {
+      expect(item).toMatchObject({
+        title: "English title",
+        summary: "English summary.",
+        title_vi: "Tiêu đề gốc",
+        summary_vi: "Tóm tắt gốc.",
+      });
+    }
+    expect(collapsed).toMatchObject({
+      title: "English title",
+      title_vi: "Tiêu đề gốc",
+      lazyDetail: true,
+    });
+  });
+
+  it("never fills an empty English summary from the Vietnamese original", async () => {
+    seed({ title: "English title", summary: null });
+    const { feed, story } = await read();
+    for (const item of [feed, story]) {
+      expect(item?.title).toBe("English title");
+      expect(item?.summary).toBe("");
+    }
+  });
+
+  it("keeps the plain columns when there is no English translation yet, and for English-source stories", async () => {
+    seed(null);
+    addStory(enStory, "hn", 4);
+    sqlite
+      .prepare(
+        "INSERT INTO translations (item_id, lang, title, summary) VALUES (?, 'en', 'Ignored', 'Ignored.')"
+      )
+      .run(enStory);
+    const { feed } = await read();
+    expect(feed).toMatchObject({ title: "Tiêu đề gốc", title_vi: null });
+    const plain = (await getItemsByIds(db, [enStory]))[0];
+    expect(plain.title).toBe(`Story ${enStory.slice(0, 8)}`);
   });
 });
 

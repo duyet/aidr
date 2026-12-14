@@ -1,7 +1,13 @@
-import { enSummarySql } from "../../worker/en-summary.js";
 import { canonicalizeMediaUrl, publicStoryMedia } from "../../worker/media.js";
 import { VOTE_NET_COLUMN, VOTE_NET_JOIN_I } from "../../worker/ranking.js";
 import type { DbReader } from "./db";
+import {
+  EN_SUMMARY_SQL,
+  EN_TITLE_SQL,
+  EN_TRANSLATION_JOIN,
+  VI_SUMMARY_SQL,
+  VI_TITLE_SQL,
+} from "./en-copy-sql.js";
 import {
   RELATED_REASONS,
   RELATED_SERVED,
@@ -225,15 +231,16 @@ async function queryStories(
   extras: StoryExtras = {}
 ): Promise<FeedItem[]> {
   const limit = Math.min(Math.max(Math.trunc(requestedLimit), 1), 2);
-  const itemSql = `SELECT i.id, i.url, i.title, t.title AS title_vi,
-              ${enSummarySql("i")} AS summary,
-              t.summary AS summary_vi, i.category, i.published_at,
+  const itemSql = `SELECT i.id, i.url, ${EN_TITLE_SQL} AS title, ${VI_TITLE_SQL} AS title_vi,
+              ${EN_SUMMARY_SQL} AS summary,
+              ${VI_SUMMARY_SQL} AS summary_vi, i.category, i.published_at,
               i.points, i.comments, i.rank_score, i.source_id, i.source_lang, i.tags,
               COALESCE(i.llm_tokens, 0) AS llm_tokens, i.image_url,
               i.media_manifest, ${VOTE_NET_COLUMN}
        FROM items i
        ${VOTE_NET_JOIN_I}
        LEFT JOIN translations t ON t.item_id = i.id AND t.lang = 'vi'
+       ${EN_TRANSLATION_JOIN}
        WHERE ${idPrefixPredicate("i.id")} AND +i.status = 'published' LIMIT ${limit}`;
 
   const sourcesSql = `SELECT item_id, kind, author, posted_at, quote, url

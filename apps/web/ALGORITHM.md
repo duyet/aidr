@@ -3024,6 +3024,11 @@ The write is guarded on that revision. The step runs after
 backfill-content and before tldr/email/notify, so fresh stories ship with
 it; it takes up to 24 English-source published rows per run, newest first.
 Vietnamese-source rows get English from the VI→EN translation path instead.
+The feed and story queries (`src/lib/en-copy-sql.ts`) then serve that stored
+`lang = 'en'` translation as the English `title` and `summary` and keep the
+Vietnamese original in `title_vi` and `summary_vi`; a missing English summary
+stays empty and never shows the Vietnamese text. A row with no English
+translation yet keeps the original columns.
 Reader-facing queries (feed, story dialog and Markdown, mail content,
 notify incl. Telegram and `facebook-en`) select `enSummarySql()`:
 `summary_en` when current (an empty one is the no-text mark: it stays empty
