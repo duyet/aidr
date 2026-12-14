@@ -257,9 +257,7 @@ export function desiredScores(
  * with the model) and each row's `matches` to that. Returns the rows written
  * and the audit numbers.
  */
-export async function rematchScores(
-  db: D1Database
-): Promise<{
+export async function rematchScores(db: D1Database): Promise<{
   written: number;
   matchedModels: number;
   unmatchedModels: number;

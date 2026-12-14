@@ -285,7 +285,7 @@ function database() {
   );
   raw.exec(
     readFileSync(
-      new URL("../../migrations/0104_model_benchmarks.sql", import.meta.url),
+      new URL("../../migrations/0105_model_benchmarks.sql", import.meta.url),
       "utf8"
     )
   );

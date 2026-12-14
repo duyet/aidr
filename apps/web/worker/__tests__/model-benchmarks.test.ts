@@ -58,7 +58,7 @@ function d1() {
     "0101_model_release_history.sql",
     "0102_model_anyrouter.sql",
     "0103_model_announcement.sql",
-    "0104_model_benchmarks.sql",
+    "0105_model_benchmarks.sql",
   ])
     raw.exec(migration(name));
   raw.exec(

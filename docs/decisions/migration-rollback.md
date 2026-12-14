@@ -1050,7 +1050,7 @@ manual `DELETE` or `UPDATE`):
   `ALTER TABLE papers DROP COLUMN dossier_at;`. Later sweeps rebuild the rows
   from the public sources.
 
-## 0104_model_benchmarks.sql
+## 0105_model_benchmarks.sql
 
 - Change: adds `model_benchmarks` (one score per model, benchmark and source:
   `card`, `epoch`, `aa`), `benchmark_source_rows` (every row a leaderboard

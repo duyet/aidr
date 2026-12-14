@@ -325,6 +325,8 @@ export interface BenchmarkDefinition {
   unit: BenchmarkUnit;
   higher_is_better: boolean;
   category: BenchmarkCategory;
+  /** Epoch's hub feeds this benchmark, so it has a leaderboard page without a key. */
+  leaderboard: boolean;
 }
 
 export function benchmarkDefinitions(): BenchmarkDefinition[] {
@@ -334,6 +336,7 @@ export function benchmarkDefinitions(): BenchmarkDefinition[] {
     unit: b.unit,
     higher_is_better: b.higherIsBetter,
     category: b.category,
+    leaderboard: Boolean(b.epoch),
   }));
 }
 

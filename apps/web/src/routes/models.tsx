@@ -2,10 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { LoadErrorPage } from "../components/LoadErrorPage";
+import { BenchmarkTable } from "../components/models/BenchmarkTable";
 import { headRouteInput } from "../lib/head-route";
 import { useLang } from "../lib/lang-context";
 import { loadErrorHead, loadErrorHeaders } from "../lib/load-error";
 import { withLang } from "../lib/locale-url";
+import type { BenchmarkCatalog } from "../lib/model-benchmarks";
+import { COMPARE_MAX } from "../lib/model-benchmarks";
 import {
   MODEL_RELEASE_FILTERS,
   MODEL_RELEASES_PATH,
@@ -154,10 +157,16 @@ function ReleaseCard({
   release,
   lang,
   showFlagship,
+  catalog,
+  selected,
+  onToggle,
 }: {
   release: ModelRelease;
   lang: Lang;
   showFlagship: boolean;
+  catalog: BenchmarkCatalog;
+  selected: readonly string[];
+  onToggle: (key: string) => void;
 }) {
   const vi = lang === "vi";
   const open = release.kind === "open-weight";
@@ -272,6 +281,34 @@ function ReleaseCard({
                     </a>
                   </>
                 ) : null}
+                {model.scores.length ? (
+                  <>
+                    <label className="ml-2 inline-flex items-center gap-1 text-[13px] text-muted-foreground">
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(model.key)}
+                        disabled={
+                          !selected.includes(model.key) &&
+                          selected.length >= COMPARE_MAX
+                        }
+                        onChange={() => onToggle(model.key)}
+                      />
+                      {vi ? "So sánh" : "Compare"}
+                    </label>
+                    <details className="mt-1">
+                      <summary className="cursor-pointer text-[13px] text-muted-foreground hover:text-foreground">
+                        {vi
+                          ? `Benchmark (${model.scores.length})`
+                          : `Benchmarks (${model.scores.length})`}
+                      </summary>
+                      <BenchmarkTable
+                        scores={model.scores}
+                        catalog={catalog}
+                        lang={lang}
+                      />
+                    </details>
+                  </>
+                ) : null}
               </li>
             );
           })}
@@ -366,6 +403,15 @@ function ModelsHistory({
   const [nextBefore, setNextBefore] = useState(first.next_before);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const toggle = (key: string) =>
+    setSelected((cur) =>
+      cur.includes(key)
+        ? cur.filter((k) => k !== key)
+        : cur.length < COMPARE_MAX
+          ? [...cur, key]
+          : cur
+    );
 
   async function showMore() {
     if (!nextBefore || loading) return;
@@ -412,6 +458,9 @@ function ModelsHistory({
                       release={release}
                       lang={lang}
                       showFlagship={first.filter !== "flagship"}
+                      catalog={first}
+                      selected={selected}
+                      onToggle={toggle}
                     />
                   ))}
                 </ol>
@@ -441,6 +490,39 @@ function ModelsHistory({
                 : "Could not load more. Try again."}
             </p>
           ) : null}
+        </div>
+      ) : null}
+      {selected.length ? (
+        <div className="sticky bottom-3 mt-6 flex items-center justify-between gap-3 rounded-full border border-border bg-card px-4 py-2 shadow-md">
+          <span className="text-[14px] text-foreground">
+            {vi
+              ? `Đã chọn ${selected.length}/${COMPARE_MAX}`
+              : `${selected.length} of ${COMPARE_MAX} selected`}
+          </span>
+          <span className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSelected([])}
+              className="text-[14px] text-muted-foreground hover:text-foreground"
+            >
+              {vi ? "Bỏ chọn" : "Clear"}
+            </button>
+            {selected.length >= 2 ? (
+              <a
+                href={withLang(
+                  `/models/compare?ids=${selected.map(encodeURIComponent).join(",")}`,
+                  lang
+                )}
+                className="rounded-full bg-foreground px-4 py-1.5 text-[14px] font-medium text-background"
+              >
+                {vi ? "So sánh" : "Compare"}
+              </a>
+            ) : (
+              <span className="text-[13px] text-muted-foreground">
+                {vi ? "Chọn thêm 1 model" : "Pick one more"}
+              </span>
+            )}
+          </span>
         </div>
       ) : null}
       <p className="mt-8 text-center text-[13px] text-muted-foreground">
@@ -513,6 +595,23 @@ function ModelsPage() {
         </a>
       </p>
       <FilterControl active={filter} lang={lang} onSelect={selectFilter} />
+      <nav
+        aria-label={vi ? "Bảng xếp hạng benchmark" : "Benchmark leaderboards"}
+        className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[13px]"
+      >
+        <span className={EYEBROW}>{vi ? "Bảng xếp hạng" : "Leaderboards"}</span>
+        {data.benchmark_defs
+          .filter((d) => d.leaderboard)
+          .map((d) => (
+            <a
+              key={d.id}
+              href={withLang(`/models/benchmarks/${d.id}`, lang)}
+              className="text-accent hover:underline"
+            >
+              {d.label}
+            </a>
+          ))}
+      </nav>
       <ModelsHistory key={`${lang}:${filter}`} first={data} lang={lang} />
     </div>
   );
