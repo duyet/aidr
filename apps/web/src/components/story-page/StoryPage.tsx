@@ -27,6 +27,7 @@ import { Bi } from "../Bi";
 import { KeywordText } from "../KeywordText";
 import { SuggestionBadge, SuggestTranslation } from "../SuggestTranslation";
 import { ContentHistory } from "../story/ContentHistory";
+import { TagLogo } from "../TagLogo";
 import { splitParagraphs } from "../story/lib";
 import { StoryVotes } from "../story/StoryVotes";
 import { summaryField, summaryParts, titleParts } from "../story/story-text";
@@ -298,7 +299,7 @@ export function StoryPage({
                 href={`/?tag=${encodeURIComponent(tag)}&lang=${lang}`}
                 className="hover:text-foreground"
               >
-                #{tag}
+                <TagLogo tag={tag} />#{tag}
               </a>
             ))}
             <a

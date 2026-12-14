@@ -5,6 +5,7 @@ struct StoryTags: View {
   let tags: [String]
 
   @Environment(AppState.self) private var appState
+  @State private var logos = TagLogos.empty
 
   var body: some View {
     FlowLayout(spacing: Spacing.md, lineSpacing: 2) {
@@ -12,11 +13,14 @@ struct StoryTags: View {
         Button {
           appState.searchRequest = SearchRequest(query: "#\(tag)")
         } label: {
-          Text("#\(tag)")
-            .font(.inter(15, .medium, relativeTo: .subheadline))
-            .foregroundStyle(Palette.topic(Topic.color(forTag: tag)))
-            .padding(.vertical, 6)
-            .contentShape(Rectangle())
+          HStack(spacing: 5) {
+            if let logo = logos.url(for: tag) { TagLogoMark(url: logo) }
+            Text("#\(tag)")
+              .font(.inter(15, .medium, relativeTo: .subheadline))
+              .foregroundStyle(Palette.topic(Topic.color(forTag: tag)))
+          }
+          .padding(.vertical, 6)
+          .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("story-tag-\(tag)")
@@ -24,6 +28,40 @@ struct StoryTags: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("story-tags")
+    .task { logos = await TagLogoStore.shared.logos() }
+  }
+}
+
+/// An entity's logo before its tag: 16 pt on a white tile with a hairline, so a black mark reads at night.
+/// The box is reserved while the image loads and stays empty if it fails. VoiceOver reads the tag text only.
+struct TagLogoMark: View {
+  let url: URL
+  static let size: CGFloat = 16
+
+  @State private var image: UIImage?
+
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
+    Color.white
+      .overlay {
+        if let image {
+          Image(uiImage: image).resizable().interpolation(.high).scaledToFit().padding(1.5)
+        }
+      }
+      .overlay { shape.strokeBorder(Palette.border, lineWidth: 0.5) }
+      .frame(width: Self.size, height: Self.size)
+      .clipShape(shape)
+      .opacity(image == nil ? 0.35 : 1)
+      .accessibilityHidden(true)
+      .task(id: url) {
+        if let hit = ImagePipeline.shared.cached(url, maxPixel: ImagePipeline.logo) {
+          image = hit.image
+          return
+        }
+        let loaded = await ImagePipeline.shared.load(url, maxPixel: ImagePipeline.logo)
+        if Task.isCancelled { return }
+        withAnimation(Motion.fade) { image = loaded?.image }
+      }
   }
 }
 
