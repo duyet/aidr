@@ -50,3 +50,4 @@ ts	phase	decision	why	evidence	result
 2026-12-14T11:13:41Z	ops	issue sweep: close fixed, fix small, list blocked; renovate rebase; worktree cleanup (9 removed)	owner: fix all issues, merge, release, clean up	sonnet high lane	
 2026-12-14T11:30:01Z	papers	owner picked B visual-first + all viz kinds (deck figures, source+context, concept map, trend over time)	AskUserQuestion answer	feat/papers-visual-first (opus medium)	
 2026-12-14T11:40:31Z	ops	review 18 stale remote branches: superseded/obsolete/land; delete list with SHAs	owner: review and merge all branches, clean up stale	sonnet high lane	
+2026-12-14T12:00:00Z	feature	evaluate nace-ai/drex-max-v2 (decision model) in shadow for gate/kind/scores/dedupe, switch only where it wins	owner asked to use it; it returns probabilities, not text, so it fits classification not generation	anyrouter model page: $0.04/1M in, /api/v1/decisions, no ZDR	lane feat/drex-decisions
