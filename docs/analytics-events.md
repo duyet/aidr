@@ -55,8 +55,9 @@ The iPhone app has no analytics SDK and talks to no third party. It posts a batc
 | `share` | `kind`: `link`, `image`, `text` | Which way do readers share a story: link, image or text? |
 | `like` | `dir`: `up`, `down`, `clear` | Do app readers like stories, and take it back? |
 | `language_switch` | `to`: `vi`, `en` | Which language do app readers switch to? |
-| `notify_toggle` | `kind`: `daily`, `instant`, `trending`, `weekly`<br>`on`: `on`, `off` | Which notification kinds do readers turn on or off? |
+| `notify_toggle` | `kind`: `daily`, `instant`, `trending`, `weekly`, `paper`, `models`<br>`on`: `on`, `off` | Which notification kinds do readers turn on or off? |
 | `signin` | `step`: `start`, `done` | How many readers start sign-in in the app, and finish it? |
+| `timeline_switch` | `to`: `news`, `papers`, `models` | Which timeline do app readers switch to: news, papers or models? |
 | `explain_feedback` | `kind`: `simple`, `why`, `terms`<br>`provenance`: `prepared`, `on_device`<br>`helpful`: `yes`, `no` | Do readers find the prepared and on-device explain answers helpful? |
 
 ## Vendor automatic events

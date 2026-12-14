@@ -37,6 +37,7 @@ struct TimelineMenu: View {
     Menu {
       ForEach(TodayTimeline.allCases, id: \.self) { mode in
         Button {
+          if mode != current { track(.timelineSwitch(to: .init(rawValue: mode.rawValue) ?? .news)) }
           prefsStore.prefs.timeline = mode
         } label: {
           Label(mode.title(lang), systemImage: mode == current ? "checkmark" : mode.symbol)

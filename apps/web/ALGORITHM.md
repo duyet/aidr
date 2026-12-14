@@ -857,7 +857,7 @@ not linked" category because it holds no identifier (`apps/ios/AppStore/privacy.
 
 Separate from the counters above, the iPhone app sends anonymous product events
 (`app_open`, `story_open`, `read_original`, `open_aidr_page`, `share`, `like`,
-`language_switch`, `notify_toggle`, `signin`, `explain_feedback`). The app has no analytics SDK and
+`language_switch`, `notify_toggle`, `signin`, `explain_feedback`, `timeline_switch`). The app has no analytics SDK and
 no third-party domain. `AnalyticsClient` queues up to 50 events in memory and
 posts at most 20 at a time to `POST /api/e` (`src/routes/api/e.ts`,
 `worker/ios-events.ts`) when the app goes to the background and every 30 s while

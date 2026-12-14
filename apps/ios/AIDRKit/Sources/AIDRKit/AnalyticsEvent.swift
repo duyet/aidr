@@ -8,7 +8,8 @@ public struct AnalyticsEvent: Equatable, Sendable {
   public enum Surface: String, CaseIterable, Sendable { case feed, today, weeks, calendar, notification, search }
   public enum ShareKind: String, CaseIterable, Sendable { case link, image, text }
   public enum LikeDirection: String, CaseIterable, Sendable { case up, down, clear }
-  public enum NotifyKind: String, CaseIterable, Sendable { case daily, instant, trending, weekly }
+  public enum NotifyKind: String, CaseIterable, Sendable { case daily, instant, trending, weekly, paper, models }
+  public enum Timeline: String, CaseIterable, Sendable { case news, papers, models }
   public enum SignInStep: String, CaseIterable, Sendable { case start, done }
   public enum ExplainKind: String, CaseIterable, Sendable { case simple, why, terms }
   public enum ExplainProvenance: String, CaseIterable, Sendable { case prepared, onDevice = "on_device" }
@@ -23,6 +24,7 @@ public struct AnalyticsEvent: Equatable, Sendable {
   public static func notifyToggle(_ kind: NotifyKind, on: Bool) -> Self {
     .init(name: "notify_toggle", params: ["kind": kind.rawValue, "on": on ? "on" : "off"])
   }
+  public static func timelineSwitch(to timeline: Timeline) -> Self { .init(name: "timeline_switch", params: ["to": timeline.rawValue]) }
   public static func signIn(_ step: SignInStep) -> Self { .init(name: "signin", params: ["step": step.rawValue]) }
   public static func explainFeedback(_ kind: ExplainKind, _ provenance: ExplainProvenance, helpful: Bool) -> Self {
     .init(name: "explain_feedback", params: ["kind": kind.rawValue, "provenance": provenance.rawValue, "helpful": helpful ? "yes" : "no"])
@@ -38,7 +40,8 @@ public enum AnalyticsVocabulary {
     "share": ["kind": ["link", "image", "text"]],
     "like": ["dir": ["up", "down", "clear"]],
     "language_switch": ["to": ["en", "vi"]],
-    "notify_toggle": ["kind": ["daily", "instant", "trending", "weekly"], "on": ["on", "off"]],
+    "notify_toggle": ["kind": ["daily", "instant", "trending", "weekly", "paper", "models"], "on": ["on", "off"]],
+    "timeline_switch": ["to": ["news", "papers", "models"]],
     "signin": ["step": ["start", "done"]],
     "explain_feedback": ["kind": ["simple", "why", "terms"], "provenance": ["prepared", "on_device"], "helpful": ["yes", "no"]],
   ]

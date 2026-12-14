@@ -463,7 +463,14 @@ export const IOS_EVENTS = {
     sinks: ["posthog"],
     question: "Which notification kinds do readers turn on or off?",
     params: {
-      kind: oneOf(["daily", "instant", "trending", "weekly"]),
+      kind: oneOf([
+        "daily",
+        "instant",
+        "trending",
+        "weekly",
+        "paper",
+        "models",
+      ]),
       on: oneOf(ON_OFF),
     },
   },
@@ -472,6 +479,13 @@ export const IOS_EVENTS = {
     sinks: ["posthog"],
     question: "How many readers start sign-in in the app, and finish it?",
     params: { step: oneOf(["start", "done"]) },
+  },
+  timeline_switch: {
+    sender: "ios",
+    sinks: ["posthog"],
+    question:
+      "Which timeline do app readers switch to: news, papers or models?",
+    params: { to: oneOf(["news", "papers", "models"]) },
   },
   explain_feedback: {
     sender: "ios",
