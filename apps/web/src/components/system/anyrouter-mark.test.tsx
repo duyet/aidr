@@ -1,17 +1,10 @@
 /** @vitest-environment happy-dom */
 
+import { Tabs } from "@aidr/ui";
 import { cleanup, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AlgoTab } from "./AlgoTab";
 import { AttributionView } from "./ModelAttribution";
-
-vi.mock("@aidr/ui", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@aidr/ui")>()),
-  TabsContent: ({ children }: { children?: ReactNode }) => (
-    <div>{children}</div>
-  ),
-}));
 
 vi.mock("../../lib/use-system-stats", () => ({
   useSystemData: () => ({ data: null, error: null, loading: true }),
@@ -50,7 +43,11 @@ describe("AnyRouter mark", () => {
   });
 
   it("sits beside the Algo tab card heading", () => {
-    render(<AlgoTab />);
+    render(
+      <Tabs value="algo">
+        <AlgoTab />
+      </Tabs>
+    );
 
     const [mark] = marks();
     expect(mark, "the gateway card heading should carry the mark").toBeTruthy();

@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 
+import { Tabs } from "@aidr/ui";
 import { cleanup, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AccountCount } from "../../../worker/account-count.js";
 import type { SystemActivity, SystemOverview } from "../../lib/system-queries";
@@ -10,13 +10,6 @@ import { API } from "./endpoints";
 import { OverviewTab } from "./OverviewTab";
 
 vi.mock("../../lib/use-system-stats", () => ({ useSystemData: vi.fn() }));
-
-vi.mock("@aidr/ui", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@aidr/ui")>()),
-  TabsContent: ({ children }: { children?: ReactNode }) => (
-    <div>{children}</div>
-  ),
-}));
 
 vi.mock("./DitherCharts", () => ({ ItemsAreaChart: () => null }));
 vi.mock("./TokenBurnCard", () => ({ TokenBurnCard: () => null }));
@@ -79,7 +72,11 @@ describe("OverviewTab", () => {
       },
       [API.activity]: { data: ACTIVITY },
     });
-    render(<OverviewTab />);
+    render(
+      <Tabs value="overview">
+        <OverviewTab />
+      </Tabs>
+    );
 
     expect(screen.getByText("Signups")).toBeTruthy();
     expect(screen.getByText("37")).toBeTruthy();
@@ -103,7 +100,11 @@ describe("OverviewTab", () => {
       },
       [API.activity]: { data: ACTIVITY },
     });
-    render(<OverviewTab />);
+    render(
+      <Tabs value="overview">
+        <OverviewTab />
+      </Tabs>
+    );
 
     const subscribers = screen.getByText("Subscribers").closest("div");
     const signups = screen.getByText("Signups").closest("div");
@@ -123,7 +124,11 @@ describe("OverviewTab", () => {
       },
       [API.activity]: { data: null },
     });
-    render(<OverviewTab />);
+    render(
+      <Tabs value="overview">
+        <OverviewTab />
+      </Tabs>
+    );
 
     expect(screen.getByText("Signups")).toBeTruthy();
     expect(screen.getByText("37")).toBeTruthy();
@@ -141,7 +146,11 @@ describe("OverviewTab", () => {
       },
       [API.activity]: { data: null, error: true },
     });
-    render(<OverviewTab />);
+    render(
+      <Tabs value="overview">
+        <OverviewTab />
+      </Tabs>
+    );
 
     expect(screen.getByText("37")).toBeTruthy();
     expect(screen.getAllByText("Couldn't load.").length).toBeGreaterThan(0);
@@ -153,7 +162,11 @@ describe("OverviewTab", () => {
       [API.accounts]: { data: null },
       [API.activity]: { data: ACTIVITY },
     });
-    render(<OverviewTab />);
+    render(
+      <Tabs value="overview">
+        <OverviewTab />
+      </Tabs>
+    );
 
     expect(screen.getByText("Signups")).toBeTruthy();
     expect(screen.queryByText("37")).toBeNull();
@@ -166,7 +179,11 @@ describe("OverviewTab", () => {
       [API.overview]: { data: OVERVIEW },
       [API.activity]: { data: ACTIVITY },
     });
-    render(<OverviewTab />);
+    render(
+      <Tabs value="overview">
+        <OverviewTab />
+      </Tabs>
+    );
 
     const paths = mockUseSystemData.mock.calls.map(([path]) => path);
     expect(paths).toContain(API.accounts);
@@ -183,7 +200,11 @@ describe("OverviewTab", () => {
       } satisfies Record<string, AccountCount>,
       [API.activity]: { data: ACTIVITY },
     });
-    render(<OverviewTab />);
+    render(
+      <Tabs value="overview">
+        <OverviewTab />
+      </Tabs>
+    );
 
     expect(screen.getByText("Failed")).toBeTruthy();
     expect(screen.getByText("Unavailable")).toBeTruthy();
@@ -195,7 +216,11 @@ describe("OverviewTab", () => {
       [API.overview]: { data: OVERVIEW },
       [API.activity]: { data: { ...ACTIVITY, windowDays: 30 } },
     });
-    render(<OverviewTab />);
+    render(
+      <Tabs value="overview">
+        <OverviewTab />
+      </Tabs>
+    );
     expect(screen.getByText("Fetched and added, last 30 days")).toBeTruthy();
   });
 });
