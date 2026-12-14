@@ -77,7 +77,7 @@ final class ArchiveMonthModel {
   private(set) var today: String
   private(set) var month: String
   private(set) var summaries: [String: ArchiveDaySummary] = [:]
-  private(set) var pending = 0
+  private var pending: [String: Int] = [:]
   private(set) var failedCount = 0
   private(set) var lastError: String?
   private(set) var updatedAt: Date?
@@ -94,7 +94,7 @@ final class ArchiveMonthModel {
   var isCurrentMonth: Bool { month == currentMonth }
   var hasPrevious: Bool { month > ArchiveCalendar.firstMonth }
   var hasNext: Bool { month < currentMonth }
-  var isLoading: Bool { pending > 0 }
+  var isLoading: Bool { (pending[month] ?? 0) > 0 }
   var failed: Bool { failedCount > 0 }
   var isOffline: Bool { failedCount > 0 && allFailed && !summaries.isEmpty }
   private var allFailed = false
@@ -127,7 +127,10 @@ final class ArchiveMonthModel {
     allFailed = false
     lastError = nil
     if !force, let meta = metas[target], ContentKey.month(target).freshness(meta, now: Date()) != .stale { return }
-    pending = 1
+    pending[target, default: 0] += 1
+    defer {
+      if let count = pending[target], count > 1 { pending[target] = count - 1 } else { pending[target] = nil }
+    }
     do {
       let fresh = try await client.fetchMonth(target)
       if target == month {
@@ -141,7 +144,6 @@ final class ArchiveMonthModel {
         lastError = error.localizedDescription
       }
     }
-    if target == month { pending = 0 }
   }
 
   private func apply(_ stamped: Stamped<ArchiveMonth>) {

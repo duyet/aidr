@@ -64,6 +64,60 @@ struct ArchiveModelsTests {
     #expect(dayRequests(server) == 1)
   }
 
+  private func slowMonthSetup() throws -> (model: ArchiveMonthModel, gate: DispatchSemaphore) {
+    let current = ArchiveCalendar.month(of: ArchiveCalendar.today())
+    let past = try #require(ArchiveCalendar.shiftMonth(current, -1))
+    let cache = ContentCache(directory: dir)
+    try cache.write(
+      Data(#"{"month":"\#(past)","days":[]}"#.utf8), meta: ContentMeta(fetchedAt: Date()), for: .month(past))
+    let body = Data(#"{"month":"\#(current)","days":[]}"#.utf8)
+    let gate = DispatchSemaphore(value: 0)
+    let server = StubServer { _ in
+      gate.wait()
+      return Reply(body: body)
+    }
+    let model = ArchiveMonthModel(lang: .en, client: ArchiveClient(api: server.client(), cache: cache))
+    return (model, gate)
+  }
+
+  private func waitUntilLoading(_ model: ArchiveMonthModel) async throws {
+    for _ in 0..<200 {
+      if model.isLoading { break }
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    #expect(model.isLoading, "the shown month is loading")
+  }
+
+  @Test func aSlowLoadDoesNotLeaveTheSpinnerOnAnotherMonth() async throws {
+    let (model, gate) = try slowMonthSetup()
+    let slow = Task { await model.load(lang: .en) }
+    try await waitUntilLoading(model)
+
+    model.step(-1)
+    await model.load(lang: .en)
+    #expect(!model.isLoading, "nothing is loading for the month on screen")
+
+    gate.signal()
+    await slow.value
+    model.goToday()
+    #expect(!model.isLoading, "the finished load cleared its own mark")
+  }
+
+  @Test func stepBackToAMonthStillLoadingShowsTheSpinner() async throws {
+    let (model, gate) = try slowMonthSetup()
+    let slow = Task { await model.load(lang: .en) }
+    try await waitUntilLoading(model)
+
+    model.step(-1)
+    await model.load(lang: .en)
+    model.goToday()
+    #expect(model.isLoading, "the current month is still on its way")
+
+    gate.signal()
+    await slow.value
+    #expect(!model.isLoading)
+  }
+
   private func dayRequests(_ server: StubServer) -> Int {
     server.requests.filter { request in request.url?.path().hasSuffix(".md") == true }.count
   }
