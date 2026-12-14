@@ -100,7 +100,7 @@ struct PaperOfDayTests {
     #expect(unsafe.paperURL == nil)
   }
 
-  static let related = #""related_news":[{"id":"s1","title":"Lab ships Sparse routers","title_vi":"Phòng lab ra mắt Sparse routers","published_at":1796000000},{"id":"s2","title":"Only in English","title_vi":null,"published_at":1795000000}],"models":[{"key":"hf:lab/router-7b","name":"Router-7B","org":"lab","url":"https://huggingface.co/lab/Router-7B"}]"#
+  static let related = #""related_news":[{"id":"s1","title":"Lab ships Sparse routers","title_vi":"Phòng lab ra mắt Sparse routers","published_at":1796000000,"image_url":"https://example.com/s1.jpg"},{"id":"s2","title":"Only in English","title_vi":null,"published_at":1795000000}],"models":[{"key":"hf:lab/router-7b","name":"Router-7B","org":"lab","url":"https://huggingface.co/lab/Router-7B"}]"#
 
   /// The owner asked for each paper's news and the models that use it: the
   /// pick carries both, and a VI reader never sees an English-only headline.
@@ -111,6 +111,10 @@ struct PaperOfDayTests {
     #expect(paper.relatedNews.compactMap { $0.title(.vi) } == ["Phòng lab ra mắt Sparse routers"])
     #expect(paper.relatedNews.compactMap { $0.title(.en) }.count == 2)
     #expect(paper.models.first?.webURL?.host() == "huggingface.co")
+    // A story with an image gets a thumbnail; one without keeps its text row.
+    let base = URL(string: "https://aidr.today")!
+    #expect(paper.relatedNews[0].thumbURL(base: base) != nil)
+    #expect(paper.relatedNews[1].thumbURL(base: base) == nil)
   }
 
   /// A server from before the catalog sends neither field: nothing is lost.

@@ -72,7 +72,8 @@ export const PAPER_RELATED_MAX = 5;
 export const PAPER_MODELS_MAX = 6;
 
 // json_each keeps the id list one bound parameter (D1 allows 100).
-const RELATED_NEWS_SQL = `SELECT ps.paper_id, s.id, s.title, tr.title AS title_vi, s.published_at
+const RELATED_NEWS_SQL = `SELECT ps.paper_id, s.id, s.title, tr.title AS title_vi, s.published_at,
+    s.image_url
   FROM paper_stories ps
   JOIN items i ON i.id = ps.item_id
   JOIN items s ON s.id = COALESCE(i.duplicate_of, i.id)
@@ -120,7 +121,7 @@ export async function loadPaperRelations(
   for (const { paper_id, ...story } of news.results ?? []) {
     const rel = of(paper_id);
     if (!rel.related_news.some((s) => s.id === story.id))
-      rel.related_news.push(story);
+      rel.related_news.push({ ...story, image_url: story.image_url || null });
   }
   for (const { paper_id, ...model } of models.results ?? []) {
     of(paper_id).models.push(model);

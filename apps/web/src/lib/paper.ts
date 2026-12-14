@@ -119,6 +119,8 @@ export interface PaperStory {
   title: string;
   title_vi: string | null;
   published_at: number;
+  /** The story's own image (`items.image_url`); null when it has none. Clients show a thumbnail only when set. */
+  image_url: string | null;
 }
 
 export interface PaperModel {
