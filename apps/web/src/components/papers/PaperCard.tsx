@@ -16,7 +16,7 @@ import type { Slide, Visual } from "../../lib/paper-deck";
 import { storyPath } from "../../lib/slug";
 import type { Lang } from "../../lib/types";
 import { PaperDiagram } from "../paper/PaperDiagram";
-import { PaperFigure } from "../paper/PaperFigure";
+import { PaperThumb } from "../paper/PaperThumb";
 import { PAPERS_COPY } from "./copy";
 import { FlashCards, Slides } from "./DeckParts";
 import { DeckVisual, NumberHighlight, Rich } from "./DeckVisual";
@@ -196,14 +196,20 @@ export function PaperOpenBody({
   );
 }
 
+/**
+ * The picture a paper opens with: the deck's figure when there is one, else
+ * the paper's thumbnail (its figure, the Hugging Face card or the repo card),
+ * else a tile of its initials. A paper with no deck is the usual case until
+ * the deck writer runs, so this panel is never empty.
+ */
 function LeadPanel({
   figure,
-  thumbnail,
+  thumb,
   lang,
   large,
 }: {
   figure: Visual | null;
-  thumbnail: string | null;
+  thumb: { src: string | null; title: string; paperId: string | null };
   lang: Lang;
   large?: boolean;
 }) {
@@ -220,19 +226,16 @@ function LeadPanel({
         />
       </div>
     );
-  if (thumbnail)
-    return (
-      <div className="bg-muted">
-        <img
-          src={thumbnail}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          className="aspect-[16/9] w-full object-cover"
-        />
-      </div>
-    );
-  return null;
+  return (
+    <div className={`bg-muted ${large ? "p-5 sm:p-7" : "p-3"}`}>
+      <PaperThumb
+        src={thumb.src}
+        title={thumb.title}
+        paperId={thumb.paperId}
+        className="w-full"
+      />
+    </div>
+  );
 }
 
 /** One ranked paper. It opens in place (details and summary), with no script. */
@@ -244,7 +247,11 @@ export function PaperCard({ card, lang }: { card: Card; lang: Lang }) {
     <>
       <LeadPanel
         figure={slide?.visual ?? null}
-        thumbnail={card.thumbnail_url}
+        thumb={{
+          src: card.thumbnail_url,
+          title: card.title,
+          paperId: card.paper_id,
+        }}
         lang={lang}
       />
       <div className="flex flex-col gap-1.5 px-4 pt-3.5 pb-4">
@@ -286,6 +293,17 @@ export function PaperCard({ card, lang }: { card: Card; lang: Lang }) {
         className="overflow-hidden rounded-xl border border-border bg-card"
       >
         {summary}
+        <p className="px-4 pb-4">
+          <a
+            href={card.paper_url}
+            target="_blank"
+            rel="noopener"
+            className="chip"
+          >
+            {`arXiv ${card.paper_id}`}
+            <ArrowUpRight aria-hidden className="size-3.5" />
+          </a>
+        </p>
       </article>
     );
   return (
@@ -324,7 +342,6 @@ export function PaperFeature({
   const explainer = paperExplainerFor(pick, lang);
   const slide = card ? leadSlide(card) : null;
   const figure = slide?.visual ?? null;
-  const oldFigure = !figure && explainer?.figure ? explainer.figure : null;
   const authors = authorLine(pick.authors, lang);
   const why = whyPicked(pick, lang);
   const vi = lang === "vi";
@@ -338,15 +355,20 @@ export function PaperFeature({
         className={`${SUMMARY} grid overflow-hidden rounded-2xl group-open:rounded-b-none md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]`}
       >
         {figure ? (
-          <LeadPanel figure={figure} thumbnail={null} lang={lang} large />
-        ) : oldFigure ? (
-          <div className="bg-muted p-4 sm:p-6 [&_figure]:border-0 [&_figure]:bg-transparent [&_figure]:p-0">
-            <PaperFigure figure={oldFigure} lang={lang} />
-          </div>
+          <LeadPanel
+            figure={figure}
+            thumb={{ src: null, title: pick.title, paperId: pick.paper_id }}
+            lang={lang}
+            large
+          />
         ) : (
           <LeadPanel
             figure={null}
-            thumbnail={card?.thumbnail_url ?? null}
+            thumb={{
+              src: card?.thumbnail_url ?? pick.thumbnail_url,
+              title: pick.title,
+              paperId: pick.paper_id,
+            }}
             lang={lang}
             large
           />

@@ -1,5 +1,6 @@
 import {
   ARCHIVE_SSR_PATH,
+  edgeCacheVersion,
   edgeSearchParams,
   HOME_FACET_FRESH_S,
   HOME_FACET_PARAMS,
@@ -12,7 +13,6 @@ import {
   EDGE_CACHE_FRESH_MAX_S,
   EDGE_CACHE_SETTLED_FRESH_S,
   EDGE_CACHE_STALE_S,
-  EDGE_CACHE_VERSION,
   EDGE_FRESH_HINT_HEADER,
   EDITION_TTL_S,
   STORY_SETTLED_FRESH_S,
@@ -124,7 +124,7 @@ export function edgeCacheKey(
   ) {
     return null;
   }
-  url.searchParams.set("__v", EDGE_CACHE_VERSION);
+  url.searchParams.set("__v", edgeCacheVersion(url.pathname));
   setContentVersion(url, contentVersion);
   return new Request(url.toString(), { method: "GET" });
 }
@@ -448,7 +448,7 @@ export async function cachedLocaleResponse(
   }
   const url = normalizedCacheUrl(request.url);
   url.searchParams.set("__l", lang);
-  url.searchParams.set("__v", EDGE_CACHE_VERSION);
+  url.searchParams.set("__v", edgeCacheVersion(url.pathname));
   setContentVersion(url, contentVersion);
   const key = new Request(url.toString(), { method: "GET" });
   const fresh = Number(/\bs-maxage=(\d+)/.exec(sharedControl)?.[1] ?? 0);

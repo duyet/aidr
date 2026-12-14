@@ -18,6 +18,7 @@ import {
 import type { Deck } from "./paper-deck";
 import { listPapers, loadPaper, PAPERS_LIST_DEFAULT } from "./paper-queries";
 import type { SourceKind } from "./paper-source";
+import { paperThumbPath } from "./paper-thumb";
 import type { Lang } from "./types";
 
 export const BOARD_CARDS = 12;
@@ -67,10 +68,11 @@ interface PaperRow {
   hf_listed_on: string | null;
   upvotes: number;
   dossier_at: number | null;
+  thumbnail_url: string | null;
 }
 
 const PAPER_COLUMNS =
-  "paper_id, title, authors, listed_on, hf_listed_on, upvotes, dossier_at";
+  "paper_id, title, authors, listed_on, hf_listed_on, upvotes, dossier_at, thumbnail_url";
 
 /** One row per source kind, with only the fields the figures draw. */
 const FACTS_SQL = `SELECT paper_id, kind, status,
@@ -236,7 +238,7 @@ export async function loadPaperCards(
       trend: points.get(row.paper_id) ?? [],
       deck,
       deck_elsewhere: deck === null && elsewhere.has(row.paper_id),
-      thumbnail_url: null,
+      thumbnail_url: paperThumbPath(row.paper_id, row.thumbnail_url),
       facts:
         sourceRows.length > 0 || row.dossier_at !== null
           ? buildFacts(sourceRows, row.dossier_at !== null)

@@ -10,7 +10,7 @@ import {
 } from "../../lib/paper-board";
 import type { Deck, Visual } from "../../lib/paper-deck";
 import fixture from "./__fixtures__/decks.json";
-import { FlashCards, Slides } from "./DeckParts";
+import { FlashCards, Slides, softHyphens } from "./DeckParts";
 import { DeckVisual, NumberHighlight } from "./DeckVisual";
 import {
   ConceptMap,
@@ -120,6 +120,24 @@ describe("deck figures", () => {
     expect(container.querySelectorAll("[data-edge]").length).toBe(
       conceptEdges(en).length
     );
+  });
+});
+
+describe("long words on a narrow card", () => {
+  it("offers a hyphen break inside a long word and leaves short words alone", () => {
+    const hyphenated = softHyphens("Coding2Anything");
+    expect(hyphenated).toContain("\u00AD");
+    expect(hyphenated.replaceAll("\u00AD", "")).toBe("Coding2Anything");
+    expect(softHyphens("Coding agent")).toBe("Coding agent");
+    expect(softHyphens("Task-sufficient representation")).toContain(
+      "represe\u00ADntation"
+    );
+  });
+
+  it("never offers a break inside a piece of 8 characters or fewer", () => {
+    for (const word of ["Interpreter", "counterfactual", "Mixture-of-Experts"])
+      for (const piece of softHyphens(word).split(/[\u00AD-]/))
+        expect(piece.length).toBeLessThanOrEqual(8);
   });
 });
 

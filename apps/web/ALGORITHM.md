@@ -802,7 +802,14 @@ story has an `item_content_log` row newer than the copy (one indexed D1 read
 per R2 hit), so title and summary edits show within the hour too; changes that
 log no row (a backfilled image, tags) show within the 7 days. Day pages that
 list a rejected story keep it up to their 36h settled window. Bump `EDGE_CACHE_VERSION`
-to drop every copy at once. A colo with no usable local copy reads R2 before it renders: a
+to drop every copy at once. A story's key (`edgeCacheVersion`) also names the
+story page code that rendered it: `__v` is `3.<render>`, with `<render>` the
+hash `scripts/story-render-version.ts` takes of the story route and the
+components it reaches. A settled copy rendered by older story page code is
+therefore never read, so a story page UI change reaches every story at once
+instead of after the 7 days. The Worker stamps each story render with
+`x-aidr-story-render`, which the static page capture reads
+(`plans/static-pages-2026-12.md`, Render version). A colo with no usable local copy reads R2 before it renders: a
 fresh or stale copy is served as `R2` and copied into the local cache with
 its original `x-aidr-stored-at`, so the fresh and stale windows still count
 from the render. A local STALE entry checks R2 first and takes a fresh copy
@@ -3819,7 +3826,7 @@ It gathers what several public sources say about a paper, once, so the deck
 step reads D1 and not the web. A data step: no ranking, no prompt and no model
 call, so it adds no `algorithm.ts` entry. The step also records each paper's
 trend score and rank for the day, top 100, once per UTC day into
-`paper_trend_days` (0107); a rerun the same day writes nothing, and /papers
+`paper_trend_days` (0109); a rerun the same day writes nothing, and /papers
 draws a sparkline from 3 or more days.
 
 - **Which papers.** The 14-day window is ranked with `trendScore`
@@ -3886,6 +3893,33 @@ draws a sparkline from 3 or more days.
   subrequests and seconds, and the rows a second run writes (`--x
   <paper>=<status id>` attaches a thread, `--pwc <paper>=<id>` names a paper with
   no arXiv id).
+- **Thumbnails.** `papers.thumbnail_url`, `thumbnail_source` (`figure`, `hf`
+  or `repo`) and `thumbnail_at` (0108). Best source first: the first real
+  figure of the arXiv HTML page (`worker/papers/thumbnail.ts`, read from the
+  `fulltext` fetch the dossier already makes, no extra request); then the Hugging
+  Face social card, kept only when one HEAD says 200 (one subrequest from the
+  dossier budget); then the repo's GitHub og image; else NULL. The figure is the
+  first raster image inside `<article class="ltx_document">` that is not a
+  logo, icon or badge by name, is at least 100 px on its short side and at most
+  4:1; an image with no size hints counts only inside a captioned
+  `ltx_figure`. A rank guard in the UPDATE (`figure` < `hf` < `repo`) means a
+  worse source never replaces a better one. Catch-up step `paper-thumbnails`
+  (`thumbnail-sweep.ts`, right after `paper-dossier`): 3 papers per run, first
+  try for papers listed in the last 30 days, then a retry every 6 hours for 3
+  days while the source is not a figure; it exists because the dossier pool
+  covers only the top 8 papers by trend. The APIs return a root-relative proxy
+  path, `/api/paper-thumb/<id>?v=<hash>`, never the source address. The route
+  reads the source from `papers.thumbnail_url`, allows three hosts (arxiv.org
+  `/html/`, cdn-thumbnails.huggingface.co, opengraph.githubassets.com),
+  renders 640x360 WebP into `OG_CACHE` (`paper-thumb/v1/<sha256>.webp`) and
+  answers 404, never a redirect, so a reader's browser never calls the
+  publisher. A paper with no picture gets a tile from the clients: the title's
+  initials on a topic-palette color picked by hashing the paper id (papers have
+  no topic of their own). `scripts/paper-thumbnails.ts` measures coverage over
+  recent papers and writes rank-guarded UPDATE statements with `--sql`; it never
+  writes D1, the remote apply is the owner's. On /papers a ranked card with a deck
+  leads with the deck's figure; a card with none (every card until the deck writer
+  lands) leads with this thumbnail or the tile, so the grid is never bare text.
 - **Not here yet.** `papers` is still keyed by arXiv id, so a paper with no
   arXiv id has no dossier in the step (the script handles one by hand); the
   rebuild of `papers` is unit 5. No `mergeDossier`, no `arxiv` listing kind, no

@@ -2,7 +2,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { devBuildMessage, devClerkSkipFiles } from "./dev-build-guard";
+import {
+  devBuildMessage,
+  devClerkSkipFiles,
+  filesWithText,
+} from "./dev-build-guard";
 
 const roots: string[] = [];
 
@@ -17,6 +21,16 @@ function fakeServerDist(startChunk: string): string {
 
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true });
+});
+
+describe("filesWithText", () => {
+  it("finds the chunk that carries a compiled-in value, and none when it is absent", () => {
+    const root = fakeServerDist('const render = "a1b2c3d4e5f6";');
+    expect(filesWithText(root, "a1b2c3d4e5f6")).toEqual([
+      join(root, "assets/start-abc.js"),
+    ]);
+    expect(filesWithText(root, "000000000000")).toEqual([]);
+  });
 });
 
 describe("devClerkSkipFiles", () => {

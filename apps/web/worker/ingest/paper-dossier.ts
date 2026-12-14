@@ -1,4 +1,8 @@
 import { type SweepResult, sweepDossiers } from "../papers/dossier.js";
+import {
+  sweepThumbnails,
+  type ThumbSweepResult,
+} from "../papers/thumbnail-sweep.js";
 import { recordStep } from "../run-stats.js";
 import { safeStep } from "../workflow-step.js";
 import type { IngestContext } from "./context.js";
@@ -29,7 +33,7 @@ export async function collectPaperDossiers(
           `${result.subrequests} subrequests, ${result.firecrawl} firecrawl`,
           ...result.swept.map(
             (p) =>
-              `${p.paperId} ${p.found} sources ${p.subrequests} req ${(p.ms / 1000).toFixed(1)}s`
+              `${p.paperId} ${p.found} sources ${p.subrequests} req ${(p.ms / 1000).toFixed(1)}s thumb ${p.thumbnail ?? "none"}`
           ),
           result.trendDayRows === undefined
             ? "trend day: not written"
@@ -40,5 +44,34 @@ export async function collectPaperDossiers(
         ].join("; ")
       : "paper-dossier step failed"
   );
-  return result?.subrequests ?? 0;
+  const thumbSubrequests = await collectPaperThumbnails(ctx);
+  return (result?.subrequests ?? 0) + thumbSubrequests;
+}
+
+/** Paper thumbnails (ALGORITHM.md §10e "Paper thumbnails"): the newest 3 papers
+ *  with no picture get one. No model call; at most 3 subrequests a paper. */
+async function collectPaperThumbnails(ctx: IngestContext): Promise<number> {
+  const { step, env, steps } = ctx;
+  const result = await safeStep<ThumbSweepResult | null>(
+    step,
+    "paper-thumbnails",
+    null,
+    () => sweepThumbnails(env, Date.now()),
+    { steps }
+  );
+  recordStep(
+    steps,
+    "paper-thumbnails",
+    result ? "done" : "skipped",
+    result
+      ? [
+          `${result.found} of ${result.looked} papers got a picture`,
+          ...result.swept.map(
+            (p) => `${p.paperId} ${p.source ?? "none"} ${p.subrequests} req`
+          ),
+          ...result.notes,
+        ].join("; ")
+      : "paper-thumbnails step failed"
+  );
+  return result?.swept.reduce((sum, p) => sum + p.subrequests, 0) ?? 0;
 }

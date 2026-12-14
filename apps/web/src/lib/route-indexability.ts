@@ -33,6 +33,7 @@ const STORY_MARKDOWN_PATH = /^\/api\/story\/[^/]+\.md(?:\/|$)/;
 const STORY_JSON_PATH = /^\/api\/story\/[^/]+$/;
 const OG_PATH = /^\/api\/og\/(?:[^/]+|date\/[^/]+)$/;
 const THUMB_PATH = /^\/api\/thumb\/[0-9a-f]{64}$/;
+const PAPER_THUMB_PATH = /^\/api\/paper-thumb\/\d{4}\.\d{4,5}$/;
 const ENCODED_PATH_SEPARATOR = /%(?:2f|5c)/i;
 const ENCODED_PERCENT = /%25/gi;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: mirrors TanStack Router's path sanitizer
@@ -275,7 +276,8 @@ function isExplicitPublicApiPath(pathname: string): boolean {
     STORY_JSON_PATH.test(pathname) ||
     STORY_MARKDOWN_PATH.test(pathname) ||
     OG_PATH.test(pathname) ||
-    THUMB_PATH.test(pathname)
+    THUMB_PATH.test(pathname) ||
+    PAPER_THUMB_PATH.test(pathname)
   );
 }
 

@@ -13,14 +13,17 @@ import {
 } from "./paper";
 import type { LeadFigures } from "./paper-board";
 import type { Visual } from "./paper-deck";
+import { paperThumbPath } from "./paper-thumb";
 
 export const PAPERS_LIST_DEFAULT = 14;
 export const PAPERS_LIST_MAX = 60;
 
 const SELECT = `SELECT p.date, p.item_id, p.paper_id, p.title, tr.title AS title_vi,
-    p.authors, p.paper_url, p.signals, p.explainer_en, p.explainer_vi
+    p.authors, p.paper_url, p.signals, p.explainer_en, p.explainer_vi,
+    pp.thumbnail_url AS thumb_source
   FROM paper_of_day p
-  LEFT JOIN translations tr ON tr.item_id = p.item_id AND tr.lang = 'vi'`;
+  LEFT JOIN translations tr ON tr.item_id = p.item_id AND tr.lang = 'vi'
+  LEFT JOIN papers pp ON pp.paper_id = p.paper_id`;
 
 interface PaperRow {
   date: string;
@@ -33,6 +36,7 @@ interface PaperRow {
   signals: string;
   explainer_en: string | null;
   explainer_vi: string | null;
+  thumb_source: string | null;
 }
 
 function parseJson<T>(raw: string, fallback: T): T {
@@ -56,6 +60,7 @@ function toPaper(row: PaperRow): PaperOfDay {
       ? authors.filter((a): a is string => typeof a === "string")
       : [],
     paper_url: row.paper_url,
+    thumbnail_url: paperThumbPath(row.paper_id, row.thumb_source),
     signals: {
       upvotes: signals.upvotes ?? 0,
       mentions: signals.mentions ?? 0,
@@ -229,7 +234,7 @@ export const PAPER_TRENDING_MAX = 10;
 const TRENDING_FRESH_SEC = 36 * 3600;
 
 const CATALOG_COLUMNS = `paper_id, title, authors, hf_listed_on, listed_on,
-  upvotes, trending_at, arxiv_listed_on`;
+  upvotes, trending_at, arxiv_listed_on, thumbnail_url`;
 
 /** A paper picked as paper of the day is under the earlier picks already. */
 const NOT_PICKED = `paper_id NOT IN (
@@ -271,6 +276,7 @@ interface CatalogRow {
   upvotes: number;
   trending_at: number | null;
   arxiv_listed_on: string | null;
+  thumbnail_url: string | null;
 }
 
 function toListing(row: CatalogRow, trendingAt: number | null): PaperListing {
@@ -290,6 +296,7 @@ function toListing(row: CatalogRow, trendingAt: number | null): PaperListing {
     upvotes: row.upvotes,
     sources,
     paper_url: arxivAbsUrl(row.paper_id),
+    thumbnail_url: paperThumbPath(row.paper_id, row.thumbnail_url),
     related_news: [],
     models: [],
     lead_figure: { en: null, vi: null },

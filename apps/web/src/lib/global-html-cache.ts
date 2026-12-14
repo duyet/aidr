@@ -1,13 +1,10 @@
 import {
   ARCHIVE_SSR_PATH,
+  edgeCacheVersion,
   HOME_FACET_PARAMS,
   STORY_SSR_PATH,
 } from "./edge-cache-routes";
-import {
-  CONTENT_VERSION_PARAM,
-  EDGE_CACHE_STALE_S,
-  EDGE_CACHE_VERSION,
-} from "./edge-cache-window";
+import { CONTENT_VERSION_PARAM, EDGE_CACHE_STALE_S } from "./edge-cache-window";
 import { SITE_URL } from "./site";
 import { staticOffKey } from "./static-pages";
 
@@ -77,11 +74,11 @@ export function isGlobalWriteAllowed(key: Request, settled: boolean): boolean {
 }
 
 export function storyHtmlCacheKeys(itemId: string): Request[] {
-  const path = `${SITE_URL}/${itemId.slice(0, 8)}`;
+  const id = itemId.slice(0, 8);
+  const version = edgeCacheVersion(`/${id}`);
   return ["lang", "__l"].flatMap((param) =>
     ["en", "vi"].map(
-      (lang) =>
-        new Request(`${path}?${param}=${lang}&__v=${EDGE_CACHE_VERSION}`)
+      (lang) => new Request(`${SITE_URL}/${id}?${param}=${lang}&__v=${version}`)
     )
   );
 }

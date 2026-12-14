@@ -25,7 +25,8 @@ const MIGRATIONS = [
   "0099_model_release_benchmarks.sql",
   "0101_model_release_history.sql",
   "0104_paper_sources.sql",
-  "0108_paper_trend_days.sql",
+  "0108_paper_thumbnails.sql",
+  "0109_paper_trend_days.sql",
 ];
 const NOW = Date.parse("2026-12-14T09:00:00Z");
 const EN = fixture["2612.11844"].en;
@@ -204,6 +205,21 @@ describe("loadPaperBoard", () => {
     expect(
       board.cards.every((c) => c.rank === null && c.trend.length === 0)
     ).toBe(true);
+  });
+
+  it("gives a card the proxy path of its stored thumbnail, and null when it has none", async () => {
+    await db
+      .prepare(
+        "UPDATE papers SET thumbnail_url = 'https://arxiv.org/html/2612.00002v1/fig1.png', thumbnail_source = 'figure' WHERE paper_id = '2612.00002'"
+      )
+      .run();
+    const board = await loadPaperBoard(db as never, "en", NOW);
+    expect(
+      board.cards.find((c) => c.paper_id === "2612.00002")?.thumbnail_url
+    ).toMatch(/^\/api\/paper-thumb\/2612\.00002\?v=[0-9a-f]{8}$/);
+    expect(
+      board.cards.find((c) => c.paper_id === "2612.00003")?.thumbnail_url
+    ).toBeNull();
   });
 
   it("gives each language its own deck and never the other one", async () => {

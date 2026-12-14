@@ -17,6 +17,12 @@ export function devClerkSkipFiles(serverRoot: string): string[] {
   );
 }
 
+export function filesWithText(serverRoot: string, text: string): string[] {
+  return jsFiles(serverRoot).filter((file) =>
+    readFileSync(file, "utf8").includes(text)
+  );
+}
+
 export function devBuildMessage(files: string[]): string {
   return `dist/server looks like a dev build: the DEV branch of src/start.ts is compiled in, so it carries the dev-only Clerk skip (${files.join(", ")}). Vite fixes import.meta.env.DEV from the NODE_ENV of the build, not of this check. Rebuild with NODE_ENV=production (or unset) and run this check again.`;
 }

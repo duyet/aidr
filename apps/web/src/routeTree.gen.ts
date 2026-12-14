@@ -64,6 +64,7 @@ import { Route as ApiModelsCompareRouteImport } from './routes/api/models.compar
 import { Route as ApiModelsLeaderboardRouteImport } from './routes/api/models.leaderboard'
 import { Route as ApiModelsParetoRouteImport } from './routes/api/models.pareto'
 import { Route as ApiOgIdRouteImport } from './routes/api/og.$id'
+import { Route as ApiPaperThumbIdRouteImport } from './routes/api/paper-thumb.$id'
 import { Route as ApiPapersDateRouteImport } from './routes/api/papers.$date'
 import { Route as ApiPushDevicesRouteImport } from './routes/api/push.devices'
 import { Route as ApiStoryIdRouteImport } from './routes/api/story.$id'
@@ -367,6 +368,11 @@ const ApiOgIdRoute = ApiOgIdRouteImport.update({
   path: '/api/og/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPaperThumbIdRoute = ApiPaperThumbIdRouteImport.update({
+  id: '/api/paper-thumb/$id',
+  path: '/api/paper-thumb/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPapersDateRoute = ApiPapersDateRouteImport.update({
   id: '/$date',
   path: '/$date',
@@ -562,6 +568,7 @@ export interface FileRoutesByFullPath {
   '/api/models/leaderboard': typeof ApiModelsLeaderboardRoute
   '/api/models/pareto': typeof ApiModelsParetoRoute
   '/api/og/$id': typeof ApiOgIdRoute
+  '/api/paper-thumb/$id': typeof ApiPaperThumbIdRoute
   '/api/papers/$date': typeof ApiPapersDateRoute
   '/api/push/devices': typeof ApiPushDevicesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
@@ -646,6 +653,7 @@ export interface FileRoutesByTo {
   '/api/models/leaderboard': typeof ApiModelsLeaderboardRoute
   '/api/models/pareto': typeof ApiModelsParetoRoute
   '/api/og/$id': typeof ApiOgIdRoute
+  '/api/paper-thumb/$id': typeof ApiPaperThumbIdRoute
   '/api/papers/$date': typeof ApiPapersDateRoute
   '/api/push/devices': typeof ApiPushDevicesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
@@ -731,6 +739,7 @@ export interface FileRoutesById {
   '/api/models/leaderboard': typeof ApiModelsLeaderboardRoute
   '/api/models/pareto': typeof ApiModelsParetoRoute
   '/api/og/$id': typeof ApiOgIdRoute
+  '/api/paper-thumb/$id': typeof ApiPaperThumbIdRoute
   '/api/papers/$date': typeof ApiPapersDateRoute
   '/api/push/devices': typeof ApiPushDevicesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
@@ -817,6 +826,7 @@ export interface FileRouteTypes {
     | '/api/models/leaderboard'
     | '/api/models/pareto'
     | '/api/og/$id'
+    | '/api/paper-thumb/$id'
     | '/api/papers/$date'
     | '/api/push/devices'
     | '/api/story/$id'
@@ -901,6 +911,7 @@ export interface FileRouteTypes {
     | '/api/models/leaderboard'
     | '/api/models/pareto'
     | '/api/og/$id'
+    | '/api/paper-thumb/$id'
     | '/api/papers/$date'
     | '/api/push/devices'
     | '/api/story/$id'
@@ -985,6 +996,7 @@ export interface FileRouteTypes {
     | '/api/models/leaderboard'
     | '/api/models/pareto'
     | '/api/og/$id'
+    | '/api/paper-thumb/$id'
     | '/api/papers/$date'
     | '/api/push/devices'
     | '/api/story/$id'
@@ -1066,6 +1078,7 @@ export interface RootRouteChildren {
   ApiAdminSplatRoute: typeof ApiAdminSplatRoute
   ApiInternalYoutubeTokenRoute: typeof ApiInternalYoutubeTokenRoute
   ApiOgIdRoute: typeof ApiOgIdRoute
+  ApiPaperThumbIdRoute: typeof ApiPaperThumbIdRoute
   ApiPushDevicesRoute: typeof ApiPushDevicesRoute
   ApiStoryIdRoute: typeof ApiStoryIdRoute
   ApiThumbIdRoute: typeof ApiThumbIdRoute
@@ -1465,6 +1478,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOgIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/paper-thumb/$id': {
+      id: '/api/paper-thumb/$id'
+      path: '/api/paper-thumb/$id'
+      fullPath: '/api/paper-thumb/$id'
+      preLoaderRoute: typeof ApiPaperThumbIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/papers/$date': {
       id: '/api/papers/$date'
       path: '/$date'
@@ -1800,6 +1820,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminSplatRoute: ApiAdminSplatRoute,
   ApiInternalYoutubeTokenRoute: ApiInternalYoutubeTokenRoute,
   ApiOgIdRoute: ApiOgIdRoute,
+  ApiPaperThumbIdRoute: ApiPaperThumbIdRoute,
   ApiPushDevicesRoute: ApiPushDevicesRoute,
   ApiStoryIdRoute: ApiStoryIdRoute,
   ApiThumbIdRoute: ApiThumbIdRoute,

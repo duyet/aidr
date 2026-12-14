@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LoadErrorPage } from "../components/LoadErrorPage";
+import { PaperThumb } from "../components/paper/PaperThumb";
 import { PAPERS_COPY } from "../components/papers/copy";
 import { Quadrant } from "../components/papers/Figures";
 import {
@@ -135,19 +136,27 @@ function PapersPage() {
                 >
                   <a
                     href={withLang(paperPath(paper.date), lang)}
-                    className="group flex flex-col gap-1 rounded-lg px-1 py-3 hover:bg-muted"
+                    className="group flex items-start gap-4 rounded-lg px-1 py-3 hover:bg-muted"
                   >
-                    <span className={`${EYEBROW} tabular-nums`}>
-                      {formatPaperDate(paper.date, lang)}
-                    </span>
-                    <span className="text-[calc(16px*var(--reader-font-size,1))] font-medium leading-[1.35] text-foreground group-hover:text-accent">
-                      {paperTitleFor(paper, lang)}
-                    </span>
-                    {explainer ? (
-                      <span className="line-clamp-2 text-[calc(14px*var(--reader-font-size,1))] leading-[1.5] text-muted-foreground">
-                        {explainer.tldr}
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className={`${EYEBROW} tabular-nums`}>
+                        {formatPaperDate(paper.date, lang)}
                       </span>
-                    ) : null}
+                      <span className="text-[calc(16px*var(--reader-font-size,1))] font-medium leading-[1.35] text-foreground group-hover:text-accent">
+                        {paperTitleFor(paper, lang)}
+                      </span>
+                      {explainer ? (
+                        <span className="line-clamp-2 text-[calc(14px*var(--reader-font-size,1))] leading-[1.5] text-muted-foreground">
+                          {explainer.tldr}
+                        </span>
+                      ) : null}
+                    </span>
+                    <PaperThumb
+                      src={paper.thumbnail_url}
+                      title={paper.title}
+                      paperId={paper.paper_id}
+                      className="w-28 shrink-0 sm:w-40"
+                    />
                   </a>
                 </li>
               );

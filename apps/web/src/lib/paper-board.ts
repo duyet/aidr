@@ -61,7 +61,7 @@ export interface PaperCard {
   deck: Deck | null;
   /** A deck exists in the other language only. */
   deck_elsewhere: boolean;
-  /** Filled by the paper thumbnail lane (feat/paper-thumbnails); null until it lands. */
+  /** The proxy path of the paper's picture (see paperThumbPath), or null when it has none. */
   thumbnail_url: string | null;
   facts: PaperFacts | null;
   stories: number;

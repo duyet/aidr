@@ -87,7 +87,7 @@ export function ConceptMap({
     <Part title={t.conceptMap} hint={t.conceptHint}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="h-auto w-full min-w-[380px] max-w-[520px]"
+        className="h-auto w-full max-w-[520px]"
         role="img"
         aria-label={`${t.conceptMap}: ${terms.map((g) => g.term).join(", ")}`}
       >
@@ -233,7 +233,7 @@ export function SourceGraph({
     "aidr",
   ];
   const shown = keys.filter((k) => has(k) || facts.swept);
-  const W = 440;
+  const W = 460;
   const H = 300;
   const cx = W / 2;
   const cy = H / 2;
@@ -250,7 +250,7 @@ export function SourceGraph({
     <Part title={t.sourceGraph} hint={t.sourceHint}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="h-auto w-full min-w-[380px] max-w-[520px]"
+        className="h-auto w-full max-w-[520px]"
         role="img"
         aria-label={`${t.sourceGraph}: ${nodes.map((n) => `${t.source[n.k]} (${n.found ? detail[n.k] : t.notFound})`).join(", ")}`}
       >

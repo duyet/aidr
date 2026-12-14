@@ -1,6 +1,6 @@
 /**
  * The day's trend score and rank per paper, one row per paper and UTC day
- * (`paper_trend_days`, migration 0107). /papers draws a sparkline from it.
+ * (`paper_trend_days`, migration 0109). /papers draws a sparkline from it.
  */
 import type { TrendCandidate } from "./trend-load.js";
 

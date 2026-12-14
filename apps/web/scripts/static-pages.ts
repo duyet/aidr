@@ -9,9 +9,13 @@
  *    Those are static asset requests and run no Worker. A page ships again
  *    only if the sitemap still lists its story with the same `lastmod` and
  *    its bytes match the manifest's sha256.
+ *    Pages rendered by other story page code than this build's are dropped
+ *    (scripts/story-render-version.ts).
  * 2. Capture: fetch up to `--max-captures` newly settled pages from the live
  *    site (one Worker render each) and keep those that pass `captureProblem`
- *    and load only chunks the live site still serves.
+ *    and load only chunks the live site still serves. The live site runs the
+ *    previous deploy, so a page it renders with other story page code than
+ *    this build's is not kept, and the run stops capturing.
  *
  * The live site never fails the deploy: anything unreadable ships fewer
  * static pages, and the Worker renders the rest as before.
@@ -28,6 +32,7 @@ import {
   readBuildAssets,
   timedFetch,
 } from "../src/lib/deploy-assets";
+import { STORY_RENDER_HEADER } from "../src/lib/edge-cache-window";
 import {
   type CapturedPage,
   captureProblem,
@@ -44,6 +49,7 @@ import {
   staticStoryPath,
   stripEdgeInsertions,
 } from "../src/lib/static-pages";
+import { storyRenderVersion } from "./story-render-version";
 
 const clientRoot = resolve(
   fileURLToPath(new URL("..", import.meta.url)),
@@ -72,9 +78,9 @@ const get = (url: string, accept = "*/*") =>
 
 async function liveManifest(base: string, now: number) {
   const res = await get(`${base}/${STATIC_MANIFEST_PATH}?t=${now}`);
-  if (res.status === 404) return [];
+  if (res.status === 404) return { render: null, pages: [] };
   if (!res.ok) throw new Error(`${STATIC_MANIFEST_PATH} -> HTTP ${res.status}`);
-  return parseStaticManifest(await res.json()).pages;
+  return parseStaticManifest(await res.json());
 }
 
 async function sitemapStories(base: string): Promise<SitemapStory[]> {
@@ -144,6 +150,7 @@ async function main() {
   const base = flag(argv, "--base", "https://aidr.today").replace(/\/$/, "");
   const maxCaptures = count(argv, "--max-captures", 400);
   const maxPages = count(argv, "--max-pages", 90_000);
+  const render = storyRenderVersion();
   const now = Date.now();
   const until = now + DEADLINE_MS;
   const warn = (message: string) =>
@@ -153,7 +160,7 @@ async function main() {
         : `WARNING ${message}`
     );
 
-  let live: StaticPageEntry[];
+  let live: Awaited<ReturnType<typeof liveManifest>>;
   try {
     live = await retry(() => liveManifest(base, now));
   } catch (e) {
@@ -171,7 +178,9 @@ async function main() {
     }),
   ]);
   const plan = planStaticPages({
-    live,
+    live: live.pages,
+    liveRender: live.render,
+    render,
     sitemap,
     nowMs: now,
     maxCaptures: serving ? maxCaptures : 0,
@@ -208,12 +217,14 @@ async function main() {
   );
 
   const rejected: string[] = [];
+  let liveRunsOtherCode = false;
   const captureLeft = await pool(
     plan.capture,
     CAPTURE_CONCURRENCY,
     until,
     async (story) => {
       const label = `${story.lang}/${story.id}`;
+      if (liveRunsOtherCode) return;
       try {
         const res = await get(
           `${base}/${story.id}?lang=${story.lang}`,
@@ -222,10 +233,14 @@ async function main() {
         const page: CapturedPage = {
           status: res.status,
           contentLanguage: res.headers.get("content-language"),
+          render: res.headers.get(STORY_RENDER_HEADER),
           html: stripEdgeInsertions(await res.text()),
         };
-        const problem = captureProblem(story, page);
+        const problem = captureProblem(story, page, render);
         if (problem) {
+          if (res.status === 200 && page.render !== render) {
+            liveRunsOtherCode = true;
+          }
           rejected.push(`${label}: ${problem}`);
           return;
         }
@@ -250,7 +265,7 @@ async function main() {
   );
   writeFileSync(
     join(clientRoot, STATIC_MANIFEST_PATH),
-    serializeStaticManifest(shipped)
+    serializeStaticManifest(shipped, render)
   );
   for (const [reason, n] of carryMisses) warn(`not carried: ${n} x ${reason}`);
   for (const line of rejected.slice(0, 20)) warn(`not captured: ${line}`);
@@ -259,9 +274,14 @@ async function main() {
       `stopped at the ${DEADLINE_MS / 1000}s deadline; ${carryLeft} carry and ${captureLeft} capture(s) not tried`
     );
   }
+  if (liveRunsOtherCode) {
+    warn(
+      `captured nothing: the live site renders story pages with other code than build ${render}; the next deploy captures them`
+    );
+  }
   const missed = [...carryMisses.values()].reduce((a, b) => a + b, 0);
   console.log(
-    `Static pages: ${shipped.length} shipped (${carried} carried, ${shipped.length - carried} captured), ${plan.dropped} dropped as changed or gone, ${missed} carry miss(es), ${rejected.length} capture(s) rejected; the sitemap lists ${sitemap?.length ?? "?"} story pages`
+    `Static pages: ${shipped.length} shipped (${carried} carried, ${shipped.length - carried} captured), ${plan.dropped} dropped as changed or gone, ${plan.stale} dropped for older story page code, ${missed} carry miss(es), ${rejected.length} capture(s) rejected; the sitemap lists ${sitemap?.length ?? "?"} story pages`
   );
 }
 

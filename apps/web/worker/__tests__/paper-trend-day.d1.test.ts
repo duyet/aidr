@@ -63,7 +63,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await db.prepare("DROP TABLE IF EXISTS paper_trend_days").run();
   const sql = readFileSync(
-    path.join(ROOT, "migrations/0108_paper_trend_days.sql"),
+    path.join(ROOT, "migrations/0109_paper_trend_days.sql"),
     "utf8"
   );
   await db

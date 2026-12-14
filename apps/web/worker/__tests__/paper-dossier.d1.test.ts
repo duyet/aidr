@@ -22,6 +22,8 @@ import {
   sweepDossiers,
   upsertSources,
 } from "../papers/dossier.js";
+import { saveThumbnail } from "../papers/thumbnail.js";
+import { sweepThumbnails } from "../papers/thumbnail-sweep.js";
 
 const ROOT = path.resolve(__dirname, "../..");
 const MIGRATIONS = [
@@ -34,7 +36,8 @@ const MIGRATIONS = [
   "0099_model_release_benchmarks.sql",
   "0101_model_release_history.sql",
   "0104_paper_sources.sql",
-  "0108_paper_trend_days.sql",
+  "0108_paper_thumbnails.sql",
+  "0109_paper_trend_days.sql",
 ];
 const fixture = (name: string) =>
   readFileSync(path.join(ROOT, "worker/papers/__fixtures__", name), "utf8");
@@ -53,6 +56,8 @@ let mf: Miniflare;
 let db: D1Database;
 let calls: string[] = [];
 let failAll = false;
+let arxivHtml = "";
+let hfCard = false;
 
 const NOW = Date.parse("2026-12-14T08:00:00Z");
 const HOUR = 3_600_000;
@@ -70,7 +75,11 @@ function stub() {
       if (url.startsWith("https://paperswithcode.co/api/v1/papers/"))
         return new Response(fixture("pwc-paper-2612.05429.json"));
       if (url.startsWith("https://arxiv.org/html/"))
-        return new Response(fixture("arxiv-html-2612.11222.txt"));
+        return new Response(arxivHtml);
+      if (url.startsWith("https://cdn-thumbnails.huggingface.co/"))
+        return hfCard
+          ? new Response(null, { headers: { "content-type": "image/png" } })
+          : new Response("not found", { status: 404 });
       if (url.startsWith("https://raw.githubusercontent.com/"))
         return new Response(fixture("readme-2612.11222.txt"));
       if (url.endsWith("/raw/main/README.md"))
@@ -158,6 +167,8 @@ beforeEach(async () => {
       await db.prepare(sql).run();
   calls = [];
   failAll = false;
+  arxivHtml = fixture("arxiv-html-2612.11222.txt");
+  hfCard = false;
   stub();
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -300,5 +311,185 @@ describe("paper-dossier sweep", () => {
     const run = await sweepDossiers({ DB: db }, NOW, {}, clock);
     expect(run.swept).toHaveLength(0);
     expect(run.notes[0]).toMatch(/step time spent/);
+  });
+});
+
+describe("paper thumbnails", () => {
+  const FIGURE = "https://arxiv.org/html/2612.00001v1/overview.png";
+  const HF =
+    "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.00001.png";
+  const REPO = "https://opengraph.githubassets.com/1/acme/widget";
+  const thumb = (id: string) =>
+    db
+      .prepare(
+        "SELECT thumbnail_url, thumbnail_source, thumbnail_at FROM papers WHERE paper_id = ?"
+      )
+      .bind(id)
+      .first<{
+        thumbnail_url: string | null;
+        thumbnail_source: string | null;
+        thumbnail_at: number | null;
+      }>();
+  const withFigure = (id: string) =>
+    fixture("arxiv-html-2612.11222.txt").replace(
+      "</article>",
+      `<figure class="ltx_figure"><img src="${id}v1/overview.png" class="ltx_graphics" width="476" height="200"><figcaption class="ltx_caption">Figure 1: x</figcaption></figure></article>`
+    );
+
+  it("never replaces a better source with a worse one, and lets the same source refresh", async () => {
+    await addPaper("2612.00001", 10, 1);
+    expect(
+      await saveThumbnail(db, "2612.00001", { url: REPO, source: "repo" }, 10)
+    ).toBe(true);
+    expect(
+      await saveThumbnail(db, "2612.00001", { url: HF, source: "hf" }, 20)
+    ).toBe(true);
+    expect(
+      await saveThumbnail(
+        db,
+        "2612.00001",
+        { url: FIGURE, source: "figure" },
+        30
+      )
+    ).toBe(true);
+    expect(
+      await saveThumbnail(db, "2612.00001", { url: HF, source: "hf" }, 40)
+    ).toBe(false);
+    expect(
+      await saveThumbnail(db, "2612.00001", { url: REPO, source: "repo" }, 50)
+    ).toBe(false);
+    expect(await saveThumbnail(db, "2612.00001", null, 60)).toBe(true);
+    expect(await thumb("2612.00001")).toEqual({
+      thumbnail_url: FIGURE,
+      thumbnail_source: "figure",
+      thumbnail_at: 60,
+    });
+    const v2 = "https://arxiv.org/html/2612.00001v2/overview.png";
+    expect(
+      await saveThumbnail(db, "2612.00001", { url: v2, source: "figure" }, 70)
+    ).toBe(true);
+    expect((await thumb("2612.00001"))?.thumbnail_url).toBe(v2);
+  });
+
+  it("a dossier sweep stores the picture it chose on the paper", async () => {
+    await addPaper("2612.00001", 100, sec(NOW));
+    arxivHtml = withFigure("2612.00001");
+    const run = await sweepDossiers({ DB: db }, NOW, {}, deps);
+    expect(run.swept[0].thumbnail).toBe("figure");
+    expect(await thumb("2612.00001")).toEqual({
+      thumbnail_url: FIGURE,
+      thumbnail_source: "figure",
+      thumbnail_at: sec(NOW),
+    });
+  });
+
+  it("a later sweep that finds only a card keeps the figure", async () => {
+    await addPaper("2612.00001", 100, sec(NOW));
+    arxivHtml = withFigure("2612.00001");
+    await sweepDossiers({ DB: db }, NOW, {}, deps);
+    arxivHtml = fixture("arxiv-html-2612.11222.txt");
+    hfCard = true;
+    await sweepDossiers({ DB: db }, NOW + 7 * HOUR, {}, deps);
+    expect((await thumb("2612.00001"))?.thumbnail_source).toBe("figure");
+  });
+
+  describe("the catch-up step", () => {
+    const addListed = (
+      id: string,
+      listedOn: string,
+      upvotes: number,
+      hf: boolean
+    ) =>
+      db
+        .prepare(
+          "INSERT INTO papers (paper_id, title, authors, listed_on, hf_listed_on, upvotes, first_seen_at, updated_at) VALUES (?, ?, '[]', ?, ?, ?, 1, 1)"
+        )
+        .bind(id, `Paper ${id}`, listedOn, hf ? listedOn : null, upvotes)
+        .run();
+
+    it("looks at the paper of the day first, then Hugging Face papers by upvotes, 3 a run", async () => {
+      await addListed("2612.00001", "2026-12-13", 5, true);
+      await addListed("2612.00002", "2026-12-13", 50, true);
+      await addListed("2612.00003", "2026-12-13", 500, false);
+      await addListed("2612.00004", "2026-12-13", 20, true);
+      await db
+        .prepare(
+          "INSERT INTO paper_of_day (date, item_id, paper_id, title, paper_url, abstract, created_at, updated_at) VALUES ('2026-12-13', 'i', '2612.00001', 't', 'u', 'a', 1, 1)"
+        )
+        .run();
+      const run = await sweepThumbnails({ DB: db }, NOW, {}, deps);
+      expect(run.swept.map((p) => p.paperId)).toEqual([
+        "2612.00001",
+        "2612.00002",
+        "2612.00004",
+      ]);
+      const next = await sweepThumbnails({ DB: db }, NOW + 1000, {}, deps);
+      expect(next.swept.map((p) => p.paperId)).toEqual(["2612.00003"]);
+    });
+
+    it("takes the figure when the page has one: one arXiv read, no HEAD", async () => {
+      await addListed("2612.00001", "2026-12-13", 5, true);
+      arxivHtml = withFigure("2612.00001");
+      const run = await sweepThumbnails({ DB: db }, NOW, {}, deps);
+      expect(run.swept).toEqual([
+        { paperId: "2612.00001", source: "figure", subrequests: 1 },
+      ]);
+      expect(calls).toEqual(["https://arxiv.org/html/2612.00001"]);
+    });
+
+    it("falls to the Hugging Face card for a Hugging Face paper, and to the repo a dossier found", async () => {
+      await addListed("2612.00001", "2026-12-13", 5, true);
+      hfCard = true;
+      await sweepThumbnails({ DB: db }, NOW, {}, deps);
+      expect((await thumb("2612.00001"))?.thumbnail_source).toBe("hf");
+
+      await addListed("2612.00002", "2026-12-13", 4, false);
+      await db
+        .prepare(
+          'INSERT INTO paper_sources (paper_id, kind, url, via, status, facts, fetched_at) VALUES (\'2612.00002\', \'repo\', \'https://github.com/acme/widget\', \'fetch\', 200, \'{"kind":"repo","repo":"acme/widget","stars":1,"readme":"x"}\', 1)'
+        )
+        .run();
+      calls = [];
+      await sweepThumbnails({ DB: db }, NOW + 1000, {}, deps);
+      expect(await thumb("2612.00002")).toMatchObject({
+        thumbnail_url: REPO,
+        thumbnail_source: "repo",
+      });
+      expect(calls.some((u) => u.includes("cdn-thumbnails"))).toBe(false);
+    });
+
+    it("retries a paper with no figure every 6 hours for 3 days, and never one that has a figure", async () => {
+      await addListed("2612.00001", "2026-12-13", 5, true);
+      const first = await sweepThumbnails({ DB: db }, NOW, {}, deps);
+      expect(first.swept[0].source).toBeNull();
+      expect((await thumb("2612.00001"))?.thumbnail_url).toBeNull();
+      expect(
+        (await sweepThumbnails({ DB: db }, NOW + 5 * HOUR, {}, deps)).looked
+      ).toBe(0);
+      hfCard = true;
+      const retry = await sweepThumbnails({ DB: db }, NOW + 7 * HOUR, {}, deps);
+      expect(retry.swept[0].source).toBe("hf");
+      arxivHtml = withFigure("2612.00001");
+      const upgrade = await sweepThumbnails(
+        { DB: db },
+        NOW + 14 * HOUR,
+        {},
+        deps
+      );
+      expect(upgrade.swept[0].source).toBe("figure");
+      expect(
+        (await sweepThumbnails({ DB: db }, NOW + 24 * HOUR, {}, deps)).looked
+      ).toBe(0);
+    });
+
+    it("stops retrying after 3 days and never starts on a paper older than 30 days", async () => {
+      await addListed("2612.00001", "2026-12-08", 5, true);
+      await addListed("2612.00002", "2026-11-01", 5, true);
+      const first = await sweepThumbnails({ DB: db }, NOW, {}, deps);
+      expect(first.swept.map((p) => p.paperId)).toEqual(["2612.00001"]);
+      expect(
+        (await sweepThumbnails({ DB: db }, NOW + 8 * HOUR, {}, deps)).looked
+      ).toBe(0);
+    });
   });
 });

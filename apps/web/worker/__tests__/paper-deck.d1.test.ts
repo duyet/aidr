@@ -52,7 +52,8 @@ const MIGRATIONS = [
   "0099_model_release_benchmarks.sql",
   "0101_model_release_history.sql",
   "0104_paper_sources.sql",
-  "0108_paper_trend_days.sql",
+  "0108_paper_thumbnails.sql",
+  "0109_paper_trend_days.sql",
 ];
 const NOW = Date.parse("2026-12-14T09:00:00Z");
 const EN = fixture["2612.11844"].en as unknown as Deck;
