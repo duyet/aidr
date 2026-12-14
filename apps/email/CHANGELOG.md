@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/duyet/aidr/compare/email-v0.1.1...email-v0.1.2) (2026-12-14)
+
+
+### 🐛 Bug Fixes
+
+* **deps:** update non-major dependencies and clear the ws alert ([fc96b94](https://github.com/duyet/aidr/commit/fc96b947884b30c5190ff40f9d3164f328f354ab))
+
 ## [0.1.1](https://github.com/duyet/aidr/compare/email-v0.1.0...email-v0.1.1) (2026-11-30)
 
 
