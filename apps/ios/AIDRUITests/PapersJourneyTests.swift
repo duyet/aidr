@@ -104,7 +104,13 @@ final class PapersJourneyTests: XCTestCase {
       item = app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
     }
     XCTAssertTrue(item.waitForExistence(timeout: 5), "\(title) in the logo menu")
-    item.tap()
+    // A tap while the scrolled page is still settling can be swallowed: the menu then stays open.
+    for _ in 0..<2 {
+      _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: item)], timeout: 3)
+      item.tap()
+      let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: item)
+      if XCTWaiter.wait(for: [closed], timeout: 3) == .completed { return }
+    }
   }
 
   @MainActor
