@@ -219,6 +219,83 @@ export const ADMIN_MCP_TOOLS = [
       required: ["ids", "status"],
     },
   },
+  {
+    name: "propose_fix",
+    description:
+      "Review agent: store one proposed fix for the run. Nothing on the site changes. kind summary_fix rewrites one story's English summary or Vietnamese title or summary (item_id, field en.summary | vi.title | vi.summary, text) and must pass the pipeline's own checks, else it is stored as rejected and the call fails with the reasons. kind rank_feedback records that story_id should rank above or below other_id, or was missed by the edition (relation missed); it is data for ranking evaluation and never changes a rank. Proposing the same target again in a run replaces the earlier proposal.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        run_id: { type: "string" },
+        kind: { type: "string", enum: ["summary_fix", "rank_feedback"] },
+        reason: { type: "string", maxLength: 500 },
+        item_id: { type: "string" },
+        field: {
+          type: "string",
+          enum: ["en.summary", "vi.title", "vi.summary"],
+        },
+        text: { type: "string", maxLength: 1000 },
+        story_id: { type: "string" },
+        relation: { type: "string", enum: ["above", "below", "missed"] },
+        other_id: { type: "string" },
+      },
+      required: ["kind", "reason"],
+    },
+  },
+  {
+    name: "apply_fix",
+    description:
+      "Review agent: apply one proposed content fix (id from propose_fix). Refused unless the run was started in apply mode, the kind is in the Worker var CLAUDE_AGENT_AUTO_APPLY, fewer than 10 fixes were applied in the last 24 hours, and the content still equals what it was at proposal time. Records the old text so undo_fix can restore it.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "number" }, run_id: { type: "string" } },
+      required: ["id"],
+    },
+  },
+  {
+    name: "undo_fix",
+    description:
+      "Owner only: restore the text an applied fix replaced. Refused when the content changed after the fix.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "number" } },
+      required: ["id"],
+    },
+  },
+  {
+    name: "start_agent_run",
+    description:
+      "Review agent runner: open or reopen a run (run_id, day YYYY-MM-DD, mode propose | apply, model). Returns the kinds the run may apply and the daily cap.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        run_id: { type: "string" },
+        day: { type: "string" },
+        mode: { type: "string", enum: ["propose", "apply"] },
+        model: { type: "string" },
+      },
+      required: ["run_id", "day", "mode"],
+    },
+  },
+  {
+    name: "finish_agent_run",
+    description:
+      "Review agent runner: close a run with its status, the SDK outcome, the report text, turns, tokens and cost. Returns the run's fix counts by status.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        run_id: { type: "string" },
+        status: { type: "string", enum: ["done", "failed"] },
+        outcome: { type: "string" },
+        report: { type: "string" },
+        turns: { type: "number" },
+        input_tokens: { type: "number" },
+        output_tokens: { type: "number" },
+        cost_usd: { type: "number" },
+      },
+      required: ["run_id", "status"],
+    },
+  },
 ] as const;
 
 export type AdminMcpToolName = (typeof ADMIN_MCP_TOOLS)[number]["name"];

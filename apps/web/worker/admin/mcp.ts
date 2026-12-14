@@ -29,6 +29,9 @@ import {
   parseMcpResourceUri,
   readMcpResource,
 } from "../mcp/resources.js";
+import { isAgentRunId } from "../review-agent/actions.js";
+import { agentToolCall } from "../review-agent/scope.js";
+import { AGENT_RUN_HEADER, isAgentAdminTool } from "../review-agent/tools.js";
 import type { Env } from "../types.js";
 import {
   checkAdminAuthRateLimit,
@@ -92,18 +95,35 @@ function toolErrorResult(id: unknown, error: unknown) {
 
 type McpAuthState =
   | { kind: "anonymous" }
-  | { kind: "admin"; actor: string }
+  | { kind: "admin"; actor: string; agentRun: string | null }
   | { kind: "denied"; response: Response };
 
 export function resolveMcpAuth(request: Request, env: Env): McpAuthState {
   if (!getBearerToken(request)) return { kind: "anonymous" };
   const denied = checkAuth(request, env);
   if (denied) return { kind: "denied", response: denied };
-  return { kind: "admin", actor: "mcp" };
+  const agentRun = request.headers.get(AGENT_RUN_HEADER);
+  if (agentRun === null) return { kind: "admin", actor: "mcp", agentRun: null };
+  if (!isAgentRunId(agentRun)) {
+    return {
+      kind: "denied",
+      response: Response.json(
+        { error: `invalid ${AGENT_RUN_HEADER}` },
+        { status: 400 }
+      ),
+    };
+  }
+  return { kind: "admin", actor: `agent:${agentRun}`, agentRun };
 }
 
 function toolsForAuth(state: McpAuthState) {
   if (state.kind !== "admin") return [...PUBLIC_READ_TOOLS];
+  if (state.agentRun) {
+    return [
+      ...PUBLIC_READ_TOOLS,
+      ...ADMIN_MCP_TOOLS.filter((tool) => isAgentAdminTool(tool.name)),
+    ];
+  }
   return [...PUBLIC_READ_TOOLS, ...ADMIN_MCP_TOOLS];
 }
 
@@ -257,7 +277,9 @@ async function prepareToolCall(
       ok: true,
       chargeDatabase: false,
       run: async () => {
-        const result = await adminToolCall(name)(env, args, auth.actor);
+        const result = auth.agentRun
+          ? await agentToolCall(env, name, args, auth.agentRun)
+          : await adminToolCall(name)(env, args, auth.actor);
         if (isHandlerError(result)) {
           return toolErrorResult(id, result.error);
         }

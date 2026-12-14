@@ -1140,6 +1140,21 @@ manual `DELETE` or `UPDATE`):
   uploads its own copy again. What only one device had uploaded is lost from
   the account, not from that device.
 
+## 0111_agent_review.sql
+
+- Change: new tables `agent_runs` (one row per Claude review run, keyed by
+  the GitHub run id) and `agent_actions` (one row per proposed fix, unique per
+  run, kind and target), with an index each. Written only through the admin
+  MCP tools `start_agent_run`, `finish_agent_run`, `propose_fix`,
+  `apply_fix` and `undo_fix` (ALGORITHM.md "Review agent").
+- Risk: additive; an old Worker ignores both tables. Nothing writes them until
+  the owner turns the workflow on. An applied fix changed `items.summary_en`
+  or `translations.title`/`summary`; its row holds the text it replaced.
+- Rollback: first undo any applied fix you want reverted (Undo in /data, or
+  `undo_fix`), since the "before" text lives only in `agent_actions`. Then roll
+  the Worker back and `DROP TABLE IF EXISTS agent_actions; DROP TABLE IF EXISTS
+  agent_runs;`.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

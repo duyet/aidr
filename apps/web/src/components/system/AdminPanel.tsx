@@ -5,6 +5,7 @@ import type { StoreStatsReport } from "../../../worker/ios-store-stats.js";
 import type { JevVerdictRow } from "../../../worker/jev-panel/audit.js";
 import { type AdminState, authedFetch } from "../../lib/admin";
 import { AdminAction } from "./admin/AdminAction";
+import { AdminAgentReview } from "./admin/AdminAgentReview";
 import { AdminAudit } from "./admin/AdminAudit";
 import { AdminClients } from "./admin/AdminClients";
 import { AdminItems } from "./admin/AdminItems";
@@ -483,6 +484,7 @@ export function AdminPanel({ admin }: { admin: AdminState }) {
       )}
 
       <AdminTelegramStatus status={status} />
+      <AdminAgentReview admin={admin} />
       <AdminAudit audit={audit} />
       <AdminLastRunSteps status={status} />
       <AdminStatusJson status={status} />

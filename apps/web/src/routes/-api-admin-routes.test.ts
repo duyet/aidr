@@ -129,6 +129,14 @@ vi.mock("../../worker/reader-reports.js", () => ({
   listReaderReports: echo("listReaderReports"),
   decideReaderReports: echo("decideReaderReports"),
 }));
+vi.mock("../../worker/review-agent/actions.js", () => ({
+  listAgentReview: echo("listAgentReview"),
+  startAgentRun: echo("startAgentRun"),
+  finishAgentRun: echo("finishAgentRun"),
+  proposeFix: echo("proposeFix"),
+  applyFix: echo("applyFix"),
+  undoFix: echo("undoFix"),
+}));
 vi.mock("../../worker/summary-lengths/regenerate.js", () => ({
   regenerateSummary: echo("regenerateSummary"),
 }));
@@ -844,6 +852,45 @@ const ROWS: [Call, number, unknown][] = [
     },
     200,
     { fn: "decideReaderReports", args: [{ ids: [1], status: "acted" }] },
+  ],
+  [
+    { method: "GET", path: "agent/review", query: "?limit=5" },
+    200,
+    { fn: "listAgentReview", args: ["5"] },
+  ],
+  [
+    {
+      method: "POST",
+      path: "agent/runs/start",
+      body: { run_id: "gh-1", mode: "propose" },
+    },
+    200,
+    { fn: "startAgentRun", args: [{ run_id: "gh-1", mode: "propose" }] },
+  ],
+  [
+    { method: "POST", path: "agent/runs/finish", body: { run_id: "gh-1" } },
+    200,
+    { fn: "finishAgentRun", args: [{ run_id: "gh-1" }] },
+  ],
+  [
+    { method: "POST", path: "agent/fixes", body: { kind: "summary_fix" } },
+    200,
+    { fn: "proposeFix", args: [{ kind: "summary_fix" }] },
+  ],
+  [
+    { method: "POST", path: "agent/fixes", rawBody: "{" },
+    400,
+    { error: "invalid JSON body" },
+  ],
+  [
+    { method: "POST", path: "agent/fixes/7/apply" },
+    200,
+    { fn: "applyFix", args: [{ id: 7 }, "admin-token"] },
+  ],
+  [
+    { method: "POST", path: "agent/fixes/7/undo" },
+    200,
+    { fn: "undoFix", args: [{ id: 7 }, "admin-token"] },
   ],
   [
     {
