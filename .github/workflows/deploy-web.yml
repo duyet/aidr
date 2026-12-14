@@ -45,6 +45,7 @@ jobs:
   deploy:
     name: Deploy aidr Worker
     needs: migrate
+    if: ${{ !cancelled() && needs.migrate.result == 'success' }}
     # Never cancels: a newer push waits, so it cannot cut a deploy or its
     # rollback part way. Job-level so it never queues a migration either.
     concurrency:
