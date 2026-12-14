@@ -40,9 +40,7 @@ export function isPaperListing(m: { sourceId: string; url: string }): boolean {
  * paper sources (news, blogs, social). The paper's own ingest item, and papers
  * merged into it, are not coverage.
  */
-export function newsStories(
-  members: readonly StoryMember[]
-): {
+export function newsStories(members: readonly StoryMember[]): {
   paperId: string;
   storyId: string;
   publishedAt: number;
