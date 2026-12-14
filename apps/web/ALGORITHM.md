@@ -278,8 +278,9 @@ text cannot arrive by accident (privacy rule C6).
 - **Notes.** Only `feedback` carries one, 500 characters at most. A note is never
   sent to a model or copied into a public issue. The run that prunes old rows
   nulls notes after 90 days and deletes reports after 365.
-- **Effect.** Reports change nothing on their own: not ranking, the picture pick
-  or any post. The owner and agents read them with
+- **Effect.** Reports change nothing on their own for ranking, the picture pick
+  or any post. Reports on a summary or translation can rewrite or hide that one
+  version (9c, repairs from reports). The owner and agents read them with
   `GET /api/admin/reports?days=7&target=&status=` (or `list_reader_reports`),
   grouped per story, target, language, length and status with a distinct
   reporter count, the reasons, row ids and the newest three notes, and mark rows
@@ -3122,8 +3123,33 @@ writes them whatever the flag says. Limits live in `src/lib/summary-length.ts`.
   `summary_medium` and `summary_medium_vi`. Medium stays out of the feed to
   keep it under its 1 MB cap. With the flag off no key is sent. Email,
   Telegram, Facebook, RSS and share cards keep `short`.
+- **Repairs from reports** (`summary-lengths/repair.ts`, run at the start of
+  the step). Reports on a summary or its translation (`reader_reports`, target
+  `summary` or `translation`) can rewrite or hide a version, and nothing
+  else: never `rank_score`, the edition or a prompt. Readers are counted by
+  distinct reporter hash.
+  - Two reporters on the same story, language and length within 48 hours
+    rewrite a `very_short` or `medium` version once, with the report reasons
+    as the `fix` list. The rewrite sets `repaired_at` and marks those reports
+    `acted`; it passes the same checks as the first write.
+  - An English `short`: `items.summary_en_revision` is set to NULL once, so
+    `backfill-en-summary` writes it again. A Vietnamese `short`: the stored
+    translation recheck takes the item even when the draft check finds nothing
+    (`reportedTranslationIds`), and keeps the new text only if it has no
+    issue. That recheck is once for each item (`translation_rechecks`); an
+    item rechecked before the reports is escalated instead.
+  - Two more reporters after a rewrite set `hidden_at`, and readers get
+    `short`. Any report on a `short` after its rewrite, and a hide, set the
+    reports' status to `escalated`.
+  - At most 20 repairs a day (rewrites plus short summaries sent back). The
+    21st waits for the next day. Notes and rows are pruned by
+    `pruneReaderReports`.
+  - `POST /api/admin/summaries/regenerate` with
+    `{ item_id, lang, length: "very_short" | "medium" }` rewrites one version
+    under the same bounds: 404 with no row, 409 once `repaired_at` is set, 429
+    when the day's 20 are used.
 - **Cost.** About 60 calls and 126K tokens a day on 120 stories, under a tenth
-  of the day's tokens.
+  of the day's tokens. Repairs add at most 20 rewrites a day.
 
 ### 10. TL;DR (LLM)
 

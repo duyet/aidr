@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-14",
     text: {
+      en: "Reader reports can now rewrite a summary. When two different readers report the same summary within 48 hours, it is written again once, and the reasons they gave (a wrong fact, a wrong number, unclear, too long or too short) go to the model as things to fix. The new text passes the same checks as the first. If two more readers report the new version, it is hidden and readers get the short card summary in their own language. A report on a card summary or its Vietnamese translation sends that text back to the writer once. At most 20 summaries are repaired a day. Reports never change a story's score or its place in the edition.",
+      vi: "Báo cáo của độc giả giờ có thể khiến một bản tóm tắt được viết lại. Khi hai độc giả khác nhau báo cáo cùng một bản tóm tắt trong vòng 48 giờ, bản đó được viết lại một lần, và lý do họ nêu (sai dữ kiện, sai số liệu, khó hiểu, quá dài hoặc quá ngắn) được gửi cho model như những điều cần sửa. Bản mới phải qua các bước kiểm tra như bản đầu. Nếu hai độc giả nữa báo cáo bản mới, bản đó bị ẩn và độc giả nhận tóm tắt ngắn trên thẻ bằng ngôn ngữ của mình. Báo cáo về tóm tắt trên thẻ hoặc bản dịch tiếng Việt của nó sẽ đưa văn bản đó quay lại cho model viết một lần. Mỗi ngày sửa tối đa 20 bản tóm tắt. Báo cáo không bao giờ đổi điểm của tin hay vị trí của tin trong bản tin.",
+    },
+  },
+  {
+    date: "2026-12-14",
+    text: {
       en: "The paper of the day no longer stops over the weekend. Hugging Face and arXiv publish nothing on Saturday and Sunday, so those days had no paper. When the day before has no paper left to pick, the pick now looks back one day at a time, up to four days, and takes the best paper not yet picked from the newest day that has one, scored with that day's Hugging Face upvotes. It never takes a paper from a later day, so a Sunday cannot use Monday's batch, and a paper is still never picked twice. The date on the page stays the date of the pick. The score is unchanged.",
       vi: "Bài báo của ngày không còn dừng lại vào cuối tuần. Hugging Face và arXiv không đăng gì vào thứ Bảy và Chủ nhật, nên những ngày đó từng không có bài báo. Khi ngày hôm trước không còn bài nào để chọn, hệ thống giờ lùi từng ngày, tối đa bốn ngày, và lấy bài tốt nhất chưa được chọn từ ngày gần nhất còn bài, chấm theo lượt upvote trên Hugging Face của chính ngày đó. Hệ thống không bao giờ lấy bài từ ngày sau, nên Chủ nhật không thể dùng loạt bài của thứ Hai, và một bài vẫn không bao giờ được chọn hai lần. Ngày hiển thị trên trang vẫn là ngày của lượt chọn. Cách chấm điểm không đổi.",
     },

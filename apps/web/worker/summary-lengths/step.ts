@@ -34,6 +34,7 @@ import {
   SUMMARY_LENGTHS_PROMPT_VERSION,
   viLengthsPrompt,
 } from "./prompt.js";
+import { markRewritten, planReportRepairs, rewriteKey } from "./repair.js";
 
 export const SUMMARY_LENGTHS_BATCH_SIZE = 4;
 export const SUMMARY_LENGTHS_MAX_CALLS = 6;
@@ -172,20 +173,24 @@ async function loadStored(env: Env, nowSec: number): Promise<StoredRow[]> {
 export async function dueStories(
   stories: readonly StoryRow[],
   stored: ReadonlyMap<string, StoredRow>,
-  nowMs: number
+  nowMs: number,
+  forced: ReadonlyMap<string, string[]> = new Map()
 ): Promise<StoryRow[]> {
+  const forcedIds = new Set([...forced.keys()].map((key) => key.split(":")[0]));
   const freshAfter = Math.floor(nowMs / 1000) - SUMMARY_LENGTHS_FRESH_SEC;
   const fresh: StoryRow[] = [];
   const old: StoryRow[] = [];
   for (const row of stories) {
     const enHash = await enInputHash(row);
-    let due = GENERATED_LENGTHS.some((length) =>
-      lengthNeedsCall(
-        stored.get(storedKey(row.id, "en", length)),
-        enHash,
-        nowMs
-      )
-    );
+    let due =
+      forcedIds.has(row.id) ||
+      GENERATED_LENGTHS.some((length) =>
+        lengthNeedsCall(
+          stored.get(storedKey(row.id, "en", length)),
+          enHash,
+          nowMs
+        )
+      );
     if (!due && clean(row.title_vi) && clean(row.short_vi)) {
       for (const length of GENERATED_LENGTHS) {
         const en = stored.get(storedKey(row.id, "en", length));
@@ -273,6 +278,7 @@ async function writeRow(
     verdict: LengthVerdict;
     inputHash: string;
     model: string;
+    repaired?: boolean;
   },
   nowMs: number
 ): Promise<void> {
@@ -289,7 +295,8 @@ async function writeRow(
        attempts = CASE WHEN story_summaries.input_hash = excluded.input_hash
                        THEN story_summaries.attempts + 1 ELSE 1 END,
        reject_reason = excluded.reject_reason,
-       repaired_at = CASE WHEN story_summaries.input_hash = excluded.input_hash
+       repaired_at = CASE WHEN ? = 1 THEN excluded.created_at
+                          WHEN story_summaries.input_hash = excluded.input_hash
                           THEN story_summaries.repaired_at ELSE NULL END,
        hidden_at = CASE WHEN story_summaries.input_hash = excluded.input_hash
                         THEN story_summaries.hidden_at ELSE NULL END,
@@ -304,7 +311,8 @@ async function writeRow(
       SUMMARY_LENGTHS_PROMPT_VERSION,
       verdict.ok ? write.model : null,
       verdict.ok ? null : verdict.reason,
-      nowMs
+      nowMs,
+      write.repaired ? 1 : 0
     )
     .run();
 }
@@ -332,8 +340,15 @@ function mergedFix(work: LangWork): string[] | undefined {
 
 export async function ensureSummaryLengths(
   env: Env,
-  opts: { dryRun?: boolean; nowMs?: number; rules?: KnowledgeRule[] } = {}
+  opts: {
+    dryRun?: boolean;
+    nowMs?: number;
+    rules?: KnowledgeRule[];
+    /** Versions to write again whatever their hash says, with the `fix` list to send. */
+    forced?: ReadonlyMap<string, string[]>;
+  } = {}
 ): Promise<SummaryLengthsStats> {
+  const forced = opts.forced ?? new Map<string, string[]>();
   const nowMs = opts.nowMs ?? Date.now();
   const nowSec = Math.floor(nowMs / 1000);
   const dryRun = opts.dryRun === true;
@@ -344,7 +359,7 @@ export async function ensureSummaryLengths(
       r,
     ])
   );
-  const due = await dueStories(stories, stored, nowMs);
+  const due = await dueStories(stories, stored, nowMs, forced);
   const stats: SummaryLengthsStats = {
     written: 0,
     rejected: 0,
@@ -378,11 +393,13 @@ export async function ensureSummaryLengths(
       verdict: verdict.ok ? "ok" : verdict.reason,
     });
     if (!dryRun) {
+      const repaired = forced.has(rewriteKey(row.id, lang, length));
       await writeRow(
         env,
-        { itemId: row.id, lang, length, verdict, inputHash, model },
+        { itemId: row.id, lang, length, verdict, inputHash, model, repaired },
         nowMs
       );
+      if (repaired) await markRewritten(env.DB, row.id, lang, length);
     }
   };
 
@@ -405,9 +422,10 @@ export async function ensureSummaryLengths(
         if (rowStored?.input_hash === hash && rowStored.body) {
           versions[length] = rowStored.body;
         }
-        if (lengthNeedsCall(rowStored, hash, nowMs)) {
+        const push = forced.get(rewriteKey(row.id, "en", length));
+        if (push || lengthNeedsCall(rowStored, hash, nowMs)) {
           want.push(length);
-          fix[length] = fixFor(rowStored, hash);
+          fix[length] = push ?? fixFor(rowStored, hash);
         }
       }
       english.set(row.id, versions);
@@ -500,10 +518,11 @@ export async function ensureSummaryLengths(
         if (!text) continue;
         const hash = await viInputHash(row, length, text);
         const rowStored = stored.get(storedKey(row.id, "vi", length));
-        if (lengthNeedsCall(rowStored, hash, nowMs)) {
+        const push = forced.get(rewriteKey(row.id, "vi", length));
+        if (push || lengthNeedsCall(rowStored, hash, nowMs)) {
           want.push(length);
           hashes[length] = hash;
-          fix[length] = fixFor(rowStored, hash);
+          fix[length] = push ?? fixFor(rowStored, hash);
         }
       }
       if (want.length > 0) viWork.push({ row, want, hashes, fix });
@@ -598,7 +617,13 @@ export async function generateSummaryLengths(
     { written: 0, tokens: 0, reason: `${name} step failed` },
     async () => {
       try {
-        const result = await ensureSummaryLengths(env, { dryRun: dry });
+        const forced = new Map<string, string[]>();
+        if (!dry) {
+          for (const rw of await planReportRepairs(env, Date.now())) {
+            forced.set(rewriteKey(rw.itemId, rw.lang, rw.length), rw.fix);
+          }
+        }
+        const result = await ensureSummaryLengths(env, { dryRun: dry, forced });
         const verdicts = (result.preview ?? [])
           .map(
             (p) => `${p.item_id.slice(0, 8)}/${p.lang}/${p.length}=${p.verdict}`

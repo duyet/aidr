@@ -39,6 +39,7 @@ import { previewDigest } from "../notify/index.js";
 import { ivFieldGateForOperator } from "../notify/iv-gate.js";
 import { decideReaderReports, listReaderReports } from "../reader-reports.js";
 import { previewDigestEmail } from "../subscribe/send.js";
+import { regenerateSummary } from "../summary-lengths/regenerate.js";
 import {
   listTranslationReviewQueue,
   resolveTranslationReview,
@@ -686,6 +687,15 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
           target: args.target,
           status: args.status,
         }),
+    },
+  },
+  {
+    method: "POST",
+    path: "summaries/regenerate",
+    async handle({ env, request }) {
+      const read = await readJsonBody(request);
+      if ("error" in read) return badRequest(read.error);
+      return handlerResponse(await regenerateSummary(env, read.body));
     },
   },
   {

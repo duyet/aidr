@@ -129,6 +129,9 @@ vi.mock("../../worker/reader-reports.js", () => ({
   listReaderReports: echo("listReaderReports"),
   decideReaderReports: echo("decideReaderReports"),
 }));
+vi.mock("../../worker/summary-lengths/regenerate.js", () => ({
+  regenerateSummary: echo("regenerateSummary"),
+}));
 vi.mock("../../worker/mail/preview.js", () => ({
   renderDigestPreview: vi.fn(async (_env: unknown, params: URLSearchParams) =>
     Response.json({ fn: "renderDigestPreview", args: [params.toString()] })
@@ -841,6 +844,18 @@ const ROWS: [Call, number, unknown][] = [
     },
     200,
     { fn: "decideReaderReports", args: [{ ids: [1], status: "acted" }] },
+  ],
+  [
+    {
+      method: "POST",
+      path: "summaries/regenerate",
+      body: { item_id: "a", lang: "en", length: "medium" },
+    },
+    200,
+    {
+      fn: "regenerateSummary",
+      args: [{ item_id: "a", lang: "en", length: "medium" }],
+    },
   ],
   [
     { method: "GET", path: "mail/subscribers" },

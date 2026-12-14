@@ -16,6 +16,7 @@ import {
   translateItems,
 } from "../llm/translate.js";
 import { recordStep } from "../run-stats.js";
+import { reportedTranslationIds } from "../summary-lengths/repair.js";
 import {
   mergeViEnglish,
   tallyViEnglish,
@@ -184,13 +185,19 @@ async function loadFlaggedTranslations(
           .all<StoredTranslationRow>(),
         loadActiveRules(env),
       ]);
+      const reported = await reportedTranslationIds(env.DB, Date.now());
       const flagged: MissingTranslationRow[] = [];
       for (const { vi_title, vi_summary, ...row } of results ?? []) {
         if (flagged.length >= RECHECK_TRANSLATE_CAP) break;
-        const issues = storedRowIssues(
-          row,
-          { title: vi_title, summary: vi_summary ?? "" },
-          rules
+        // Two readers reported this summary: recheck it even when the draft
+        // check finds nothing, and keep the new text only if it is clean.
+        const issues = Math.max(
+          storedRowIssues(
+            row,
+            { title: vi_title, summary: vi_summary ?? "" },
+            rules
+          ),
+          reported.has(row.id) ? 1 : 0
         );
         if (issues > 0) flagged.push({ ...row, storedIssues: issues });
       }

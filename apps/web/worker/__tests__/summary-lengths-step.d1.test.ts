@@ -147,7 +147,10 @@ beforeAll(async () => {
   for (const name of [
     "0001_init.sql",
     "0055_items_summary_en.sql",
+    "0087_media_reports.sql",
+    "0092_explain_related.sql",
     "0093_story_summaries.sql",
+    "0094_reader_reports.sql",
   ])
     for (const sql of statements(readFileSync(path.join(dir, name), "utf8")))
       await db.prepare(sql).run();
@@ -170,6 +173,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await db.batch([
     db.prepare("DELETE FROM story_summaries"),
+    db.prepare("DELETE FROM reader_reports"),
     db.prepare("DELETE FROM translations"),
     db.prepare("DELETE FROM items"),
   ]);
@@ -198,6 +202,51 @@ describe("ensureSummaryLengths", () => {
     expect(again.reason).toBe("nothing to write");
     expect(llm.calls).toEqual([]);
     expect(await rows()).toEqual(stored);
+  });
+
+  it("rewrites a reported version once with the reports as fix, and marks the reports acted", async () => {
+    await insertStory("a1", { vi: false });
+    await ensureSummaryLengths(env(), { nowMs: NOW });
+    const key = "a1:en:medium";
+    llm.calls = [];
+    llm.en = answer(
+      null,
+      EN_MEDIUM.replace(
+        "so teams can run it themselves",
+        "so teams can self-host it"
+      )
+    );
+    for (const reporter of ["r1", "r2"]) {
+      await db
+        .prepare(
+          "INSERT INTO reader_reports (item_id, lang, target, reason, length, client, reporter, created_at) VALUES ('a1', 'en', 'summary', 'unclear', 'medium', 'web', ?, ?)"
+        )
+        .bind(reporter, NOW)
+        .run();
+    }
+    const stats = await ensureSummaryLengths(env(), {
+      nowMs: NOW + 1000,
+      forced: new Map([[key, ["readers found the text unclear"]]]),
+    });
+    expect(stats.written).toBe(1);
+    expect(llm.calls).toHaveLength(1);
+    expect(llm.calls[0].user).toContain("readers found the text unclear");
+    const row = await db
+      .prepare(
+        "SELECT body, repaired_at FROM story_summaries WHERE lang = 'en' AND length = 'medium'"
+      )
+      .first<{ body: string; repaired_at: number }>();
+    expect(row?.body).toContain("self-host");
+    expect(row?.repaired_at).toBe(NOW + 1000);
+    const { results } = await db
+      .prepare("SELECT status FROM reader_reports")
+      .all<{ status: string }>();
+    expect(results.map((r) => r.status)).toEqual(["acted", "acted"]);
+
+    // the replay makes no call: a rewritten version is not forced again
+    llm.calls = [];
+    await ensureSummaryLengths(env(), { nowMs: NOW + 2000 });
+    expect(llm.calls).toEqual([]);
   });
 
   it("makes no Vietnamese call for a story with no Vietnamese summary", async () => {
