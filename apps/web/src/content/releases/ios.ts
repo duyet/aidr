@@ -7,6 +7,12 @@
 import type { ChangelogItem } from "../../lib/changelog/types";
 
 export const IOS_NOTES: Record<string, ChangelogItem[]> = {
+  "0.1.38": [
+    {
+      stage: "improved",
+      en: "The Models timeline is in English in both languages: headings, dates, filter, Show more and its name in the AI;DR menu.",
+    },
+  ],
   "0.1.37": [
     {
       stage: "fixed",
