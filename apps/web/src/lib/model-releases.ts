@@ -6,19 +6,27 @@
  * cannot disagree. ALGORITHM.md, "Model releases".
  */
 
+import {
+  type LegacyBenchmark,
+  legacyBenchmarks,
+} from "../../worker/model-benchmarks/legacy.js";
+import type { BenchmarkScore } from "../../worker/model-benchmarks/registry.js";
 import { anyRouterUrl } from "../../worker/model-releases/anyrouter-url.js";
 import { MODEL_HISTORY_CREDIT } from "../../worker/model-releases/epoch.js";
 import {
-  type ModelBenchmark,
   type ModelKind,
   modelKind,
-  parseBenchmarks,
 } from "../../worker/model-releases/facts.js";
 import { labId } from "../../worker/model-releases/lines.js";
 import { LAB_NAMES, modelOrgLogo } from "../../worker/model-releases/logos.js";
 import { archiveDateOfSec, dayBoundsSec } from "./day-archive";
 import type { DbReader } from "./db";
 import { localizedTitle } from "./display-title";
+import {
+  type BenchmarkCatalog,
+  benchmarkCatalog,
+  loadScores,
+} from "./model-benchmarks";
 import { storyPath } from "./slug";
 import type { Lang } from "./types";
 
@@ -151,8 +159,18 @@ export interface ModelReleaseModel {
   announcement_url: string | null;
   /** The model's page on anyrouter.dev; null when AnyRouter does not list it. */
   anyrouter_url: string | null;
-  /** Results the model's card states; empty when it states none. */
-  benchmarks: ModelBenchmark[];
+  /**
+   * Every score the model has, from every source, in registry order. Empty
+   * when no source states one. `/api/models`'s `benchmark_defs` says what
+   * each benchmark is.
+   */
+  scores: BenchmarkScore[];
+  /**
+   * The old `[{dataset, metric, value}]` field the iOS builds in users' hands
+   * decode, derived from `scores` by `legacyBenchmarks`. Delete it once no
+   * shipped build reads it.
+   */
+  benchmarks: LegacyBenchmark[];
 }
 
 export interface ModelReleaseStory {
@@ -190,7 +208,7 @@ export interface ModelRelease {
   stories: ModelReleaseStory[];
 }
 
-export interface ModelReleasesResponse {
+export interface ModelReleasesResponse extends BenchmarkCatalog {
   lang: Lang;
   /** The window in days when one was asked for; null for a history page. */
   days: number | null;
@@ -223,8 +241,6 @@ export interface ModelReleaseRow {
   price_in_per_m: number | null;
   price_out_per_m: number | null;
   task: string | null;
-  /** JSON, as `model_releases.benchmarks` stores it. */
-  benchmarks: string | null;
   source_url: string | null;
   announcement_url: string | null;
   /** The id AnyRouter's catalog lists the model under, matched at ingest. */
@@ -304,7 +320,7 @@ export function modelReleasesSql(
 )
 SELECT r.key, r.name, r.family, r.org, o.avatar_url AS org_avatar_url, r.released_at, r.weights_url, r.api_url,
        r.license, r.params, r.context_tokens, r.price_in_per_m, r.price_out_per_m,
-       r.task, r.benchmarks, r.source_url, r.announcement_url, r.anyrouter_id, r.open_weights, r.base_model, r.flagship,
+       r.task, r.source_url, r.announcement_url, r.anyrouter_id, r.open_weights, r.base_model, r.flagship,
        CASE WHEN e.status IN ('published', 'merged') THEN e.llm_importance END AS item_importance,
        s.id AS story_id, s.title AS story_title, t.title AS story_title_vi,
        s.source_lang AS story_source_lang, s.published_at AS story_published_at,
@@ -406,7 +422,8 @@ function groupId(date: string, org: string, family: string): string {
 export function groupModelReleases(
   rows: readonly ModelReleaseRow[],
   lang: Lang,
-  candidates: readonly ModelStoryCandidate[] = []
+  candidates: readonly ModelStoryCandidate[] = [],
+  scores: ReadonlyMap<string, readonly BenchmarkScore[]> = new Map()
 ): ModelRelease[] {
   const groups = new Map<string, ModelRelease>();
   const storyImportance = new Map<string, number | null>();
@@ -449,7 +466,8 @@ export function groupModelReleases(
         source_url: row.source_url,
         announcement_url: row.announcement_url,
         anyrouter_url: anyRouterUrl(row.anyrouter_id),
-        benchmarks: parseBenchmarks(row.benchmarks),
+        scores: [...(scores.get(row.key) ?? [])],
+        benchmarks: legacyBenchmarks(scores.get(row.key) ?? []),
       });
     }
     group.released_at = Math.min(group.released_at, row.released_at);
@@ -771,6 +789,7 @@ export async function getModelReleases(
     filter,
     criteria,
     credit: MODEL_HISTORY_CREDIT,
+    ...benchmarkCatalog(),
   };
   if (opts.days !== undefined) {
     const until = opts.before ? dayBoundsSec(opts.before).start : nowSec;
@@ -788,7 +807,11 @@ export async function getModelReleases(
       releases: groupModelReleases(
         rows,
         opts.lang,
-        await storiesBetween(db, rows, since, until)
+        await storiesBetween(db, rows, since, until),
+        await loadScores(
+          db,
+          rows.map((r) => r.key)
+        )
       ),
     };
   }
@@ -825,6 +848,10 @@ export async function getModelReleases(
           pageRows,
           Math.min(...times),
           Math.max(...times)
+        ),
+        await loadScores(
+          db,
+          pageRows.map((r) => r.key)
         )
       )
     : [];

@@ -1050,6 +1050,27 @@ manual `DELETE` or `UPDATE`):
   `ALTER TABLE papers DROP COLUMN dossier_at;`. Later sweeps rebuild the rows
   from the public sources.
 
+## 0104_model_benchmarks.sql
+
+- Change: adds `model_benchmarks` (one score per model, benchmark and source:
+  `card`, `epoch`, `aa`), `benchmark_source_rows` (every row a leaderboard
+  source gave, matched or not) and `benchmark_sync` (last download per source),
+  and drops `model_releases.benchmarks` (migration 0099). The model-benchmarks
+  ingest step fills the tables; `/api/models`, `/api/models/compare` and
+  `/api/models/leaderboard` read them (ALGORITHM.md §8b, "Benchmarks").
+- Risk: the drop is not additive. Migrations apply before the Worker deploys,
+  so for the minutes between the two the old Worker's model query
+  (`SELECT r.benchmarks`) and its upsert fail: `/api/models` and `/models`
+  answer 500 (cached copies keep serving) and the `model-releases` ingest
+  step logs an error. The same happens on a plain Worker rollback. The column
+  held no value in production on 2026-12-14, so no data is lost.
+- Rollback: first `ALTER TABLE model_releases ADD COLUMN benchmarks TEXT;`,
+  then roll the Worker back, then `DROP INDEX IF EXISTS idx_model_benchmarks_board;
+  DROP TABLE IF EXISTS model_benchmarks; DROP TABLE IF EXISTS benchmark_source_rows;
+  DROP TABLE IF EXISTS benchmark_sync;`. Every table is rebuilt by the next
+  ingest runs (Epoch's download is repeated once the sync row is gone); there is
+  nothing to restore.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

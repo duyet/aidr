@@ -4,9 +4,9 @@ import { isFlagship, modelIdentity } from "./lines.js";
 
 export const UPSERT_MODEL_RELEASE_SQL = `INSERT INTO model_releases (
   key, name, family, org, released_at, weights_url, api_url, license, params,
-  context_tokens, price_in_per_m, price_out_per_m, task, benchmarks, first_seen_at, updated_at,
+  context_tokens, price_in_per_m, price_out_per_m, task, first_seen_at, updated_at,
   source_url, open_weights, base_model, notable, flagship
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(key) DO UPDATE SET
   released_at = MIN(model_releases.released_at, excluded.released_at),
   weights_url = COALESCE(model_releases.weights_url, excluded.weights_url),
@@ -17,7 +17,6 @@ ON CONFLICT(key) DO UPDATE SET
   price_in_per_m = COALESCE(excluded.price_in_per_m, model_releases.price_in_per_m),
   price_out_per_m = COALESCE(excluded.price_out_per_m, model_releases.price_out_per_m),
   task = COALESCE(model_releases.task, excluded.task),
-  benchmarks = COALESCE(excluded.benchmarks, model_releases.benchmarks),
   source_url = COALESCE(model_releases.source_url, excluded.source_url),
   open_weights = COALESCE(excluded.open_weights, model_releases.open_weights),
   base_model = COALESCE(model_releases.base_model, excluded.base_model),
@@ -51,7 +50,6 @@ export function modelReleaseBindArgs(
     facts.priceInPerM,
     facts.priceOutPerM,
     facts.task,
-    facts.benchmarks.length ? JSON.stringify(facts.benchmarks) : null,
     nowSec,
     nowSec,
     facts.sourceUrl,
@@ -60,6 +58,32 @@ export function modelReleaseBindArgs(
     facts.notable ? 1 : 0,
     isFlagship(facts) ? 1 : 0,
   ];
+}
+
+/**
+ * A card's score for a registry benchmark. A later run with results replaces
+ * the stored ones, a run without keeps them; the WHERE leaves an unchanged row
+ * unwritten, so a replayed step costs no write.
+ */
+export const UPSERT_CARD_SCORE_SQL = `INSERT INTO model_benchmarks (release_id, benchmark, source, value, as_of, url)
+VALUES (?, ?, 'card', ?, ?, ?)
+ON CONFLICT(release_id, benchmark, source) DO UPDATE SET
+  value = excluded.value, as_of = excluded.as_of, url = excluded.url
+WHERE model_benchmarks.value IS NOT excluded.value
+  OR model_benchmarks.as_of IS NOT excluded.as_of
+  OR model_benchmarks.url IS NOT excluded.url`;
+
+/** Binds of `UPSERT_CARD_SCORE_SQL`, one per card result. The score is as of
+ *  the release day (the card's date is not stored) and links the card. */
+export function cardScoreBindArgs(facts: ModelReleaseFacts): unknown[][] {
+  const asOf = new Date(facts.releasedAt * 1000).toISOString().slice(0, 10);
+  return facts.benchmarks.map((b) => [
+    facts.key,
+    b.benchmark,
+    b.value,
+    asOf,
+    facts.weightsUrl,
+  ]);
 }
 
 export const LINK_MODEL_SQL =
@@ -73,8 +97,12 @@ export async function writeModelReleases(
   if (facts.length === 0) return 0;
   const stmt = db.prepare(UPSERT_MODEL_RELEASE_SQL);
   const link = db.prepare(LINK_MODEL_SQL);
+  const card = db.prepare(UPSERT_CARD_SCORE_SQL);
   await db.batch([
     ...facts.map((f) => stmt.bind(...modelReleaseBindArgs(f, nowSec))),
+    ...facts.flatMap((f) =>
+      cardScoreBindArgs(f).map((args) => card.bind(...args))
+    ),
     ...facts.flatMap((f) =>
       f.paperIds.map((paperId) => link.bind(paperId, f.key))
     ),

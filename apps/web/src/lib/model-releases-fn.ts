@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { MODEL_HISTORY_CREDIT } from "../../worker/model-releases/epoch.js";
 import { readSession } from "./db";
+import { benchmarkCatalog } from "./model-benchmarks";
 import {
   getModelReleases,
   type ModelReleaseFilter,
@@ -39,6 +40,7 @@ export const fetchModelReleases = createServerFn({ method: "GET" })
         facets: null,
         next_before: null,
         credit: MODEL_HISTORY_CREDIT,
+        ...benchmarkCatalog(),
         releases: [],
       };
     try {

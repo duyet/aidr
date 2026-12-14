@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { MODEL_HISTORY_CREDIT } from "../../worker/model-releases/epoch";
+import { benchmarkCatalog } from "./model-benchmarks";
 import {
   formatContext,
   formatParams,
@@ -40,6 +41,7 @@ function database() {
   raw.exec(migration("0101_model_release_history.sql"));
   raw.exec(migration("0102_model_anyrouter.sql"));
   raw.exec(migration("0103_model_announcement.sql"));
+  raw.exec(migration("0104_model_benchmarks.sql"));
   const statement = (sql: string, args: never[] = []) => ({
     bind: (...next: never[]) => statement(sql, next),
     all: async () => ({ results: raw.prepare(sql).all(...args) }),
@@ -287,34 +289,42 @@ describe("getModelReleases", () => {
     expect(releases[0].importance).toBe(5);
   });
 
-  it("returns the results a model's card states, and none for a model without any", async () => {
+  it("returns every source's scores for a model, and the old benchmarks field derived from them", async () => {
     const { raw, db } = database();
     release(raw, "lab/with");
     release(raw, "lab/without");
-    release(raw, "lab/broken");
-    raw.prepare("UPDATE model_releases SET benchmarks = ? WHERE key = ?").run(
-      JSON.stringify([
-        { dataset: "SWE-bench Verified", metric: "Resolved", value: 71.2 },
-        { dataset: "MMLU", metric: "acc" },
-      ]),
-      "lab/with"
+    const put = raw.prepare(
+      "INSERT INTO model_benchmarks (release_id, benchmark, source, value, as_of, url) VALUES (?, ?, ?, ?, ?, ?)"
     );
-    raw
-      .prepare(
-        "UPDATE model_releases SET benchmarks = 'not json' WHERE key = ?"
-      )
-      .run("lab/broken");
+    put.run("lab/with", "swe_bench_verified", "card", 71.2, "2026-12-01", null);
+    put.run(
+      "lab/with",
+      "gpqa_diamond",
+      "epoch",
+      80.5,
+      "2026-12-02",
+      "https://epoch.test/log"
+    );
+    put.run("lab/with", "gpqa_diamond", "card", 70, "2026-12-01", null);
     const { releases } = await getModelReleases(db, {
       lang: "en",
       nowMs: NOW_SEC * 1000,
     });
     const of = (key: string) =>
-      releases.flatMap((r) => r.models).find((m) => m.key === key)?.benchmarks;
-    expect(of("lab/with")).toEqual([
-      { dataset: "SWE-bench Verified", metric: "Resolved", value: 71.2 },
+      releases.flatMap((r) => r.models).find((m) => m.key === key);
+    expect(
+      of("lab/with")?.scores.map((s) => [s.benchmark, s.source, s.value])
+    ).toEqual([
+      ["gpqa_diamond", "epoch", 80.5],
+      ["gpqa_diamond", "card", 70],
+      ["swe_bench_verified", "card", 71.2],
     ]);
-    expect(of("lab/without")).toEqual([]);
-    expect(of("lab/broken")).toEqual([]);
+    expect(of("lab/with")?.benchmarks).toEqual([
+      { dataset: "GPQA Diamond", metric: "Epoch AI", value: 80.5 },
+      { dataset: "SWE-bench Verified", metric: "Model card", value: 71.2 },
+    ]);
+    expect(of("lab/without")?.scores).toEqual([]);
+    expect(of("lab/without")?.benchmarks).toEqual([]);
   });
 
   it("keeps rows outside the window out", async () => {
@@ -361,7 +371,6 @@ function row(over: Partial<ModelReleaseRow>): ModelReleaseRow {
     price_in_per_m: null,
     price_out_per_m: null,
     task: null,
-    benchmarks: null,
     source_url: null,
     announcement_url: null,
     anyrouter_id: null,
@@ -539,6 +548,7 @@ describe("buildModelsRssXml", () => {
     facets: null,
     next_before: null,
     credit: MODEL_HISTORY_CREDIT,
+    ...benchmarkCatalog(),
     releases: groupModelReleases(
       Array.from({ length: n }, (_, i) =>
         row({

@@ -211,6 +211,7 @@ function d1() {
     "0090_model_releases.sql",
     "0099_model_release_benchmarks.sql",
     "0101_model_release_history.sql",
+    "0104_model_benchmarks.sql",
   ])
     raw.exec(migration(name));
   raw.exec(
