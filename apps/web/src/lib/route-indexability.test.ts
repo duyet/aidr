@@ -98,6 +98,27 @@ describe("routeIndexability", () => {
     }
   });
 
+  it("lets a Clerk script pinned to an exact version carry its own cache headers", () => {
+    const pathname = "/__clerk/npm/@clerk/ui@1.47.2/dist/ui.browser.js";
+    const policy = routeIndexability({ pathname, status: 200 });
+    expect(policy).toMatchObject({
+      kind: "private",
+      robots: NOINDEX_NOFOLLOW_ROBOTS,
+    });
+    expect(policy.cacheControl).toBeUndefined();
+    expect(routeIndexability({ pathname, status: 404 }).cacheControl).toBe(
+      PRIVATE_CACHE_CONTROL
+    );
+    expect(routeIndexability({ pathname, method: "POST" }).cacheControl).toBe(
+      PRIVATE_CACHE_CONTROL
+    );
+    expect(
+      routeIndexability({
+        pathname: "/__clerk/npm/@clerk/ui@1/dist/ui.browser.js",
+      }).cacheControl
+    ).toBe(PRIVATE_CACHE_CONTROL);
+  });
+
   it("defaults unknown API routes to private and uncached", () => {
     for (const pathname of [
       "/api/not-allowlisted",

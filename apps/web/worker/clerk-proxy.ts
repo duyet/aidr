@@ -1,5 +1,7 @@
 import {
   CLERK_PROXY_PATH,
+  isPinnedClerkAsset,
+  PINNED_CLERK_ASSET_CACHE_CONTROL,
   resolveClerkProxyUrl,
 } from "../src/lib/clerk-proxy-config.js";
 
@@ -758,6 +760,14 @@ export async function handleClerkProxy(
     if (!headers) {
       await cancelResponseBody(response, operation);
       return proxyError("Clerk upstream redirect rejected", 502);
+    }
+    if (
+      request.method === "GET" &&
+      response.status === 200 &&
+      isPinnedClerkAsset(new URL(request.url).pathname)
+    ) {
+      headers.delete("Set-Cookie");
+      headers.set("Cache-Control", PINNED_CLERK_ASSET_CACHE_CONTROL);
     }
 
     const responseSize = declaredResponseSize(response);

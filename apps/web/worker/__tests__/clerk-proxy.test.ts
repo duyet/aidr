@@ -520,6 +520,33 @@ describe("handleClerkProxy redirects and responses", () => {
     }
   });
 
+  it("serves a script pinned to an exact version as public and cookie-free, and nothing else", async () => {
+    const upstream = () => {
+      const headers = new Headers({ "Cache-Control": "private, no-store" });
+      headers.append("Set-Cookie", "__cf_bm=abc");
+      return new Response("js", { headers });
+    };
+    const pinned = "/__clerk/npm/@clerk/clerk-js@6.50.1/dist/clerk.browser.js";
+
+    mockFetch(upstream());
+    const shared = await handleClerkProxy(proxyRequest(pinned), makeEnv());
+    expect(shared.headers.get("Cache-Control")).toBe(
+      "public, max-age=31536000, immutable"
+    );
+    expect(shared.headers.get("Set-Cookie")).toBeNull();
+
+    for (const [path, init] of [
+      ["/__clerk/npm/@clerk/clerk-js@6/dist/clerk.browser.js", undefined],
+      ["/__clerk/v1/client", undefined],
+      [pinned, { method: "POST", body: "x" }],
+    ] as const) {
+      mockFetch(upstream());
+      const kept = await handleClerkProxy(proxyRequest(path, init), makeEnv());
+      expect(kept.headers.get("Cache-Control")).toBe("private, no-store");
+      expect(kept.headers.get("Set-Cookie")).toBe("__cf_bm=abc");
+    }
+  });
+
   it("passes through an upstream HTTP rejection without retrying", async () => {
     const fetchMock = mockFetch(
       new Response("unauthorized", {

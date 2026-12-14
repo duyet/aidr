@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clerkProxyUrlForMode } from "./clerk-proxy-config";
+import { clerkProxyUrlForMode, isPinnedClerkAsset } from "./clerk-proxy-config";
 
 const CANONICAL = "https://aidr.today/__clerk";
 
@@ -48,5 +48,32 @@ describe("clerkProxyUrlForMode", () => {
         CANONICAL
       )
     ).toThrow("explicit trusted absolute URL");
+  });
+});
+
+describe("isPinnedClerkAsset", () => {
+  it("matches a script at an exact version", () => {
+    for (const path of [
+      "/__clerk/npm/@clerk/clerk-js@6.50.1/dist/clerk.browser.js",
+      "/__clerk/npm/@clerk/ui@1.47.2/dist/vendors_ui_10e788_1.47.2.js",
+      "/__clerk/npm/@clerk/ui@2.0.0-beta.3/dist/ui.browser.js",
+    ]) {
+      expect(isPinnedClerkAsset(path)).toBe(true);
+    }
+  });
+
+  it("leaves a floating version, the API and a bare package alone", () => {
+    for (const path of [
+      "/__clerk/npm/@clerk/clerk-js@6/dist/clerk.browser.js",
+      "/__clerk/npm/@clerk/ui@1/dist/ui.browser.js",
+      "/__clerk/npm/@clerk/clerk-js@latest/dist/clerk.browser.js",
+      "/__clerk/npm/@clerk/clerk-js@6.50.1/",
+      "/__clerk/npm/@clerk/clerk-js@6.50.1",
+      "/__clerk/v1/client",
+      "/__clerk/v1/environment",
+      "/npm/@clerk/clerk-js@6.50.1/dist/clerk.browser.js",
+    ]) {
+      expect(isPinnedClerkAsset(path)).toBe(false);
+    }
   });
 });
