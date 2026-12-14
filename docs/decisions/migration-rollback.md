@@ -1095,7 +1095,7 @@ manual `DELETE` or `UPDATE`):
   config_checked_at;` and `ALTER TABLE model_releases DROP COLUMN
   catalog_checked_at;`. The filled values stay and are refilled on a later run.
 
-## 0109_user_prefs.sql
+## 0110_user_prefs.sql
 
 - Change: new table `user_prefs`, one row per signed-in iPhone reader with
   the app's preference document. Written and read by `GET/PUT /api/me/prefs`;
