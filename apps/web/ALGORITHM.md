@@ -2770,8 +2770,20 @@ source name). The iOS lane moves to `scores` and then deletes it. The
 app's release screen leaves out a spec or a section a model never
 published (Compare still reads "not published").
 
-The web shows them on `/models` (a table per model, grouped by category,
-with source badge and as-of date), `/models/compare?ids=a,b,c,d` (aligned
+The web lists each release on `/models` as one row (logo, name, lab, kind
+and at most three facts from `releaseFacts` in `src/lib/model-row.ts`: top
+leaderboard score, parameter range, context, price, model count, task, in
+that order, whichever the sources fill), with an optional context window
+filter (`ctx=128k|200k|1m`, sent as `ctx_min`; shown once
+`MIN_KNOWN_CONTEXT` models state a window, the app's rule). Each row opens
+`/models/<source>/<org>/<name>` (the model key with its colon as a slash,
+`src/lib/model-path.ts`): the model's links, specs, siblings in its
+release, scores in a table per category with source badge and as-of date,
+its place among the leaders of its first leaderboard benchmark
+(`getModelDetail` in `src/lib/model-detail.ts`, which reads the listing's
+own query) and the stories that cover it. The model page is edge-cached by
+locale like a story page (`MODEL_SSR_PATH`). Then
+`/models/compare?ids=a,b,c,d` (aligned
 table, best in bold, a bar chart) and `/models/benchmarks/<id>` (ranked
 bar chart, leaderboard table, score-against-cost chart). Charts are plain
 SVG, one fixed colour per lab (`src/lib/lab-colors.ts`), with a table

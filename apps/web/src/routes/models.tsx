@@ -1,31 +1,40 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Loader2 } from "lucide-react";
+import { ChevronRight, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { LoadErrorPage } from "../components/LoadErrorPage";
-import { BenchmarkTable } from "../components/models/BenchmarkTable";
+import { CompareTray } from "../components/models/CompareTray";
+import { OrgMark } from "../components/models/OrgMark";
+import { useCompareSelection } from "../lib/compare-selection";
 import { headRouteInput } from "../lib/head-route";
 import { useLang } from "../lib/lang-context";
 import { loadErrorHead, loadErrorHeaders } from "../lib/load-error";
 import { withLang } from "../lib/locale-url";
 import type { BenchmarkCatalog } from "../lib/model-benchmarks";
 import { COMPARE_MAX } from "../lib/model-benchmarks";
+import { modelPath } from "../lib/model-path";
 import {
+  MIN_KNOWN_CONTEXT,
+  MODEL_CONTEXT_BANDS,
   MODEL_RELEASE_FILTERS,
   MODEL_RELEASES_PATH,
   MODEL_RELEASES_RSS_PATH,
+  type ModelContextBand,
   type ModelRelease,
   type ModelReleaseFilter,
   type ModelReleasesResponse,
-  modelSpecs,
+  parseContextBand,
   parseModelReleaseFilter,
 } from "../lib/model-releases";
 import { fetchModelReleases } from "../lib/model-releases-fn";
+import { leadModel, releaseFacts } from "../lib/model-row";
 import { EYEBROW, PAGE_LEAD, PAGE_TITLE } from "../lib/page-style";
 import { localizedPageHead } from "../lib/seo";
 import type { Lang } from "../lib/types";
 
 export interface ModelsSearch {
   filter?: ModelReleaseFilter;
+  /** The smallest context window, as a band of `MODEL_CONTEXT_BANDS`. */
+  ctx?: ModelContextBand;
 }
 
 const FILTER_STORAGE_KEY = "aidr:models-filter";
@@ -38,11 +47,19 @@ export const Route = createFileRoute("/models")({
     const filter = parseModelReleaseFilter(
       typeof search.filter === "string" ? search.filter : undefined
     );
-    return filter === "all" ? {} : { filter };
+    const ctx = parseContextBand(
+      typeof search.ctx === "string" ? search.ctx : undefined
+    );
+    return {
+      ...(filter === "all" ? {} : { filter }),
+      ...(ctx ? { ctx } : {}),
+    };
   },
-  loaderDeps: ({ search }) => ({ filter: search.filter }),
+  loaderDeps: ({ search }) => ({ filter: search.filter, ctx: search.ctx }),
   loader: ({ context, deps }) =>
-    fetchModelReleases({ data: { lang: context.lang, filter: deps.filter } }),
+    fetchModelReleases({
+      data: { lang: context.lang, filter: deps.filter, ctx: deps.ctx },
+    }),
   headers: ({ loaderData, match }): Record<string, string> => {
     if (!loaderData) return loadErrorHeaders(match.context.lang);
     const explicitLocale =
@@ -124,36 +141,12 @@ const PILL =
 const FLAGSHIP_PILL =
   "rounded-full border border-accent px-2 py-0.5 text-[12px] leading-none font-medium text-accent";
 
-function OrgMark({ org, logo }: { org: string; logo: string | null }) {
-  const [failed, setFailed] = useState(false);
-  // A server-rendered image can fail before hydration attaches onError.
-  const checkLoaded = (img: HTMLImageElement | null) => {
-    if (img?.complete && img.naturalWidth === 0) setFailed(true);
-  };
-  if (logo && !failed)
-    return (
-      <img
-        ref={checkLoaded}
-        src={logo}
-        alt=""
-        width={28}
-        height={28}
-        loading="lazy"
-        onError={() => setFailed(true)}
-        className="size-7 shrink-0 rounded-md bg-muted object-cover"
-      />
-    );
-  return (
-    <span
-      aria-hidden="true"
-      className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-[11px] font-semibold text-muted-foreground uppercase"
-    >
-      {org.slice(0, 2)}
-    </span>
-  );
-}
-
-function ReleaseCard({
+/**
+ * One release: logo, name, lab, kind and at most three facts. The name
+ * opens the model's page, and the whole row is its hit area; the compare
+ * box sits above that link, never inside it.
+ */
+function ReleaseRow({
   release,
   lang,
   showFlagship,
@@ -169,169 +162,62 @@ function ReleaseCard({
   onToggle: (key: string) => void;
 }) {
   const vi = lang === "vi";
-  const open = release.kind === "open-weight";
-  const flagship = release.flagship;
-  const showFlagshipPill = flagship && showFlagship;
+  const lead = leadModel(release);
+  const facts = releaseFacts(release, catalog.benchmark_defs, lang);
+  const picked = selected.includes(lead.key);
   return (
-    <li className="px-4 py-4">
-      <div className="flex items-start gap-3">
-        <OrgMark org={release.org} logo={release.logo} />
+    <li className="group relative flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40">
+      <OrgMark org={release.org} logo={release.logo} />
+      <div className="min-w-0 flex-1">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
           <h3
-            className={`text-[calc(17px*var(--reader-font-size,1))] leading-[1.35] tracking-[-0.01em] text-foreground ${
-              flagship ? "font-bold" : "font-semibold"
+            className={`text-[calc(16px*var(--reader-font-size,1))] leading-[1.35] tracking-[-0.01em] text-foreground ${
+              release.flagship ? "font-bold" : "font-semibold"
             }`}
           >
-            {release.family}
+            <a
+              href={withLang(modelPath(lead.key), lang)}
+              className="outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:underline"
+            >
+              {release.family}
+            </a>
           </h3>
           <span className="text-[14px] text-muted-foreground">
             {release.org}
           </span>
-          {showFlagshipPill ? (
+          {release.flagship && showFlagship ? (
             <span className={FLAGSHIP_PILL}>{vi ? "Chủ lực" : "Flagship"}</span>
           ) : null}
           <span className={PILL}>
-            {open ? (vi ? "Trọng số mở" : "Open weights") : "API"}
+            {release.kind === "open-weight"
+              ? vi
+                ? "Trọng số mở"
+                : "Open weights"
+              : "API"}
           </span>
         </div>
-      </div>
-      <div className="mt-2 pl-10">
-        <ul className="mt-2 space-y-1.5">
-          {release.models.map((model) => {
-            const specs = modelSpecs(model, lang);
-            return (
-              <li
-                key={model.key}
-                className="text-[calc(14px*var(--reader-font-size,1))] leading-[1.5] text-body"
-              >
-                <span className="font-medium text-foreground">
-                  {model.name}
-                </span>
-                {specs.length ? (
-                  <span className="text-muted-foreground">
-                    {" "}
-                    · {specs.join(" · ")}
-                  </span>
-                ) : null}
-                {model.weights_url ? (
-                  <>
-                    {" "}
-                    <a
-                      href={model.weights_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-accent hover:underline"
-                    >
-                      Hugging Face
-                    </a>
-                  </>
-                ) : null}
-                {model.api_url ? (
-                  <>
-                    {" "}
-                    <a
-                      href={model.api_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-accent hover:underline"
-                    >
-                      OpenRouter
-                    </a>
-                  </>
-                ) : null}
-                {model.anyrouter_url ? (
-                  <>
-                    {" "}
-                    <a
-                      href={model.anyrouter_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-accent hover:underline"
-                    >
-                      AnyRouter
-                    </a>
-                  </>
-                ) : null}
-                {model.announcement_url ? (
-                  <>
-                    {" "}
-                    <a
-                      href={model.announcement_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-accent hover:underline"
-                    >
-                      {vi ? "Bài công bố" : "Official post"}
-                    </a>
-                  </>
-                ) : null}
-                {model.source_url &&
-                !model.announcement_url &&
-                !model.weights_url &&
-                !model.api_url ? (
-                  <>
-                    {" "}
-                    <a
-                      href={model.source_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-accent hover:underline"
-                    >
-                      {vi ? "Công bố" : "Announcement"}
-                    </a>
-                  </>
-                ) : null}
-                {model.scores.length ? (
-                  <>
-                    <label className="ml-2 inline-flex items-center gap-1 text-[13px] text-muted-foreground">
-                      <input
-                        type="checkbox"
-                        checked={selected.includes(model.key)}
-                        disabled={
-                          !selected.includes(model.key) &&
-                          selected.length >= COMPARE_MAX
-                        }
-                        onChange={() => onToggle(model.key)}
-                      />
-                      {vi ? "So sánh" : "Compare"}
-                    </label>
-                    <details className="mt-1">
-                      <summary className="cursor-pointer text-[13px] text-muted-foreground hover:text-foreground">
-                        {vi
-                          ? `Benchmark (${model.scores.length})`
-                          : `Benchmarks (${model.scores.length})`}
-                      </summary>
-                      <BenchmarkTable
-                        scores={model.scores}
-                        catalog={catalog}
-                        lang={lang}
-                      />
-                    </details>
-                  </>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-        {release.stories.length ? (
-          <ul className="mt-2 space-y-1">
-            {release.stories.map((story) => (
-              <li
-                key={story.id}
-                className="text-[calc(14px*var(--reader-font-size,1))]"
-              >
-                <a
-                  href={story.path}
-                  lang={story.title_lang}
-                  className="text-foreground underline decoration-border underline-offset-2 hover:text-accent"
-                >
-                  {story.title}
-                </a>
-              </li>
-            ))}
-          </ul>
+        {facts.length ? (
+          <p className="mt-0.5 truncate text-[calc(13px*var(--reader-font-size,1))] leading-[1.5] text-muted-foreground">
+            {facts.join(" · ")}
+          </p>
         ) : null}
       </div>
+      {lead.scores.length ? (
+        <label className="relative z-[1] flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2 py-1 text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
+          <input
+            type="checkbox"
+            checked={picked}
+            disabled={!picked && selected.length >= COMPARE_MAX}
+            onChange={() => onToggle(lead.key)}
+            aria-label={vi ? `So sánh ${lead.name}` : `Compare ${lead.name}`}
+          />
+          <span className="max-sm:sr-only">{vi ? "So sánh" : "Compare"}</span>
+        </label>
+      ) : null}
+      <ChevronRight
+        aria-hidden="true"
+        className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+      />
     </li>
   );
 }
@@ -391,27 +277,70 @@ function FilterControl({
   );
 }
 
+const CONTEXT_OPTIONS: (ModelContextBand | undefined)[] = [
+  undefined,
+  ...(Object.keys(MODEL_CONTEXT_BANDS) as ModelContextBand[]),
+];
+
+/** Labels as the app's `ModelFilter.Context`. */
+const CONTEXT_LABELS: Record<ModelContextBand, string> = {
+  "128k": "≥128K",
+  "200k": "≥200K",
+  "1m": "≥1M",
+};
+
+function ContextControl({
+  active,
+  lang,
+  onSelect,
+}: {
+  active: ModelContextBand | undefined;
+  lang: Lang;
+  onSelect: (band: ModelContextBand | undefined) => void;
+}) {
+  const vi = lang === "vi";
+  return (
+    <fieldset
+      aria-label={vi ? "Cửa sổ ngữ cảnh" : "Context window"}
+      className="mt-3 flex flex-wrap items-center gap-2"
+    >
+      <span className={EYEBROW}>{vi ? "Ngữ cảnh" : "Context"}</span>
+      <span className="inline-flex rounded-full border border-border bg-card p-0.5">
+        {CONTEXT_OPTIONS.map((band) => (
+          <button
+            key={band ?? "any"}
+            type="button"
+            aria-pressed={active === band}
+            onClick={() => onSelect(band)}
+            className={`rounded-full px-3 py-1.5 text-[13px] leading-none tabular-nums transition-colors ${
+              active === band
+                ? "bg-foreground text-background"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {band ? CONTEXT_LABELS[band] : vi ? "Mọi mức" : "Any"}
+          </button>
+        ))}
+      </span>
+    </fieldset>
+  );
+}
+
 function ModelsHistory({
   first,
   lang,
+  ctx,
 }: {
   first: ModelReleasesResponse;
   lang: Lang;
+  ctx: ModelContextBand | undefined;
 }) {
   const vi = lang === "vi";
   const [releases, setReleases] = useState(first.releases);
   const [nextBefore, setNextBefore] = useState(first.next_before);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [selected, setSelected] = useState<string[]>([]);
-  const toggle = (key: string) =>
-    setSelected((cur) =>
-      cur.includes(key)
-        ? cur.filter((k) => k !== key)
-        : cur.length < COMPARE_MAX
-          ? [...cur, key]
-          : cur
-    );
+  const { selected, toggle, clear } = useCompareSelection();
 
   async function showMore() {
     if (!nextBefore || loading) return;
@@ -419,7 +348,7 @@ function ModelsHistory({
     setFailed(false);
     try {
       const page = await fetchModelReleases({
-        data: { lang, filter: first.filter, before: nextBefore },
+        data: { lang, filter: first.filter, before: nextBefore, ctx },
       });
       setReleases((current) => {
         const seen = new Set(current.map((r) => r.id));
@@ -453,7 +382,7 @@ function ModelsHistory({
                 <h3 className={`${EYEBROW} mb-2`}>{dayHeading(date, lang)}</h3>
                 <ol className="divide-y divide-border rounded-2xl border border-border bg-card">
                   {dayReleases.map((release) => (
-                    <ReleaseCard
+                    <ReleaseRow
                       key={release.id}
                       release={release}
                       lang={lang}
@@ -492,39 +421,7 @@ function ModelsHistory({
           ) : null}
         </div>
       ) : null}
-      {selected.length ? (
-        <div className="sticky bottom-3 mt-6 flex items-center justify-between gap-3 rounded-full border border-border bg-card px-4 py-2 shadow-md">
-          <span className="text-[14px] text-foreground">
-            {vi
-              ? `Đã chọn ${selected.length}/${COMPARE_MAX}`
-              : `${selected.length} of ${COMPARE_MAX} selected`}
-          </span>
-          <span className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setSelected([])}
-              className="text-[14px] text-muted-foreground hover:text-foreground"
-            >
-              {vi ? "Bỏ chọn" : "Clear"}
-            </button>
-            {selected.length >= 2 ? (
-              <a
-                href={withLang(
-                  `/models/compare?ids=${selected.map(encodeURIComponent).join(",")}`,
-                  lang
-                )}
-                className="rounded-full bg-foreground px-4 py-1.5 text-[14px] font-medium text-background"
-              >
-                {vi ? "So sánh" : "Compare"}
-              </a>
-            ) : (
-              <span className="text-[13px] text-muted-foreground">
-                {vi ? "Chọn thêm 1 model" : "Pick one more"}
-              </span>
-            )}
-          </span>
-        </div>
-      ) : null}
+      <CompareTray selected={selected} lang={lang} onClear={clear} />
       <p className="mt-8 text-center text-[13px] text-muted-foreground">
         {vi ? "Lịch sử từ " : "History from "}
         <a
@@ -556,6 +453,14 @@ function ModelsPage() {
   const lang = useLang();
   const vi = lang === "vi";
   const filter = data.filter;
+  const ctx = search.ctx;
+  // The app's rule: offer the filter once enough models state a window.
+  const offerContext =
+    Boolean(ctx) || (data.facets?.context.known ?? 0) >= MIN_KNOWN_CONTEXT;
+
+  function selectContext(next: ModelContextBand | undefined) {
+    void navigate({ search: (prev) => ({ ...prev, ctx: next }) });
+  }
 
   function selectFilter(next: ModelReleaseFilter) {
     storeFilter(next);
@@ -578,7 +483,7 @@ function ModelsPage() {
   }, []);
 
   return (
-    <div className="mx-auto max-w-3xl pt-5 pb-10 max-sm:pt-4">
+    <div className="mx-auto w-full min-w-0 max-w-3xl pt-5 pb-10 max-sm:pt-4">
       <p className={EYEBROW}>{vi ? "Bản tin riêng" : "Custom feed"}</p>
       <h1 className={`${PAGE_TITLE} mt-1`}>
         {vi ? "Model mới phát hành" : "Model releases"}
@@ -595,6 +500,9 @@ function ModelsPage() {
         </a>
       </p>
       <FilterControl active={filter} lang={lang} onSelect={selectFilter} />
+      {offerContext ? (
+        <ContextControl active={ctx} lang={lang} onSelect={selectContext} />
+      ) : null}
       <nav
         aria-label={vi ? "Bảng xếp hạng benchmark" : "Benchmark leaderboards"}
         className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[13px]"
@@ -612,7 +520,12 @@ function ModelsPage() {
             </a>
           ))}
       </nav>
-      <ModelsHistory key={`${lang}:${filter}`} first={data} lang={lang} />
+      <ModelsHistory
+        key={`${lang}:${filter}:${ctx ?? ""}`}
+        first={data}
+        lang={lang}
+        ctx={ctx}
+      />
     </div>
   );
 }

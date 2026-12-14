@@ -4,6 +4,7 @@ import {
   HOME_FACET_FRESH_S,
   HOME_FACET_PARAMS,
   isFacetedHomeKey,
+  MODEL_SSR_PATH,
   STORY_SSR_PATH,
 } from "./edge-cache-routes";
 import {
@@ -38,7 +39,11 @@ export { EDGE_CACHE_FRESH_MAX_S, EDGE_CACHE_STALE_S };
 
 export const EDGE_CACHE_HEADER = "x-aidr-cache";
 function isLocaleKeyedSsrPath(pathname: string): boolean {
-  return isLocalizedSsrPath(pathname) || ARCHIVE_SSR_PATH.test(pathname);
+  return (
+    isLocalizedSsrPath(pathname) ||
+    ARCHIVE_SSR_PATH.test(pathname) ||
+    MODEL_SSR_PATH.test(pathname)
+  );
 }
 
 const NOT_FOUND_FRESH_S = 60;

@@ -17,7 +17,7 @@ import type { Lang } from "../../lib/types";
 export const BENCHMARK_PATH = "/models/benchmarks";
 
 const BADGE =
-  "rounded-full border border-border px-1.5 py-0.5 text-[11px] leading-none text-muted-foreground";
+  "whitespace-nowrap rounded-full border border-border px-1.5 py-0.5 text-[11px] leading-none text-muted-foreground";
 
 /** Where a score's source asks to be credited, once under a table. */
 export function BenchmarkCredit({

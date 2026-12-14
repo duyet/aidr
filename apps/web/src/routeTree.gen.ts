@@ -89,6 +89,7 @@ import { Route as ModelsBenchmarksBenchmarkRouteImport } from './routes/models_.
 import { Route as ApiInternalYoutubeAuthCallbackRouteImport } from './routes/api/internal.youtube-auth.callback'
 import { Route as ApiInternalYoutubeAuthStartRouteImport } from './routes/api/internal.youtube-auth.start'
 import { Route as ApiOgDateDateRouteImport } from './routes/api/og.date.$date'
+import { Route as ModelsSourceOrgNameRouteImport } from './routes/models_.$source.$org.$name'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -493,6 +494,11 @@ const ApiOgDateDateRoute = ApiOgDateDateRouteImport.update({
   path: '/api/og/date/$date',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ModelsSourceOrgNameRoute = ModelsSourceOrgNameRouteImport.update({
+  id: '/models_/$source/$org/$name',
+  path: '/models/$source/$org/$name',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -575,6 +581,7 @@ export interface FileRoutesByFullPath {
   '/api/internal/youtube-auth/callback': typeof ApiInternalYoutubeAuthCallbackRoute
   '/api/internal/youtube-auth/start': typeof ApiInternalYoutubeAuthStartRoute
   '/api/og/date/$date': typeof ApiOgDateDateRoute
+  '/models/$source/$org/$name': typeof ModelsSourceOrgNameRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -657,6 +664,7 @@ export interface FileRoutesByTo {
   '/api/internal/youtube-auth/callback': typeof ApiInternalYoutubeAuthCallbackRoute
   '/api/internal/youtube-auth/start': typeof ApiInternalYoutubeAuthStartRoute
   '/api/og/date/$date': typeof ApiOgDateDateRoute
+  '/models/$source/$org/$name': typeof ModelsSourceOrgNameRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -740,6 +748,7 @@ export interface FileRoutesById {
   '/api/internal/youtube-auth/callback': typeof ApiInternalYoutubeAuthCallbackRoute
   '/api/internal/youtube-auth/start': typeof ApiInternalYoutubeAuthStartRoute
   '/api/og/date/$date': typeof ApiOgDateDateRoute
+  '/models_/$source/$org/$name': typeof ModelsSourceOrgNameRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -824,6 +833,7 @@ export interface FileRouteTypes {
     | '/api/internal/youtube-auth/callback'
     | '/api/internal/youtube-auth/start'
     | '/api/og/date/$date'
+    | '/models/$source/$org/$name'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -906,6 +916,7 @@ export interface FileRouteTypes {
     | '/api/internal/youtube-auth/callback'
     | '/api/internal/youtube-auth/start'
     | '/api/og/date/$date'
+    | '/models/$source/$org/$name'
   id:
     | '__root__'
     | '/'
@@ -988,6 +999,7 @@ export interface FileRouteTypes {
     | '/api/internal/youtube-auth/callback'
     | '/api/internal/youtube-auth/start'
     | '/api/og/date/$date'
+    | '/models_/$source/$org/$name'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1050,6 +1062,7 @@ export interface RootRouteChildren {
   ApiInternalYoutubeAuthCallbackRoute: typeof ApiInternalYoutubeAuthCallbackRoute
   ApiInternalYoutubeAuthStartRoute: typeof ApiInternalYoutubeAuthStartRoute
   ApiOgDateDateRoute: typeof ApiOgDateDateRoute
+  ModelsSourceOrgNameRoute: typeof ModelsSourceOrgNameRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1614,6 +1627,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOgDateDateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/models_/$source/$org/$name': {
+      id: '/models_/$source/$org/$name'
+      path: '/models/$source/$org/$name'
+      fullPath: '/models/$source/$org/$name'
+      preLoaderRoute: typeof ModelsSourceOrgNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1768,6 +1788,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiInternalYoutubeAuthCallbackRoute: ApiInternalYoutubeAuthCallbackRoute,
   ApiInternalYoutubeAuthStartRoute: ApiInternalYoutubeAuthStartRoute,
   ApiOgDateDateRoute: ApiOgDateDateRoute,
+  ModelsSourceOrgNameRoute: ModelsSourceOrgNameRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

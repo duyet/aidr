@@ -76,6 +76,28 @@ export const NO_CRITERIA: ModelReleaseCriteria = {
   params_max: null,
 };
 
+/**
+ * The context window bands of the filter, as the app's `ModelFilter.Context`:
+ * the smallest window a model must state, sent as `ctx_min`.
+ */
+export const MODEL_CONTEXT_BANDS = {
+  "128k": 128_000,
+  "200k": 200_000,
+  "1m": 1_000_000,
+} as const;
+export type ModelContextBand = keyof typeof MODEL_CONTEXT_BANDS;
+
+/** Fewer models than this state a context window: the filter is left out, as in the app. */
+export const MIN_KNOWN_CONTEXT = 20;
+
+export function parseContextBand(
+  raw: string | null | undefined
+): ModelContextBand | undefined {
+  return (Object.keys(MODEL_CONTEXT_BANDS) as ModelContextBand[]).find(
+    (band) => band === raw
+  );
+}
+
 /** Most lab keys one request filters on. */
 export const MODEL_RELEASE_LABS_MAX = 30;
 
@@ -595,7 +617,7 @@ export function formatContext(n: number): string {
   return n >= k * k ? compact(n, k * k, "M") : compact(n, k, "K");
 }
 
-function usd(n: number): string {
+export function usd(n: number): string {
   return `$${Number(n.toFixed(n < 1 ? 3 : 2))}`;
 }
 
@@ -666,7 +688,7 @@ export function pageByDay(
   };
 }
 
-async function storiesBetween(
+export async function storiesBetween(
   db: DbReader,
   rows: readonly ModelReleaseRow[],
   since: number,

@@ -25,6 +25,8 @@ const HTML_POLICY_FILES: Record<string, string> = {
   "src/routes/weeks.tsx": "/weeks?lang=en",
   "src/lib/paper-api.ts": "/papers?lang=en",
   "src/routes/models.tsx": "/models?lang=en",
+  "src/routes/models_.$source.$org.$name.tsx":
+    "/models/hf/qwen/qwen4-35b-a3b?lang=en",
   "src/routes/models_.benchmarks.$benchmark.tsx":
     "/models/benchmarks/gpqa_diamond?lang=en",
   "src/lib/day-archive.ts": "/date/2026-01-01?lang=en",
