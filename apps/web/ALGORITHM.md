@@ -4458,18 +4458,41 @@ in the log sits at the 20s first-token cap.
 calls in the 7 days before (cluster 0 of 48, score 0 of 41).
 
 This chain also runs the cluster call. On the gold cluster set, Laguna
-scored F1 0.51, while Gemma, GLM 5.2 and the preset scored 1.0. TL;DR uses
-`openai/gpt-5.6-luna`, then Laguna (`anyrouter/auto` served 0 of 26 tldr
-calls over 7 days). Translate, summarize and the VI→EN generator run
+scored F1 0.51, while Gemma, GLM 5.2 and the preset scored 1.0. TL;DR has
+its own three-id chain (below). Translate, summarize and the VI→EN generator run
 Laguna, then `google/gemma-latest`. A third id on those chains shrinks the head hop: translate's 50s slice in
-a 70s batch becomes 30s, and luna's EN-only TL;DR retry can drop from 40s to
-20s. The VI→EN generator keeps only its first 2 ids. On 2026-10-14 `google/gemini-3-flash`
+a 70s batch becomes 30s, and a third id on the TL;DR chain cuts the EN-only
+retry's first hop from 40s to 20s. The VI→EN generator keeps only its first 2 ids. On 2026-10-14 `google/gemini-3-flash`
 stopped serving (404, 502) and the `gemma-4-31b` :free route had served
 nothing since 10-12, so both left every chain (#663). The rolling
 aliases follow new models without a deploy, so re-probe what they serve
 before reading a bench row as a fixed model.
 
-TL;DR runs on one model without Jev: `openai/gpt-5.6-luna`. Translate and
+TL;DR runs without Jev on `openai/gpt-6-luna`, then `openai/gpt-5.6-luna`, then
+`minimax/minimax-m3.1-flash` (`ANYROUTER_TLDR_MODEL`; the paper of the day, the
+weekly and the story explainer use it too). It was one model until 2026-12-14,
+when a luna rate limit at 07:07 UTC failed the TL;DR and the paper step together
+("rate limit cooldown", and the 429 skip is model-wide). In the local bench on
+the 6 TL;DR cases (3 runs for gpt-6-luna, 2 for gpt-5.6-luna and Haiku, 1 for the rest):
+
+| model | valid cases | p50 / p95 | quality | bullets past the length check | list price per 1M |
+| ----- | ----------- | --------- | ------- | ------------------------------ | ----------------- |
+| `openai/gpt-6-luna` | 6 of 6, every run | 15-21s / 34-102s | 0.74, 0.74, 0.66 | 16-28% | $0.05 in, $0.25 out |
+| `openai/gpt-5.6-luna` | 6 of 6, both runs | 15-31s / 35-80s | 0.82, 0.74 | 7-8% | $0.10 in, $0.60 out |
+| `minimax/minimax-m3.1-flash` | 6 of 6 | 15s / 62s | 0.77 | 12% | $0.15 in, $0.60 out |
+| `anthropic/claude-sonnet-5-5` | 6 of 6 | 20s / 58s | 0.75 | 32% | $2.20 in, $11 out |
+| `anthropic/claude-haiku-5-5` | 1 of 6, then 0 of 6 | | | | $0.10 in, $0.50 out |
+| `deepseek/deepseek-v4-flash`, `qwen/qwen4-35b-a3b`, `qwen/qwen3.7-plus`, `qwen/qwen3.8-flash`, `google/gemini-3.5-flash-lite` | 0 of 6 | 403, 502 or timeout | | | |
+
+Quality is the bench's blend of the bilingual check, the digest checks per
+bullet and a blind judge, and it swings by about 0.08 between runs of one
+model. gpt-6-luna heads the chain because it is valid on every case at half the
+price of gpt-5.6-luna, and the owner asked for the cheap model first; it pays
+for that in length, so gpt-5.6-luna sits second as the better writer. MiniMax is
+the tail so that one provider's rate limit cannot empty the chain; its
+Vietnamese judged weaker (natural-VI 0.48 against 0.46-0.67 for the lunas).
+Claude Sonnet also served every case but costs 30 to 60 times more per run and
+stays off this chain. Translate and
 summarize run `google/gemma-latest`, then `deepseek/deepseek-v4-flash`, then
 `anthropic/claude-sonnet-5-5` (all concrete ids). The VI→EN generator keeps
 its first 2 ids, so it stays on Gemma, then DeepSeek. Sonnet joined on
@@ -4494,9 +4517,10 @@ translate time, and no site, email or Telegram query filters on the `qa_*`
 columns, so the pause leaves every published translation as it was. While
 paused, `qa-translations` still creates VI→EN candidates, logs one
 `translation_review.paused` line, reports "review paused", and makes no
-review or repair call. `gpt-5.6-luna` stays off the reviewer chain while it
-heads `ANYROUTER_TLDR_MODEL`. Review timeouts no longer trip the id for
-TL;DR, but the 429 skip is model-wide, so a reviewer 429 on luna would move
+review or repair call. `gpt-6-luna`, `gpt-5.6-luna` and `minimax-m3.1-flash` stay off the
+reviewer chain while they are on `ANYROUTER_TLDR_MODEL`, and the reviewer
+(`z-ai/glm-4.6`) shares no id with it. Review timeouts no longer trip the id for
+TL;DR, but the 429 skip is model-wide, so a reviewer 429 on gpt-6-luna would move
 TL;DR onto its fallback for 2 minutes (#663). Re-enable after a measured probe on review prompts picks a
 reviewer; the probe needs `ANYROUTER_LOCAL_API_KEY` (#656).
 
