@@ -37,3 +37,14 @@ ts	phase	decision	why	evidence	result
 2026-12-14T09:47:29Z	ship	shipped full-text decks 0dc41e48; call-site scan skips colocated *.test.ts	deck.test.ts mock read as a call site	618/618 files	watch deploy
 2026-12-14T09:54:46Z	ship	content tags: ship feat/content-tags (0106 item_tags, rule kind weights, /api/tags); backfill apply owner-only	replay 0 top-10 moves/14d, precision samples high	pnpm ship	
 2026-12-14T10:08:15Z	ship	hotfix static-pages.json v2 (asset lists deduped, 25.7MB→1.76MB); 05561822 deploy failed on 25 MiB asset limit	11,593 pages × 68 assets inline; 51 distinct lists	29a653ab pushed	reader accepts v1 for one deploy; drop v1 after
+2026-12-14T11:01:29Z	web	story page: thumbnail top-aligned with title, source chips one row; /models redesign: compact rows, links in detail	owner screenshots 2026-12-14	fix/story-thumb-chips (sonnet), feat/web-models-redesign (opus medium)	
+2026-12-14T11:02:21Z	web	topic picker chips colored from the existing topic color source	owner screenshot	feat/topic-picker-colors (sonnet)	
+2026-12-14T11:02:55Z	design	papers page: three design directions plus a viz gallery for the owner to pick	owner asked for designs to pick	design/papers-redesign (opus medium)	owner picks, then build
+2026-12-14T11:04:18Z	web	homepage: older days need sign-in (client gate; archive, sitemap, API stay public)	owner request; SEO and apps read public pages	feat/home-older-days-sign-in (sonnet)	
+2026-12-14T11:08:10Z	ios	model detail: link pills inline (FlowLayout), destination favicons, AnyRouter mark, API badge inline	owner screenshot of 0.1.39	feat/ios-model-link-favicons (sonnet)	
+2026-12-14T11:09:15Z	ios	related stories show thumbnails (Read next, paper related news), reusing the model-detail thumbnail view	owner request	feat/ios-related-thumbs (sonnet)	
+2026-12-14T11:11:11Z	ios	model filter sheet overflow: root-cause FlowLayout ideal width leak, UI test proves frames inside window	owner screenshot 0.1.39	fix/ios-model-filter-overflow (sonnet high)	
+2026-12-14T11:11:11Z	web+ios	entity logos inline on tags/keywords from the entity registry	owner request	feat/tag-entity-logos (sonnet)	
+2026-12-14T11:11:46Z	models	fill context_tokens + prices from AnyRouter, OpenRouter public API, HF config; context filter appears once data exists	1/1388 rows have context_tokens	feat/model-context-data (sonnet high)	
+2026-12-14T11:12:10Z	papers	paper thumbnails: arXiv first figure, HF social thumb, repo og, typographic fallback; web + iOS	owner request	feat/paper-thumbnails (sonnet high)	
+2026-12-14T11:13:41Z	ops	issue sweep: close fixed, fix small, list blocked; renovate rebase; worktree cleanup (9 removed)	owner: fix all issues, merge, release, clean up	sonnet high lane	
