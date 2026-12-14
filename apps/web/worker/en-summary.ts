@@ -10,8 +10,13 @@ import {
 export const BACKFILL_EN_SUMMARY_CAP = 24;
 export const EN_SUMMARY_BATCH_SIZE = 4;
 
+/**
+ * The English card summary: the stored one while current, the raw source text
+ * until one exists. A current empty string is the "no text" mark (the source
+ * had nothing to summarise), so it stays empty rather than showing the raw tagline.
+ */
 export function enSummarySql(alias = "i"): string {
-  return `CASE WHEN ${alias}.summary_en IS NOT NULL AND ${alias}.summary_en != ''
+  return `CASE WHEN ${alias}.summary_en IS NOT NULL
               AND ${alias}.summary_en_revision = ${alias}.source_revision
             THEN ${alias}.summary_en ELSE ${alias}.summary END`;
 }

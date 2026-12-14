@@ -60,6 +60,11 @@ describe("summaryParts", () => {
     ]);
   });
 
+  it("shows no paragraph for an empty English summary, and never the Vietnamese one", () => {
+    expect(summaryParts({ ...item, summary: "" }, "en", single)).toEqual([]);
+    expect(summaryParts({ ...item, summary: "  " }, "en", single)).toEqual([]);
+  });
+
   it("shows both columns in bilingual mode and nothing for an empty story", () => {
     expect(summaryParts(item, "en", both("en")).map((p) => p.lang)).toEqual([
       "en",

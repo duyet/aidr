@@ -3026,8 +3026,9 @@ it; it takes up to 24 English-source published rows per run, newest first.
 Vietnamese-source rows get English from the VI→EN translation path instead.
 Reader-facing queries (feed, story dialog and Markdown, mail content,
 notify incl. Telegram and `facebook-en`) select `enSummarySql()`:
-`summary_en` when current, else raw `summary`. This is an English-only
-fallback; the Vietnamese column never reads `summary_en`. Drain on demand
+`summary_en` when current (an empty one is the no-text mark: it stays empty
+and the card shows no summary, not the raw tagline), else raw `summary`. This
+is an English-only fallback; the Vietnamese column never reads `summary_en`. Drain on demand
 (a dry run still writes D1, sends nothing):
 `pnpm --filter @aidr/web agent run --steps backfill-en-summary --force --wait`.
 

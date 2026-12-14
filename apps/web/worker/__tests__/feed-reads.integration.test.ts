@@ -278,6 +278,11 @@ describe("the collapsed homepage feed computes has_detail in SQL", () => {
       true,
     ],
     [
+      "a current empty summary_en over a raw tagline has no detail (defect: the no-text mark fell back to the tagline)",
+      { summary: "Raw tagline", summaryEn: { text: "", current: true } },
+      false,
+    ],
+    [
       "a stale summary_en over an empty summary has no detail (defect: stale translation counted)",
       { summary: "", summaryEn: { text: "en", current: false } },
       false,

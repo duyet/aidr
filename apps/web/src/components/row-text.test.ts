@@ -59,6 +59,12 @@ describe("storyTitles", () => {
 describe("storySummaries", () => {
   const item = { summary: "English body", summary_vi: "Nội dung tiếng Việt" };
 
+  it("gives an empty English summary no row, and never the Vietnamese text", () => {
+    expect(
+      storySummaries({ summary: "", summary_vi: "Tóm tắt." }, "en", single)
+    ).toEqual([]);
+  });
+
   it("reads each language from its own column", () => {
     expect(storySummaries(item, "en", single)).toEqual([
       { lang: "en", text: "English body" },

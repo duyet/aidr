@@ -132,6 +132,22 @@ describe("English summary display", () => {
     expect(displayed(sqlite, "a")).toBe("Clean English summary.");
   });
 
+  it("shows nothing, not the raw tagline, once the source is marked as having no text", () => {
+    const sqlite = db();
+    insert(sqlite, { id: "a", summary: "By Jane Doe / Fortune." });
+    writeEn(sqlite, "a", "");
+    expect(displayed(sqlite, "a")).toBe("");
+    sqlite
+      .prepare("UPDATE items SET summary = 'Full story text.' WHERE id = 'a'")
+      .run();
+    sqlite
+      .prepare(
+        "UPDATE items SET source_revision = source_revision + 1 WHERE id = 'a'"
+      )
+      .run();
+    expect(displayed(sqlite, "a")).toBe("Full story text.");
+  });
+
   it("never overwrites the raw upstream summary that dedupe and scoring read", () => {
     const sqlite = db();
     insert(sqlite, { id: "a", summary: "Raw text" });
@@ -300,9 +316,7 @@ describe("backfillEnSummaries", () => {
     expect(sqlite.prepare(EN_SUMMARY_NO_TEXT_COUNT_SQL).get()).toEqual({
       n: 1,
     });
-    expect(displayed(sqlite, "657a40d556f5ba7b")).toBe(
-      "By Camila Grigera Naón / Fortune."
-    );
+    expect(displayed(sqlite, "657a40d556f5ba7b")).toBe("");
 
     expect((await run(sqlite)).action).toBe("0 candidates");
   });
@@ -334,7 +348,7 @@ describe("backfillEnSummaries", () => {
     const note = await run(sqlite);
     expect(note.action).toBe("wrote 0/1 English summaries, declined 1");
     expect(note.reason).toBe("no fact beyond the title: thinrow1");
-    expect(displayed(sqlite, "thinrow1")).toBe("Beta raised funds.");
+    expect(displayed(sqlite, "thinrow1")).toBe("");
     expect(sqlite.prepare("SELECT * FROM item_llm_tries").all()).toEqual([]);
     expect((await run(sqlite)).action).toBe("0 candidates");
     expect(summarize).toHaveBeenCalledTimes(1);
