@@ -323,6 +323,7 @@ describe("writeModelReleases", () => {
         released_at: hf.releasedAt,
         weights_url: "https://huggingface.co/Qwen/Qwen4-35B-A3B",
         api_url: "https://openrouter.ai/qwen/qwen4-35b-a3b",
+        benchmarks: null,
         license: "apache-2.0",
         params: 56823261843,
         context_tokens: 1048576,

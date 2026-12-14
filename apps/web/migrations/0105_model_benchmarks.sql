@@ -18,9 +18,8 @@
 --   benchmark_sync         when each source was last downloaded and what the
 --                          run found; the ingest step refreshes a source at
 --                          most once a day.
--- Rollback: first ALTER TABLE model_releases ADD COLUMN benchmarks TEXT (the
--- code before this migration reads and writes it), then roll the Worker back,
--- then drop the three tables. See docs/decisions/migration-rollback.md.
+-- Rollback: additive. Roll the Worker back, then drop the three tables. See
+-- docs/decisions/migration-rollback.md.
 CREATE TABLE IF NOT EXISTS model_benchmarks (
   release_id TEXT NOT NULL,
   benchmark TEXT NOT NULL,
@@ -57,6 +56,7 @@ CREATE TABLE IF NOT EXISTS benchmark_sync (
   unmatched_models INTEGER NOT NULL
 );
 
--- Production held no card benchmark when this was written (2026-12-14), so
--- nothing is copied; the ingest step writes card scores again from the card.
-ALTER TABLE model_releases DROP COLUMN benchmarks;
+-- model_releases.benchmarks stays for now: migrations apply before the Worker
+-- deploys, and the Worker still running then reads it. Nothing reads or writes
+-- it after this deploy; a later migration drops it. Production held no card
+-- benchmark on 2026-12-14, so nothing is copied.
