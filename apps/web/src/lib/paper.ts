@@ -1,4 +1,5 @@
 import { looksVietnamese } from "./display-title";
+import type { LeadFigures } from "./paper-board";
 import { figureText, type PaperFigure, parsePaperFigure } from "./paper-figure";
 import type { Lang } from "./types";
 
@@ -111,6 +112,8 @@ export interface PaperOfDay {
   related_news: PaperStory[];
   /** Model releases whose Hugging Face tags cite the paper. */
   models: PaperModel[];
+  /** The deck's results chart, else its slide 1 diagram, per language (no fallback across languages). */
+  lead_figure: LeadFigures;
 }
 
 export interface PaperStory {
@@ -144,6 +147,7 @@ export interface PaperListing {
   paper_url: string;
   related_news: PaperStory[];
   models: PaperModel[];
+  lead_figure: LeadFigures;
 }
 
 export interface PaperCatalog {

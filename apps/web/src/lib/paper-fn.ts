@@ -1,35 +1,55 @@
 import { createServerFn } from "@tanstack/react-start";
 import { readSession } from "./db";
 import type { PaperOfDay } from "./paper";
-import { listPapers, loadPaper } from "./paper-queries";
+import type { PaperBoard, PaperCard } from "./paper-board";
+import { loadPaperBoard, loadPaperDay } from "./paper-board-queries";
+import type { Lang } from "./types";
 
 async function db(): Promise<D1Database | undefined> {
   const { env } = await import("cloudflare:workers");
   return (env as { DB?: D1Database }).DB;
 }
 
-export const fetchPaper = createServerFn({ method: "GET" })
-  .validator((input: { date: string }) => input)
-  .handler(async ({ data }): Promise<PaperOfDay | null> => {
+function langOf(value: unknown): Lang {
+  return value === "vi" ? "vi" : "en";
+}
+
+export const fetchPaperBoard = createServerFn({ method: "GET" })
+  .validator((input: { lang: Lang }) => ({ lang: langOf(input.lang) }))
+  .handler(async ({ data }): Promise<PaperBoard> => {
     const binding = await db();
-    if (!binding) return null;
+    if (!binding)
+      return {
+        pick: null,
+        earlier: [],
+        pickCard: null,
+        cards: [],
+        quadrant: [],
+      };
     try {
-      return await loadPaper(readSession(binding), data.date);
+      return await loadPaperBoard(readSession(binding), data.lang);
     } catch (error) {
-      console.error("paper page failed", error);
-      throw new Error("paper_unavailable");
+      console.error("papers board failed", error);
+      throw new Error("papers_unavailable");
     }
   });
 
-export const fetchPapers = createServerFn({ method: "GET" }).handler(
-  async (): Promise<PaperOfDay[]> => {
-    const binding = await db();
-    if (!binding) return [];
-    try {
-      return await listPapers(readSession(binding));
-    } catch (error) {
-      console.error("papers index failed", error);
-      throw new Error("papers_unavailable");
+export const fetchPaperDay = createServerFn({ method: "GET" })
+  .validator((input: { date: string; lang: Lang }) => ({
+    date: input.date,
+    lang: langOf(input.lang),
+  }))
+  .handler(
+    async ({
+      data,
+    }): Promise<{ paper: PaperOfDay; card: PaperCard | null } | null> => {
+      const binding = await db();
+      if (!binding) return null;
+      try {
+        return await loadPaperDay(readSession(binding), data.date, data.lang);
+      } catch (error) {
+        console.error("paper page failed", error);
+        throw new Error("paper_unavailable");
+      }
     }
-  }
-);
+  );

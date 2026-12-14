@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LoadErrorPage } from "../components/LoadErrorPage";
 import { NotFoundPage } from "../components/NotFoundPage";
-import { PaperOfDayView } from "../components/paper/PaperOfDayView";
+import { PaperFeature } from "../components/papers/PaperCard";
 import { headRouteInput } from "../lib/head-route";
 import { useLang } from "../lib/lang-context";
 import { loadErrorHead, loadErrorHeaders } from "../lib/load-error";
@@ -14,18 +14,23 @@ import {
   paperTitleFor,
 } from "../lib/paper";
 import { PAPERS_CACHE_CONTROL } from "../lib/paper-api";
+import type { PaperCard } from "../lib/paper-board";
 import { localizedPageHead, notFoundHead } from "../lib/seo";
 import type { Lang } from "../lib/types";
 
 type LoaderResult =
-  { kind: "paper"; paper: PaperOfDay } | { kind: "missing"; lang: Lang };
+  | { kind: "paper"; paper: PaperOfDay; card: PaperCard | null }
+  | { kind: "missing"; lang: Lang };
 
 export const Route = createFileRoute("/papers/$date")({
-  loader: async ({ params, context }): Promise<LoaderResult> => {
-    const { fetchPaper } = await import("../lib/paper-fn");
-    const paper = await fetchPaper({ data: { date: params.date } });
-    return paper
-      ? { kind: "paper", paper }
+  loaderDeps: ({ search }) => ({ lang: search.lang }),
+  loader: async ({ params, context, deps }): Promise<LoaderResult> => {
+    const { fetchPaperDay } = await import("../lib/paper-fn");
+    const lang =
+      deps.lang === "vi" || deps.lang === "en" ? deps.lang : context.lang;
+    const day = await fetchPaperDay({ data: { date: params.date, lang } });
+    return day
+      ? { kind: "paper", paper: day.paper, card: day.card }
       : { kind: "missing", lang: context.lang };
   },
   headers: ({ loaderData, match }): Record<string, string> => {
@@ -77,8 +82,14 @@ function PaperPage() {
   const lang = useLang();
   if (data.kind === "missing") return <NotFoundPage />;
   return (
-    <div className="mx-auto max-w-5xl pt-5 pb-12 max-sm:pt-4">
-      <PaperOfDayView paper={data.paper} lang={lang} />
+    <div className="mx-auto w-full max-w-[1080px] pt-5 pb-12 max-sm:pt-4">
+      <PaperFeature
+        pick={data.paper}
+        card={data.card}
+        lang={lang}
+        open
+        headingLevel="h1"
+      />
     </div>
   );
 }
