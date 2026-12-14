@@ -67,8 +67,10 @@ better explanation". This replaces "we read no full text" for decks.
   answer's snippet is not kept either. The deck stores only its own slides and glossary.
 - **Never quoted at length.** The prompt asks for the deck in our own words.
   The eval (`scripts/paper-deck-eval.ts`) counts 10-word runs a deck
-  shares with the full text and not with the abstract; every accepted deck
-  so far has 0. A number on a deck must appear in the sources, or
+  shares with the full text and not with the abstract. On the shipped code
+  4 of 50 accepted decks shared one phrase of 10 to 15 words (for example
+  "a workday passes only when both tracks pass in the same run"); none
+  copied more. The check runs in the eval only, not at publish time. A number on a deck must appear in the sources, or
   `parseDeck` rejects the deck.
 - **Cost.** Section selection cuts a paper from 9,700 to 57,000 tokens of
   full text to 3,800 to 5,500. On `openai/gpt-6-luna` a deck attempt reads
