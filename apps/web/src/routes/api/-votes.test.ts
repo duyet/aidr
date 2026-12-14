@@ -6,6 +6,7 @@ vi.mock("../../../worker/admin/clerk.js", () => ({
   verifyClerkToken: verify,
 }));
 
+import { ITEM_TAGS_SQL } from "../../../worker/__tests__/item-tags-schema.js";
 import { Route } from "./votes";
 
 type Handler = (args: {
@@ -69,6 +70,7 @@ function seed() {
       value INTEGER NOT NULL CHECK (value IN (1, -1)),
       updated_at INTEGER NOT NULL,
       PRIMARY KEY (item_id, user_id))`);
+  db.exec(ITEM_TAGS_SQL);
   const add = db.prepare(
     "INSERT INTO items VALUES (?, 'published', 1, 8, 8, 'Models', 1, 'hn', 10, 0, ?, NULL)"
   );
