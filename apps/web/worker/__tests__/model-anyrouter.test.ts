@@ -5,7 +5,7 @@ import {
   anyRouterMatcher,
   anyRouterUrl,
   catalogIdOf,
-  fetchAnyRouterIds,
+  fetchAnyRouterCatalog,
   resolveAnyRouter,
 } from "../model-releases/anyrouter.js";
 
@@ -119,14 +119,17 @@ describe("anyRouterUrl", () => {
   });
 });
 
-describe("fetchAnyRouterIds", () => {
-  it("reads the ids and throws on a failure or an empty list", async () => {
-    expect(await fetchAnyRouterIds(catalog(["a/b", "c/d"]))).toEqual([
-      "a/b",
-      "c/d",
-    ]);
-    await expect(fetchAnyRouterIds(catalog([], 503))).rejects.toThrow("503");
-    await expect(fetchAnyRouterIds(catalog([]))).rejects.toThrow("no model");
+describe("fetchAnyRouterCatalog", () => {
+  it("reads the entries and throws on a failure or an empty list", async () => {
+    expect(
+      (await fetchAnyRouterCatalog(catalog(["a/b", "c/d"]))).map((m) => m.id)
+    ).toEqual(["a/b", "c/d"]);
+    await expect(fetchAnyRouterCatalog(catalog([], 503))).rejects.toThrow(
+      "503"
+    );
+    await expect(fetchAnyRouterCatalog(catalog([]))).rejects.toThrow(
+      "no model"
+    );
   });
 });
 
