@@ -8,7 +8,7 @@ import type {
   Visual,
 } from "../../lib/paper-deck";
 import type { Lang } from "../../lib/types";
-import { PAPERS_COPY } from "./copy";
+import { fmtNum, PAPERS_COPY, withUnit } from "./copy";
 
 const TONE_BOX: Record<Tone, string> = {
   plain: "border-border bg-card",
@@ -198,7 +198,7 @@ export function ResultBars({
           return (
             <li
               key={bar.label}
-              title={`${bar.label}: ${bar.value}${visual.unit}${bar.note ? `, ${bar.note}` : ""}`}
+              title={`${bar.label}: ${withUnit(bar.value, visual.unit, lang)}${bar.note ? `, ${bar.note}` : ""}`}
               className="grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-2"
             >
               <span className="text-right text-[12px] leading-[1.25] text-foreground [overflow-wrap:anywhere]">
@@ -212,8 +212,7 @@ export function ResultBars({
                 />
               </span>
               <span className="font-mono text-[12px] font-semibold tabular-nums text-foreground">
-                {bar.value}
-                {visual.unit}
+                {withUnit(bar.value, visual.unit, lang)}
               </span>
             </li>
           );
@@ -316,10 +315,6 @@ export function DeckVisual({
   );
 }
 
-function fmtNumber(n: number): string {
-  return Number.isInteger(n) ? String(n) : n.toFixed(1);
-}
-
 /** The one number a result carries, with its lead over the best comparison and a two-part meter. */
 export function NumberHighlight({
   value,
@@ -329,7 +324,11 @@ export function NumberHighlight({
   lang: Lang;
 }) {
   const t = PAPERS_COPY[lang];
-  const delta = fmtNumber(value.value - value.base.value);
+  const gap = value.value - value.base.value;
+  const delta =
+    value.unit === "%"
+      ? `${fmtNum(gap, lang)} ${t.points}`
+      : withUnit(gap, value.unit, lang);
   const pct = (n: number) =>
     value.max > 0 ? Math.max(0, Math.min(1, n / value.max)) * 100 : 0;
   return (
@@ -338,14 +337,13 @@ export function NumberHighlight({
         {value.label}
       </figcaption>
       <b className="font-bold text-[clamp(40px,7vw,60px)] leading-none tracking-[-0.03em] tabular-nums text-foreground">
-        {fmtNumber(value.value)}
-        {value.unit}
+        {withUnit(value.value, value.unit, lang)}
       </b>
       <span className="text-[14px] text-body">
         {t.overBase(
-          `${delta}${value.unit}`,
+          delta,
           value.base.label,
-          `${fmtNumber(value.base.value)}${value.unit}`
+          withUnit(value.base.value, value.unit, lang)
         )}
       </span>
       <span

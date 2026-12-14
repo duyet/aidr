@@ -191,6 +191,13 @@ export function numberHighlight(visual: Visual | null): NumberHighlight | null {
   const hi = best(visual.bars.filter((b) => b.highlight));
   const base = best(visual.bars.filter((b) => !b.highlight));
   if (!hi || !base || hi.value <= base.value) return null;
+  const bench = (label: string) => label.split(", ").at(-1);
+  if (
+    hi.label.includes(", ") &&
+    base.label.includes(", ") &&
+    bench(hi.label) !== bench(base.label)
+  )
+    return null;
   return {
     label: hi.label,
     value: hi.value,

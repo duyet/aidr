@@ -121,6 +121,19 @@ describe("numberHighlight", () => {
     ).toBeNull();
     expect(numberHighlight(en.slides[0].visual)).toBeNull();
   });
+  it("never sets a score on one benchmark against a score on another", () => {
+    expect(
+      numberHighlight({
+        kind: "bars",
+        unit: "%",
+        max: 100,
+        bars: [
+          { label: "Ours, MATH", value: 80, highlight: true },
+          { label: "Base, GSM8K", value: 50 },
+        ],
+      })
+    ).toBeNull();
+  });
   it("takes the lower middle as the median of an even count", () => {
     expect(median([4, 1, 3, 2])).toBe(2);
     expect(median([])).toBe(0);

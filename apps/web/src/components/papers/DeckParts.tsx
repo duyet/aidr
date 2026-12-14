@@ -19,7 +19,7 @@ export function Slides({ deck, lang }: { deck: Deck; lang: Lang }) {
       <ol
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the scroller must take keyboard focus to scroll with arrow keys
         tabIndex={0}
-        className="-mx-4 grid snap-x snap-mandatory auto-cols-[86%] grid-flow-col items-start gap-3 overflow-x-auto px-4 pb-3 sm:auto-cols-[minmax(320px,32%)] print:grid-flow-row print:auto-cols-auto"
+        className="-mx-4 grid snap-x snap-mandatory auto-cols-[86%] grid-flow-col gap-3 overflow-x-auto px-4 pb-3 sm:auto-cols-[minmax(320px,32%)] print:grid-flow-row print:auto-cols-auto"
       >
         {deck.slides.map((slide, i) => (
           <li

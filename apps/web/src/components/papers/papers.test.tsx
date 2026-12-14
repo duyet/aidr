@@ -3,11 +3,15 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { PaperCard as Card, PaperFacts } from "../../lib/paper-board";
-import { conceptEdges } from "../../lib/paper-board";
+import {
+  conceptEdges,
+  leadFigure,
+  numberHighlight,
+} from "../../lib/paper-board";
 import type { Deck, Visual } from "../../lib/paper-deck";
 import fixture from "./__fixtures__/decks.json";
 import { FlashCards, Slides } from "./DeckParts";
-import { DeckVisual } from "./DeckVisual";
+import { DeckVisual, NumberHighlight } from "./DeckVisual";
 import {
   ConceptMap,
   Lineage,
@@ -116,6 +120,28 @@ describe("deck figures", () => {
     expect(container.querySelectorAll("[data-edge]").length).toBe(
       conceptEdges(en).length
     );
+  });
+});
+
+describe("the number", () => {
+  it("states a gap between percentages in points, in the page's own number format", () => {
+    const hi = numberHighlight(leadFigure(vi));
+    if (!hi) throw new Error("the fixture deck has a result to lead with");
+    render(<NumberHighlight value={hi} lang="vi" />);
+    expect(screen.getByText("79,9%")).toBeTruthy();
+    expect(
+      screen.getByText("+25,8 điểm so với Dự đoán, GSM8K (54,1%)")
+    ).toBeTruthy();
+    cleanup();
+    render(
+      <NumberHighlight
+        value={numberHighlight(leadFigure(en)) as NonNullable<typeof hi>}
+        lang="en"
+      />
+    );
+    expect(
+      screen.getByText("+25.8 pts over Predicted, GSM8K (54.1%)")
+    ).toBeTruthy();
   });
 });
 

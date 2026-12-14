@@ -59,6 +59,8 @@ export interface PapersCopy {
   method: string;
   baseline: string;
   overBase: (delta: string, label: string, base: string) => string;
+  /** A gap between two percentages, in points, not percent. */
+  points: string;
   before: string;
   after: string;
   noDeck: string;
@@ -149,6 +151,7 @@ const EN: PapersCopy = {
   method: "The paper's method",
   baseline: "Compared against",
   overBase: (delta, label, base) => `+${delta} over ${label} (${base})`,
+  points: "pts",
   before: "Before",
   after: "After",
   noDeck: "The slides for this paper are not written yet.",
@@ -240,6 +243,7 @@ const VI: PapersCopy = {
   method: "Phương pháp của bài báo",
   baseline: "Mốc so sánh",
   overBase: (delta, label, base) => `+${delta} so với ${label} (${base})`,
+  points: "điểm",
   before: "Trước",
   after: "Sau",
   noDeck: "Bài báo này chưa có slide.",
@@ -269,4 +273,17 @@ export function compact(n: number): string {
   if (n >= 10_000) return `${Math.round(n / 1000)}K`;
   if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}K`;
   return String(n);
+}
+
+/** A deck number in the page's language: 79.9 in English, 79,9 in Vietnamese. */
+export function fmtNum(n: number, lang: Lang): string {
+  return n.toLocaleString(lang === "vi" ? "vi-VN" : "en-US", {
+    maximumFractionDigits: 2,
+  });
+}
+
+/** A number with its unit: 79.9%, 8× MSA, 43.55 points. */
+export function withUnit(n: number, unit: string, lang: Lang): string {
+  const gap = /^\p{L}/u.test(unit) ? " " : "";
+  return `${fmtNum(n, lang)}${gap}${unit}`;
 }
