@@ -1,3 +1,4 @@
+import { resolveAnnouncements } from "../model-releases/announcements.js";
 import { resolveAnyRouter } from "../model-releases/anyrouter.js";
 import { resolveOrgAvatars } from "../model-releases/org-avatars.js";
 import { releaseFactsOf, writeModelReleases } from "../model-releases/store.js";
@@ -40,5 +41,13 @@ export async function collectModelReleases(
     { steps }
   );
   recordStep(steps, "model-anyrouter", `${anyrouter} updated`);
+  const announcements = await safeStep(
+    step,
+    "model-announcements",
+    0,
+    () => resolveAnnouncements(env.DB),
+    { steps }
+  );
+  recordStep(steps, "model-announcements", `${announcements} found`);
   return written;
 }

@@ -14,7 +14,8 @@ import {
   modelKind,
   parseBenchmarks,
 } from "../../worker/model-releases/facts.js";
-import { modelOrgLogo } from "../../worker/model-releases/logos.js";
+import { labId } from "../../worker/model-releases/lines.js";
+import { LAB_NAMES, modelOrgLogo } from "../../worker/model-releases/logos.js";
 import { archiveDateOfSec, dayBoundsSec } from "./day-archive";
 import type { DbReader } from "./db";
 import { localizedTitle } from "./display-title";
@@ -42,6 +43,85 @@ export function parseModelReleaseFilter(
 ): ModelReleaseFilter {
   return MODEL_RELEASE_FILTERS.find((f) => f === raw) ?? "all";
 }
+export const MODEL_RELEASE_WEIGHTS = ["open", "closed"] as const;
+export type ModelReleaseWeights = (typeof MODEL_RELEASE_WEIGHTS)[number];
+
+/** Filters of the Models listing beyond `filter`, as a client sends them. */
+export interface ModelReleaseCriteria {
+  /** Lab keys (`labId`: `openai`, `google`, `zai`). Several labs are OR. */
+  labs: string[];
+  weights: ModelReleaseWeights | null;
+  /** Context window bounds in tokens. */
+  ctx_min: number | null;
+  ctx_max: number | null;
+  /** Parameter bounds in billions. */
+  params_min: number | null;
+  params_max: number | null;
+}
+
+export const NO_CRITERIA: ModelReleaseCriteria = {
+  labs: [],
+  weights: null,
+  ctx_min: null,
+  ctx_max: null,
+  params_min: null,
+  params_max: null,
+};
+
+/** Most lab keys one request filters on. */
+export const MODEL_RELEASE_LABS_MAX = 30;
+
+function bound(raw: string | null): number | null {
+  if (raw === null || raw.trim() === "") return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/**
+ * `labs` (comma separated lab keys), `weights` (`open` or `closed`),
+ * `ctx_min`, `ctx_max` (tokens), `params_min`, `params_max` (billions). A
+ * value that does not parse is dropped, like an unknown `filter`.
+ */
+export function parseModelReleaseCriteria(
+  params: URLSearchParams
+): ModelReleaseCriteria {
+  const labs = [
+    ...new Set(
+      (params.get("labs") ?? "")
+        .split(",")
+        .map((key) => key.trim().toLowerCase())
+        .filter((key) => /^[a-z0-9]+$/.test(key))
+    ),
+  ].slice(0, MODEL_RELEASE_LABS_MAX);
+  const weights = params.get("weights");
+  return {
+    labs,
+    weights: MODEL_RELEASE_WEIGHTS.find((w) => w === weights) ?? null,
+    ctx_min: bound(params.get("ctx_min")),
+    ctx_max: bound(params.get("ctx_max")),
+    params_min: bound(params.get("params_min")),
+    params_max: bound(params.get("params_max")),
+  };
+}
+
+/** What the facets of the filter sheet say about one numeric spec. */
+export interface ModelReleaseSpecFacet {
+  /** Models that state the spec. A range filter leaves out the rest. */
+  known: number;
+  min: number | null;
+  max: number | null;
+}
+
+export interface ModelReleaseFacets {
+  /** Models per lab over the whole history, most first. */
+  labs: { key: string; name: string; count: number }[];
+  weights: { open: number; closed: number };
+  /** In billions of parameters. */
+  params: ModelReleaseSpecFacet;
+  /** In tokens. */
+  context: ModelReleaseSpecFacet;
+}
+
 /** Rows read per request; a busy fortnight is well under this. */
 export const MODEL_RELEASES_ROW_LIMIT = 300;
 /** Published stories read to find the ones that name a release. */
@@ -67,6 +147,8 @@ export interface ModelReleaseModel {
   api_url: string | null;
   /** The lab's announcement or paper, from the history source. */
   source_url: string | null;
+  /** The lab's own release post, found at ingest; null when none was found. */
+  announcement_url: string | null;
   /** The model's page on anyrouter.dev; null when AnyRouter does not list it. */
   anyrouter_url: string | null;
   /** Results the model's card states; empty when it states none. */
@@ -114,6 +196,10 @@ export interface ModelReleasesResponse {
   days: number | null;
   before: string | null;
   filter: ModelReleaseFilter;
+  /** The criteria that were applied, after dropping invalid values. */
+  criteria: ModelReleaseCriteria;
+  /** For the filter sheet. Only on the first page of the history, else null. */
+  facets: ModelReleaseFacets | null;
   /** The `before` of the next, older page; null when there is none. */
   next_before: string | null;
   credit: typeof MODEL_HISTORY_CREDIT;
@@ -140,6 +226,7 @@ export interface ModelReleaseRow {
   /** JSON, as `model_releases.benchmarks` stores it. */
   benchmarks: string | null;
   source_url: string | null;
+  announcement_url: string | null;
   /** The id AnyRouter's catalog lists the model under, matched at ingest. */
   anyrouter_id: string | null;
   open_weights: number | null;
@@ -165,16 +252,59 @@ const FILTER_SQL: Record<ModelReleaseFilter, string> = {
   flagship: " AND flagship = 1",
 };
 
-export function modelReleasesSql(filter: ModelReleaseFilter): string {
+/** Same test as `modelKind`, so the filter agrees with the `kind` a reader sees. */
+const WEIGHTS_SQL: Record<ModelReleaseWeights, string> = {
+  open: " AND (weights_url IS NOT NULL OR open_weights = 1)",
+  closed: " AND weights_url IS NULL AND COALESCE(open_weights, 0) != 1",
+};
+
+/**
+ * The WHERE terms of `criteria`, in the order `criteriaBinds` binds them. A
+ * range matches only a model that states the spec: NULL fails `>=` and `<=`.
+ */
+function criteriaSql(c: ModelReleaseCriteria): string {
+  return [
+    c.labs.length ? " AND org IN (SELECT value FROM json_each(?))" : "",
+    c.weights ? WEIGHTS_SQL[c.weights] : "",
+    c.ctx_min === null ? "" : " AND context_tokens >= ?",
+    c.ctx_max === null ? "" : " AND context_tokens <= ?",
+    c.params_min === null ? "" : " AND params >= ?",
+    c.params_max === null ? "" : " AND params <= ?",
+  ].join("");
+}
+
+/** `orgs`: every stored organization name of the labs in `criteria.labs`. */
+export function criteriaBinds(
+  c: ModelReleaseCriteria,
+  orgs: readonly string[]
+): unknown[] {
+  return [
+    ...(c.labs.length ? [JSON.stringify(orgs)] : []),
+    ...(c.ctx_min === null ? [] : [c.ctx_min]),
+    ...(c.ctx_max === null ? [] : [c.ctx_max]),
+    ...(c.params_min === null ? [] : [c.params_min * 1e9]),
+    ...(c.params_max === null ? [] : [c.params_max * 1e9]),
+  ];
+}
+
+/**
+ * Placeholders in order: since, until, the binds of `criteriaBinds`, row
+ * limit. Every filter is in the CTE's WHERE, before ORDER and LIMIT, so a
+ * page of rows is a page of matches and paging by day stays whole.
+ */
+export function modelReleasesSql(
+  filter: ModelReleaseFilter,
+  criteria: ModelReleaseCriteria = NO_CRITERIA
+): string {
   return `WITH r AS (
   SELECT * FROM model_releases
-  WHERE released_at >= ? AND released_at < ?${FILTER_SQL[filter]}
+  WHERE released_at >= ? AND released_at < ?${FILTER_SQL[filter]}${criteriaSql(criteria)}
   ORDER BY released_at DESC, key
   LIMIT ?
 )
 SELECT r.key, r.name, r.family, r.org, o.avatar_url AS org_avatar_url, r.released_at, r.weights_url, r.api_url,
        r.license, r.params, r.context_tokens, r.price_in_per_m, r.price_out_per_m,
-       r.task, r.benchmarks, r.source_url, r.anyrouter_id, r.open_weights, r.base_model, r.flagship,
+       r.task, r.benchmarks, r.source_url, r.announcement_url, r.anyrouter_id, r.open_weights, r.base_model, r.flagship,
        CASE WHEN e.status IN ('published', 'merged') THEN e.llm_importance END AS item_importance,
        s.id AS story_id, s.title AS story_title, t.title AS story_title_vi,
        s.source_lang AS story_source_lang, s.published_at AS story_published_at,
@@ -317,6 +447,7 @@ export function groupModelReleases(
         weights_url: row.weights_url,
         api_url: row.api_url,
         source_url: row.source_url,
+        announcement_url: row.announcement_url,
         anyrouter_url: anyRouterUrl(row.anyrouter_id),
         benchmarks: parseBenchmarks(row.benchmarks),
       });
@@ -475,6 +606,7 @@ export interface ModelReleasesOptions {
   /** An ICT day, YYYY-MM-DD: only releases on earlier days. */
   before?: string;
   filter?: ModelReleaseFilter;
+  criteria?: ModelReleaseCriteria;
   /** Releases per history page, 1 to `MODEL_RELEASES_PAGE_MAX`. */
   limit?: number;
   nowMs?: number;
@@ -528,6 +660,83 @@ async function storiesBetween(
   return results ?? [];
 }
 
+interface OrgCount {
+  org: string;
+  n: number;
+}
+
+/** The lab's name for a facet: a curated name, else its most common organization name. */
+function labFacets(orgs: readonly OrgCount[]): ModelReleaseFacets["labs"] {
+  const labs = new Map<string, { count: number; names: OrgCount[] }>();
+  for (const { org, n } of orgs) {
+    const key = labId(org);
+    const lab = labs.get(key) ?? { count: 0, names: [] };
+    lab.count += n;
+    lab.names.push({
+      org: org
+        .split(",")[0]
+        .replace(/\(.*?\)/g, "")
+        .trim(),
+      n,
+    });
+    labs.set(key, lab);
+  }
+  return [...labs]
+    .map(([key, lab]) => ({
+      key,
+      name:
+        (LAB_NAMES as Record<string, string>)[key] ??
+        lab.names.sort((a, b) => b.n - a.n || a.org.localeCompare(b.org))[0]
+          .org,
+      count: lab.count,
+    }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+const FACETS_SQL = `SELECT
+  sum(CASE WHEN weights_url IS NOT NULL OR open_weights = 1 THEN 1 ELSE 0 END) AS open,
+  count(*) AS total,
+  count(params) AS params_known, min(params) AS params_min, max(params) AS params_max,
+  count(context_tokens) AS ctx_known, min(context_tokens) AS ctx_min, max(context_tokens) AS ctx_max
+FROM model_releases`;
+
+interface FacetsRow {
+  open: number | null;
+  total: number;
+  params_known: number;
+  params_min: number | null;
+  params_max: number | null;
+  ctx_known: number;
+  ctx_min: number | null;
+  ctx_max: number | null;
+}
+
+const billions = (n: number | null) =>
+  n === null ? null : Number((n / 1e9).toFixed(3));
+
+async function modelFacets(
+  db: DbReader,
+  orgs: readonly OrgCount[]
+): Promise<ModelReleaseFacets> {
+  const { results } = await db.prepare(FACETS_SQL).all<FacetsRow>();
+  const f = results?.[0];
+  const open = f?.open ?? 0;
+  return {
+    labs: labFacets(orgs),
+    weights: { open, closed: (f?.total ?? 0) - open },
+    params: {
+      known: f?.params_known ?? 0,
+      min: billions(f?.params_min ?? null),
+      max: billions(f?.params_max ?? null),
+    },
+    context: {
+      known: f?.ctx_known ?? 0,
+      min: f?.ctx_min ?? null,
+      max: f?.ctx_max ?? null,
+    },
+  };
+}
+
 /**
  * With `days`: the releases of that window (the RSS feed and shipped app
  * builds). Without: one page of the history, newest first, ending on a
@@ -539,24 +748,42 @@ export async function getModelReleases(
   opts: ModelReleasesOptions
 ): Promise<ModelReleasesResponse> {
   const filter = opts.filter ?? "all";
+  const criteria = opts.criteria ?? NO_CRITERIA;
+  const firstPage = opts.days === undefined && !opts.before;
+  const orgCounts =
+    firstPage || criteria.labs.length
+      ? ((
+          await db
+            .prepare(
+              "SELECT org, count(*) AS n FROM model_releases GROUP BY org"
+            )
+            .all<OrgCount>()
+        ).results ?? [])
+      : [];
+  const orgs = orgCounts
+    .map((o) => o.org)
+    .filter((org) => criteria.labs.includes(labId(org)));
+  const binds = criteriaBinds(criteria, orgs);
   const nowSec = Math.floor((opts.nowMs ?? Date.now()) / 1000);
   const base = {
     lang: opts.lang,
     before: opts.before ?? null,
     filter,
+    criteria,
     credit: MODEL_HISTORY_CREDIT,
   };
   if (opts.days !== undefined) {
     const until = opts.before ? dayBoundsSec(opts.before).start : nowSec;
     const since = until - opts.days * 86400;
     const { results } = await db
-      .prepare(modelReleasesSql(filter))
-      .bind(since, until, MODEL_RELEASES_ROW_LIMIT)
+      .prepare(modelReleasesSql(filter, criteria))
+      .bind(since, until, ...binds, MODEL_RELEASES_ROW_LIMIT)
       .all<ModelReleaseRow>();
     const rows = results ?? [];
     return {
       ...base,
       days: opts.days,
+      facets: null,
       next_before: null,
       releases: groupModelReleases(
         rows,
@@ -569,8 +796,8 @@ export async function getModelReleases(
     ? dayBoundsSec(opts.before).start
     : nowSec + 2 * 86400;
   const { results } = await db
-    .prepare(modelReleasesSql(filter))
-    .bind(0, until, MODEL_RELEASES_PAGE_ROW_LIMIT)
+    .prepare(modelReleasesSql(filter, criteria))
+    .bind(0, until, ...binds, MODEL_RELEASES_PAGE_ROW_LIMIT)
     .all<ModelReleaseRow>();
   const rows = results ?? [];
   const modelCount = new Set(rows.map((r) => r.key)).size;
@@ -601,5 +828,11 @@ export async function getModelReleases(
         )
       )
     : [];
-  return { ...base, days: null, next_before: page.next_before, releases };
+  return {
+    ...base,
+    days: null,
+    facets: firstPage ? await modelFacets(db, orgCounts) : null,
+    next_before: page.next_before,
+    releases,
+  };
 }

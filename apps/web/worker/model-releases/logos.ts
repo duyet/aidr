@@ -61,6 +61,34 @@ const LAB_ALIASES = {
 
 export type LabSlug = keyof typeof LAB_ALIASES;
 
+/** How a curated lab is named in the Models filter sheet. */
+export const LAB_NAMES: Readonly<Record<LabSlug, string>> = {
+  openai: "OpenAI",
+  anthropic: "Anthropic",
+  google: "Google",
+  meta: "Meta",
+  mistral: "Mistral AI",
+  xai: "xAI",
+  deepseek: "DeepSeek",
+  qwen: "Qwen",
+  microsoft: "Microsoft",
+  nvidia: "NVIDIA",
+  cohere: "Cohere",
+  moonshotai: "Moonshot AI",
+  zai: "Z.ai",
+  minimax: "MiniMax",
+  bytedance: "ByteDance",
+  tencent: "Tencent",
+  apple: "Apple",
+  thinkingmachines: "Thinking Machines",
+  amazon: "Amazon",
+  ai21: "AI21 Labs",
+  reka: "Reka",
+  ibm: "IBM",
+  stability: "Stability AI",
+  blackforestlabs: "Black Forest Labs",
+};
+
 export const LAB_SLUGS = Object.keys(LAB_ALIASES) as LabSlug[];
 
 const SLUG_BY_ORG_KEY = new Map<string, LabSlug>(
