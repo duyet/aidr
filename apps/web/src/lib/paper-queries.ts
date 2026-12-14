@@ -11,6 +11,8 @@ import {
   type PaperStory,
   readStoredExplainer,
 } from "./paper";
+import type { LeadFigures } from "./paper-board";
+import type { Visual } from "./paper-deck";
 import { paperThumbPath } from "./paper-thumb";
 
 export const PAPERS_LIST_DEFAULT = 14;
@@ -70,6 +72,7 @@ function toPaper(row: PaperRow): PaperOfDay {
     explainer_vi: readStoredExplainer(row.explainer_vi, "vi"),
     related_news: [],
     models: [],
+    lead_figure: { en: null, vi: null },
   };
 }
 
@@ -92,9 +95,45 @@ const PAPER_MODELS_SQL = `SELECT pm.paper_id, m.key, m.name, m.org,
   WHERE pm.paper_id IN (SELECT value FROM json_each(?))
   ORDER BY m.released_at DESC`;
 
+const ID_LIST = "(SELECT value FROM json_each(?))";
+
+/** The results chart of a stored deck, else its slide 1 diagram, read in SQL. */
+const LEAD_FIGURES_SQL = `SELECT d.paper_id, d.lang,
+    COALESCE(
+      (SELECT json_extract(s.value, '$.visual') FROM json_each(d.deck, '$.slides') s
+        WHERE json_extract(s.value, '$.visual.kind') = 'bars'
+        ORDER BY CAST(s.key AS INTEGER) LIMIT 1),
+      json_extract(d.deck, '$.slides[0].visual')
+    ) AS figure
+  FROM paper_decks d
+  WHERE d.deck IS NOT NULL AND d.paper_id IN ${ID_LIST}`;
+
+/** The lead figure of each paper, per language (DESIGN.md §9, the card's figure). */
+export async function loadLeadFigures(
+  db: DbReader,
+  paperIds: readonly string[]
+): Promise<Map<string, LeadFigures>> {
+  const out = new Map<string, LeadFigures>();
+  if (paperIds.length === 0) return out;
+  const { results } = await db
+    .prepare(LEAD_FIGURES_SQL)
+    .bind(JSON.stringify([...new Set(paperIds)]))
+    .all<{ paper_id: string; lang: string; figure: string | null }>();
+  for (const row of results ?? []) {
+    if (row.lang !== "en" && row.lang !== "vi") continue;
+    const figure =
+      row.figure === null ? null : parseJson<Visual | null>(row.figure, null);
+    const entry = out.get(row.paper_id) ?? { en: null, vi: null };
+    entry[row.lang] = figure;
+    out.set(row.paper_id, entry);
+  }
+  return out;
+}
+
 interface Relations {
   related_news: PaperStory[];
   models: PaperModel[];
+  lead_figure: LeadFigures;
 }
 
 export async function loadPaperRelations(
@@ -104,7 +143,7 @@ export async function loadPaperRelations(
   const out = new Map<string, Relations>();
   if (paperIds.length === 0) return out;
   const ids = JSON.stringify([...new Set(paperIds)]);
-  const [news, models] = await Promise.all([
+  const [news, models, figures] = await Promise.all([
     db
       .prepare(RELATED_NEWS_SQL)
       .bind(ids)
@@ -113,11 +152,16 @@ export async function loadPaperRelations(
       .prepare(PAPER_MODELS_SQL)
       .bind(ids)
       .all<PaperModel & { paper_id: string }>(),
+    loadLeadFigures(db, paperIds),
   ]);
   const of = (id: string): Relations => {
     let rel = out.get(id);
     if (!rel) {
-      rel = { related_news: [], models: [] };
+      rel = {
+        related_news: [],
+        models: [],
+        lead_figure: figures.get(id) ?? { en: null, vi: null },
+      };
       out.set(id, rel);
     }
     return rel;
@@ -130,6 +174,7 @@ export async function loadPaperRelations(
   for (const { paper_id, ...model } of models.results ?? []) {
     of(paper_id).models.push(model);
   }
+  for (const id of figures.keys()) of(id);
   return out;
 }
 
@@ -147,6 +192,7 @@ async function withRelations<
       .filter((story) => story.id !== paper.item_id)
       .slice(0, PAPER_RELATED_MAX);
     paper.models = rel.models.slice(0, PAPER_MODELS_MAX);
+    paper.lead_figure = rel.lead_figure;
   }
   return papers;
 }
@@ -253,6 +299,7 @@ function toListing(row: CatalogRow, trendingAt: number | null): PaperListing {
     thumbnail_url: paperThumbPath(row.paper_id, row.thumbnail_url),
     related_news: [],
     models: [],
+    lead_figure: { en: null, vi: null },
   };
 }
 

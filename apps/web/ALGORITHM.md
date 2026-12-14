@@ -3824,7 +3824,10 @@ about 4,100 rows four times a run). Types: `src/lib/paper-source.ts`. Unit 3 of
 [`plans/paper-analyzer-2026-12/DESIGN.md`](../../plans/paper-analyzer-2026-12/DESIGN.md).
 It gathers what several public sources say about a paper, once, so the deck
 step reads D1 and not the web. A data step: no ranking, no prompt and no model
-call, so it adds no `algorithm.ts` entry.
+call, so it adds no `algorithm.ts` entry. The step also records each paper's
+trend score and rank for the day, top 100, once per UTC day into
+`paper_trend_days` (0109); a rerun the same day writes nothing, and /papers
+draws a sparkline from 3 or more days.
 
 - **Which papers.** The 14-day window is ranked with `trendScore`
   (`trend-load.ts` reads the inputs from D1: upvotes, trending rank, stars and
@@ -3914,7 +3917,9 @@ call, so it adds no `algorithm.ts` entry.
   initials on a topic-palette color picked by hashing the paper id (papers have
   no topic of their own). `scripts/paper-thumbnails.ts` measures coverage over
   recent papers and writes rank-guarded UPDATE statements with `--sql`; it never
-  writes D1, the remote apply is the owner's.
+  writes D1, the remote apply is the owner's. On /papers a ranked card with a deck
+  leads with the deck's figure; a card with none (every card until the deck writer
+  lands) leads with this thumbnail or the tile, so the grid is never bare text.
 - **Not here yet.** `papers` is still keyed by arXiv id, so a paper with no
   arXiv id has no dossier in the step (the script handles one by hand); the
   rebuild of `papers` is unit 5. No `mergeDossier`, no `arxiv` listing kind, no

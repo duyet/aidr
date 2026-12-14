@@ -1,0 +1,972 @@
+{
+  "2612.11844": {
+    "en": {
+      "version": 1,
+      "lang": "en",
+      "slides": [
+        {
+          "section": "big-picture",
+          "kicker": "The big picture",
+          "title": "Code becomes a production interface",
+          "lede": [
+            {
+              "text": "Coding agents can "
+            },
+            {
+              "text": "write programs",
+              "term": "coding-agent"
+            },
+            {
+              "text": ", run them in domain tools, and revise them using observations. "
+            },
+            {
+              "text": "Coding2Anything",
+              "term": "coding2anything"
+            },
+            {
+              "text": " treats this as a shared way to produce and control outputs."
+            }
+          ],
+          "visual": {
+            "kind": "compare",
+            "left": {
+              "label": "Text response",
+              "text": "Describes an outcome without producing it in a tool.",
+              "big": "Description",
+              "tone": "plain"
+            },
+            "right": {
+              "label": "Coding2Anything",
+              "text": "Uses executable code to produce or control an outcome.",
+              "big": "Production",
+              "tone": "accent"
+            },
+            "caption": "Generated code connects a request to production through domain tools."
+          },
+          "idea": [
+            {
+              "text": "Coding2Anything",
+              "term": "coding2anything"
+            },
+            {
+              "text": " centers on code as an interface between task requirements and "
+            },
+            {
+              "text": "domain-specific execution",
+              "term": "domain-runtime"
+            },
+            {
+              "text": "."
+            }
+          ],
+          "takeaway": {
+            "kind": "matters",
+            "text": [
+              {
+                "text": "The framing connects coding agents across domains, rather than treating them as tools only for software development."
+              }
+            ]
+          }
+        },
+        {
+          "section": "problem",
+          "kicker": "The core problem",
+          "title": "Execution is not task success",
+          "lede": [
+            {
+              "text": "A program can execute successfully yet fail to complete the task. Revisions add another test: whether requirements that still apply are preserved."
+            }
+          ],
+          "visual": {
+            "kind": "flow",
+            "stages": [
+              [
+                {
+                  "label": "Request",
+                  "detail": "Specify the desired outcome."
+                }
+              ],
+              [
+                {
+                  "label": "Execution",
+                  "detail": "A domain tool runs the generated program.",
+                  "tone": "accent"
+                }
+              ],
+              [
+                {
+                  "label": "Check",
+                  "detail": "Assess task completion and retained requirements."
+                }
+              ]
+            ],
+            "caption": "A program must do more than run: it must deliver and preserve what the task requires."
+          },
+          "idea": [
+            {
+              "text": "Successful execution, "
+            },
+            {
+              "text": "task completion",
+              "term": "task-completion"
+            },
+            {
+              "text": ", and preserving requirements across revisions are distinct checks."
+            }
+          ],
+          "takeaway": {
+            "kind": "matters",
+            "text": [
+              {
+                "text": "Evaluating only whether code runs can miss incorrect behavior or lost requirements."
+              }
+            ]
+          }
+        },
+        {
+          "section": "method",
+          "kicker": "The approach",
+          "title": "Compare production across domains",
+          "lede": [
+            {
+              "text": "The authors review representative systems, methods, and benchmarks across seven domains. They ask what generated code controls, how it runs, and how outcomes are evaluated."
+            }
+          ],
+          "visual": {
+            "kind": "flow",
+            "stages": [
+              [
+                {
+                  "label": "Task",
+                  "detail": "Identify what the code must control."
+                }
+              ],
+              [
+                {
+                  "label": "Program",
+                  "detail": "Generate code for the task.",
+                  "tone": "accent"
+                }
+              ],
+              [
+                {
+                  "label": "Runtime",
+                  "detail": "Execute it through domain tools."
+                }
+              ],
+              [
+                {
+                  "label": "Outcome",
+                  "detail": "Inspect the result and possible revision."
+                }
+              ]
+            ],
+            "caption": "The paper examines how code connects tasks, tools, outputs, and feedback."
+          },
+          "idea": [
+            {
+              "text": "The review organizes systems around code’s target, execution path, and evidence of success."
+            }
+          ],
+          "takeaway": {
+            "kind": "matters",
+            "text": [
+              {
+                "text": "This shared frame makes different applications easier to compare without treating their tools as identical."
+              }
+            ]
+          }
+        },
+        {
+          "section": "trick",
+          "kicker": "The training trick",
+          "title": "Let tools settle exact operations",
+          "lede": [
+            {
+              "text": "In MathCoder, one trained checkpoint generates code in both conditions. Returning "
+            },
+            {
+              "text": "actual Python outputs",
+              "term": "interpreter"
+            },
+            {
+              "text": " instead of predicted execution results improves accuracy on GSM8K and MATH."
+            }
+          ],
+          "visual": {
+            "kind": "flow",
+            "stages": [
+              [
+                {
+                  "label": "Request",
+                  "detail": "Translate the task into a computation."
+                }
+              ],
+              [
+                {
+                  "label": "Python",
+                  "detail": "Run the generated computation in an interpreter.",
+                  "tone": "accent"
+                }
+              ],
+              [
+                {
+                  "label": "Output",
+                  "detail": "Use the actual result, not a predicted one."
+                }
+              ]
+            ],
+            "caption": "Delegating exact computation can help, while choosing the right computation remains the model’s job."
+          },
+          "idea": [
+            {
+              "text": "An "
+            },
+            {
+              "text": "interpreter",
+              "term": "interpreter"
+            },
+            {
+              "text": " can settle what a computation returns; the model still has to formulate the right computation."
+            }
+          ],
+          "takeaway": {
+            "kind": "use",
+            "text": [
+              {
+                "text": "When a task depends on exact computation, the paper’s comparison supports returning "
+              },
+              {
+                "text": "interpreter",
+                "term": "interpreter"
+              },
+              {
+                "text": " outputs."
+              }
+            ]
+          }
+        },
+        {
+          "section": "result",
+          "kicker": "The result",
+          "title": "Actual execution improves accuracy",
+          "lede": [
+            {
+              "text": "MathCoder’s controlled comparison keeps the trained checkpoint fixed. On both GSM8K and MATH, accuracy is higher when the system receives "
+            },
+            {
+              "text": "actual Python outputs",
+              "term": "interpreter"
+            },
+            {
+              "text": "."
+            }
+          ],
+          "visual": {
+            "kind": "bars",
+            "unit": "%",
+            "max": 100,
+            "bars": [
+              {
+                "label": "Predicted, GSM8K",
+                "value": 54.1
+              },
+              {
+                "label": "Actual, GSM8K",
+                "value": 79.9,
+                "note": "Same trained checkpoint",
+                "highlight": true
+              },
+              {
+                "label": "Predicted, MATH",
+                "value": 16.9
+              },
+              {
+                "label": "Actual, MATH",
+                "value": 45.9,
+                "note": "Same trained checkpoint",
+                "highlight": true
+              }
+            ],
+            "caption": "MathCoder accuracy rises when actual Python outputs replace predicted execution results."
+          },
+          "idea": [
+            {
+              "text": "Delegated execution helps in this comparison, but does not remove the need to choose a suitable computation."
+            }
+          ],
+          "takeaway": {
+            "kind": "matters",
+            "text": [
+              {
+                "text": "The reported gains isolate the value of actual execution feedback in these two benchmarks."
+              }
+            ]
+          }
+        },
+        {
+          "section": "limits",
+          "kicker": "The limits",
+          "title": "Representation must fit the task",
+          "lede": [
+            {
+              "text": "Code can represent structure, state, and rules of change. What is sufficient depends on the task: a robot opening a door also needs observations about its state and response."
+            }
+          ],
+          "visual": {
+            "kind": "rows",
+            "rows": [
+              {
+                "tag": "Structure",
+                "text": "Geometry can describe an object’s shape.",
+                "tone": "plain"
+              },
+              {
+                "tag": "State and change",
+                "text": "Constraints and rules can describe motion or interaction.",
+                "tone": "plain"
+              },
+              {
+                "tag": "Task sufficiency",
+                "text": "A physical workflow may also need observations and state information.",
+                "tone": "accent"
+              },
+              {
+                "tag": "Open question",
+                "text": "Which represented properties keep behavior valid under new conditions?",
+                "tone": "bad"
+              }
+            ],
+            "footer": {
+              "text": "The authors leave this as a research question.",
+              "tone": "plain"
+            },
+            "caption": "Code can represent an object or process, but task-sufficient representation is a separate question."
+          },
+          "idea": [
+            {
+              "text": "A complete representation and one sufficient for a particular task are different goals."
+            }
+          ],
+          "takeaway": {
+            "kind": "matters",
+            "text": [
+              {
+                "text": "The paper frames "
+              },
+              {
+                "text": "task-sufficient representation",
+                "term": "task-sufficient-representation"
+              },
+              {
+                "text": " as something to test by changing what code captures."
+              }
+            ]
+          }
+        },
+        {
+          "section": "use",
+          "kicker": "Where to apply it",
+          "title": "Evaluate the whole production task",
+          "lede": [
+            {
+              "text": "For an editable artifact, a successful run is only one piece of evidence. The authors recommend checking the result, required behavior, and retained properties across revisions."
+            }
+          ],
+          "visual": {
+            "kind": "rows",
+            "rows": [
+              {
+                "tag": "Execution",
+                "text": "A build log can show whether the program ran.",
+                "tone": "plain"
+              },
+              {
+                "tag": "Artifact",
+                "text": "Inspect the delivered result against its intended use.",
+                "tone": "accent"
+              },
+              {
+                "tag": "Behavior",
+                "text": "Test required behavior, including edge cases and held-out inputs.",
+                "tone": "plain"
+              },
+              {
+                "tag": "Revision",
+                "text": "Check whether requested edits retain applicable requirements.",
+                "tone": "good"
+              }
+            ],
+            "footer": {
+              "text": "Keep the unit of evaluation aligned with the claim.",
+              "tone": "accent"
+            },
+            "caption": "Use task-level evidence to distinguish a running program from a successful deliverable."
+          },
+          "idea": [
+            {
+              "text": "Match evidence to the claim: execution, artifact quality, behavior, and revision each need appropriate checks."
+            }
+          ],
+          "takeaway": {
+            "kind": "use",
+            "text": [
+              {
+                "text": "For a coding-agent workflow, report task-level acceptance rather than treating repeated runs as independent tasks."
+              }
+            ]
+          }
+        }
+      ],
+      "glossary": [
+        {
+          "id": "coding2anything",
+          "term": "Coding2Anything",
+          "short": "A framing for using generated code as an interface to produce or control outputs across domains.",
+          "inPaper": "The authors use it to compare code targets, execution, evaluation, and revisions across seven domains.",
+          "visual": null,
+          "slide": 1
+        },
+        {
+          "id": "coding-agent",
+          "term": "Coding agent",
+          "short": "An AI system that writes or uses code to carry out a task.",
+          "inPaper": "Agents write task-specific programs, execute them in existing tools, and may revise them from observations.",
+          "visual": null,
+          "slide": 1
+        },
+        {
+          "id": "domain-runtime",
+          "term": "Domain runtime",
+          "short": "A tool or environment that executes operations for a particular application area.",
+          "inPaper": "A runtime executes generated programs to produce artifacts or act on the world.",
+          "visual": null,
+          "slide": 1
+        },
+        {
+          "id": "interpreter",
+          "term": "Interpreter",
+          "short": "Software that runs a program and returns the results of its operations.",
+          "inPaper": "MathCoder returns actual Python outputs instead of the model’s predicted execution results.",
+          "visual": null,
+          "slide": 4
+        },
+        {
+          "id": "task-completion",
+          "term": "Task completion",
+          "short": "Whether a system has delivered the outcome a task requires.",
+          "inPaper": "The paper distinguishes completion from successful program execution and evaluates task-level acceptance.",
+          "visual": null,
+          "slide": 2
+        },
+        {
+          "id": "task-sufficient-representation",
+          "term": "Task-sufficient representation",
+          "short": "A representation that captures what is needed for a particular task, not necessarily everything about an object.",
+          "inPaper": "The authors ask which represented properties are needed for behavior to persist under new conditions.",
+          "visual": null,
+          "slide": 6
+        }
+      ],
+      "groundedOn": ["hf", "pwc", "fulltext"]
+    },
+    "vi": {
+      "version": 1,
+      "lang": "vi",
+      "slides": [
+        {
+          "section": "big-picture",
+          "kicker": "Bức tranh lớn",
+          "title": "Code thành giao diện sản xuất",
+          "lede": [
+            {
+              "text": "Coding agent",
+              "term": "coding-agent"
+            },
+            {
+              "text": " có thể viết chương trình, chạy bằng công cụ chuyên ngành rồi sửa theo quan sát. "
+            },
+            {
+              "text": "Coding2Anything",
+              "term": "coding2anything"
+            },
+            {
+              "text": " xem đây là cách chung để tạo và điều khiển đầu ra."
+            }
+          ],
+          "visual": {
+            "kind": "compare",
+            "left": {
+              "label": "Phản hồi bằng chữ",
+              "text": "Mô tả kết quả nhưng không tạo ra kết quả bằng công cụ.",
+              "big": "Mô tả",
+              "tone": "plain"
+            },
+            "right": {
+              "label": "Coding2Anything",
+              "text": "Dùng code chạy được để tạo hoặc điều khiển kết quả.",
+              "big": "Sản xuất",
+              "tone": "accent"
+            },
+            "caption": "Code được tạo nối yêu cầu với quá trình sản xuất qua các công cụ chuyên ngành."
+          },
+          "idea": [
+            {
+              "text": "Coding2Anything",
+              "term": "coding2anything"
+            },
+            {
+              "text": " xem code là giao diện nối yêu cầu nhiệm vụ với quá trình thực thi chuyên ngành."
+            }
+          ],
+          "takeaway": {
+            "kind": "matters",
+            "text": [
+              {
+                "text": "Cách nhìn này kết nối "
+              },
+              {
+                "text": "Coding agent",
+                "term": "coding-agent"
+              },
+              {
+                "text": " ở nhiều lĩnh vực, thay vì chỉ xem chúng là công cụ phát triển phần mềm."
+              }
+            ]
+          }
+        },
+        {
+          "section": "problem",
+          "kicker": "Vấn đề cốt lõi",
+          "title": "Chạy được chưa chắc thành công",
+          "lede": [
+            {
+              "text": "Chương trình có thể chạy thành công nhưng vẫn không hoàn thành nhiệm vụ. Sau mỗi lần sửa, cần kiểm tra các yêu cầu còn hiệu lực có được giữ lại hay không."
+            }
+          ],
+          "visual": {
+            "kind": "flow",
+            "stages": [
+              [
+                {
+                  "label": "Yêu cầu",
+                  "detail": "Nêu rõ kết quả mong muốn."
+                }
+              ],
+              [
+                {
+                  "label": "Thực thi",
+                  "detail": "Công cụ chuyên ngành chạy chương trình được tạo.",
+                  "tone": "accent"
+                }
+              ],
+              [
+                {
+                  "label": "Kiểm tra",
+                  "detail": "Đánh giá Task completion và các yêu cầu còn giữ lại."
+                }
+              ]
+            ],
+            "caption": "Chương trình không chỉ cần chạy, mà còn phải tạo ra và giữ đúng những gì nhiệm vụ yêu cầu."
+          },
+          "idea": [
+            {
+              "text": "Chạy thành công, "
+            },
+            {
+              "text": "Task completion",
+              "term": "task-completion"
+            },
+            {
+              "text": " và giữ yêu cầu qua các lần sửa là ba phép kiểm tra khác nhau."
+            }
+          ],
+          "takeaway": {
+            "kind": "matters",
+            "text": [
+              {
+                "text": "Chỉ đánh giá code có chạy hay không có thể bỏ sót hành vi sai hoặc các yêu cầu bị mất."
+              }
+            ]
+          }
+        },
+        {
+          "section": "method",
+          "kicker": "Cách tiếp cận",
+          "title": "So sánh sản xuất ở nhiều lĩnh vực",
+          "lede": [
+            {
+              "text": "Các tác giả tổng hợp hệ thống, phương pháp và benchmark tiêu biểu ở bảy lĩnh vực. Họ xem code tạo ra điều khiển gì, chạy ra sao và kết quả được đánh giá thế nào."
+            }
+          ],
+          "visual": {
+            "kind": "flow",
+            "stages": [
+              [
+                {
+                  "label": "Nhiệm vụ",
+                  "detail": "Xác định code phải điều khiển điều gì."
+                }
+              ],
+              [
+                {
+                  "label": "Chương trình",
+                  "detail": "Tạo code cho nhiệm vụ.",
+                  "tone": "accent"
+                }
+              ],
+              [
+                {
+                  "label": "Domain runtime",
+                  "detail": "Chạy code qua công cụ chuyên ngành."
+                }
+              ],
+              [
+                {
+                  "label": "Kết quả",
+                  "detail": "Kiểm tra kết quả và khả năng cần sửa."
+                }
+              ]
+            ],
+            "caption": "Bài viết xem xét cách code nối nhiệm vụ, công cụ, đầu ra và phản hồi."
+          },
+          "idea": [
+            {
+              "text": "Domain runtime",
+              "term": "domain-runtime"
+            },
+            {
+              "text": ", đích đến của code và bằng chứng thành công là trục tổ chức phần tổng quan."
+            }
+          ],
+          "takeaway": {
+            "kind": "matters",
+            "text": [
+              {
+                "text": "Khung chung này giúp so sánh các ứng dụng khác nhau mà không xem công cụ của chúng là giống hệt nhau."
+              }
+            ]
+          }
+        },
+        {
+          "section": "trick",
+          "kicker": "Mẹo huấn luyện",
+          "title": "Để công cụ xử lý phép tính chính xác",
+          "lede": [
+            {
+              "text": "Trong MathCoder, cùng một checkpoint đã huấn luyện tạo code ở cả hai điều kiện. Trả về đầu ra Python thực tế thay vì kết quả dự đoán giúp tăng độ chính xác trên GSM8K và MATH."
+            }
+          ],
+          "visual": {
+            "kind": "flow",
+            "stages": [
+              [
+                {
+                  "label": "Yêu cầu",
+                  "detail": "Chuyển nhiệm vụ thành một phép tính."
+                }
+              ],
+              [
+                {
+                  "label": "Python",
+                  "detail": "Chạy phép tính được tạo trong Interpreter.",
+                  "tone": "accent"
+                }
+              ],
+              [
+                {
+                  "label": "Đầu ra",
+                  "detail": "Dùng kết quả thực tế thay vì kết quả dự đoán."
+                }
+              ]
+            ],
+            "caption": "Giao phép tính chính xác cho công cụ có thể hữu ích, nhưng chọn đúng phép tính vẫn là việc của model."
+          },
+          "idea": [
+            {
+              "text": "Interpreter",
+              "term": "interpreter"
+            },
+            {
+              "text": " xác định phép tính trả về gì, nhưng model vẫn phải xây dựng đúng phép tính cần thực hiện."
+            }
+          ],
+          "takeaway": {
+            "kind": "use",
+            "text": [
+              {
+                "text": "Khi nhiệm vụ phụ thuộc vào phép tính chính xác, kết quả so sánh ủng hộ việc trả về đầu ra từ "
+              },
+              {
+                "text": "Interpreter",
+                "term": "interpreter"
+              },
+              {
+                "text": "."
+              }
+            ]
+          }
+        },
+        {
+          "section": "result",
+          "kicker": "Kết quả",
+          "title": "Thực thi thực tế giúp tăng độ chính xác",
+          "lede": [
+            {
+              "text": "So sánh có kiểm soát của MathCoder giữ nguyên checkpoint đã huấn luyện. Trên cả GSM8K và MATH, độ chính xác cao hơn khi hệ thống nhận đầu ra Python thực tế."
+            }
+          ],
+          "visual": {
+            "kind": "bars",
+            "unit": "%",
+            "max": 100,
+            "bars": [
+              {
+                "label": "Dự đoán, GSM8K",
+                "value": 54.1
+              },
+              {
+                "label": "Thực tế, GSM8K",
+                "value": 79.9,
+                "note": "Cùng checkpoint đã huấn luyện",
+                "highlight": true
+              },
+              {
+                "label": "Dự đoán, MATH",
+                "value": 16.9
+              },
+              {
+                "label": "Thực tế, MATH",
+                "value": 45.9,
+                "note": "Cùng checkpoint đã huấn luyện",
+                "highlight": true
+              }
+            ],
+            "caption": "Độ chính xác của MathCoder tăng khi đầu ra Python thực tế thay cho kết quả thực thi dự đoán."
+          },
+          "idea": [
+            {
+              "text": "Trong so sánh này, giao việc thực thi giúp ích nhưng không loại bỏ nhu cầu chọn phép tính phù hợp."
+            }
+          ],
+          "takeaway": {
+            "kind": "matters",
+            "text": [
+              {
+                "text": "Mức tăng được báo cáo cho thấy riêng giá trị của phản hồi từ thực thi thực tế trên hai benchmark này."
+              }
+            ]
+          }
+        },
+        {
+          "section": "limits",
+          "kicker": "Giới hạn",
+          "title": "Biểu diễn phải phù hợp nhiệm vụ",
+          "lede": [
+            {
+              "text": "Code có thể biểu diễn cấu trúc, trạng thái và quy tắc thay đổi. Mức đủ tùy nhiệm vụ: robot mở cửa cũng cần quan sát về trạng thái và phản hồi của cửa."
+            }
+          ],
+          "visual": {
+            "kind": "rows",
+            "rows": [
+              {
+                "tag": "Cấu trúc",
+                "text": "Hình học có thể mô tả hình dạng của một vật thể.",
+                "tone": "plain"
+              },
+              {
+                "tag": "Trạng thái và thay đổi",
+                "text": "Ràng buộc và quy tắc có thể mô tả chuyển động hoặc tương tác.",
+                "tone": "plain"
+              },
+              {
+                "tag": "Đủ cho nhiệm vụ",
+                "text": "Quy trình vật lý có thể cần thêm quan sát và thông tin trạng thái.",
+                "tone": "accent"
+              },
+              {
+                "tag": "Câu hỏi mở",
+                "text": "Những thuộc tính được biểu diễn nào giữ hành vi đúng trong điều kiện mới?",
+                "tone": "bad"
+              }
+            ],
+            "footer": {
+              "text": "Các tác giả để ngỏ đây như một câu hỏi nghiên cứu.",
+              "tone": "plain"
+            },
+            "caption": "Code có thể biểu diễn vật thể hoặc quy trình, nhưng Task-sufficient representation là một câu hỏi riêng."
+          },
+          "idea": [
+            {
+              "text": "Biểu diễn đầy đủ và biểu diễn đủ cho một nhiệm vụ cụ thể là hai mục tiêu khác nhau."
+            }
+          ],
+          "takeaway": {
+            "kind": "matters",
+            "text": [
+              {
+                "text": "Bài viết xem "
+              },
+              {
+                "text": "Task-sufficient representation",
+                "term": "task-sufficient-representation"
+              },
+              {
+                "text": " là điều cần kiểm tra bằng cách thay đổi những gì code nắm bắt."
+              }
+            ]
+          }
+        },
+        {
+          "section": "use",
+          "kicker": "Cách áp dụng",
+          "title": "Đánh giá trọn vẹn nhiệm vụ sản xuất",
+          "lede": [
+            {
+              "text": "Với sản phẩm có thể sửa, một lần chạy thành công chỉ là một phần bằng chứng. Cần kiểm tra kết quả, hành vi bắt buộc và thuộc tính được giữ qua các lần sửa."
+            }
+          ],
+          "visual": {
+            "kind": "rows",
+            "rows": [
+              {
+                "tag": "Thực thi",
+                "text": "Log build có thể cho biết chương trình đã chạy hay chưa.",
+                "tone": "plain"
+              },
+              {
+                "tag": "Sản phẩm",
+                "text": "Kiểm tra kết quả được bàn giao so với mục đích sử dụng.",
+                "tone": "accent"
+              },
+              {
+                "tag": "Hành vi",
+                "text": "Kiểm tra hành vi bắt buộc, gồm cả trường hợp biên và đầu vào chưa thấy.",
+                "tone": "plain"
+              },
+              {
+                "tag": "Sửa đổi",
+                "text": "Kiểm tra các chỉnh sửa được yêu cầu có giữ yêu cầu còn hiệu lực hay không.",
+                "tone": "good"
+              }
+            ],
+            "footer": {
+              "text": "Đảm bảo đơn vị đánh giá khớp với nhận định cần chứng minh.",
+              "tone": "accent"
+            },
+            "caption": "Dùng bằng chứng ở cấp nhiệm vụ để phân biệt chương trình đang chạy với sản phẩm bàn giao thành công."
+          },
+          "idea": [
+            {
+              "text": "Khớp bằng chứng với nhận định: thực thi, chất lượng sản phẩm, hành vi và sửa đổi đều cần phép kiểm tra phù hợp."
+            }
+          ],
+          "takeaway": {
+            "kind": "use",
+            "text": [
+              {
+                "text": "Với quy trình "
+              },
+              {
+                "text": "Coding agent",
+                "term": "coding-agent"
+              },
+              {
+                "text": ", hãy báo cáo mức chấp nhận ở cấp nhiệm vụ thay vì xem các lần chạy lặp là nhiệm vụ độc lập."
+              }
+            ]
+          }
+        }
+      ],
+      "glossary": [
+        {
+          "id": "coding2anything",
+          "term": "Coding2Anything",
+          "short": "Khung dùng code được tạo làm giao diện để tạo hoặc điều khiển đầu ra ở nhiều lĩnh vực.",
+          "inPaper": "Các tác giả dùng khung này để so sánh đích của code, thực thi, đánh giá và sửa đổi ở bảy lĩnh vực.",
+          "visual": null,
+          "slide": 1
+        },
+        {
+          "id": "coding-agent",
+          "term": "Coding agent",
+          "short": "Hệ thống AI viết hoặc dùng code để thực hiện một nhiệm vụ.",
+          "inPaper": "Agent viết chương trình cho từng nhiệm vụ, chạy chúng bằng công cụ sẵn có và có thể sửa theo quan sát.",
+          "visual": null,
+          "slide": 1
+        },
+        {
+          "id": "domain-runtime",
+          "term": "Domain runtime",
+          "short": "Công cụ hoặc môi trường thực thi các thao tác trong một lĩnh vực cụ thể.",
+          "inPaper": "Runtime chạy chương trình được tạo để tạo sản phẩm hoặc tác động lên thế giới.",
+          "visual": null,
+          "slide": 3
+        },
+        {
+          "id": "interpreter",
+          "term": "Interpreter",
+          "short": "Phần mềm chạy chương trình và trả về kết quả các thao tác của chương trình.",
+          "inPaper": "MathCoder trả về đầu ra Python thực tế thay vì kết quả thực thi do model dự đoán.",
+          "visual": null,
+          "slide": 4
+        },
+        {
+          "id": "task-completion",
+          "term": "Task completion",
+          "short": "Hệ thống có tạo ra kết quả mà nhiệm vụ yêu cầu hay không.",
+          "inPaper": "Bài viết phân biệt việc hoàn thành với chạy chương trình thành công và đánh giá mức chấp nhận ở cấp nhiệm vụ.",
+          "visual": null,
+          "slide": 2
+        },
+        {
+          "id": "task-sufficient-representation",
+          "term": "Task-sufficient representation",
+          "short": "Biểu diễn nắm bắt những gì một nhiệm vụ cần, không nhất thiết mọi đặc điểm của vật thể.",
+          "inPaper": "Các tác giả hỏi thuộc tính nào cần được biểu diễn để hành vi vẫn đúng trong điều kiện mới.",
+          "visual": null,
+          "slide": 6
+        }
+      ],
+      "groundedOn": ["hf", "pwc", "fulltext"]
+    }
+  },
+  "grid": {
+    "kind": "grid",
+    "cols": 4,
+    "cells": [
+      "off",
+      "on",
+      "on",
+      "off",
+      "off",
+      "hot",
+      "on",
+      "off",
+      "off",
+      "hot",
+      "on",
+      "off",
+      "off",
+      "on",
+      "on",
+      "off"
+    ],
+    "legend": [
+      {
+        "state": "on",
+        "label": "Other image tokens"
+      },
+      {
+        "state": "off",
+        "label": "Unrelated region"
+      },
+      {
+        "state": "hot",
+        "label": "Same object across views"
+      }
+    ],
+    "caption": "Conceptual view: attention stays with the same object instead of its old image location."
+  }
+}

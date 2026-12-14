@@ -1112,6 +1112,20 @@ manual `DELETE` or `UPDATE`):
   The step and the script rebuild the values. Objects the proxy wrote to
   `OG_CACHE` under `paper-thumb/` are harmless and can stay.
 
+## 0109_paper_trend_days.sql
+
+- Change: adds `paper_trend_days` (one row per paper and UTC day: trend
+  score and rank, top ranks only) and `paper_decks` (one Deck JSON per paper
+  and language). The `paper-dossier` step writes the day's trend rows once a
+  day with `ON CONFLICT DO NOTHING`; /papers reads both tables for the
+  sparkline and the deck figures.
+- Risk: additive. An older Worker ignores both tables. `paper_decks` starts
+  empty: nothing writes it until the deck step lands, and /papers shows
+  papers without a deck until then.
+- Rollback: roll the Worker back, then
+  `DROP TABLE IF EXISTS paper_trend_days; DROP TABLE IF EXISTS paper_decks;`.
+  Trend days cannot be rebuilt: the inputs of a past day are not kept.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

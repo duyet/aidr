@@ -51,6 +51,7 @@ import {
   pickThumbnail,
   saveThumbnail,
 } from "./thumbnail.js";
+import { recordTrendDay } from "./trend-day.js";
 import { loadTrendCandidates } from "./trend-load.js";
 
 /** The papers by trend score that a sweep looks at. */
@@ -442,6 +443,8 @@ export interface SweepResult {
   subrequests: number;
   firecrawl: number;
   notes: string[];
+  /** Rows written to `paper_trend_days` this run (0 when the day was already written). */
+  trendDayRows?: number;
 }
 
 export interface SweepOptions {
@@ -511,6 +514,13 @@ export async function sweepDossiers(
     firecrawl: 0,
     notes: [],
   };
+  try {
+    result.trendDayRows = await recordTrendDay(db, candidates, nowMs);
+  } catch (error) {
+    result.notes.push(
+      `trend day failed: ${error instanceof Error ? error.message : "error"}`
+    );
+  }
   if (due.length === 0) return result;
   const gate = new FirecrawlGate(
     env.FIRECRAWL_API_KEY,

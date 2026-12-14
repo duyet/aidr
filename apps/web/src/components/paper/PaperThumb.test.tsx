@@ -3,7 +3,10 @@
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { PaperOfDay } from "../../lib/paper";
-import { PaperOfDayView } from "./PaperOfDayView";
+import type { PaperCard as Card } from "../../lib/paper-board";
+import type { Deck } from "../../lib/paper-deck";
+import fixture from "../papers/__fixtures__/decks.json";
+import { PaperCard, PaperFeature } from "../papers/PaperCard";
 import { PaperThumb } from "./PaperThumb";
 
 afterEach(cleanup);
@@ -66,8 +69,64 @@ describe("PaperThumb", () => {
   });
 });
 
-describe("PaperOfDayView thumbnail slot", () => {
-  const paper: PaperOfDay = {
+const deck = fixture["2612.11844"].en as unknown as Deck;
+
+function card(over: Partial<Card>): Card {
+  return {
+    paper_id: "2612.11463",
+    title: "CausalViT: A Native Causal Vision Encoder",
+    authors: [],
+    listed_on: "2026-12-11",
+    upvotes: 90,
+    paper_url: "https://arxiv.org/abs/2612.11463",
+    rank: 13,
+    trend: [
+      { day: "2026-12-12", score: 1, rank: 15 },
+      { day: "2026-12-13", score: 1, rank: 14 },
+      { day: "2026-12-14", score: 1, rank: 13 },
+    ],
+    deck: null,
+    deck_elsewhere: false,
+    thumbnail_url: SRC,
+    facts: null,
+    stories: 0,
+    models: 0,
+    ...over,
+  };
+}
+
+describe("a ranked paper's picture", () => {
+  it("shows the thumbnail, the trend and the arXiv source for a paper with no deck", () => {
+    const { container } = render(<PaperCard card={card({})} lang="en" />);
+    const article = container.querySelector("article");
+    expect(article?.querySelector("img")?.getAttribute("src")).toBe(SRC);
+    expect(article?.querySelector('[data-trend="spark"]')).not.toBeNull();
+    expect(
+      article?.querySelector('a[href="https://arxiv.org/abs/2612.11463"]')
+    ).not.toBeNull();
+  });
+
+  it("draws the initials tile when a paper with no deck has no thumbnail", () => {
+    const { container } = render(
+      <PaperCard card={card({ thumbnail_url: null })} lang="en" />
+    );
+    expect(container.querySelector("[data-paper-tile]")?.textContent).toBe(
+      "CA"
+    );
+    expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("keeps the deck's figure first when a deck exists", () => {
+    const { container } = render(<PaperCard card={card({ deck })} lang="en" />);
+    const summary = container.querySelector("summary");
+    expect(summary?.querySelector("[data-visual]")).not.toBeNull();
+    expect(summary?.querySelector("img")).toBeNull();
+    expect(summary?.querySelector("[data-paper-tile]")).toBeNull();
+  });
+});
+
+describe("the paper of the day's picture", () => {
+  const pick: PaperOfDay = {
     date: "2026-12-11",
     item_id: "abc",
     paper_id: "2612.11463",
@@ -81,21 +140,31 @@ describe("PaperOfDayView thumbnail slot", () => {
     explainer_vi: null,
     related_news: [],
     models: [],
+    lead_figure: { en: null, vi: null },
   };
 
-  it("puts the picture in the header, beside the title", () => {
-    const { container } = render(<PaperOfDayView paper={paper} lang="en" />);
-    const header = container.querySelector("header");
-    expect(header?.querySelector("img")?.getAttribute("src")).toBe(SRC);
-    expect(header?.querySelector("h1")?.textContent).toContain("CausalViT");
+  it("leads with the thumbnail when there is no deck figure and no diagram", () => {
+    const { container } = render(
+      <PaperFeature pick={pick} card={null} lang="en" />
+    );
+    expect(container.querySelector("summary img")?.getAttribute("src")).toBe(
+      SRC
+    );
+    expect(container.querySelector("summary h2")?.textContent).toContain(
+      "CausalViT"
+    );
   });
 
-  it("keeps a tile in the header for a paper with no picture", () => {
+  it("keeps a tile for a pick with no picture", () => {
     const { container } = render(
-      <PaperOfDayView paper={{ ...paper, thumbnail_url: null }} lang="en" />
+      <PaperFeature
+        pick={{ ...pick, thumbnail_url: null }}
+        card={null}
+        lang="en"
+      />
     );
     expect(
-      container.querySelector("header [data-paper-tile]")?.textContent
+      container.querySelector("summary [data-paper-tile]")?.textContent
     ).toBe("CA");
   });
 });

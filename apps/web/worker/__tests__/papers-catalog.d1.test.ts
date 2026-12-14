@@ -55,6 +55,7 @@ const MIGRATIONS = [
   "0099_model_release_benchmarks.sql",
   "0101_model_release_history.sql",
   "0108_paper_thumbnails.sql",
+  "0109_paper_trend_days.sql",
 ];
 const fixture = (name: string) =>
   readFileSync(path.join(ROOT, "worker/sources/__fixtures__", name), "utf8");
@@ -158,6 +159,8 @@ afterAll(async () => {
 
 beforeEach(async () => {
   for (const t of [
+    "paper_decks",
+    "paper_trend_days",
     "paper_models",
     "paper_stories",
     "papers",
