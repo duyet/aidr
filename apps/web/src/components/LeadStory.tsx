@@ -50,7 +50,6 @@ export function LeadStory({ item, lang }: { item: FeedItem; lang: Lang }) {
                   ? title.lang
                   : undefined
             }
-            className="hover:underline hover:underline-offset-4"
           >
             <KeywordText
               text={title.text}

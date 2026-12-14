@@ -300,7 +300,7 @@ export function StoryRow({
                         : undefined
                   }
                   onClick={onTitleClick}
-                  className="hover:underline hover:underline-offset-2 focus-visible:rounded-[6px]"
+                  className="focus-visible:rounded-[6px]"
                 >
                   <KeywordText
                     text={title.text}

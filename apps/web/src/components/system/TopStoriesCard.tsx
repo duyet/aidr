@@ -54,12 +54,7 @@ export function TopStoriesCard() {
                       {c.stories.map((s) => (
                         <tr key={s.id}>
                           <td className="max-w-0 truncate pr-2">
-                            <a
-                              href={`/${s.id.slice(0, 8)}`}
-                              className="hover:underline"
-                            >
-                              {s.title}
-                            </a>
+                            <a href={`/${s.id.slice(0, 8)}`}>{s.title}</a>
                           </td>
                           <td className="text-right tabular-nums">{s.opens}</td>
                           <td className="text-right tabular-nums">
