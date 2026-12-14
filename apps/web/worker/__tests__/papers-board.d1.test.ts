@@ -19,6 +19,7 @@ const MIGRATIONS = [
   "0001_init.sql",
   "0002_item_sources.sql",
   "0005_duplicate_of.sql",
+  "0006_item_content.sql",
   "0089_paper_of_day.sql",
   "0090_model_releases.sql",
   "0098_papers.sql",
