@@ -2693,6 +2693,25 @@ request never reaches AnyRouter. The web `/models` list and the app's release
 screen show an "AnyRouter" link only when it is set. A link is not a ranking
 input and changes no score.
 
+**Official post.** `announcement_url` (migration 0103) is the lab's own
+release post, shown as "Official post" ("Bài công bố") on `/models`. It
+is filled by the `model-announcements` ingest step
+(`worker/model-releases/announcements.ts`), after `model-anyrouter`, for
+models that have none: first the model's `source_url` (Epoch's link) when
+its host is one of the official hosts of that model's lab (`LAB_POST_HOSTS`,
+by `labId`; `huggingface.co/blog/<lab>/...`; for a lab with no entry, a host
+named after it, such as `elevenlabs.io`), else the earliest stored item, not
+rejected, on those hosts whose title writes out the model or family name
+(`modelNamePattern`) and that came out from one day before the release to two
+weeks after. An arXiv paper, a GitHub repo, a Hugging Face model card, a bare
+host or another lab's page is never an announcement. No web search and no
+model call is made; Hugging Face model cards and OpenRouter give no post link.
+A stored value is never replaced, so a rerun writes nothing once every
+findable model has one; a model with none is tried again for 200 days after
+its release. A dry run over a copy of production on 2026-12-14 found a post
+for 608 of 1388 models, 605 from `source_url` and 3 from stored items. It
+is not a ranking input.
+
 **Logos.** `logo` is the first that exists of: (1) a curated mark of a
 major lab (OpenAI, Anthropic, Google/DeepMind, Meta, Mistral, xAI, DeepSeek,
 Alibaba/Qwen, Microsoft, NVIDIA, Cohere, Moonshot, Zhipu/Z.AI, MiniMax,
@@ -2730,6 +2749,22 @@ public (`max-age=300`), an invalid one is a 400. ETag supported. Body:
   days: number | null; // null for a history page
   before: string | null;
   filter: "all" | "upstream" | "flagship";
+  criteria: {
+    // the filters applied, invalid values dropped
+    labs: string[];
+    weights: "open" | "closed" | null;
+    ctx_min: number | null;
+    ctx_max: number | null;
+    params_min: number | null;
+    params_max: number | null;
+  };
+  facets: {
+    // first page only (no `before`, no `days`), else null
+    labs: { key: string; name: string; count: number }[];
+    weights: { open: number; closed: number };
+    params: { known: number; min: number | null; max: number | null }; // billions
+    context: { known: number; min: number | null; max: number | null }; // tokens
+  } | null;
   next_before: string | null; // the next page's before; null at the end
   credit: {
     name: string;
@@ -2762,7 +2797,8 @@ public (`max-age=300`), an invalid one is a 400. ETag supported. Body:
       task: string | null;
       weights_url: string | null;
       api_url: string | null;
-      source_url: string | null; // the announcement, from the history
+      source_url: string | null; // the announcement or paper, from the history
+      announcement_url: string | null; // the lab's own release post, null when none was found
       benchmarks: {
         dataset: string;
         metric: string;
@@ -2827,6 +2863,23 @@ stated size of 100B or more, or 60B or more when Epoch marks it notable. It
 is computed at write time and by the reclassify pass, never per request; a
 table edit reaches old rows on the next backfill run. The release carries
 `upstream` (every model in it) and `flagship` (any model in it).
+
+Filters. Besides `filter`, `GET /api/models` takes `labs` (comma separated
+lab keys, several are OR), `weights` (`open` or `closed`, the same test as
+`kind`), `ctx_min` and `ctx_max` (tokens), `params_min` and `params_max`
+(billions of parameters). They combine with `filter` and with each other
+(AND), and a value that does not parse is dropped. A lab key is `labId` of
+the organization (`openai`, `google`, `zai`; an organization with no curated
+lab is its own letters and digits), so `Google DeepMind, Google Research`
+and `google` are one lab. A range matches only a model that states the spec:
+one with no `params` or `context_tokens` is left out as soon as a bound on
+it is set. Every filter is in the SQL's WHERE, before the day paging, so a
+filtered page is never empty while an older match exists. The client sends
+the same filters with `before=<next_before>` for the next page. `facets`
+describe the whole history, not the current filter, so the sheet's counts do
+not move while a reader picks. On 2026-12-14 production stated `context_tokens`
+for 1 of 1388 models, so `ctx_*` leaves almost every row out until more
+context windows are known; `facets.context.known` says how many are.
 
 Paging. Without `days`, `/api/models` returns one page of the history:
 `filter` `all` | `upstream` | `flagship` applied in SQL, `limit`

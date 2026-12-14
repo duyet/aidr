@@ -243,7 +243,23 @@ function ReleaseCard({
                     </a>
                   </>
                 ) : null}
-                {model.source_url && !model.weights_url && !model.api_url ? (
+                {model.announcement_url ? (
+                  <>
+                    {" "}
+                    <a
+                      href={model.announcement_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-accent hover:underline"
+                    >
+                      {vi ? "Bài công bố" : "Official post"}
+                    </a>
+                  </>
+                ) : null}
+                {model.source_url &&
+                !model.announcement_url &&
+                !model.weights_url &&
+                !model.api_url ? (
                   <>
                     {" "}
                     <a

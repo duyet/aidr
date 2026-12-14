@@ -25,6 +25,7 @@ function d1() {
     "0099_model_release_benchmarks.sql",
     "0101_model_release_history.sql",
     "0102_model_anyrouter.sql",
+    "0103_model_announcement.sql",
   ])
     raw.exec(migration(name));
   const statement = (sql: string, args: unknown[] = []) => ({
