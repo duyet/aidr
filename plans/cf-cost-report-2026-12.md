@@ -154,3 +154,112 @@ There is no automatic migration or automatic code change. Indexes and queries st
 5. **`workflow_runs` is never pruned**: 34 MB of the 145 MB database.
 6. **`/null`**: headless clients request it as an image (0.5% of CPU). No source was found in the app code.
 7. **AI;DR account**: delete the stale copy or finish the move.
+
+
+## Re-measured 2026-12-14
+
+Branch `perf/cf-cost`. Read-only: Cloudflare GraphQL analytics, `wrangler d1 insights`, Workers Observability events, remote D1 `SELECT`s. Windows: 30 days = 11-14 to 12-14, 7 days = 12-07 to 12-14. This section builds on the baseline above and on `plans/cache-scale-2026-12.md` and `plans/architect-edge-cache.md`, whose changes are in master (the edition purge reports `purge on record: yes`). It does not redo them.
+
+### Prices
+
+Workers Paid: requests 10M included, then $0.30 per million. CPU 30M ms included, then $0.02 per million ms. A Workers Cache hit bills as a request and costs no CPU. Static asset requests are free (source: https://developers.cloudflare.com/workers/platform/pricing/, read 2026-12-14).
+
+D1 Paid: rows read 25B included, then $0.001 per million. Rows written 50M included, then $1.00 per million. Storage 5 GB included, then $0.75 per GB-month. An index write counts as a row written (source: https://developers.cloudflare.com/d1/platform/pricing/, read 2026-12-14).
+
+### Which items are at the margin
+
+The account (`7df185a1…`, shared with the AnyRouter Workers) over 30 days, measured with GraphQL and no script filter:
+
+| Item | Account total | Included | aidr is priced at |
+|---|---|---|---|
+| Worker invocations | 17.1M (plus cache hits) | 10M | the margin: $0.30 per million |
+| Worker CPU | 414.9M ms | 30M | the margin: $0.02 per million ms |
+| D1 rows written | 72.4M | 50M | the margin: $1 per million |
+| D1 rows read | 10.7B | 25B | **$0**: a cheaper query saves latency, not money |
+| D1 storage | aidr 158 MB | 5 GB | $0 |
+
+The cost report's claim that the account is past its allowances holds for requests, CPU and writes, and does not hold for rows read.
+
+### Usage and cost, aidr only
+
+| Driver | 7 days (measured) | 30 days (measured) | Cost per 30 days at the margin (estimate) | Share | Source |
+|---|---|---|---|---|---|
+| Billed requests (hits included) | 1.68M (240K a day) | about 7.2M | $2.16 | 41% | `bench:cf --usage`, 7-day average |
+| Worker invocations | 534K (76K a day) | 1.80M | included in the line above | | GraphQL `workersInvocationsAdaptive` |
+| Worker CPU | 22.0B us = 22.0M ms | 95.8M ms | $1.92 | 37% | same; p50 13.8 ms, p99 336 ms, 0 errors |
+| D1 rows written | 324K (46K a day, rising) | 1.11M | $1.11 | 21% | `d1AnalyticsAdaptiveGroups` |
+| D1 rows read | 322M (46M a day) | 1.36B | $0 | 0% | same |
+| D1 storage | | 158 MB | $0.12 at list | 2% | `size_after` of a D1 query |
+| Total | | | about $5.2 | | |
+
+Changes against the 12-10 baseline: requests a day 192K to 240K, CPU 3.17M to 3.03M ms a day, rows written 37K to 46K, cache hit share 65% to 59%, rows read flat at 46M. Deploys fail to explain the hit share: see below.
+
+No single item can save more than about $2 a month. A change that removes a tenth of a driver is worth 10 to 20 cents. This section lists what the numbers allow, and says where a number is too small to act on.
+
+### Where Worker CPU goes now
+
+About 7,600 sampled invocation events (5% sample) over about 42 hours, capped at 2,000 events per 6-hour window. The share is a share of sampled CPU, measured.
+
+| Route | Events | Share of CPU | p50 | p99 |
+|---|---|---|---|---|
+| Story page `/{id}` | 2,745 | 41.5% | 9 ms | 206 ms |
+| OG image `/api/og/*` | 281 | 12.8% | 12 ms | 1,241 ms |
+| Home `/` | 339 | 7.5% | 8 ms | 532 ms |
+| Thumbnails | 989 | 5.3% | 9 ms | 59 ms |
+| Ingest workflow | 6 | 5.1% | | |
+| Day pages `/date/*` | 176 | 4.2% | 17 ms | 475 ms |
+| `/api/feed` | 161 | 3.6% | 47 ms | 260 ms |
+| `/sign-in` | 180 | 3.3% | 40 ms | 187 ms |
+| `/api/story/{id}.md` | 795 | 3.0% | 9 ms | 37 ms |
+| `/feed.xml` | 45 | 2.8% | 141 ms | 469 ms |
+
+- The story page p50 fell from 59 ms to 9 ms since the 12-10 report. 20% of story hits still run over 40 ms: those are renders. `aidr-static-pages` (the static pre-render job) is in production and is 10% of story CPU. Story pages belong to that lane, so this branch does not touch them.
+- OG: 49 of 281 sampled requests rendered (over 100 ms, 620 ms each on average) and make 91% of OG CPU. 59% were a 302 to the stored card. A render happens once per story, then R2 keeps the PNG. It is bounded by the number of new stories a day.
+- The ingest alarm is every 30 minutes, 48 runs a day. In the sample the workflow is 5.1% of CPU (about 2.2 s a run).
+- Visitors that identify as a browser are 56% of CPU. The verified-bot classes (search, AI crawler, AI search, preview) add 19%.
+
+### Page cache states (Worker-run page requests, 3 days, scaled from the 5% sample)
+
+MISS 49,360, R2 29,880, STALE 5,660, HIT 5,300.
+
+**Deploys do not explain the misses.** There were 5 to 23 successful deploys a day. In the 28 hours that had a deploy in them or just before, the page cache MISS rate was 696 an hour. In the 45 hours without one it was 670 an hour (MISS share 52% against 56%). So `cache.cross_version_cache = true` would not cut page renders. Misses are the long tail that crawlers walk. It could still help the 7-day thumbnail and OG copies. That is not measured, so it is not changed here. It stays an owner decision (`plans/cache-scale-2026-12.md`, decision 2).
+
+### Which public GET routes are cached
+
+Every public edition and archive route already sends `Cache-Control` with `s-maxage` (`src/lib/edge-cache.ts`, `edge-policy.ts`, `system-api.ts`, `day-archive.ts`, `locale-response.ts`, the route files). Bare `/` and `/{id}` without `?lang=` are private by design (the language comes from a cookie). `[cache] enabled = true` is set in `wrangler.toml`. `/sign-in` is the one hot public page with no shared lifetime. Its 3.3% of CPU is $0.06 a month, so it is left.
+
+### D1: top queries, 7 days
+
+`wrangler d1 insights DB --time-period 7d`. Rows read cost $0 here. The time column is latency on a cache fill.
+
+| Query | Calls | Rows read | D1 time | Call site | State |
+|---|---|---|---|---|---|
+| Feed list, two variants (`published_at` window, read counts per row) | 13,651 | 82.4M | 846 s | `src/lib/feed-queries.ts` | open: runs on edge fills only |
+| Sitemap month counts (full scan, per-row `translations` lookup) | 625 | 29.5M | 303 s | `src/lib/sitemap.ts` `MONTH_COUNTS_SQL` | open |
+| Day grouped list | 1,433 | 16.6M | 123 s | `src/lib/calendar-queries.ts` | open |
+| Category counts | 28,440 | 16.1M | 26 s | `src/lib/feed-queries.ts:466` | open |
+| Ingest rescore read (merged members) | 490 | 13.7M | 215 s | `worker/ranking.ts` | ingest |
+| Item sources for a list | 6,241 | 12.5M | 99 s | feed | open |
+| Sitemap shard rows | 1,410 | 12.5M | 85 s | `src/lib/sitemap.ts` | open |
+| `learned_keywords` read (326 rows a call) | 23,693 | 7.7M | 12 s | `worker/topic-learning.ts` | ingest, called about 70 times a run |
+| Story by short id | 221,485 | 7.8M | 170 s | story page, API, OG | by design |
+
+Reader queries are about 90% of rows read. Ingest is about 10% (rescore, backfill, topic learning). None of these is worth an index or a rewrite for cost: the largest, the feed list, would save $0 of rows read.
+
+### D1 writes, 1 day (the cost driver that grows)
+
+Rows written a day: 31K on 12-11, 74K on 12-12, 61K on 12-13. Write queries rose from about 3.7K to 16-18K a day. Insights for the last day (`--sort-by writes`), all ingest:
+
+| Statement | Statements | Rows written | Note |
+|---|---|---|---|
+| `INSERT INTO papers` upsert | 10,507 | 11,016 | guarded by a WHERE. 767 papers changed in 24 h and 621 are new, so a row is rewritten about every hour while it trends. By design, close to trend ranking: left alone |
+| `INSERT INTO story_related` upsert | 3,471 | 10,413 | no change guard. Only 1,178 rows are new in 24 h, so about two of three statements rewrite an existing row (about 3 rows with its indexes) |
+| `UPDATE items SET rank_score` | 34 | 8,940 | ranking: left alone |
+| `INSERT INTO model_releases` upsert | 1,251 | 4,969 | no change guard, `updated_at` is written every run. The column is read nowhere |
+| `INSERT INTO llm_calls` | 789 | 3,156 | the call log, 4 rows a call with its indexes |
+| `INSERT INTO sources` seed | 50 | 3,050 | no change guard: all 61 rows rewritten every run |
+| `DELETE FROM story_related` prune | 3,040 | 2,979 | |
+
+### Changes in this branch
+
+See the next section, filled in as each change lands.
