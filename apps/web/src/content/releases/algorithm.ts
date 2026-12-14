@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-14",
     text: {
+      en: "A model chain now survives a bad API key as well as a bad model. The AnyRouter key, and the keys for Firecrawl, Artificial Analysis, GitHub and Cloudflare analytics, can each hold a list. When a key is refused (bad or revoked, out of credit, or rate limited), the same model is tried with the next key before the chain moves to the next model, so the preferred model keeps its place. A refused key is skipped by later calls for a few minutes. A server error, a timeout or a bad request never moves to another key. Ranking, scoring and prompts do not change, and a single key behaves as before.",
+      vi: "Chuỗi model giờ chịu được cả khóa API hỏng chứ không chỉ model hỏng. Khóa AnyRouter, cùng khóa của Firecrawl, Artificial Analysis, GitHub và thống kê Cloudflare, đều có thể là một danh sách. Khi một khóa bị từ chối (sai hoặc bị thu hồi, hết số dư, hoặc bị giới hạn tốc độ), hệ thống thử lại chính model đó với khóa kế tiếp trước khi chuyển sang model sau, nên model được ưu tiên vẫn giữ vị trí. Khóa bị từ chối sẽ được các lần gọi sau bỏ qua trong vài phút. Lỗi máy chủ, quá thời gian hoặc yêu cầu sai không bao giờ chuyển sang khóa khác. Xếp hạng, chấm điểm và prompt không đổi, và nếu chỉ có một khóa thì mọi thứ vẫn như cũ.",
+    },
+  },
+  {
+    date: "2026-12-14",
+    text: {
       en: "Reader reports can now rewrite a summary. When two different readers report the same summary within 48 hours, it is written again once, and the reasons they gave (a wrong fact, a wrong number, unclear, too long or too short) go to the model as things to fix. The new text passes the same checks as the first. If two more readers report the new version, it is hidden and readers get the short card summary in their own language. A report on a card summary or its Vietnamese translation sends that text back to the writer once. At most 20 summaries are repaired a day. Reports never change a story's score or its place in the edition.",
       vi: "Báo cáo của độc giả giờ có thể khiến một bản tóm tắt được viết lại. Khi hai độc giả khác nhau báo cáo cùng một bản tóm tắt trong vòng 48 giờ, bản đó được viết lại một lần, và lý do họ nêu (sai dữ kiện, sai số liệu, khó hiểu, quá dài hoặc quá ngắn) được gửi cho model như những điều cần sửa. Bản mới phải qua các bước kiểm tra như bản đầu. Nếu hai độc giả nữa báo cáo bản mới, bản đó bị ẩn và độc giả nhận tóm tắt ngắn trên thẻ bằng ngôn ngữ của mình. Báo cáo về tóm tắt trên thẻ hoặc bản dịch tiếng Việt của nó sẽ đưa văn bản đó quay lại cho model viết một lần. Mỗi ngày sửa tối đa 20 bản tóm tắt. Báo cáo không bao giờ đổi điểm của tin hay vị trí của tin trong bản tin.",
     },

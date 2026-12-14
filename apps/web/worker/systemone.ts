@@ -6,6 +6,7 @@ import {
   MODALITIES,
   type Modality,
 } from "../src/lib/tag-facets.js";
+import { fetchWithApiKeys, parseApiKeys } from "./api-keys.js";
 import { IMPORTANCE_RUBRIC } from "./importance-rubric.js";
 import { isTrippedForRun, recordRunOutcome } from "./llm/breaker.js";
 import { logLlmCall, newLlmCallId } from "./llm/call-log.js";
@@ -211,24 +212,27 @@ export async function callSystemOne(
   };
   let res: Response;
   try {
-    res = await fetch(`${baseUrl}/systemone`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${env.ANYROUTER_API_KEY}`,
-        "HTTP-Referer": "https://aidr.today",
-        "X-Title": "AI;DR",
-        "X-AnyRouter-Title": "AI;DR",
-        "X-AnyRouter-Source": "web-app",
-        "X-AnyRouter-Categories": "writing-assistant",
-      },
-      body: JSON.stringify({
-        state,
-        model,
-        questions,
-      }),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+    const body = JSON.stringify({ state, model, questions });
+    const signal = AbortSignal.timeout(timeoutMs);
+    res = await fetchWithApiKeys(
+      "anyrouter",
+      parseApiKeys(env.ANYROUTER_API_KEY, "ANYROUTER_API_KEY"),
+      (key) =>
+        fetch(`${baseUrl}/systemone`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${key}`,
+            "HTTP-Referer": "https://aidr.today",
+            "X-Title": "AI;DR",
+            "X-AnyRouter-Title": "AI;DR",
+            "X-AnyRouter-Source": "web-app",
+            "X-AnyRouter-Categories": "writing-assistant",
+          },
+          body,
+          signal,
+        })
+    );
   } catch (error) {
     const name = error instanceof Error ? error.name : "";
     if (name === "TimeoutError" || name === "AbortError") {

@@ -1,3 +1,4 @@
+import type { ApiKey } from "../api-keys.js";
 import type { Env } from "../types.js";
 import { extractLastJsonObject } from "./json.js";
 import type {
@@ -158,6 +159,8 @@ export async function streamCompletion(
   model: string,
   messages: ChatMessage[],
   opts: {
+    /** One key of the chain; `callAnyrouter` walks the chain. */
+    apiKey: ApiKey;
     json?: boolean;
     timeoutMs: number;
     signal?: AbortSignal;
@@ -173,7 +176,7 @@ export async function streamCompletion(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${env.ANYROUTER_API_KEY}`,
+      Authorization: `Bearer ${opts.apiKey}`,
       "HTTP-Referer": "https://aidr.today",
       "X-Title": "AI;DR",
       "X-AnyRouter-Title": "AI;DR",

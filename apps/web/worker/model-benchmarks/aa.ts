@@ -12,6 +12,7 @@
  * shape yields no rows, which the sync treats as a failed fetch and keeps
  * what is stored.
  */
+import { fetchWithApiKeys, parseApiKeys } from "../api-keys.js";
 import { SOURCE_USER_AGENT } from "../sources/http.js";
 import { BENCHMARKS, beats } from "./registry.js";
 import type { SourceRow } from "./source-rows.js";
@@ -83,20 +84,23 @@ function collapse(rows: SourceRow[]): SourceRow[] {
   return [...best.values()];
 }
 
-/** Rows from AA, or null when no key is set. Throws on a failed request. */
+/** Rows from AA, or null when no key is set. `apiKey` may be a comma-separated chain. Throws on a failed request. */
 export async function fetchAaRows(
   apiKey: string | undefined,
   fetcher: typeof fetch = fetch
 ): Promise<SourceRow[] | null> {
-  if (!apiKey?.trim()) return null;
-  const res = await fetcher(AA_MODELS_URL, {
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    headers: {
-      Accept: "application/json",
-      "User-Agent": SOURCE_USER_AGENT,
-      "x-api-key": apiKey.trim(),
-    },
-  });
+  const keys = parseApiKeys(apiKey, "AA_API_KEY");
+  if (keys.length === 0) return null;
+  const res = await fetchWithApiKeys("aa", keys, (key) =>
+    fetcher(AA_MODELS_URL, {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      headers: {
+        Accept: "application/json",
+        "User-Agent": SOURCE_USER_AGENT,
+        "x-api-key": key,
+      },
+    })
+  );
   if (!res.ok) throw new Error(`artificial analysis returned ${res.status}`);
   return aaSourceRows(await res.json());
 }

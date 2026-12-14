@@ -1,3 +1,4 @@
+import { resetKeyMemory } from "../api-keys.js";
 import { currentLlmCallRunId } from "./call-log.js";
 import type { LlmTask } from "./types.js";
 
@@ -93,4 +94,5 @@ export function resetUnavailableModels(): void {
   notFoundUntil.clear();
   rateLimitedUntil.clear();
   runTimeoutStreaks.clear();
+  resetKeyMemory();
 }

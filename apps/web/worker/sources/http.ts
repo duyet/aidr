@@ -29,7 +29,8 @@ export async function fetchSourceJson(
     const blocked = blockedBy(res.status, res.headers);
     throw new SourceFetchError(
       blocked ? "blocked" : "fetch_failed",
-      `${label} returned ${res.status}${blocked ? ` (blocked: ${blocked})` : ""}`
+      `${label} returned ${res.status}${blocked ? ` (blocked: ${blocked})` : ""}`,
+      res.status
     );
   }
   try {

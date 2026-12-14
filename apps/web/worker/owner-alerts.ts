@@ -1,3 +1,4 @@
+import { fetchWithApiKeys, parseApiKeys } from "./api-keys.js";
 import { reportPipelineException } from "./bugsink.js";
 import { CLUSTER_GATE_KEY_PREFIX } from "./cluster-gate.js";
 import { DAILY_REEL_DISPATCH_ALERT_KEY } from "./daily-reel-dispatch.js";
@@ -339,18 +340,24 @@ export async function github<T>(
   path: string,
   body?: unknown
 ): Promise<T> {
-  const res = await fetch(`${GITHUB_API}${path}`, {
-    method,
-    headers: {
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-      accept: "application/vnd.github+json",
-      "x-github-api-version": "2022-11-28",
-      "user-agent": "aidr-health",
-      ...(body ? { "content-type": "application/json" } : {}),
-    },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
+  const send = (key?: string) =>
+    fetch(`${GITHUB_API}${path}`, {
+      method,
+      headers: {
+        ...(key ? { authorization: `Bearer ${key}` } : {}),
+        accept: "application/vnd.github+json",
+        "x-github-api-version": "2022-11-28",
+        "user-agent": "aidr-health",
+        ...(body ? { "content-type": "application/json" } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  const keys = parseApiKeys(token, "GITHUB_ALERT_TOKEN");
+  const res =
+    keys.length > 0
+      ? await fetchWithApiKeys("github", keys, send)
+      : await send();
   if (!res.ok) throw new Error(`GitHub ${method} ${path} HTTP ${res.status}`);
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;

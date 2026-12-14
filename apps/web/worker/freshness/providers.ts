@@ -1,15 +1,23 @@
+import { fetchWithApiKeys, parseApiKeys } from "../api-keys.js";
 import { type SearchHit, siteOf, TRENDING_WINDOW_S } from "./check.js";
 
 const PROVIDER_TIMEOUT_MS = 8000;
 const MAX_HTML_BYTES = 400_000;
 const UA = "aidr-freshness/1.0 (+https://aidr.today)";
 
-async function get(url: string, init: RequestInit = {}): Promise<Response> {
-  const res = await fetch(url, {
+function request(url: string, init: RequestInit = {}): Promise<Response> {
+  return fetch(url, {
     ...init,
     headers: { "user-agent": UA, ...(init.headers ?? {}) },
     signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
   });
+}
+
+async function get(url: string, init: RequestInit = {}): Promise<Response> {
+  return ok(await request(url, init));
+}
+
+async function ok(res: Response): Promise<Response> {
   if (!res.ok) {
     await res.body?.cancel().catch(() => undefined);
     throw new Error(`HTTP ${res.status}`);
@@ -119,18 +127,32 @@ export async function searchGoogleNews(query: string): Promise<SearchHit[]> {
   return parseGoogleNewsRss(await cappedText(res)).slice(0, 30);
 }
 
+/** `apiKey` may be a comma-separated chain. */
 export async function searchFirecrawl(
   query: string,
   apiKey: string
 ): Promise<SearchHit[]> {
-  const res = await get("https://api.firecrawl.dev/v2/search", {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${apiKey}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({ query, limit: 10, sources: ["news"], tbs: "qdr:w" }),
+  const body = JSON.stringify({
+    query,
+    limit: 10,
+    sources: ["news"],
+    tbs: "qdr:w",
   });
+  const res = await ok(
+    await fetchWithApiKeys(
+      "firecrawl",
+      parseApiKeys(apiKey, "FIRECRAWL_API_KEY"),
+      (key) =>
+        request("https://api.firecrawl.dev/v2/search", {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${key}`,
+            "content-type": "application/json",
+          },
+          body,
+        })
+    )
+  );
   return parseFirecrawlNews(await res.json());
 }
 
