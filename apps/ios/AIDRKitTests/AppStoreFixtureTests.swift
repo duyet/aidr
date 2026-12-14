@@ -327,6 +327,16 @@ struct AppStoreFixtureTests {
     #expect(try page("&before=\(cursor)").facets == nil, "an older page carries none")
   }
 
+  @Test func manyLabsAddsLabsThatTheSheetHidesBehindShowAll() throws {
+    let url = try #require(Bundle.main.url(forResource: "appstore", withExtension: "json"))
+    let fixture = try AppStoreFixture(data: Data(contentsOf: url), manyLabs: true)
+    let page = try APIClient.decode(ModelReleasesPage.self, from: Self.get(fixture, "api/models?lang=en&limit=50").body)
+    let labs = try #require(page.facets).labs
+    #expect(labs.count == 16, "six labs with releases and ten without")
+    #expect(labs.last?.key == "willowmereresearchwillowmereai" && (labs.last?.name.count ?? 0) > 50)
+    #expect(Set(labs.map(\.key)).count == labs.count, "every key is its own")
+  }
+
   @Test func namesNoRealCompanyProductOrPerson() throws {
     let fixture = try Self.fixture()
     let month = try #require(ArchiveCalendar.shiftMonth(ArchiveCalendar.month(of: ArchiveCalendar.today(Self.now)), -1))

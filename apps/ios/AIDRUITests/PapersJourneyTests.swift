@@ -15,7 +15,7 @@ final class PapersJourneyTests: XCTestCase {
   @MainActor
   private func launch(
     language: String = "en", keepCard: Bool = false, settings: Bool = false, tab: String = "today",
-    keepPrefs: Bool = false
+    keepPrefs: Bool = false, arguments: [String] = []
   ) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = [
@@ -28,6 +28,7 @@ final class PapersJourneyTests: XCTestCase {
     if !keepPrefs { app.launchArguments += ["-aidr.ui.prefs", #"{"language":"\#(language)"}"#] }
     if !keepCard { app.launchArguments += ["-aidr.ui.paperCardReset", "YES"] }
     if settings { app.launchArguments += ["-aidr.ui.settings", "YES"] }
+    app.launchArguments += arguments
     app.launch()
     return app
   }
@@ -290,10 +291,10 @@ final class PapersJourneyTests: XCTestCase {
 
   /// A chip in the filter sheet: the sheet opens half high, so a swipe up grows it and scrolls to the chip.
   @MainActor
-  private func tapInFilter(_ app: XCUIApplication, _ id: String) {
+  private func tapInFilter(_ app: XCUIApplication, _ id: String, swipes: Int = 4) {
     let target = element(app, id)
     XCTAssertTrue(target.waitForExistence(timeout: 10), "\(id) in the Models filter")
-    for _ in 0..<4 where !target.isHittable { element(app, "models-filter-sheet").swipeUp() }
+    for _ in 0..<swipes where !target.isHittable { element(app, "models-filter-sheet").swipeUp() }
     target.tap()
   }
 
@@ -334,6 +335,54 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertTrue(modelRow(app, "Plover-Lite").waitForExistence(timeout: 10), "under 10B reaches the older small model")
     XCTAssertTrue(modelRow(app, "Pebble-Vision").exists && modelRow(app, "Fern-3").exists)
     XCTAssertFalse(modelRow(app, "Quill Swift").exists, "no stated size, so not under 10B")
+  }
+
+  /// Every lab shown, among them names as wide as a phone: nothing in the sheet may pass the window's edges.
+  @MainActor
+  private func assertModelsFilterFitsTheWindow(_ name: String, system: [String]) {
+    savedPrefs = true
+    let app = launch(arguments: ["-aidr.ui.fixtureManyLabs", "YES"] + system)
+    defer { app.terminate() }
+    guard openModels(app) else { return }
+    element(app, "models-filter-button").tap()
+    guard waitFor(app, "models-filter-sheet", "\(name): the sliders button did not open the Models filter") else { return }
+    var outside: [String] = []
+    func check(_ ids: [String]) {
+      let window = app.windows.firstMatch.frame
+      for id in ids {
+        let target = element(app, id)
+        guard target.exists else {
+          outside.append("\(id) is missing")
+          continue
+        }
+        let frame = target.frame
+        if frame.minX < window.minX - 1 || frame.maxX > window.maxX + 1 {
+          outside.append("\(id) \(frame) is not inside the window \(window)")
+        }
+      }
+    }
+    tapInFilter(app, "models-filter-labs-more", swipes: 12)
+    let last = "models-filter-lab-willowmereresearchwillowmereai"
+    guard waitFor(app, last, "\(name): Show all labs did not add the last lab", timeout: 10) else { return }
+    Thread.sleep(forTimeInterval: 1)
+    check([
+      "models-filter-done", "models-filter-reset", "models-filter-tier-all", "models-filter-tier-flagship",
+      "models-filter-lab-fernlab", "models-filter-lab-marrowfielduniversitycentreforartificialintelligenceresearch", last,
+      "models-filter-labs-more", "models-filter-weights-any", "models-filter-weights-closed",
+    ])
+    attachShot(app, "models-filter-all-labs-\(name)")
+    if !outside.isEmpty { failWithScreen(app, "models-filter-\(name)", "\(name): " + outside.joined(separator: "; ")) }
+  }
+
+  @MainActor
+  func testTheModelsFilterStaysInsideTheWindowWithEveryLabShown() {
+    assertModelsFilterFitsTheWindow("default", system: [])
+  }
+
+  @MainActor
+  func testTheModelsFilterStaysInsideTheWindowAtTheLargestTextSize() {
+    assertModelsFilterFitsTheWindow(
+      "ax5", system: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
   }
 
   @MainActor
