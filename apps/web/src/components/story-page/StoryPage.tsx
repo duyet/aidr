@@ -25,6 +25,7 @@ import type { FeedItem, Lang } from "../../lib/types";
 import { useSuggestSelection } from "../../lib/use-suggest-selection";
 import { Bi } from "../Bi";
 import { KeywordText } from "../KeywordText";
+import { SummaryRating } from "../report/SummaryRating";
 import { SuggestionBadge, SuggestTranslation } from "../SuggestTranslation";
 import { ContentHistory } from "../story/ContentHistory";
 import { splitParagraphs } from "../story/lib";
@@ -61,6 +62,12 @@ export function StoryPage({
   const sourcesRef = useRef<HTMLElement | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
+  const [reportRequested, setReportRequested] = useState(false);
+  useEffect(() => {
+    setReportRequested(
+      new URLSearchParams(window.location.search).get("report") === "1"
+    );
+  }, []);
 
   const view = {
     bilingual: prefs.bilingual,
@@ -93,7 +100,12 @@ export function StoryPage({
 
   const openOriginal = () => {
     noteSignal(item, "open");
-    track("source_click", { item_id: item.id, placement: "row" });
+    track("source_click", {
+      item_id: item.id,
+      placement: "row",
+      len: summaries[0]?.length ?? "short",
+      ...(item.summary_lengths_v != null && { v: item.summary_lengths_v }),
+    });
     recordRead(item.id, "outbound");
   };
 
@@ -246,6 +258,12 @@ export function StoryPage({
                 </div>
               ))}
             </div>
+            <SummaryRating
+              item={item}
+              lang={lang}
+              length={summaries[0]?.length ?? "short"}
+              openReport={reportRequested}
+            />
           </section>
         )}
 

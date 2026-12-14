@@ -210,7 +210,6 @@ export const PREF_VALUES = {
   sidebar: ON_OFF,
   summaries: ON_OFF,
   feedDays: FEED_DAYS,
-  summaryLength: SUMMARY_LENGTHS,
   infiniteDays: ON_OFF,
   look: LOOKS,
   skin: THEME_IDS,
@@ -315,6 +314,27 @@ export const EVENTS = {
     params: {
       item_id: itemId(),
       placement: dim(oneOf(["row", "dialog", "sources"])),
+      len: opt(dim(oneOf(SUMMARY_LENGTHS))),
+      v: opt(count()),
+    },
+  },
+  summary_length_set: {
+    sender: "browser",
+    question: "Which summary length do readers choose, and from which one?",
+    params: {
+      to: oneOf(SUMMARY_LENGTHS),
+      from: dim(oneOf(SUMMARY_LENGTHS)),
+      placement: dim(oneOf(["customize"])),
+    },
+  },
+  summary_rate: {
+    sender: "browser",
+    question: "Is the summary at this length useful to readers?",
+    params: {
+      item_id: itemId(),
+      len: dim(oneOf(SUMMARY_LENGTHS)),
+      v: opt(count()),
+      vote: dim(oneOf(["up", "down"])),
     },
   },
   media_open: {

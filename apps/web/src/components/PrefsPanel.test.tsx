@@ -528,9 +528,14 @@ describe("PrefsPanel summary length", () => {
     expect(checked("Summary length")).toEqual(["Short"]);
     await pick("Summary length", "Very short");
     expect(prefs().summaryLength).toBe("very_short");
-    expect(track).toHaveBeenCalledWith("prefs_change", {
-      pref: "summaryLength",
-      pref_value: "very_short",
+    expect(track).toHaveBeenCalledWith("summary_length_set", {
+      to: "very_short",
+      from: "short",
+      placement: "customize",
     });
+    expect(track).not.toHaveBeenCalledWith(
+      "prefs_change",
+      expect.objectContaining({ pref: "summaryLength" })
+    );
   });
 });

@@ -47,8 +47,7 @@ type EnumPref =
   | "tldrCount"
   | "tldrCols"
   | "tldrView"
-  | "feedDays"
-  | "summaryLength";
+  | "feedDays";
 type FlagPref = "thumbs" | "votes" | "sidebar" | "summaries" | "infiniteDays";
 
 const LAYOUTS: Option<Layout>[] = [
@@ -224,6 +223,17 @@ export function Customize({
   const setFlag = (pref: FlagPref, on: boolean) => {
     track("prefs_change", { pref, pref_value: onOff(on) });
     setPrefs({ [pref]: on } as Partial<Prefs>);
+  };
+
+  const pickSummaryLength = (value: string) => {
+    const to = SUMMARY_LENGTH_OPTIONS.find((o) => o.value === value)?.value;
+    if (!to || to === prefs.summaryLength) return;
+    track("summary_length_set", {
+      to,
+      from: prefs.summaryLength,
+      placement: "customize",
+    });
+    setPrefs({ summaryLength: to });
   };
 
   const setSection = (section: keyof ReaderSections, on: boolean) => {
@@ -516,11 +526,12 @@ export function Customize({
               onChange={(on) => setFlag("summaries", on)}
             />
             {lengthsOn && (
-              <PrefChoice
+              <Choice
                 inline
-                pref="summaryLength"
-                label={{ vi: "Độ dài tóm tắt", en: "Summary length" }}
-                options={SUMMARY_LENGTH_OPTIONS}
+                label={<Bi vi="Độ dài tóm tắt" en="Summary length" inline />}
+                value={prefs.summaryLength}
+                options={choiceOptions(SUMMARY_LENGTH_OPTIONS)}
+                onPick={pickSummaryLength}
               />
             )}
             <Toggle

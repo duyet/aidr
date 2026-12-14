@@ -7,6 +7,7 @@ import type { FeedItem, Lang } from "../lib/types";
 import { useSuggestSelection } from "../lib/use-suggest-selection";
 import { Bi } from "./Bi";
 import { CopyTextButton } from "./CopyTextButton";
+import { SummaryRating } from "./report/SummaryRating";
 import { SuggestionBadge, SuggestTranslation } from "./SuggestTranslation";
 import { BilingualSummary } from "./story/BilingualSummary";
 import { ContentHistory } from "./story/ContentHistory";
@@ -113,6 +114,14 @@ export function StoryDetail({
                 ))}
               </div>
             )
+          )}
+
+          {parts.length > 0 && (
+            <SummaryRating
+              item={item}
+              lang={lang}
+              length={parts[0]?.length ?? "short"}
+            />
           )}
 
           <ContentHistory item={item} lang={lang} />

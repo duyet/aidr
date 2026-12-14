@@ -6,6 +6,7 @@ import {
   FileText,
   Globe,
   Info,
+  MessageSquare,
   Plug,
   Plus,
   Rocket,
@@ -45,6 +46,7 @@ import { Bi } from "./Bi";
 import { ChromeMark } from "./header/ChromeMark";
 import { FacebookMark } from "./header/FacebookMark";
 import { LogoMark } from "./header/LogoMark";
+import { FeedbackButton } from "./report/FeedbackButton";
 
 const LINK_CLASS =
   "inline-flex items-center gap-2 py-1 transition-colors hover:text-foreground motion-reduce:transition-none [&_svg]:size-[15px] [&_svg]:shrink-0";
@@ -254,6 +256,10 @@ export function NewsFooter() {
               <FileText aria-hidden />
               <Bi vi="Điều khoản" en="Terms" inline />
             </Link>
+            <FeedbackButton
+              className={LINK_CLASS}
+              icon={<MessageSquare aria-hidden />}
+            />
           </Column>
           <Column vi="Theo dõi" en="Follow">
             <External
