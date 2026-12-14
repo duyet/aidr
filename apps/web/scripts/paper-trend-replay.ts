@@ -21,6 +21,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  newsStories,
   TREND_WEIGHTS,
   type TrendInputs,
   type TrendResult,
@@ -49,6 +50,8 @@ interface StoryRow {
   story_id: string;
   published_at: number;
   importance: number;
+  source_id: string;
+  url: string;
 }
 interface ModelRow {
   paper_id: string;
@@ -91,13 +94,14 @@ function load(): Data {
     "SELECT paper_id, title, listed_on, upvotes, trending_at, trending_rank FROM papers WHERE listed_on >= " +
       since
   );
-  // One story per published item, or the published item an item was merged into.
+  // One row per member of each linked cluster: the published item and the items merged into it.
   const stories = select<StoryRow>(
-    "SELECT ps.paper_id AS paper_id, c.id AS story_id, c.published_at AS published_at, MAX(COALESCE(c.llm_importance, 0)) AS importance " +
+    "SELECT ps.paper_id AS paper_id, c.id AS story_id, c.published_at AS published_at, COALESCE(c.llm_importance, 0) AS importance, m.source_id AS source_id, m.url AS url " +
       "FROM paper_stories ps JOIN items i ON i.id = ps.item_id JOIN items c ON c.id = COALESCE(i.duplicate_of, i.id) " +
+      "JOIN items m ON m.id = c.id OR (m.duplicate_of = c.id AND m.status = 'merged') " +
       "WHERE c.status = 'published' AND ps.paper_id IN (" +
       inWindow +
-      ") GROUP BY ps.paper_id, c.id"
+      ")"
   );
   const models = select<ModelRow>(
     "SELECT pm.paper_id AS paper_id, mr.name AS name, mr.released_at AS released_at " +
@@ -133,8 +137,19 @@ function inputsFor(
   latest: boolean,
   withAssumed: boolean
 ): TrendInputs {
-  const stories = data.stories.filter(
-    (s) => s.paper_id === p.paper_id && s.published_at * 1000 <= dayEnd
+  const stories = newsStories(
+    data.stories
+      .filter(
+        (s) => s.paper_id === p.paper_id && s.published_at * 1000 <= dayEnd
+      )
+      .map((s) => ({
+        paperId: s.paper_id,
+        storyId: s.story_id,
+        publishedAt: s.published_at,
+        importance: s.importance,
+        sourceId: s.source_id,
+        url: s.url,
+      }))
   );
   const models = data.models.filter(
     (m) =>
@@ -304,8 +319,19 @@ function main() {
       " papers listed in the last " +
       (WINDOW_DAYS + 14) +
       " days, " +
-      data.stories.length +
-      " paper-story links, " +
+      new Set(data.stories.map((s) => s.paper_id + "/" + s.story_id)).size +
+      " paper-story clusters (" +
+      newsStories(
+        data.stories.map((s) => ({
+          paperId: s.paper_id,
+          storyId: s.story_id,
+          publishedAt: s.published_at,
+          importance: s.importance,
+          sourceId: s.source_id,
+          url: s.url,
+        }))
+      ).length +
+      " with news, blog or social coverage), " +
       data.models.length +
       " paper-model links. Fetched " +
       new Date(data.fetchedAt).toISOString() +

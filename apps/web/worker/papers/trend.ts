@@ -14,6 +14,61 @@
  * id scores like any other.
  */
 
+import { isPaperItem } from "../../src/lib/paper";
+
+/** A row of a story cluster: the published item or one item merged into it. */
+export interface StoryMember {
+  paperId: string;
+  /** The published item the cluster rests on. */
+  storyId: string;
+  publishedAt: number;
+  importance: number;
+  sourceId: string;
+  url: string;
+}
+
+/** The paper's own listing (hf-papers, arxiv-research, an arxiv.org or huggingface.co/papers URL). */
+export function isPaperListing(m: { sourceId: string; url: string }): boolean {
+  return (
+    isPaperItem({ url: m.url, source_id: m.sourceId }) ||
+    /^https?:\/\/huggingface\.co\/papers\//.test(m.url)
+  );
+}
+
+/**
+ * News stories per paper: clusters with at least one member from outside the
+ * paper sources (news, blogs, social). The paper's own ingest item, and papers
+ * merged into it, are not coverage.
+ */
+export function newsStories(
+  members: readonly StoryMember[]
+): {
+  paperId: string;
+  storyId: string;
+  publishedAt: number;
+  importance: number;
+}[] {
+  const out = new Map<
+    string,
+    {
+      paperId: string;
+      storyId: string;
+      publishedAt: number;
+      importance: number;
+    }
+  >();
+  for (const m of members) {
+    if (isPaperListing(m)) continue;
+    out.set(m.paperId + "\u0000" + m.storyId, {
+      paperId: m.paperId,
+      storyId: m.storyId,
+      publishedAt: m.publishedAt,
+      importance: m.importance,
+    });
+  }
+  return [...out.values()];
+}
+
 export interface TrendInputs {
   /** YYYY-MM-DD (UTC), the earliest day any source listed the paper. */
   listedOn: string;
@@ -23,7 +78,7 @@ export interface TrendInputs {
   githubStars?: number;
   /** Likes on posts by an author or the lab, summed. */
   xLikes?: number;
-  /** Published stories that link the paper. */
+  /** News stories that link the paper, not its own listing (see newsStories). */
   storyCount?: number;
   /** The highest importance among them, 0 to 10. */
   storyImportance?: number;

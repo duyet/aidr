@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  isPaperListing,
   MAX_AGE_DAYS,
+  newsStories,
   rankBonus,
+  type StoryMember,
   TREND_WEIGHTS,
   trendScore,
 } from "../papers/trend";
@@ -224,5 +227,88 @@ describe("trendScore sanity: why the weights are what they are", () => {
       w
     ).score;
     expect(hype).toBeGreaterThan(used);
+  });
+});
+
+describe("newsStories", () => {
+  const m = (o: Partial<StoryMember>): StoryMember => ({
+    paperId: "2612.00001",
+    storyId: "s1",
+    publishedAt: 1,
+    importance: 5,
+    sourceId: "hn",
+    url: "https://example.com/a",
+    ...o,
+  });
+
+  it("gives no story term to a paper whose only story is its own hf-papers item", () => {
+    const own = newsStories([
+      m({
+        sourceId: "hf-papers",
+        url: "https://huggingface.co/papers/2612.00001",
+      }),
+    ]);
+    expect(own).toHaveLength(0);
+    const r = trendScore(
+      {
+        listedOn: day(0),
+        hfUpvotes: 0,
+        storyCount: own.length,
+        storyImportance: 9,
+      },
+      NOW
+    );
+    expect(r.terms.stories).toBe(0);
+    expect(r.terms.importance).toBe(0);
+  });
+
+  it("treats arxiv-research, arxiv.org and huggingface.co/papers rows as the paper itself", () => {
+    expect(
+      isPaperListing({ sourceId: "arxiv-research", url: "https://x.test/" })
+    ).toBe(true);
+    expect(
+      isPaperListing({
+        sourceId: "blog",
+        url: "https://arxiv.org/abs/2612.00001",
+      })
+    ).toBe(true);
+    expect(
+      isPaperListing({
+        sourceId: "blog",
+        url: "https://huggingface.co/papers/2612.00001",
+      })
+    ).toBe(true);
+    expect(
+      isPaperListing({ sourceId: "hn", url: "https://news.example/post" })
+    ).toBe(false);
+  });
+
+  it("counts a cluster once when a news item is merged into the paper's own item", () => {
+    const rows = [
+      m({
+        sourceId: "hf-papers",
+        url: "https://huggingface.co/papers/2612.00001",
+      }),
+      m({ sourceId: "reddit", url: "https://reddit.com/r/x" }),
+      m({ sourceId: "hn", url: "https://news.ycombinator.com/item?id=1" }),
+    ];
+    expect(newsStories(rows)).toHaveLength(1);
+  });
+
+  it("counts news, blog and social clusters separately and per paper", () => {
+    const rows = [
+      m({ storyId: "a" }),
+      m({ storyId: "b", sourceId: "x", url: "https://x.com/p" }),
+      m({
+        storyId: "c",
+        sourceId: "hf-papers",
+        url: "https://huggingface.co/papers/2612.00001",
+      }),
+      m({ paperId: "2612.00002", storyId: "a" }),
+    ];
+    expect(
+      newsStories(rows).filter((s) => s.paperId === "2612.00001")
+    ).toHaveLength(2);
+    expect(newsStories(rows)).toHaveLength(3);
   });
 });
