@@ -18,7 +18,8 @@ struct SummaryLengthTests {
     #expect(cases.count >= 7, "the shared fixture is read, not an empty list")
     for entry in cases {
       let name = entry["name"] as? String ?? "?"
-      let wanted = try #require(ReaderSummaryLength(rawValue: try #require(entry["wanted"] as? String)))
+      let wantedRaw = try #require(entry["wanted"] as? String)
+      let wanted = try #require(ReaderSummaryLength(rawValue: wantedRaw))
       let picked = StoryDetail.pickSummary(versions(try #require(entry["versions"] as? [String: Any])), wanted: wanted)
       if let expect = entry["expect"] as? [String: Any] {
         #expect(picked?.text == expect["text"] as? String, "\(name)")
