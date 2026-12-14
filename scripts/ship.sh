@@ -40,6 +40,9 @@ if [ -n "$web" ] || echo "$changed" | grep -qE '^packages/'; then
   # Whole-graph checks that no single changed file is "related" to.
   [ -z "$web" ] || (cd apps/web && pnpm exec vitest run src/routes/-route-tree-imports.test.ts src/lib/no-secret-literals.test.ts)
 fi
+if echo "$changed" | grep -qE '^(apps/web/migrations/|docs/decisions/migration-rollback\.md)'; then
+  (cd apps/web && pnpm run check:migration-order && pnpm exec vitest run worker/__tests__/migration-rollback-notes.test.ts)
+fi
 # The validate gate fails a push whose client bundle grows past its budget, so
 # catch it here: anything that can change the first load gets one build.
 if echo "$changed" | grep -qE '^(apps/web/(src|package\.json|vite\.config)|packages/|pnpm-lock\.yaml)'; then

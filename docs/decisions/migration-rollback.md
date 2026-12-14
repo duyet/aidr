@@ -1021,6 +1021,18 @@ manual `DELETE` or `UPDATE`):
 - Rollback: roll the Worker back, then `ALTER TABLE model_releases DROP COLUMN
   anyrouter_id;`. The ids are matched again on a later run.
 
+## 0103_model_announcement.sql
+
+- Change: adds `model_releases.announcement_url` (TEXT, nullable), the lab's
+  own release post for a model. The `model-announcements` ingest step fills it
+  from `source_url` on the lab's official hosts, or from the earliest stored
+  item there that names the model; `/api/models` returns it (ALGORITHM.md §8b).
+- Risk: additive; an old Worker ignores the column. The new Worker reads and
+  writes it, so it must deploy after this file; the deploy applies migrations
+  first. The column is NULL until the first ingest run after the deploy.
+- Rollback: roll the Worker back, then `ALTER TABLE model_releases DROP COLUMN
+  announcement_url;`. The links are found again on a later run.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel
