@@ -205,6 +205,13 @@ public struct PaperStory: Decodable, Sendable, Hashable, Identifiable {
   public var titleVi: String?
   /// Epoch seconds.
   public var publishedAt: Int
+  /// The story's own picture (`image_url`). Nil from an older server or a story with none: the row keeps its text layout.
+  public var imageUrl: String?
+
+  /// The row's thumbnail, through the same `/api/thumb` proxy the Today rows use. Nil with no picture.
+  public func thumbURL(base: URL = APIClient.production) -> URL? {
+    ThumbURL.url(base: base, itemId: id, image: imageUrl)
+  }
 
   /// The story's title in `lang`, or nil when it has none there: the
   /// English and Vietnamese lists never borrow each other's titles.

@@ -49,6 +49,7 @@ const MIGRATIONS = [
   "0001_init.sql",
   "0002_item_sources.sql",
   "0005_duplicate_of.sql",
+  "0006_item_content.sql",
   "0089_paper_of_day.sql",
   "0090_model_releases.sql",
   "0098_papers.sql",
@@ -300,13 +301,18 @@ describe("paper catalog in D1", () => {
 
     expect(await linkPaperStories(db, t - 60, t + 60)).toBe(4);
     expect(await linkPaperStories(db, t - 60, t + 60)).toBe(0);
+    await db
+      .prepare("UPDATE items SET image_url = ? WHERE id = 'blog'")
+      .bind("https://example.com/blog.jpg")
+      .run();
     const rel = await loadPaperRelations(db, ["2612.00005"]);
-    expect(
-      rel
-        .get("2612.00005")
-        ?.related_news.map((s) => s.id)
-        .sort()
-    ).toEqual(["blog", "canon", "tweet"]);
+    const news = rel.get("2612.00005")?.related_news ?? [];
+    expect(news.map((s) => s.id).sort()).toEqual(["blog", "canon", "tweet"]);
+    // A story's own image rides along; one with none sends null, never "".
+    expect(news.find((s) => s.id === "blog")?.image_url).toBe(
+      "https://example.com/blog.jpg"
+    );
+    expect(news.find((s) => s.id === "tweet")?.image_url).toBeNull();
   });
 
   it("lists the models whose Hugging Face tags cite the paper", async () => {

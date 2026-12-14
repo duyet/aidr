@@ -21,7 +21,7 @@ struct PaperRelated: View {
         PaperSectionTitle(text: lang.pick("Tin liên quan", "Related news"))
         ForEach(Array(stories.enumerated()), id: \.element.story.id) { index, row in
           NavigationLink(value: Route.story(id: row.story.id)) {
-            PaperRow(title: row.title, detail: nil, symbol: "newspaper")
+            PaperRow(title: row.title, detail: nil, symbol: "newspaper", thumb: row.story.thumbURL(base: ThumbSource.base))
           }
           .buttonStyle(.plain)
           .accessibilityElement(children: .combine)
@@ -220,10 +220,12 @@ private struct PaperRow: View {
   let title: String
   let detail: String?
   let symbol: String?
+  /// A related story's picture, as on the Today rows. None: no box, the row stays text.
+  var thumb: URL? = nil
 
   var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
-      if let symbol {
+    HStack(alignment: thumb == nil ? .firstTextBaseline : .center, spacing: Spacing.md) {
+      if let symbol, thumb == nil {
         Image(systemName: symbol)
           .font(.system(size: 13, weight: .medium))
           .foregroundStyle(Palette.mutedForeground)
@@ -242,6 +244,11 @@ private struct PaperRow: View {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
+      if let thumb {
+        StoryPicture(url: thumb, boxAspect: 1, maxPixel: 288, radius: Radius.picture)
+          .frame(width: 64)
+          .accessibilityHidden(true)
+      }
       Image(systemName: "chevron.right")
         .font(.system(size: 12, weight: .semibold))
         .foregroundStyle(Palette.mutedForeground)
