@@ -658,7 +658,7 @@ describe("handleClerkWebhook", () => {
         "0040_email_contributions.sql",
         "0041_clerk_verified_emails.sql",
         "0084_clerk_webhook_ids.sql",
-        "0108_user_prefs.sql",
+        "0109_user_prefs.sql",
       ]
         .map((name) => readFileSync(path.join(migrationDir, name), "utf8"))
         .join("\n")
@@ -731,7 +731,7 @@ describe("handleClerkWebhook", () => {
           "0040_email_contributions.sql",
           "0041_clerk_verified_emails.sql",
           "0084_clerk_webhook_ids.sql",
-          "0108_user_prefs.sql",
+          "0109_user_prefs.sql",
         ]
           .map((name) => readFileSync(path.join(migrationDir, name), "utf8"))
           .join("\n")
