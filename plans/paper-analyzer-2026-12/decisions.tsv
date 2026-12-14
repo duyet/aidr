@@ -36,3 +36,4 @@ ts	phase	decision	why	evidence	result
 2026-12-14T09:43:41Z	ship	full-text decks: EN meets bar (16/20, held-out 8/10), VI below (12/20); chain gpt-6-luna,gpt-5.6-luna (free models 0-1/10)	fulltext-results.md	pnpm ship origin/feat/paper-deck-fulltext	VI fixes next: stutter, kept-English terms; renderer must handle diagram overflow (23/46 slides on phone)
 2026-12-14T09:47:29Z	ship	shipped full-text decks 0dc41e48; call-site scan skips colocated *.test.ts	deck.test.ts mock read as a call site	618/618 files	watch deploy
 2026-12-14T09:54:46Z	ship	content tags: ship feat/content-tags (0106 item_tags, rule kind weights, /api/tags); backfill apply owner-only	replay 0 top-10 moves/14d, precision samples high	pnpm ship	
+2026-12-14T10:08:15Z	ship	hotfix static-pages.json v2 (asset lists deduped, 25.7MB→1.76MB); 05561822 deploy failed on 25 MiB asset limit	11,593 pages × 68 assets inline; 51 distinct lists	29a653ab pushed	reader accepts v1 for one deploy; drop v1 after
