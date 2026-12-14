@@ -1,6 +1,10 @@
 import { fetchStory } from "./api.js";
 import { withExtRef } from "./ref.js";
 import { safeHttpUrl } from "./settings.js";
+import {
+  pickSummary as pickSummaryVersion,
+  storyVersions,
+} from "./shared/summary-length.js";
 import { NEWS_SITE, siteUrl, storyPermalink } from "./site-url.js";
 import { topicColor } from "./topic-color.js";
 
@@ -51,6 +55,7 @@ function copyFor(lang) {
       copyLink: "Sao chép",
       copied: "Đã sao chép",
       open: "Mở",
+      report: "Báo lỗi",
     };
   }
   return {
@@ -63,6 +68,7 @@ function copyFor(lang) {
     copyLink: "Copy",
     copied: "Copied",
     open: "Open",
+    report: "Report",
   };
 }
 
@@ -89,7 +95,9 @@ function findDigestItem(digest, id) {
   );
 }
 
-function pickSummary(story, lang) {
+function pickSummary(story, lang, length = "short") {
+  const own = pickSummaryVersion(storyVersions(story, lang), length)?.text;
+  if (own) return own;
   if (lang === "vi" && story?.summary_vi) return story.summary_vi;
   return story?.summary || "";
 }
@@ -148,6 +156,7 @@ export function openStoryDialog({
   digest = null,
   permalink = "",
   bilingual = false,
+  summaryLength = "short",
 }) {
   closeStoryDialog();
   const lang = language === "en" ? "en" : "vi";
@@ -209,7 +218,8 @@ export function openStoryDialog({
   siteLink.textContent = copy.site;
   foot.append(
     sharePermalinkRow(storyPermalink(itemId, lang), canonicalPermalink, copy),
-    siteLink
+    siteLink,
+    reportLink(storyPermalink(itemId, lang), copy)
   );
 
   panel.append(head, body, foot);
@@ -239,6 +249,7 @@ export function openStoryDialog({
     digest,
     relatedIds,
     itemId,
+    summaryLength,
     get bilingual() {
       return showBilingual && hasVi(currentStory);
     },
@@ -272,6 +283,21 @@ export function openStoryDialog({
     renderBilingualBtn(next);
     paintStory(next, ctx);
   });
+}
+
+export function reportHref(permalink) {
+  const url = new URL(permalink);
+  url.searchParams.set("report", "1");
+  return url.href;
+}
+
+function reportLink(permalink, copy) {
+  const link = document.createElement("a");
+  link.href = reportHref(permalink);
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = copy.report;
+  return link;
 }
 
 function sharePermalinkRow(url, openHref, copy) {
@@ -337,6 +363,7 @@ function paintStory(story, ctx) {
     digest,
     relatedIds,
     itemId,
+    summaryLength,
     bilingual,
   } = ctx;
   const title = pickTitle(story, lang);
@@ -361,8 +388,8 @@ function paintStory(story, ctx) {
   const aside = el("aside", { className: "story-dialog-aside" });
   body.append(el("div", { className: "story-dialog-layout" }, [main, aside]));
 
-  if (showBilingual) paintBilingualSummary(main, story);
-  else paintMonoSummary(main, story, lang);
+  if (showBilingual) paintBilingualSummary(main, story, summaryLength);
+  else paintMonoSummary(main, story, lang, summaryLength);
   paintSources(main, story, lang);
 
   const related = (relatedIds || [])
@@ -406,8 +433,8 @@ function paintStory(story, ctx) {
   paintMeta(aside, story, lang);
 }
 
-function paintMonoSummary(main, story, lang) {
-  const paragraphs = splitParagraphs(pickSummary(story, lang));
+function paintMonoSummary(main, story, lang, length) {
+  const paragraphs = splitParagraphs(pickSummary(story, lang, length));
   if (!paragraphs.length) return;
   const wrap = document.createElement("div");
   wrap.className = "story-dialog-summary";
@@ -419,11 +446,19 @@ function paintMonoSummary(main, story, lang) {
   main.append(wrap);
 }
 
-function paintBilingualSummary(main, story) {
+function paintBilingualSummary(main, story, length) {
   const cols = document.createElement("div");
   cols.className = "story-dialog-bilingual";
-  const parasEn = splitParagraphs(story.summary || "");
-  const parasVi = splitParagraphs(story.summary_vi || "");
+  const parasEn = splitParagraphs(
+    pickSummaryVersion(storyVersions(story, "en"), length)?.text ||
+      story.summary ||
+      ""
+  );
+  const parasVi = splitParagraphs(
+    pickSummaryVersion(storyVersions(story, "vi"), length)?.text ||
+      story.summary_vi ||
+      ""
+  );
   cols.append(
     paintBilingualColumn(story.title, story.title_vi, parasEn, parasVi, false),
     paintBilingualColumn(story.title, story.title_vi, parasEn, parasVi, true)

@@ -127,5 +127,17 @@
   },
   "newsCols": {
     "message": "Newspaper columns"
+  },
+  "summaryLength": {
+    "message": "Summary length"
+  },
+  "summaryLengthVeryShort": {
+    "message": "Very short"
+  },
+  "summaryLengthShort": {
+    "message": "Short"
+  },
+  "summaryLengthMedium": {
+    "message": "Medium"
   }
 }

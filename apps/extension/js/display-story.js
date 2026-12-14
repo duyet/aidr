@@ -1,4 +1,5 @@
 import { uiLang } from "./i18n.js";
+import { pickSummary, storyVersions } from "./shared/summary-length.js";
 
 export function isBilingual(settings) {
   return settings.bilingual === true || settings.language === "both";
@@ -52,9 +53,11 @@ export function titleRows(story, settings) {
 }
 
 export function summaryRows(story, settings) {
+  const wanted =
+    settings.summaryLength === "very_short" ? "very_short" : "short";
   const own = {
-    vi: story.summary_vi?.trim() || null,
-    en: story.summary?.trim() || null,
+    vi: pickSummary(storyVersions(story, "vi"), wanted)?.text ?? null,
+    en: pickSummary(storyVersions(story, "en"), wanted)?.text ?? null,
   };
   const langs = isBilingual(settings)
     ? [primaryLang(settings), secondaryLang(settings)]

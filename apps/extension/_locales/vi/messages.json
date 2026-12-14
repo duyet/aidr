@@ -127,5 +127,17 @@
   },
   "newsCols": {
     "message": "Số cột báo giấy"
+  },
+  "summaryLength": {
+    "message": "Độ dài tóm tắt"
+  },
+  "summaryLengthVeryShort": {
+    "message": "Rất ngắn"
+  },
+  "summaryLengthShort": {
+    "message": "Ngắn"
+  },
+  "summaryLengthMedium": {
+    "message": "Vừa"
   }
 }

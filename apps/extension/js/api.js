@@ -53,6 +53,10 @@ function learnedKeywordsFrom(raw) {
     : [];
 }
 
+function featuresFrom(raw) {
+  return { summaryLengths: raw?.features?.summaryLengths === true };
+}
+
 function normalizeBullet(raw) {
   if (!raw || typeof raw !== "object") {
     return { text: "", item_ids: [], image_url: null };
@@ -100,6 +104,16 @@ function normalizeStory(raw) {
     title_vi: raw.title_vi ? clipText(raw.title_vi) : null,
     summary: raw.summary ? clipText(raw.summary) : null,
     summary_vi: raw.summary_vi ? clipText(raw.summary_vi) : null,
+    summary_very_short: raw.summary_very_short
+      ? clipText(raw.summary_very_short)
+      : null,
+    summary_very_short_vi: raw.summary_very_short_vi
+      ? clipText(raw.summary_very_short_vi)
+      : null,
+    summary_medium: raw.summary_medium ? clipText(raw.summary_medium) : null,
+    summary_medium_vi: raw.summary_medium_vi
+      ? clipText(raw.summary_medium_vi)
+      : null,
     category: raw.category ? clipText(raw.category) : null,
     tags: Array.isArray(raw.tags)
       ? raw.tags.filter((tag) => typeof tag === "string" && tag)
@@ -246,6 +260,7 @@ export function enrichDigest(digest, feedRaw) {
     totalStories: Number(feedRaw.totalStories) || digest.totalStories,
     lastFetchedAt: Number(feedRaw.lastFetchedAt) || digest.lastFetchedAt,
     hasMore: feedRaw.hasMore !== false,
+    features: featuresFrom(feedRaw),
     learnedKeywords: learnedKeywordsFrom(feedRaw).length
       ? learnedKeywordsFrom(feedRaw)
       : digest.learnedKeywords,
@@ -301,6 +316,7 @@ export function normalizeDigest(raw) {
     lastFetchedAt: Number(raw?.lastFetchedAt) || 0,
     updatedAt: Number(raw?.updatedAt) || Date.now(),
     hasMore: raw?.hasMore !== false,
+    features: featuresFrom(raw),
     learnedKeywords: learnedKeywordsFrom(raw),
   };
   if (raw?.items && typeof raw.items === "object") {

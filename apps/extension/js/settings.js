@@ -5,6 +5,7 @@ import {
   normalizeTldrView,
   TLDR_VIEWS,
 } from "./shared/reader-view.js";
+import { SUMMARY_LENGTHS } from "./shared/summary-length.js";
 
 export const DEFAULT_API_BASE = "https://aidr.today";
 
@@ -32,6 +33,7 @@ export { TLDR_VIEWS };
 export const NEWS_COLS = [2, 3];
 export const FEED_DAYS = [1, 3, 7];
 export const SKINS = ["aidr", "newspaper"];
+export { SUMMARY_LENGTHS };
 
 export const DEFAULT_SETTINGS = {
   theme: DEFAULT_THEME,
@@ -63,6 +65,7 @@ export const DEFAULT_SETTINGS = {
   tldrView: DEFAULT_TLDR_VIEW,
   thumbs: true,
   summaries: false,
+  summaryLength: "short",
   votes: false,
   rail: true,
   feedDays: 1,
@@ -176,6 +179,11 @@ export function normalizeSettings(raw) {
     tldrView: normalizeTldrView(input.tldrView),
     thumbs: flag(input.thumbs, DEFAULT_SETTINGS.thumbs),
     summaries: flag(input.summaries, DEFAULT_SETTINGS.summaries),
+    summaryLength: pick(
+      SUMMARY_LENGTHS,
+      input.summaryLength,
+      DEFAULT_SETTINGS.summaryLength
+    ),
     votes: flag(input.votes, DEFAULT_SETTINGS.votes),
     rail: flag(input.rail, DEFAULT_SETTINGS.rail),
     feedDays: pick(FEED_DAYS, input.feedDays, DEFAULT_SETTINGS.feedDays),

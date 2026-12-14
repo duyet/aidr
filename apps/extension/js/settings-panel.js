@@ -1,4 +1,5 @@
-import { t } from "./i18n.js";
+import { readCachedDigest } from "./api.js";
+import { t, uiLang } from "./i18n.js";
 import {
   ACCENTS,
   allowCustomApiBase,
@@ -11,6 +12,7 @@ import {
   isDarkAppearance,
   LAYOUTS,
   NEWS_COLS,
+  SUMMARY_LENGTHS,
   saveSettings,
   TLDR_COLS,
   TLDR_VIEWS,
@@ -46,6 +48,10 @@ const HIGHLIGHT_OPTIONS = HIGHLIGHTS.map((value) => ({
 const LEAD_OPTIONS = BILINGUAL_FIRSTS.map((value) => ({
   value,
   labelKey: value === "vi" ? "leadVi" : "leadEn",
+}));
+const SUMMARY_LENGTH_OPTIONS = SUMMARY_LENGTHS.map((value) => ({
+  value,
+  labelKey: `summaryLength${value.split("_").map(cap).join("")}`,
 }));
 const TLDR_VIEW_OPTIONS = TLDR_VIEWS.map((value) => ({
   value,
@@ -109,6 +115,12 @@ export function mountSettingsPanel(root, settings, onSaved) {
 
   const state = { ...settings, sections: { ...settings.sections } };
   let activeTab = "theme";
+  let lengthsOn = false;
+  readCachedDigest(state.apiBase, uiLang(state)).then((digest) => {
+    if (digest?.features?.summaryLengths !== true || lengthsOn) return;
+    lengthsOn = true;
+    paint();
+  });
 
   const persist = async ({ repaint = true } = {}) => {
     const allowed = await ensureHostPermission(state.apiBase);
@@ -479,6 +491,23 @@ export function mountSettingsPanel(root, settings, onSaved) {
       ]),
       toggleRow("thumbs", "thumbs"),
       toggleRow("summaries", "summaries"),
+      ...(lengthsOn
+        ? [
+            el("div", { className: "prefs-field" }, [
+              el("span", { className: "prefs-label" }, [
+                t(state, "summaryLength"),
+              ]),
+              choiceRow(
+                SUMMARY_LENGTH_OPTIONS,
+                state.summaryLength,
+                async (value) => {
+                  state.summaryLength = value;
+                  await persist();
+                }
+              ),
+            ]),
+          ]
+        : []),
       toggleRow("votes", "votes"),
       toggleRow("rail", "rail"),
       el("div", { className: "prefs-field" }, [

@@ -331,6 +331,7 @@ function renderThumbRow(settings, digest, bullet, n, secondText) {
       digest,
       permalink: link.href,
       bilingual: settings.bilingualDialog,
+      summaryLength: settings.summaryLength,
     })
   );
   row.append(link);
@@ -1035,6 +1036,7 @@ function renderStoryRow(settings, story, index, hot, showVotes, mark) {
         digest: { items: { [story.id]: story.raw } },
         permalink: article.href,
         bilingual: settings.bilingualDialog,
+        summaryLength: settings.summaryLength,
       })
     );
   }
@@ -1281,6 +1283,7 @@ function renderLeadStory(settings, story) {
         digest: { items: { [story.id]: story.raw } },
         permalink: link.href,
         bilingual: settings.bilingualDialog,
+        summaryLength: settings.summaryLength,
       })
     );
   }
@@ -1526,6 +1529,7 @@ function cardLink(settings, story) {
         digest: { items: { [story.id]: story.raw } },
         permalink: link.href,
         bilingual: settings.bilingualDialog,
+        summaryLength: settings.summaryLength,
       })
     );
   }
