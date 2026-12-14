@@ -36,6 +36,8 @@ const SAMPLE_PATH: Record<string, string> = {
   "week.$week.tsx": "/week/2026-W41",
   "weeks.tsx": "/weeks",
   "models.tsx": "/models",
+  "models_.compare.tsx": "/models/compare",
+  "models_.benchmarks.$benchmark.tsx": "/models/benchmarks/gpqa_diamond",
   "papers.$date.tsx": "/papers/2026-12-11",
   "papers.index.tsx": "/papers",
 };
