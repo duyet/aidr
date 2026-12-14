@@ -59,6 +59,24 @@ test("the title prefix is the dedupe key, also for older filers", () => {
   assert.equal(fingerprint("perf: serve story pages"), null);
 });
 
+test("a code-review finding keys on commit and file as one token", () => {
+  const title = "[review 1a2b3c4/apps/web/worker/step.ts] drops the last row";
+  assert.equal(fingerprint(title), "review 1a2b3c4/apps/web/worker/step.ts");
+  // A key with a space between sha and file would not parse and never dedupe.
+  assert.equal(fingerprint("[review 1a2b3c4 step.ts] x"), null);
+  const index = indexIssues([
+    { number: 5, title, state: "CLOSED", labels: [] },
+  ]);
+  const again = {
+    key: fingerprint(title),
+    title,
+    body: "",
+    labels: ["bug"],
+    dedupe: "all",
+  };
+  assert.deepEqual(planTickets([again], index), []);
+});
+
 test("a finding that already has an issue files nothing new", () => {
   const index = indexIssues([
     issue(1, "[testflight-crash aa] crash", "OPEN", [
