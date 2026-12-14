@@ -2622,15 +2622,15 @@ There is no LLM call: every spec is a field the API returned, and a spec the
 API does not give stays null. The adapters attach a `modelRelease` facts
 object to the item they already emit, so the feed costs no fetch.
 
-| field                               | Hugging Face                                                              | OpenRouter                                  |
-| ----------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------- |
-| `released_at`                       | `createdAt`                                                               | `created`                                   |
-| `license`                           | `cardData.license` (`license_name` when `other`), else the `license:` tag | none                                        |
-| `params`                            | `safetensors.total` (every tensor, so `Qwen4-35B-A3B` reads 57B)          | none                                        |
-| `context_tokens`                    | none                                                                      | `context_length`                            |
-| `price_in_per_m`, `price_out_per_m` | none                                                                      | `pricing.prompt`, `pricing.completion` x 1M |
-| `task`                              | `pipeline_tag`                                                            | `architecture.modality`                     |
-| `benchmarks`                        | `cardData["model-index"]` results, only registry benchmarks (see Benchmarks) | none                                    |
+| field                               | Hugging Face                                                                 | OpenRouter                                  |
+| ----------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------- |
+| `released_at`                       | `createdAt`                                                                  | `created`                                   |
+| `license`                           | `cardData.license` (`license_name` when `other`), else the `license:` tag    | none                                        |
+| `params`                            | `safetensors.total` (every tensor, so `Qwen4-35B-A3B` reads 57B)             | none                                        |
+| `context_tokens`                    | none                                                                         | `context_length`                            |
+| `price_in_per_m`, `price_out_per_m` | none                                                                         | `pricing.prompt`, `pricing.completion` x 1M |
+| `task`                              | `pipeline_tag`                                                               | `architecture.modality`                     |
+| `benchmarks`                        | `cardData["model-index"]` results, only registry benchmarks (see Benchmarks) | none                                        |
 
 `expand[]` on the Hugging Face list API replaces the default field set, so
 `HF_MODEL_EXPAND` names every field the two HF adapters read, `likes`,
@@ -2939,7 +2939,6 @@ type ChartModel = { key: string; name: string; org: string; lab: string; lab_nam
   attractive: { x_max: number; y_min: number } | null; // medians; null under 4 points
   points: { model: ChartModel; x: number; y: number; as_of: string; url: string | null; frontier: boolean }[] } // cheapest first
 ```
-
 
 **History and paging (migration 0101).** The timeline reaches back to
 2020 with Epoch AI's "AI models" dataset (`all_ai_models.csv`,
