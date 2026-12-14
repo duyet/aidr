@@ -1,4 +1,5 @@
 ---
+
 name: aidr-explain-review
 description: Review the AI;DR Explain text (story_explain rows, GET /api/public story explain) before EXPLAIN_ENABLED is turned on, and review on-device Explain answers the same way. Checks every field is present, within length, in the right language, free of unsourced numbers, terms outside the story, first person, URLs, emoji, advice and a copy of the summary, then judges accuracy, plainness and natural wording. Use after any change to worker/explain, the Explain prompt or the explain model chain, when asked to review, QA, score or check Explain, and before the flag flips. Nothing ships below 8/10.
 ---

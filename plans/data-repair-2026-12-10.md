@@ -3,6 +3,7 @@
 Status (2026-12-14, chore/plans-sweep): PARTIAL. 728/733 unmerge applied 2026-12-10; the 791/797 guard and fixtures are on master; the unmerge-790 fixture is fixed on this branch (9f814efd, sweep); remote D1 applies stay owner-only.
 
 Item status (2026-12-14):
+
 - DONE: #728/#733 unmerge-728 and gate-split applied 2026-12-10 13:47 UTC; dry runs are all `noop:already-unmerged`.
 - OWNER-ONLY: #758 `backfill-tags --apply`: remote D1 write; current dry run {tag:14, noMatch:355, recent:9}.
 - DONE: #791 dangling-merge health check: `worker/dangling-merges.ts` (e152c620), wired in `health.ts` and `owner-alerts.ts`.

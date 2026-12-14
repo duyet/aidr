@@ -48,34 +48,36 @@ export async function toCandidates(
 
 ```ts
 // apps/web/worker/ingest/dedupe.ts:183-190
-    const rows = candidates.filter((c) => !existingIds.has(c.id));
-    rows.push(
-      ...(await readmitOfficialRows(
-        env.DB,
-        candidates.filter((c) => existingIds.has(c.id)),
-        sources
-      ))
-    );
+const rows = candidates.filter((c) => !existingIds.has(c.id));
+rows.push(
+  ...(await readmitOfficialRows(
+    env.DB,
+    candidates.filter((c) => existingIds.has(c.id)),
+    sources
+  ))
+);
 ```
 
 `officialSourceFor` lives in `apps/web/worker/dedupe.ts`. Use it. Do not change the merge algorithm.
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/dedupe.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/worker/ingest/dedupe.ts apps/web/worker/__tests__/dedupe.test.ts` | exit 0 |
+| Purpose       | Command                                                                                          | Expected on success |
+| ------------- | ------------------------------------------------------------------------------------------------ | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/dedupe.test.ts`                        | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/worker/ingest/dedupe.ts apps/web/worker/__tests__/dedupe.test.ts` | exit 0              |
 
 Do not run the full web suite or `check-types`. If `dedupe.test.ts` does not cover `dedupeNewRows`, add the test in `worker/__tests__/ingest-steps.test.ts` only when that file already imports `dedupeNewRows`. Prefer a pure helper tested without D1.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/worker/ingest/dedupe.ts`
 - `apps/web/worker/__tests__/dedupe.test.ts` or the existing ingest-steps test if that is where `dedupeNewRows` is tested
 
 **Out of scope**:
+
 - `worker/dedupe.ts` merge rules, `write.ts`, scoring.
 
 ## Git workflow

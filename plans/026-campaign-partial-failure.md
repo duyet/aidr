@@ -42,20 +42,22 @@ Earlier in the same function, a non-test send of a campaign already marked `sent
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/mail.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/worker/mail/campaigns.ts apps/web/worker/__tests__/mail.test.ts` | exit 0 |
+| Purpose       | Command                                                                                         | Expected on success |
+| ------------- | ----------------------------------------------------------------------------------------------- | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/mail.test.ts`                         | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/worker/mail/campaigns.ts apps/web/worker/__tests__/mail.test.ts` | exit 0              |
 
 Do not run the full web suite or `check-types`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/worker/mail/campaigns.ts`
 - `apps/web/worker/__tests__/mail.test.ts`
 
 **Out of scope**:
+
 - templates, the admin route file, subscribe mail.
 
 ## Git workflow

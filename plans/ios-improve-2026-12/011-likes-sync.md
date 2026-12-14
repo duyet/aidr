@@ -61,13 +61,13 @@ client retries timeouts and 5xx, `APIClient.send`) un-likes the story.
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---|---|---|
-| Web tests | `pnpm --filter @aidr/web test -- votes` | pass |
-| All web tests | `pnpm --filter @aidr/web test` | pass |
-| Types | `pnpm --filter @aidr/web check-types` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/worker/votes.ts apps/web/src/routes/api/votes.ts` | exit 0 |
-| iOS CI | `git push -u origin feat/ios-like-sync` then `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push` | exit 0 |
+| Purpose       | Command                                                                                                           | Expected on success |
+| ------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Web tests     | `pnpm --filter @aidr/web test -- votes`                                                                           | pass                |
+| All web tests | `pnpm --filter @aidr/web test`                                                                                    | pass                |
+| Types         | `pnpm --filter @aidr/web check-types`                                                                             | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/worker/votes.ts apps/web/src/routes/api/votes.ts`                                  | exit 0              |
+| iOS CI        | `git push -u origin feat/ios-like-sync` then `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push` | exit 0              |
 
 ## Scope
 
@@ -105,7 +105,7 @@ In `worker/votes.ts`, extract the tail of `applyVote` (reload rank row, compute
 export async function setVote(
   db: D1Database,
   input: { itemId: string; userId: string; desired: -1 | 0 | 1; nowMs?: number }
-): Promise<VoteResult>
+): Promise<VoteResult>;
 ```
 
 `desired = 0` → `DELETE`; otherwise the same `INSERT … ON CONFLICT DO UPDATE`
@@ -121,6 +121,7 @@ cleared it); `setVote(0)` clears; `setVote(-1)` then `setVote(1)` gives +1;
 #### Step 2: `/api/votes`
 
 Create `src/routes/api/votes.ts`:
+
 - `PUT` body `{item_id, value}` with `value` in `1 | 0 | -1`. Auth: `Authorization: Bearer` verified with `verifyClerkToken`; none or invalid → 401 `{error:"sign_in_required"}`. Limiter `env.VOTE_LIMITER` keyed on the user id (`limit = 30, period = 60`) → 429. Resolve the id: 64 characters → as is; 8 to 63 → the one published item whose id starts with it (reuse `idPrefixPredicate`/`idPrefixBinds`), 0 or 2+ matches → 404. Call `setVote`. Answer 200 `{item_id: <full id>, my_vote, vote_net}` with `Cache-Control: private, no-store`.
 - `GET ?ids=a,b,…` (at most 90, 8-64 hex) → `listReaderVotes` for the full ids the prefixes resolve to; answer `{votes, nets}` keyed by the id **as sent**, `private, no-store`.
 - `wrangler.toml`: `[[ratelimits]] name = "VOTE_LIMITER"` with an unused `namespace_id` (`rg -n namespace_id apps/web/wrangler.toml`), `limit = 30`, `period = 60`; `Env`: `VOTE_LIMITER?: RateLimit;`.
@@ -136,6 +137,7 @@ Tests in `-votes.test.ts` (pattern `-read.test.ts`; build the fake bearer string
 `@MainActor public final class LikeSync` in AIDRKit with injected `api: APIClient`,
 `defaults`, and `bearer: @Sendable () async -> String?` (the Clerk session token
 from the account lane; nil when signed out).
+
 - `liked(_ id: String, _ on: Bool)` — record `{id, value: on ? 1 : 0}` in a pending
   list (`aidr.likes.pending`, last write per id wins), then `flush()`.
 - `flush()` — no bearer → keep pending. Else `PUT /api/votes` for each pending

@@ -39,20 +39,22 @@ Dates are `YYYY-MM-DD` strings. Lexicographic compare matches calendar order.
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/ga4-snapshot.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/worker/ga4/snapshot.ts apps/web/worker/__tests__/ga4-snapshot.test.ts` | exit 0 |
+| Purpose       | Command                                                                                               | Expected on success |
+| ------------- | ----------------------------------------------------------------------------------------------------- | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/ga4-snapshot.test.ts`                       | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/worker/ga4/snapshot.ts apps/web/worker/__tests__/ga4-snapshot.test.ts` | exit 0              |
 
 Do not run the full web test suite or `check-types`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/worker/ga4/snapshot.ts`
 - `apps/web/worker/__tests__/ga4-snapshot.test.ts`
 
 **Out of scope**:
+
 - GA4 fetch, parsing caps, the audience tab UI.
 
 ## Git workflow
@@ -69,7 +71,7 @@ Do not run the full web test suite or `check-types`.
 Replace the sort callback so it returns `-1`, `1`, or `0`:
 
 ```ts
-(a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)
+(a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 ```
 
 When several rows share the latest date, DAU is the `users` value of the last of those rows after the stable sort (equal keys keep their incoming order). Document that in a one-line comment only if it is not obvious from the test name.

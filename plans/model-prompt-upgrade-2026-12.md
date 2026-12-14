@@ -3,6 +3,7 @@
 Status (2026-12-14, ecb98a80): OWNER-ONLY. Harness, chain changes and the 919 kind eval are on master; the open items are owner decisions and one unrun experiment.
 
 Item status (2026-12-14):
+
 - DONE: Harness (blind panel, en-summary and explain steps, cost per day): 3aab74a1, `scripts/model-bench.ts`.
 - DONE: en-summary 25 to 30 words: `worker/en-summary.ts:107`.
 - DONE: `ANYROUTER_MODEL` Haiku replaces GLM: 6f5c014d, `wrangler.toml:245`.

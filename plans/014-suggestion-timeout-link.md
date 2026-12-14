@@ -45,20 +45,22 @@ When instant review does not finish in 45 seconds, the form says the result is i
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run src/components/suggest/SuggestForm.test.tsx` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/src/components/suggest/SuggestForm.tsx src/components/suggest/SuggestForm.test.tsx` | exit 0 |
+| Purpose       | Command                                                                                                            | Expected on success |
+| ------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run src/components/suggest/SuggestForm.test.tsx`                              | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/src/components/suggest/SuggestForm.tsx src/components/suggest/SuggestForm.test.tsx` | exit 0              |
 
 Do not run the full web test suite or `check-types`. If no SuggestForm test file exists, create `src/components/suggest/SuggestForm.timeout.test.tsx`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/src/components/suggest/SuggestForm.tsx`
 - one new or existing test file under `apps/web/src/components/suggest/`
 
 **Out of scope**:
+
 - `submit.tsx`, `contribute.new.tsx`, the review timeout duration.
 
 ## Git workflow

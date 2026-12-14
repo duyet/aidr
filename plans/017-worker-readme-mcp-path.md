@@ -28,12 +28,14 @@ Status (2026-12-14, ecb98a80): DONE. `worker/README.md:45` posts to `/api/mcp`; 
 
 ```md
 # apps/web/worker/README.md:14
+
 ## Wiring into the build (action needed from the frontend/entry-server owner)
 ```
 
 ```md
 # apps/web/worker/README.md:62
-curl -X POST https://aidr.today/api/admin/mcp \
+
+curl -X POST https://aidr.today/api/admin/mcp\
 ```
 
 ```ts
@@ -50,19 +52,21 @@ The publish table in the same README lists Telegram VI, Telegram EN, and an opti
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Doc check | `rg -n "api/admin/mcp|action needed" apps/web/worker/README.md` | no matches |
-| Doc check | `rg -n "api/mcp" apps/web/worker/README.md` | at least one match |
+| Purpose   | Command                                     | Expected on success                       |
+| --------- | ------------------------------------------- | ----------------------------------------- |
+| Doc check | `rg -n "api/admin/mcp                       | action needed" apps/web/worker/README.md` | no matches |
+| Doc check | `rg -n "api/mcp" apps/web/worker/README.md` | at least one match                        |
 
 No test. Do not run the web suite.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/worker/README.md`
 
 **Out of scope**:
+
 - `server.ts`, `mcp.ts`, route code, Facebook copy.
 
 ## Git workflow

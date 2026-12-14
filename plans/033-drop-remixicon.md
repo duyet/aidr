@@ -36,22 +36,24 @@ The glyph is a Chrome mark in the header and on the subscribe page. Keep `aria-h
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run src/lib/chrome.test.ts src/lib/chrome-copy.test.ts src/components/header/lib.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/src/components/header apps/web/src/components/subscribe/ChromeChannel.tsx apps/web/src/components/subscribe/DeliverPage.tsx` | exit 0 |
+| Purpose       | Command                                                                                                                                                     | Expected on success |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run src/lib/chrome.test.ts src/lib/chrome-copy.test.ts src/components/header/lib.test.ts`                              | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/src/components/header apps/web/src/components/subscribe/ChromeChannel.tsx apps/web/src/components/subscribe/DeliverPage.tsx` | exit 0              |
 
 Drop a test path that does not exist. Do not run the full suite or `check-types`. Do not run `pnpm install` unless removing the dependency fails the lockfile check you already have a script for. Run `pnpm install` once if `package.json` changes, from the repo root, so the lockfile updates. That is the one install this plan allows.
 
 ## Scope
 
 **In scope**:
+
 - the four call sites
 - `apps/web/src/components/header/ChromeMark.tsx` (create)
 - `apps/web/package.json` and `pnpm-lock.yaml` (remove `@remixicon/react` only)
 - the two chrome tests that mention `RiChromeLine`
 
 **Out of scope**:
+
 - other icons, lucide, subscribe layout.
 
 ## Git workflow

@@ -51,15 +51,16 @@ Do not set `update_url` in a CWS package.
 
 ## Commands you will need
 
-| Purpose | Command | Expected |
-|---------|---------|----------|
+| Purpose   | Command                                                                                                      | Expected |
+| --------- | ------------------------------------------------------------------------------------------------------------ | -------- |
 | Ext tests | `export PATH="/home/box/.local/node-v22.22.1-linux-x64/bin:$PATH"` then `pnpm --filter @aidr/extension test` | all pass |
-| Ext lint | `pnpm --filter @aidr/extension lint` | exit 0 |
-| Zip tests | `pnpm --filter @aidr/web test -- src/lib/aidr-zip.test.ts src/lib/extension-release.test.ts` | all pass |
+| Ext lint  | `pnpm --filter @aidr/extension lint`                                                                         | exit 0   |
+| Zip tests | `pnpm --filter @aidr/web test -- src/lib/aidr-zip.test.ts src/lib/extension-release.test.ts`                 | all pass |
 
 ## Scope
 
 **In scope**
+
 - `apps/web/src/lib/aidr-zip.ts` (+ tests) — add a **second** packer that
   writes `manifest.json` at zip root, e.g. `public/aidr-cws.zip` or a script
   `apps/extension/scripts/pack-cws.mjs`. Keep `aidr.zip` nested.
@@ -70,9 +71,10 @@ Do not set `update_url` in a CWS package.
   - omits `optional_host_permissions`
   - CSP `connect-src 'self' https://aidr.today` only
   - hides API base field
-  Only if you can do it without breaking unpacked `pnpm --filter @aidr/extension build`.
+    Only if you can do it without breaking unpacked `pnpm --filter @aidr/extension build`.
 
 **Out of scope**
+
 - Paying the CWS developer fee / enabling 2SV / clicking Publish
 - Generating fake screenshots with an image model (capture a real new tab)
 - Changing `host_permissions` off `https://aidr.today/*` until `/api/public`

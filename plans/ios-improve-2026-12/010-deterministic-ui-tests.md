@@ -40,6 +40,7 @@ files at every launch and has none.
 ## Current state
 
 Files and roles:
+
 - `.github/workflows/ios.yml` - CI. UI step at lines 139-157, summary loop at 182-196.
 - `apps/ios/AIDRUITests/AppDriver.swift` - `Driver` helpers; `Driver.app(offline:uiPrefs:)` at line 15.
 - `apps/ios/AIDRUITests/*JourneyTests.swift`, `InteractionTests.swift`, `PerformanceTests.swift` - each builds its own `XCUIApplication()`.
@@ -49,6 +50,7 @@ Files and roles:
 - `apps/ios/scripts/test-retries.py` - fail-then-pass reporter.
 
 CI today (`ios.yml`):
+
 ```
 142      # The journey reads live aidr.today, and a slow response failed the
 143      # archive tests on commits that passed a run earlier (213 against 212).
@@ -71,6 +73,7 @@ its data must stay live: do not move it to the fixture.
 Fixture (`AppStoreFixture.swift`): `-AIDR_FIXTURE appstore` installs a URLProtocol that
 answers every http(s) request; `RefreshJob.defaultClient` and `ContentClient.live` switch to
 origin `https://fixture.invalid` and a private cache dir. It has 12 stories; dates are today's. Routes:
+
 ```
 75   public func reply(to url: URL, now: Date = Date()) -> Reply {
 76     let parts = url.path().split(separator: "/").map(String.init)
@@ -90,17 +93,19 @@ origin `https://fixture.invalid` and a private cache dir. It has 12 stories; dat
 tests). So the fixture must grow a day route (step 2).
 
 The day parser (`ArchiveDay.parse` in `ArchiveDay.swift`) reads these Markdown lines:
+
 - `## AI;DR` opens the digest; any other `## ` heading opens the ranked list.
 - digest bullet: `- text ([story](https://aidr.today/<id8>?lang=en))` (Vietnamese: `[tin]` and `lang=vi`).
 - ranked line: `1. [Title](https://aidr.today/<id8>?lang=en) — Category · host` (em dash U+2014), then optional summary lines indented 3 spaces.
 - more line: `N more stories on the HTML page.` or `Còn N tin khác trên trang HTML.`
 - A Vietnamese digest needs at least 2 bullets that pass `Digest.looksVietnamese`; an item whose link says `lang=en` is dropped for a Vietnamese reader.
-Sample: `apps/ios/AIDRKitTests/ArchiveDayTests.swift` lines 6-45. The `month(...)` route
-(AppStoreFixture.swift 157-172) already picks each day's lead as `stories[epochDay % stories.count]`
-with count `9 + (day * 37) % 29`; the day page must agree, or calendar and day contradict.
-Fixture story ids are hex (`f1a00001c0ff...`), so `shortId` matches the parser's link pattern.
+  Sample: `apps/ios/AIDRKitTests/ArchiveDayTests.swift` lines 6-45. The `month(...)` route
+  (AppStoreFixture.swift 157-172) already picks each day's lead as `stories[epochDay % stories.count]`
+  with count `9 + (day * 37) % 29`; the day page must agree, or calendar and day contradict.
+  Fixture story ids are hex (`f1a00001c0ff...`), so `shortId` matches the parser's link pattern.
 
 `removeLegacyFiles` (ContentCache.swift:211-222) reads fixed system folders, so it cannot be tested yet:
+
 ```
 public static func removeLegacyFiles() {
   let manager = FileManager.default
@@ -127,17 +132,18 @@ compatible, since UI tests build Debug. Do not touch `AIDRApp.swift` here.
 
 No Mac or Swift toolchain here: every Swift check runs on CI.
 
-| Purpose | Command | Expected |
-|---|---|---|
-| Push for CI | `git push -u origin feat/ios-deterministic-ui-tests` | branch on origin |
-| Run CI and wait | `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push` | exit 0 = green |
-| Run status | `gh run list --workflow ios.yml --branch feat/ios-deterministic-ui-tests --limit 1` | status and conclusion |
-| Workflow syntax | `python3 -c "import yaml;yaml.safe_load(open('.github/workflows/ios.yml'))"` | exit 0 |
-| Retry script | `python3 apps/ios/scripts/test-retries.py <tests.json> ui --fail` | exit 1 on a flake |
+| Purpose         | Command                                                                             | Expected              |
+| --------------- | ----------------------------------------------------------------------------------- | --------------------- |
+| Push for CI     | `git push -u origin feat/ios-deterministic-ui-tests`                                | branch on origin      |
+| Run CI and wait | `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push`                | exit 0 = green        |
+| Run status      | `gh run list --workflow ios.yml --branch feat/ios-deterministic-ui-tests --limit 1` | status and conclusion |
+| Workflow syntax | `python3 -c "import yaml;yaml.safe_load(open('.github/workflows/ios.yml'))"`        | exit 0                |
+| Retry script    | `python3 apps/ios/scripts/test-retries.py <tests.json> ui --fail`                   | exit 1 on a flake     |
 
 ## Scope
 
 **In scope**:
+
 - `apps/ios/AIDRKit/Sources/AIDRKit/ContentCache.swift`, `apps/ios/AIDRKitTests/ContentCacheTests.swift`
 - `apps/ios/AIDRKit/Sources/AIDRKit/AppStoreFixture.swift`, `apps/ios/AIDRKitTests/AppStoreFixtureTests.swift`
 - `apps/ios/AIDRUITests/*.swift` except `AppStoreScreenshotTests.swift`
@@ -160,6 +166,7 @@ making the offline tests run on the fixture (follow-up), moving the Performance 
 ### Step 1: Make removeLegacyFiles testable, and test it
 
 Make the two roots parameters with the current defaults (the call in `AIDRApp.swift` stays valid):
+
 ```swift
 public static func removeLegacyFiles(
   applicationSupport: URL = .applicationSupportDirectory, caches: URL = .cachesDirectory
@@ -184,6 +191,7 @@ In `AppStoreFixture.reply` add, before `default`:
 `case 2 where parts[0] == "date" && parts[1].hasSuffix(".md"):` returning `day(String(parts[1].dropLast(3)), lang: query lang or "en", now: now)`
 with content type `text/markdown`. `day` returns `.notFound` unless `ArchiveCalendar.epochDay(date)` is non-nil and
 `ArchiveCalendar.isArchiveDate(date, today: ArchiveCalendar.today(now))`. Markdown:
+
 - `count = 9 + (day * 37) % 29` (same as `month`), `listed = min(count, stories.count)`, ranked = stories rotated so
   rank 1 is `stories[day % stories.count]`, `more = count - listed`.
 - a `# ` title, `## AI;DR` with one bullet per `content.digest` entry in the language, each ending
@@ -191,19 +199,20 @@ with content type `text/markdown`. `day` returns `.notFound` unless `ArchiveCale
 - ranked line `<rank>. [<title>](https://aidr.today/<shortId>?lang=<lang>) — <category> · <host>` with the title in that
   language and host from `URL(string: story.url)?.host()`; ranks 1-3 get the summary indented 3 spaces.
 - last line only when `more > 0`: `<more> more stories on the HTML page.` / `Còn <more> tin khác trên trang HTML.`
-No `## Video` section (the day-video test stays live). Escape `[`, `]` and `\` in titles with a backslash.
-In `AppStoreFixtureTests`: remove `date/2026-12-01.md?lang=en` from `whatTheFixtureLacksIsNotFound`'s list; add
-`@Test func everyArchiveDayParsesAndAgreesWithTheCalendar()`: for the dates `2026-12-01` and the last day of the previous
-month, both languages, `ArchiveDay.parse(markdown:date:lang:)` must give `total` equal to the calendar count (from the
-`api/calendar?month=` reply via `ArchiveMonth`), `lead?.storyId` equal to the calendar `lead_id` prefix, `digest.count >= 5`
-for `.en` and `>= 2` for `.vi`; a date before `ArchiveCalendar.firstDate` ("2026-08-15") or after today gives status 404.
-Add one day page to the bodies in `namesNoRealCompanyProductOrPerson`.
+  No `## Video` section (the day-video test stays live). Escape `[`, `]` and `\` in titles with a backslash.
+  In `AppStoreFixtureTests`: remove `date/2026-12-01.md?lang=en` from `whatTheFixtureLacksIsNotFound`'s list; add
+  `@Test func everyArchiveDayParsesAndAgreesWithTheCalendar()`: for the dates `2026-12-01` and the last day of the previous
+  month, both languages, `ArchiveDay.parse(markdown:date:lang:)` must give `total` equal to the calendar count (from the
+  `api/calendar?month=` reply via `ArchiveMonth`), `lead?.storyId` equal to the calendar `lead_id` prefix, `digest.count >= 5`
+  for `.en` and `>= 2` for `.vi`; a date before `ArchiveCalendar.firstDate` ("2026-08-15") or after today gives status 404.
+  Add one day page to the bodies in `namesNoRealCompanyProductOrPerson`.
 
 **Verify**: step 6 CI, "Unit tests" step green.
 
 ### Step 3: Let the UI tests choose fixture or live
 
 In `AppDriver.swift` add to `Driver`:
+
 ```swift
 /// Serves the bundled App Store fixture: no network, the same stories every run.
 /// A launch that needs the real site passes live: true.
@@ -211,6 +220,7 @@ static let fixtureArguments = ["-AIDR_FIXTURE", "appstore"]
 ```
 and a `live: Bool = false` parameter on `Driver.app(offline:uiPrefs:live:)` that appends `fixtureArguments` when
 `!live && !offline` (offline already means a launch against a dead origin). Then:
+
 - `TodayJourneyTests.launch` (~line 218), `StoryJourneyTests.launch` (~324), `BriefJourneyTests.launch` (~236): add
   `live: Bool = false` and `if !live { app.launchArguments += Driver.fixtureArguments }` before `app.launch()`.
 - `ArchiveJourneyTests.launch` (~157), `SettingsJourneyTests.launch` (~239), `InteractionTests.resetPrefs` (~271): always append `Driver.fixtureArguments`.
@@ -220,9 +230,9 @@ and a `live: Bool = false` parameter on `Driver.app(offline:uiPrefs:live:)` that
   (`Driver.app(live: true)`; fixture stories have one picture each, so it would only `XCTSkip`).
 - `PerformanceTests`: `Driver.app()` at lines 21, 36, 50, 61 becomes `Driver.app(live: true)`; line 68 keeps `offline: true`.
 - Where a comment in `InteractionTests.swift` or `ArchiveJourneyTests.swift` says the content is live, say it comes from the fixture.
-Other lanes: `feat/ios-read-like` edits `AppDriver.swift` and `BriefJourneyTests.swift` and adds `ReadLikeJourneyTests.swift`;
-`feat/ios-clerk` adds `AccountJourneyTests.swift`. Run `git log origin/master --oneline -- apps/ios/AIDRUITests`: if either landed,
-give its launches `Driver.fixtureArguments` as well (the step 4 guard fails otherwise).
+  Other lanes: `feat/ios-read-like` edits `AppDriver.swift` and `BriefJourneyTests.swift` and adds `ReadLikeJourneyTests.swift`;
+  `feat/ios-clerk` adds `AccountJourneyTests.swift`. Run `git log origin/master --oneline -- apps/ios/AIDRUITests`: if either landed,
+  give its launches `Driver.fixtureArguments` as well (the step 4 guard fails otherwise).
 
 **Verify**: `rg -l "XCUIApplication\(\)" apps/ios/AIDRUITests` lists only files that also contain `fixtureArguments` or `AIDR_FIXTURE`
 (check with `rg -L "fixtureArguments|AIDR_FIXTURE" <those files>` -> no output);
@@ -231,6 +241,7 @@ give its launches `Driver.fixtureArguments` as well (the step 4 guard fails othe
 ### Step 4: Split the CI UI step and fail master on a retry
 
 In `ios.yml`:
+
 1. Replace the comment lines 142-145 with: the default tier runs on the bundled fixture, so a retry means a real flake and fails master.
 2. UI step (146-157): keep `-retry-tests-on-failure -test-iterations 2`, rename it "UI tests (fixture journeys)" and add
    `-skip-testing:AIDRUITests/TodayJourneyTests/testOfflineRelaunchPaintsFromCache`, `.../StoryJourneyTests/testStoryOpensOffline`,
@@ -243,14 +254,15 @@ In `ios.yml`:
 bad=$(grep -l 'XCUIApplication()' AIDRUITests/*.swift | xargs grep -L 'fixtureArguments\|AIDR_FIXTURE' || true)
 [ -z "$bad" ] || { echo "UI test files that launch without the fixture: $bad"; exit 1; }
 ```
+
 5. Summary loop (186-195): `for r in unit ui live perf`. Replace the retries line with
 ```bash
 fail=""; if [ "$r" = ui ] && [ "$GITHUB_REF" = refs/heads/master ]; then fail="--fail"; fi
 python3 scripts/test-retries.py "build/summary/$r-tests.json" "$r" $fail || retried=1
 ```
-   and after `done` add `[ -z "${retried:-}" ]` so the other labels and the log copy still run first. The step is `if: always()`;
-   later steps use `!cancelled()` without `success()` (IPA publish, line 268), so a red summary on master does not block the IPA.
-   Confirm by reading those `if:` lines. The live tier never gets `--fail`.
+and after `done` add `[ -z "${retried:-}" ]` so the other labels and the log copy still run first. The step is `if: always()`;
+later steps use `!cancelled()` without `success()` (IPA publish, line 268), so a red summary on master does not block the IPA.
+Confirm by reading those `if:` lines. The live tier never gets `--fail`.
 
 **Verify**: the YAML parses (command table); `rg -n "fixture journeys|live site, not blocking|--fail" .github/workflows/ios.yml` shows all three.
 

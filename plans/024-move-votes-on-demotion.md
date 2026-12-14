@@ -33,15 +33,21 @@ export function demotedCanonicalStatements(
   canonicalId: string
 ): D1PreparedStatement[] {
   return [
-    db.prepare(
-      "UPDATE items SET duplicate_of = ? WHERE status = 'merged' AND duplicate_of = ?"
-    ).bind(nn(canonicalId), nn(demotedId)),
-    db.prepare(
-      "UPDATE items SET status = 'merged', duplicate_of = ? WHERE id = ? AND status = 'published'"
-    ).bind(nn(canonicalId), nn(demotedId)),
-    db.prepare(
-      "UPDATE OR IGNORE notifications SET item_id = ? WHERE item_id = ?"
-    ).bind(nn(canonicalId), nn(demotedId)),
+    db
+      .prepare(
+        "UPDATE items SET duplicate_of = ? WHERE status = 'merged' AND duplicate_of = ?"
+      )
+      .bind(nn(canonicalId), nn(demotedId)),
+    db
+      .prepare(
+        "UPDATE items SET status = 'merged', duplicate_of = ? WHERE id = ? AND status = 'published'"
+      )
+      .bind(nn(canonicalId), nn(demotedId)),
+    db
+      .prepare(
+        "UPDATE OR IGNORE notifications SET item_id = ? WHERE item_id = ?"
+      )
+      .bind(nn(canonicalId), nn(demotedId)),
   ];
 }
 ```
@@ -52,21 +58,23 @@ The new canonical's rank is computed in `planNewItemWrite` (`write-plan.ts`). Do
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/write-merge-rank.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/worker/ingest/write.ts apps/web/worker/ingest/write-plan.ts apps/web/worker/__tests__/write-merge-rank.test.ts` | exit 0 |
+| Purpose       | Command                                                                                                                                        | Expected on success |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/write-merge-rank.test.ts`                                                            | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/worker/ingest/write.ts apps/web/worker/ingest/write-plan.ts apps/web/worker/__tests__/write-merge-rank.test.ts` | exit 0              |
 
 Do not run the full web suite or `check-types`. Do not edit `worker/votes.ts`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/worker/ingest/write.ts`
 - `apps/web/worker/ingest/write-plan.ts` only if the new rank must take `voteNet`
 - `apps/web/worker/__tests__/write-merge-rank.test.ts`
 
 **Out of scope**:
+
 - `worker/votes.ts`, `ranking.ts` join shape, migrations.
 
 ## Git workflow

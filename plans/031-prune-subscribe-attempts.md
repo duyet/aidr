@@ -25,7 +25,7 @@ Anonymous MCP reads, subscribe attempts, and failed admin auth only insert into 
 
 ```ts
 // apps/web/worker/workflow.ts:169
-    await pruneLlmCalls(this.env);
+await pruneLlmCalls(this.env);
 ```
 
 `apps/web/worker/__tests__/schedule.test.ts` asserts that line exists and that it runs after the workflow_runs upsert. Keep that order. Add the new prune after `pruneLlmCalls`, not before.
@@ -36,22 +36,24 @@ The table is created in `migrations/0015_mail.sql` as `(ip_hash, created_at)`.
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/rate-limit.test.ts worker/__tests__/schedule.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/worker/rate-limit.ts apps/web/worker/workflow.ts` | exit 0 |
+| Purpose       | Command                                                                                                         | Expected on success |
+| ------------- | --------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/rate-limit.test.ts worker/__tests__/schedule.test.ts` | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/worker/rate-limit.ts apps/web/worker/workflow.ts`                                | exit 0              |
 
 Do not run the full web suite or `check-types`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/worker/rate-limit.ts`
 - `apps/web/worker/workflow.ts` (one call after `pruneLlmCalls`)
 - `apps/web/worker/__tests__/rate-limit.test.ts`
 - `apps/web/worker/__tests__/schedule.test.ts` only if the source assertion must mention the new call
 
 **Out of scope**:
+
 - the insert sites, migrations, MCP limit numbers.
 
 ## Git workflow

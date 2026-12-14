@@ -48,21 +48,23 @@ Most English rows leave `source_lang` null. Only an explicit `vi` (VnExpress and
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/notify.test.ts src/lib/day-card-pick.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/worker/notify/index.ts apps/web/src/lib/day-card-pick.ts` | exit 0 |
+| Purpose       | Command                                                                                                 | Expected on success |
+| ------------- | ------------------------------------------------------------------------------------------------------- | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/notify.test.ts src/lib/day-card-pick.test.ts` | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/worker/notify/index.ts apps/web/src/lib/day-card-pick.ts`                | exit 0              |
 
 Drop `day-card-pick.test.ts` from the command if it does not exist and you did not create one. Do not run the full suite or `check-types`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/worker/notify/index.ts`
 - `apps/web/src/lib/day-card-pick.ts` only if `source_lang` is already on the item type it receives
 - the notify test, and a day-card test only if you change that file
 
 **Out of scope**:
+
 - translation prompts, `looksVietnamese` itself (leave the function), `tldr-lang.ts`.
 
 ## Git workflow

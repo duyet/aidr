@@ -58,19 +58,21 @@ pipeline (~lines 357–394).
 
 ## Commands you will need
 
-| Purpose | Command | Expected |
-|---------|---------|----------|
-| Tests | `export PATH="/home/box/.local/node-v22.22.1-linux-x64/bin:$PATH"` then `pnpm --filter @aidr/web test` | all pass |
-| Types | `pnpm --filter @aidr/web check-types` | exit 0 |
+| Purpose | Command                                                                                                | Expected |
+| ------- | ------------------------------------------------------------------------------------------------------ | -------- |
+| Tests   | `export PATH="/home/box/.local/node-v22.22.1-linux-x64/bin:$PATH"` then `pnpm --filter @aidr/web test` | all pass |
+| Types   | `pnpm --filter @aidr/web check-types`                                                                  | exit 0   |
 
 ## Scope
 
 **In scope**
+
 - `apps/web/worker/workflow.ts` (the ON CONFLICT SET list only, unless a small
   unit test of the SQL string is easier in an existing workflow test)
 - Optional: a focused test if `worker/__tests__/` already stubs D1 prepare
 
 **Out of scope**
+
 - Ranking formula
 - ClickHouse (removed)
 - Changing `buildItemBindArgs` column order unless the SET list requires a

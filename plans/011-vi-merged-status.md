@@ -53,20 +53,22 @@ Item statuses written by ingest are `new`, `published`, `rejected`, and `merged`
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run src/lib/lang.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/src/lib/lang.ts apps/web/src/lib/lang.test.ts` | exit 0 |
+| Purpose       | Command                                                                       | Expected on success |
+| ------------- | ----------------------------------------------------------------------------- | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run src/lib/lang.test.ts`                | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/src/lib/lang.ts apps/web/src/lib/lang.test.ts` | exit 0              |
 
 Do not run the full web test suite or `check-types`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/src/lib/lang.ts`
 - `apps/web/src/lib/lang.test.ts`
 
 **Out of scope**:
+
 - `ContentTab.tsx`, `run-details-copy.ts`, ingest status strings.
 
 ## Git workflow

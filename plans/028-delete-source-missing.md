@@ -41,20 +41,22 @@ D1's `run()` result has `meta.changes`. `rejectSubmissionById` in `apps/web/work
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/admin.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/worker/admin/handlers.ts apps/web/worker/__tests__/admin.test.ts` | exit 0 |
+| Purpose       | Command                                                                                          | Expected on success |
+| ------------- | ------------------------------------------------------------------------------------------------ | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/admin.test.ts`                         | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/worker/admin/handlers.ts apps/web/worker/__tests__/admin.test.ts` | exit 0              |
 
 Do not run the full web suite or `check-types`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/worker/admin/handlers.ts` (`deleteSource` only)
 - `apps/web/worker/__tests__/admin.test.ts`
 
 **Out of scope**:
+
 - `upsertSource`, submissions, MCP tool list.
 
 ## Git workflow

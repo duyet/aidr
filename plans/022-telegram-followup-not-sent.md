@@ -47,20 +47,22 @@ The lead page (`index === 0`) keeps today's behavior: a definite photo rejection
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/notify.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/worker/notify/telegram.ts apps/web/worker/__tests__/notify.test.ts` | exit 0 |
+| Purpose       | Command                                                                                            | Expected on success |
+| ------------- | -------------------------------------------------------------------------------------------------- | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/notify.test.ts`                          | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/worker/notify/telegram.ts apps/web/worker/__tests__/notify.test.ts` | exit 0              |
 
 Do not run the full web suite or `check-types`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/worker/notify/telegram.ts`
 - `apps/web/worker/__tests__/notify.test.ts`
 
 **Out of scope**:
+
 - `recordDelivery`, trending, Facebook, the caption builder.
 
 ## Git workflow

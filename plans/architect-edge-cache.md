@@ -14,8 +14,11 @@ Status (2026-12-14, ecb98a80): IN FLIGHT. CF cost and caching lane (perf/cf-cost
 export function edgeSearchParams(pathname: string): ReadonlySet<string> | null; // null: every non-tracking param
 
 // src/lib/edge-cache.ts
-interface Rendered { response: Response; settled: boolean } // hint already removed
-function takeSettled(response: Response): Rendered         // the only reader of EDGE_FRESH_HINT_HEADER
+interface Rendered {
+  response: Response;
+  settled: boolean;
+} // hint already removed
+function takeSettled(response: Response): Rendered; // the only reader of EDGE_FRESH_HINT_HEADER
 ```
 
 `cachedSsrResponse` and `cachedLocaleResponse` keep their public signatures (`render: () => Promise<Response>`) and wrap `render` once with `takeSettled`. Everything below that wrap sees a header-free Response plus a boolean, so no exit can leak and nothing stored carries the hint.

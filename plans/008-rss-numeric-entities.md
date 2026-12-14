@@ -50,20 +50,22 @@ There is a second `parseRssItems` in `apps/web/worker/mail/content.ts`. Leave it
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/rss.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/worker/sources/rss.ts apps/web/worker/__tests__/rss.test.ts` | exit 0 |
+| Purpose       | Command                                                                                     | Expected on success |
+| ------------- | ------------------------------------------------------------------------------------------- | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/rss.test.ts`                      | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/worker/sources/rss.ts apps/web/worker/__tests__/rss.test.ts` | exit 0              |
 
 Do not run the full web test suite or `check-types`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/worker/sources/rss.ts`
 - `apps/web/worker/__tests__/rss.test.ts`
 
 **Out of scope**:
+
 - `apps/web/worker/mail/content.ts`
 - `apps/web/scripts/verify-source-feeds.ts`
 

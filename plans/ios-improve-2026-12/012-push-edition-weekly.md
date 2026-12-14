@@ -41,11 +41,11 @@ picked, not news).
 
 ## Commands you will need
 
-| Purpose | Command | Expected |
-|---|---|---|
-| Web tests | `pnpm --filter @aidr/web test -- push` | pass |
-| Types | `pnpm --filter @aidr/web check-types` | exit 0 |
-| iOS CI | `git push -u origin feat/ios-push-editions` then `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push` | exit 0 |
+| Purpose   | Command                                                                                                               | Expected |
+| --------- | --------------------------------------------------------------------------------------------------------------------- | -------- |
+| Web tests | `pnpm --filter @aidr/web test -- push`                                                                                | pass     |
+| Types     | `pnpm --filter @aidr/web check-types`                                                                                 | exit 0   |
+| iOS CI    | `git push -u origin feat/ios-push-editions` then `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push` | exit 0   |
 
 ## Scope
 

@@ -91,16 +91,17 @@ cheap, not to defer it.
 
 No Swift toolchain on the dev machine; CI builds and tests.
 
-| Purpose | Command | Expected on success |
-|---|---|---|
-| Push for CI | `git push -u origin feat/ios-decoded-memo` | branch pushed |
-| Wait for CI | `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push` | exit 0 |
-| CI status | `gh run list --workflow ios.yml --branch feat/ios-decoded-memo --limit 1` | `completed success` |
+| Purpose      | Command                                                                             | Expected on success |
+| ------------ | ----------------------------------------------------------------------------------- | ------------------- |
+| Push for CI  | `git push -u origin feat/ios-decoded-memo`                                          | branch pushed       |
+| Wait for CI  | `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push`                | exit 0              |
+| CI status    | `gh run list --workflow ios.yml --branch feat/ios-decoded-memo --limit 1`           | `completed success` |
 | Perf numbers | the `perf` step summary of the run (`apps/ios/perf/README.md` explains the metrics) | recorded, not gated |
 
 ## Scope
 
 **In scope**:
+
 - `apps/ios/AIDRKit/Sources/AIDRKit/DecodedMemo.swift` (create)
 - `apps/ios/AIDRKit/Sources/AIDRKit/ContentCache.swift` (invalidate on mutation only)
 - `apps/ios/AIDRKit/Sources/AIDRKit/ContentClient+Typed.swift`
@@ -108,6 +109,7 @@ No Swift toolchain on the dev machine; CI builds and tests.
 - `apps/ios/AIDRKitTests/DecodedMemoTests.swift` (create)
 
 **Out of scope**:
+
 - `StoryScreen.swift`, `StoryStore.swift`, `BriefStore.swift`, `BriefTab.swift`, `RootView.swift`: they get faster through the memo with no edit. feat/ios-read-like edits `StoryScreen.swift` and `BriefTab.swift`.
 - Changing view identity or moving store creation to `.task` (regresses the first-frame paint the `StoryStore` comment protects).
 - `ContentClient.swift` network code, the image pipeline, LRU policy.

@@ -38,6 +38,7 @@ All paths are under `apps/ios/`. Read at d22d4cdd.
 - `AIDRKitTests/ContentClientTests.swift`, `ModelTests.swift`, `StubServer.swift`, `Fixtures.swift`, `Fixtures/feed.json` — tests use **Swift Testing** (`import Testing`, `@Test`, `#expect`, `#require`), not XCTest. Match that.
 
 Excerpt, `Models.swift:31-41`:
+
 ```swift
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -52,6 +53,7 @@ Excerpt, `Models.swift:31-41`:
 `Tldr.init` (Models.swift:69-74) can still throw: `date` is `decodeIfPresent(String.self)` and the two bullet lists use `decodeLossy`, which throws when the value is an object instead of an array. `Item.id` is `try c.decode(String.self, forKey: .id)` (Models.swift:~159); `Day.items` is `decodeLossy(Item.self…)` (Models.swift:113). Precedent for tolerant optionals in the same file: `categoryCounts = try? c.decodeIfPresent([String: Int].self, forKey: .categoryCounts)` (Models.swift:114).
 
 Excerpt, `ContentClient.swift:66-92` (abridged):
+
 ```swift
   private func download(_ key: ContentKey) async throws -> ContentFetch? {
     let existing = cache.read(key)
@@ -64,6 +66,7 @@ Excerpt, `ContentClient.swift:66-92` (abridged):
       return ContentFetch(data: body, meta: meta, changed: existing?.data != body)
 ```
 Excerpt, `ContentClient.swift:113-124`:
+
 ```swift
   /// Throws when the body is not what the key promises. True for a provisional week.
   static func validate(_ key: ContentKey, _ body: Data) throws -> Bool {
@@ -82,16 +85,17 @@ Design constraint, `apps/ios/DESIGN.md` line 14: "**Say how old it is.** Every s
 
 No Mac or Swift toolchain exists on the dev machine. Swift is verified only on CI.
 
-| Purpose | Command | Expected on success |
-|---|---|---|
-| Local text checks | `rg -n "<pattern>" apps/ios/AIDRKit apps/ios/AIDRKitTests` | the matches the step names |
-| Push for CI | `git push -u origin feat/ios-feed-decode-guard` | branch pushed (the `feat/ios-*` prefix triggers `.github/workflows/ios.yml`) |
-| Run status | `gh run list --workflow ios.yml --branch feat/ios-feed-decode-guard --limit 1` | latest run `completed success` |
-| Wait + artifacts | `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push` | exit 0 (green) |
+| Purpose           | Command                                                                        | Expected on success                                                          |
+| ----------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Local text checks | `rg -n "<pattern>" apps/ios/AIDRKit apps/ios/AIDRKitTests`                     | the matches the step names                                                   |
+| Push for CI       | `git push -u origin feat/ios-feed-decode-guard`                                | branch pushed (the `feat/ios-*` prefix triggers `.github/workflows/ios.yml`) |
+| Run status        | `gh run list --workflow ios.yml --branch feat/ios-feed-decode-guard --limit 1` | latest run `completed success`                                               |
+| Wait + artifacts  | `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push`           | exit 0 (green)                                                               |
 
 ## Scope
 
 **In scope** (the only files you may modify):
+
 - `apps/ios/AIDRKit/Sources/AIDRKit/ContentClient.swift`
 - `apps/ios/AIDRKit/Sources/AIDRKit/Models.swift` (only `Feed.init(from:)`)
 - `apps/ios/AIDRKitTests/ContentClientTests.swift`
@@ -99,6 +103,7 @@ No Mac or Swift toolchain exists on the dev machine. Swift is verified only on C
 - `plans/ios-improve-2026-12/README.md` (status row only)
 
 **Out of scope** (do NOT touch):
+
 - `LossyDecoding.swift`, `Item`, `Day`, `Tldr`, `Bullet` decoding. Per-item leniency is deliberate and tested by `aNullSourceUrlKeepsTheFeed`.
 - `ContentCache.swift`, the other keys' validation (story, day, week, month), `APIError`, any app/UI file. Empty-state UI for a feed that never loads is not part of this plan.
 - `apps/web` (the server shape is not changed here).
@@ -115,6 +120,7 @@ No Mac or Swift toolchain exists on the dev machine. Swift is verified only on C
 ### Step 1: Make the optional top-level scalars tolerant
 
 In `Models.swift`, `Feed.init(from:)`, change exactly these three lines (the `try?` flattens to a plain optional):
+
 ```swift
     tldr = try? c.decodeIfPresent(Tldr.self, forKey: .tldr)
     ...
@@ -143,6 +149,7 @@ In `ContentClient.swift`:
         throw ContentError.feedLostItsStories
       }
 ```
+
 3. Add, next to `ContentKey` extension at the bottom of the file or just above `validate`: `enum ContentError: Error, Equatable { case feedLostItsStories }` (internal, not public; tests reach it with `@testable` only if needed, otherwise they assert `(any Error).self`).
 4. Add the helper to `Feed` in `Models.swift` next to `itemsById` (this is the only other edit in that file): `/// Stories across every day, duplicates included.` / `var storyCount: Int { days.reduce(0) { $0 + $1.items.count } }` (internal is enough; `validate` is in the same module).
 5. Update the header comment line 17 only if it is now misleading; it is not: it states the intent this plan finally makes true. Leave it.
@@ -152,6 +159,7 @@ In `ContentClient.swift`:
 ### Step 3: Tests
 
 Add to `ContentClientTests.swift` (inside the struct, after `aBodyThatDoesNotDecodeNeverReplacesAGoodCopy`), with a private helper that mutates the real fixture:
+
 ```swift
   /// The production feed with `edit` applied to its top-level JSON object.
   private func feedBody(_ edit: (inout [String: Any]) -> Void) throws -> Data {
@@ -161,6 +169,7 @@ Add to `ContentClientTests.swift` (inside the struct, after `aBodyThatDoesNotDec
   }
 ```
 Tests (each uses a `StubServer` whose body flips from the good fixture to a bad one after the first fetch, like the existing test with `OSAllocatedUnfairLock`):
+
 1. `aFeedWhoseEveryStoryFailsToDecodeNeverReplacesAGoodCopy`: bad body = fixture with every item's `id` set to `7` (an Int; mutate `json["days"]` as `[[String: Any]]` and each day's `items` as `[[String: Any]]`). Fetch good, then bad: `await #expect(throws: (any Error).self)`; `content.cached(.feed)?.data == good` and the cached ETag/`fetchedAt` equal the first fetch's meta (give the good reply an ETag header like `origin()` does).
 2. `aFeedWithNoDaysNeverReplacesAGoodCopy`: bad body = fixture with `days` set to `[]`. Same assertions. (Guards the "server returned an empty edition" case.)
 3. `anEmptyFeedIsKeptWhenNothingIsSaved`: fresh `dir`, server returns the `days: []` body; `fetch(.feed)` succeeds and `cached(.feed)` is non-nil. (A legitimate empty edition, or a first launch, must not fail forever.)

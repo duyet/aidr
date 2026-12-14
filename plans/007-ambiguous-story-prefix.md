@@ -33,10 +33,10 @@ Story permalinks and `GET /api/story/:id` accept an id prefix. The Markdown rout
 
 ```ts
 // apps/web/src/lib/story-queries.ts:149-162
-  // The Markdown contract needs at most two rows to detect a prefix
-  // collision. The number is clamped before interpolation, never user input.
-  const limit = Math.min(Math.max(Math.trunc(requestedLimit), 1), 2);
-  const itemSql = `SELECT i.id, i.url, i.title, t.title AS title_vi, i.summary,
+// The Markdown contract needs at most two rows to detect a prefix
+// collision. The number is clamped before interpolation, never user input.
+const limit = Math.min(Math.max(Math.trunc(requestedLimit), 1), 2);
+const itemSql = `SELECT i.id, i.url, i.title, t.title AS title_vi, i.summary,
               t.summary AS summary_vi, i.category, i.published_at,
               i.points, i.comments, i.rank_score, i.source_id, i.tags
               ${hasLlmTokens ? ", COALESCE(i.llm_tokens, 0) AS llm_tokens" : ""}
@@ -65,20 +65,22 @@ Conventions: the test file's `makeDb` is the pattern. Keep the SQL limit clamp. 
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run src/lib/story-queries.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/src/lib/story-queries.ts apps/web/src/lib/story-queries.test.ts` | exit 0 |
+| Purpose       | Command                                                                                         | Expected on success |
+| ------------- | ----------------------------------------------------------------------------------------------- | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run src/lib/story-queries.test.ts`                         | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/src/lib/story-queries.ts apps/web/src/lib/story-queries.test.ts` | exit 0              |
 
 Do not run the full `@aidr/web` test suite or `check-types`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/src/lib/story-queries.ts`
 - `apps/web/src/lib/story-queries.test.ts`
 
 **Out of scope**:
+
 - `story-markdown.ts`, `story.$id.ts`, `story-fn.ts`.
 
 ## Git workflow

@@ -46,23 +46,25 @@ ignore style (`!**/path`).
 
 ## Commands you will need
 
-| Purpose   | Command | Expected on success |
-|-----------|---------|---------------------|
-| Lint web  | `export PATH="/home/box/.local/node-v22.22.1-linux-x64/bin:$PATH"` then `pnpm --filter @aidr/web lint` | exit 0, or only non-dither-kit issues listed in your report |
-| Types     | `pnpm --filter @aidr/web check-types` | exit 0 |
-| Tests     | `pnpm --filter @aidr/web test` | all pass |
+| Purpose  | Command                                                                                                | Expected on success                                         |
+| -------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| Lint web | `export PATH="/home/box/.local/node-v22.22.1-linux-x64/bin:$PATH"` then `pnpm --filter @aidr/web lint` | exit 0, or only non-dither-kit issues listed in your report |
+| Types    | `pnpm --filter @aidr/web check-types`                                                                  | exit 0                                                      |
+| Tests    | `pnpm --filter @aidr/web test`                                                                         | all pass                                                    |
 
 Node 20 on PATH cannot run this repo's pnpm; use Node 22 as above.
 
 ## Scope
 
 **In scope**
+
 - `biome.json`
 
 **Out of scope**
+
 - Reformatting `apps/web/src/components/dither-kit/**`
 - Changing `dither-kit.json` hashes
-- Fixing unrelated a11y/import-order errors unless they are the *only* thing
+- Fixing unrelated a11y/import-order errors unless they are the _only_ thing
   left after the exclude (then STOP and list them)
 
 ## Git workflow

@@ -3,6 +3,7 @@
 Status (2026-12-14, chore/plans-sweep): PARTIAL. Server side shipped (W1-W4) and the review script is on this branch (sweep); all iPhone units (I1-I4) are open; scoring on device and the flag flip are owner-only. `EXPLAIN_ENABLED` is off.
 
 Item status (2026-12-14):
+
 - DONE: W1 schema and types: 73352eb4, migration 0092, `src/lib/explain.ts`, `worker/explain/parse.ts`.
 - DONE: W2 explain step: 1f271b50, wired in `workflow.ts:354`; `algorithm.ts` entry at line 128; flag off.
 - DONE: W3 related step: aba8808e, `worker/related/{match,step}.ts`, `scripts/review/related.ts`.
@@ -125,14 +126,14 @@ export type ExplainKind = "simple" | "why" | "terms";
 export const EXPLAIN_KINDS: readonly ExplainKind[] = ["simple", "why", "terms"];
 
 export interface ExplainTerm {
-  term: string;        // appears in the story's own title or summary in that language
-  definition: string;  // a plain definition, no claim about the story
+  term: string; // appears in the story's own title or summary in that language
+  definition: string; // a plain definition, no claim about the story
 }
 
 /** One language. Written from that language's own title and summary. */
 export interface StoryExplain {
-  simple: string;       // 2 to 4 short sentences, the story for a non-expert
-  why: string;          // 1 to 3 sentences, the consequence the story states
+  simple: string; // 2 to 4 short sentences, the story for a non-expert
+  why: string; // 1 to 3 sentences, the consequence the story states
   terms: ExplainTerm[]; // 1 to 3
 }
 
@@ -144,7 +145,13 @@ export const EXPLAIN_FIELD_MAX = {
 } as const;
 
 export type ExplainRejectReason =
-  "shape" | "length" | "language" | "numbers" | "term_not_in_story" | "voice" | "copy";
+  | "shape"
+  | "length"
+  | "language"
+  | "numbers"
+  | "term_not_in_story"
+  | "voice"
+  | "copy";
 
 export type ExplainVerdict =
   | { ok: true; value: StoryExplain }
@@ -154,7 +161,11 @@ export type ExplainVerdict =
 export function parseStoryExplain(
   raw: unknown,
   lang: "en" | "vi",
-  source: { title: string; summary: string; reference?: { title: string; summary: string } }
+  source: {
+    title: string;
+    summary: string;
+    reference?: { title: string; summary: string };
+  }
 ): ExplainVerdict;
 export function readStoredExplain(raw: string | null): StoryExplain | null;
 
@@ -167,24 +178,24 @@ export interface RelatedStory {
   title_vi: string | null;
   url: string;
   source_id: string;
-  published_at: number;   // seconds, like FeedItem
+  published_at: number; // seconds, like FeedItem
   category: string | null;
   reason: RelatedReason;
-  org: string | null;     // set only for same_company
+  org: string | null; // set only for same_company
 }
 ```
 
 Checks inside `parseStoryExplain`, each one a reject reason:
 
-| Reason | Rule | Reused from |
-|---|---|---|
-| shape | all three fields, 1 to 3 terms, strings only | |
-| length | `EXPLAIN_FIELD_MAX` per field | |
-| language | VI text `looksVietnamese`, EN text not | `worker/tldr-lang.ts` |
-| numbers | no number the title and summary (and, for VI, the EN reference) do not state | `unsourcedNumbers` in `src/lib/paper.ts` |
-| term_not_in_story | each term occurs in the title or summary of that language, case and accents folded | `foldDiacritics` in `worker/dedupe.ts` |
-| voice | no first person, no URL, no emoji, no advice ("you should", "bạn nên") | the digest review's voice row |
-| copy | `simple` is not the summary again (`titleSimilarity` under 0.8) | `worker/dedupe.ts` |
+| Reason            | Rule                                                                               | Reused from                              |
+| ----------------- | ---------------------------------------------------------------------------------- | ---------------------------------------- |
+| shape             | all three fields, 1 to 3 terms, strings only                                       |                                          |
+| length            | `EXPLAIN_FIELD_MAX` per field                                                      |                                          |
+| language          | VI text `looksVietnamese`, EN text not                                             | `worker/tldr-lang.ts`                    |
+| numbers           | no number the title and summary (and, for VI, the EN reference) do not state       | `unsourcedNumbers` in `src/lib/paper.ts` |
+| term_not_in_story | each term occurs in the title or summary of that language, case and accents folded | `foldDiacritics` in `worker/dedupe.ts`   |
+| voice             | no first person, no URL, no emoji, no advice ("you should", "bạn nên")             | the digest review's voice row            |
+| copy              | `simple` is not the summary again (`titleSimilarity` under 0.8)                    | `worker/dedupe.ts`                       |
 
 `looksVietnamese` and `foldDiacritics` live under `worker/`. Either import them from `src/lib` the way
 `story-queries.ts` already imports worker code, or put the parser in `worker/explain/parse.ts` and keep only the
@@ -430,14 +441,14 @@ artifact (at most $0.15 a month for Explain, about $0.04 for More on this). Esti
 
 ## States
 
-| State | Explain | More on this |
-|---|---|---|
-| Fresh, online | Chips for every kind some provider can answer. Prepared answers at once; on-device streams a sentence at a time (all at once with Reduce Motion). | Up to 4 rows with reason and date. "See all" opens Search on the story's first tag, the path `StoryTags` uses. |
-| Stale (saved story, failed refresh) | Prepared text from the saved story JSON; on-device answers from the cache or the model. Nothing waits on the network. | The saved rows. |
-| Offline | Same as stale. Explain never needs a connection. | Only rows whose story is in `ContentCache` or the saved feed, so no tap leads to a failed load. No row left: no block. |
-| Empty | Flag off, no own text, or no provider ready for any kind: the chip row is not drawn (no header, no placeholder). | No rows: no block. |
-| Preparing (model downloading) | Its chips are hidden. Never a dead button. | n/a |
-| Refused, wrong language, too long, failed | The card says "Can't explain this one." in `textLang`, with no partial text. The chip stays; a second tap retries. | n/a |
+| State                                     | Explain                                                                                                                                           | More on this                                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Fresh, online                             | Chips for every kind some provider can answer. Prepared answers at once; on-device streams a sentence at a time (all at once with Reduce Motion). | Up to 4 rows with reason and date. "See all" opens Search on the story's first tag, the path `StoryTags` uses.         |
+| Stale (saved story, failed refresh)       | Prepared text from the saved story JSON; on-device answers from the cache or the model. Nothing waits on the network.                             | The saved rows.                                                                                                        |
+| Offline                                   | Same as stale. Explain never needs a connection.                                                                                                  | Only rows whose story is in `ContentCache` or the saved feed, so no tap leads to a failed load. No row left: no block. |
+| Empty                                     | Flag off, no own text, or no provider ready for any kind: the chip row is not drawn (no header, no placeholder).                                  | No rows: no block.                                                                                                     |
+| Preparing (model downloading)             | Its chips are hidden. Never a dead button.                                                                                                        | n/a                                                                                                                    |
+| Refused, wrong language, too long, failed | The card says "Can't explain this one." in `textLang`, with no partial text. The chip stays; a second tap retries.                                | n/a                                                                                                                    |
 
 Every answer card shows its provenance ("Prepared by AI;DR" / "AI;DR soạn sẵn", "On this iPhone" / "Trên iPhone
 này"), "May contain mistakes. Check the sources." / "Có thể có sai sót. Hãy xem nguồn.", a check (helped) and a flag
@@ -564,18 +575,18 @@ D1 after modes.
   app's Documents folder), then `EXPLAIN_ENABLED = "1"` in `apps/web/wrangler.toml`.
 - Rubric, 10 points per language, run on 30 stories:
 
-  | Row | Pts | Rule | How |
-  |---|---|---|---|
-  | present | 1 | every story with own text in that language has all three fields | Auto |
-  | length | 1 | within `EXPLAIN_FIELD_MAX` | Auto |
-  | language | 1 | `looksVietnamese` matches the language in every field | Auto |
-  | numbers | 1 | no unsourced number | Auto |
-  | terms | 1 | every term is in the story's own text | Auto |
-  | voice | 1 | no first person, URL, emoji or advice | Auto |
-  | not a copy | 1 | `simple` is not the summary again | Auto |
-  | accuracy | 1 | says nothing the story does not, besides a plain definition | Judged |
-  | plain | 1 | `simple` reads for a non-expert; `why` gives a consequence, not the headline again | Judged |
-  | natural | 1 | EN plain English; VI house style, no translationese (`aidr-unslop`) | Judged |
+  | Row        | Pts | Rule                                                                               | How    |
+  | ---------- | --- | ---------------------------------------------------------------------------------- | ------ |
+  | present    | 1   | every story with own text in that language has all three fields                    | Auto   |
+  | length     | 1   | within `EXPLAIN_FIELD_MAX`                                                         | Auto   |
+  | language   | 1   | `looksVietnamese` matches the language in every field                              | Auto   |
+  | numbers    | 1   | no unsourced number                                                                | Auto   |
+  | terms      | 1   | every term is in the story's own text                                              | Auto   |
+  | voice      | 1   | no first person, URL, emoji or advice                                              | Auto   |
+  | not a copy | 1   | `simple` is not the summary again                                                  | Auto   |
+  | accuracy   | 1   | says nothing the story does not, besides a plain definition                        | Judged |
+  | plain      | 1   | `simple` reads for a non-expert; `why` gives a consequence, not the headline again | Judged |
+  | natural    | 1   | EN plain English; VI house style, no translationese (`aidr-unslop`)                | Judged |
 
   An auto row earns its point only when all 30 stories pass. A judged row earns 1, 0.5 with one bad story, else 0.
 - Verify: `pnpm --filter @aidr/web exec tsx scripts/review/explain.ts --stories 30 --lang en` and `--lang vi`; for

@@ -39,6 +39,7 @@ they must be right first.
 ## Current state
 
 Files:
+
 - `apps/ios/AIDRKit/Sources/AIDRKit/NotifyScheduler.swift` — schedules the four daily requests (`dailyIDs`) and the immediate banners.
 - `apps/ios/AIDR/Notifications/NotifyDelegate.swift` — `UNUserNotificationCenterDelegate`: foreground presentation and tap handling.
 - `apps/ios/AIDR/Notifications/RootHost.swift` — presents the tapped story as a root sheet.
@@ -156,16 +157,17 @@ sentences that say why. UI tests are XCTest and launch through
 
 There is no Mac or Swift toolchain on the dev machine. CI builds and tests.
 
-| Purpose | Command | Expected on success |
-|---|---|---|
-| Push for CI | `git push -u origin feat/ios-notify-reliability` | branch pushed |
-| Wait for CI | `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push` | exit 0; unit + UI steps green |
-| CI status | `gh run list --workflow ios.yml --branch feat/ios-notify-reliability --limit 1` | `completed success` |
-| Text check | `rg -n "removePending\(Self.dailyIDs\)" apps/ios/AIDRKit/Sources` | only inside `cancelDaily` and the post-cancel cleanup |
+| Purpose     | Command                                                                         | Expected on success                                   |
+| ----------- | ------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Push for CI | `git push -u origin feat/ios-notify-reliability`                                | branch pushed                                         |
+| Wait for CI | `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push`            | exit 0; unit + UI steps green                         |
+| CI status   | `gh run list --workflow ios.yml --branch feat/ios-notify-reliability --limit 1` | `completed success`                                   |
+| Text check  | `rg -n "removePending\(Self.dailyIDs\)" apps/ios/AIDRKit/Sources`               | only inside `cancelDaily` and the post-cancel cleanup |
 
 ## Scope
 
 **In scope**:
+
 - `apps/ios/AIDRKit/Sources/AIDRKit/NotifyScheduler.swift`
 - `apps/ios/AIDRKit/Sources/AIDRKit/NotifyContent.swift` (one new pure function)
 - `apps/ios/AIDR/Notifications/NotifyDelegate.swift`
@@ -176,6 +178,7 @@ There is no Mac or Swift toolchain on the dev machine. CI builds and tests.
 - `apps/ios/AIDRUITests/NotifyJourneyTests.swift` (create)
 
 **Out of scope**:
+
 - `RefreshJob.swift` cancellation of in-flight fetches during a BG expiry (a
   separate, riskier change: the fetch is shared by other callers).
 - Notification copy, kinds, Settings UI, `NotifyMemory`. Plan 005 changes

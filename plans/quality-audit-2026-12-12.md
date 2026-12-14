@@ -3,6 +3,7 @@
 Status (2026-12-14, chore/plans-sweep): PARTIAL. Seven findings fixed (adds the empty English summary F2 and the English copy of Vietnamese-source stories F8, on this branch, sweep); the rest are prompt, ranking or product calls.
 
 Item status (2026-12-14):
+
 - DONE: F1 TL;DR closer grounding, VI bullet length, review voice and length: 43f4e89b, `worker/tldr-grounding.ts`.
 - DONE: F2 byline-only summary, empty-English pass: 90f79c3f, 903af02e.
 - DONE: F3 Techmeme lead credit strip: 90f79c3f, `stripLeadingCredit`.

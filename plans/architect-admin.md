@@ -3,6 +3,7 @@
 Status (2026-12-14, chore/plans-sweep): PARTIAL. Steps 1-5 landed; one cast remains at `src/lib/clerk-auth-fn.ts:43`. A sweep attempt (96805ebe) was reverted (1a17c513).
 
 Item status (2026-12-14):
+
 - DONE: Route table and input layer: `worker/admin/routes.ts:175`, `input.ts`, `handlers/` (13 files), actor resolved at `admin.$.ts:30`.
 - OPEN: Last `ClerkPayload` cast: `clerk-auth-fn.ts:43` `as ClerkPayload`. A sweep attempt (96805ebe) was reverted (1a17c513): `parseClerkClaims` requires `iss` and `exp`, which drops display names for cookie sessions and broke plan 032's tests. It needs a name-only claims reader.
 - OWNER-ONLY: `pushItems`, `decide*`, `reprocessToday` and mail body casts: honest types would turn today's accepted input into 400s, a product decision.
@@ -19,11 +20,13 @@ Goal: one input layer and one route table that REST (`/api/admin/*`) and MCP (`/
 ## Two shapes considered
 
 A. **Operation registry plus a path table.** `ADMIN_OPERATIONS` is keyed by tool name, each entry `{ parse(args), run(env, input) }`. A separate REST table maps paths to operations. MCP args are the canonical input, and REST adapters build that record. It was rejected for three reasons:
+
 - REST and MCP feed the day-video handlers differently: path date versus args date, and only REST checks that the body is an object. Merging them into one record changes the order of the checks.
 - It still needs two tables, one for operations and one for paths.
 - It moves validation out of handlers that already parse `unknown` correctly, which churns about 40 direct handler tests for no type gain.
 
 B. **One route table. Each entry carries its REST handler and, optionally, its MCP tool binding. Handlers are the parse boundary.** (chosen)
+
 - `worker/admin/routes.ts` exports `ADMIN_ROUTES`, each entry `{ method, path: "day-videos/:date/telegram", public?, handle(req), tool?: { name, call(env, args) } }`, and `matchAdminRoute(method, segments)`.
 - The entry owns the REST reading: path params, query, body through the shared readers in `worker/admin/input.ts`. It also owns the REST result mapping and the MCP argument mapping, next to each other, so the two surfaces cannot drift apart.
 - `admin.$.ts` resolves env, matches, gates every entry except `public` ones (only `/me`), runs `handle`, and sets `no-store`.

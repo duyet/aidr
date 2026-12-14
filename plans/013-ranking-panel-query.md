@@ -36,7 +36,7 @@ export function storyPath(item: Pick<FeedItem, "id">, lang?: Lang): string {
 
 ```tsx
 // apps/web/src/components/story/StoryRankingPanel.tsx:54
-    fetch(`/api/story${storyPath(item, lang)}?ranking=1`)
+fetch(`/api/story${storyPath(item, lang)}?ranking=1`);
 ```
 
 `withLang` (`apps/web/src/lib/locale-url.ts`) sets one `lang` parameter and preserves unrelated ones. `StoryRow.tsx` fetches `/api/story${storyPath(item, requestedLang)}` without a second `?`. Leave `StoryRow` alone.
@@ -45,21 +45,23 @@ The route is `apps/web/src/routes/api/story.$id.ts`. It reads `ranking` from `se
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run src/lib/slug.test.ts src/components/story/StoryRankingPanel.test.tsx` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/src/lib/slug.ts apps/web/src/components/story/StoryRankingPanel.tsx apps/web/src/components/story/StoryRankingPanel.test.tsx` | exit 0 |
+| Purpose       | Command                                                                                                                                                      | Expected on success |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run src/lib/slug.test.ts src/components/story/StoryRankingPanel.test.tsx`                                               | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/src/lib/slug.ts apps/web/src/components/story/StoryRankingPanel.tsx apps/web/src/components/story/StoryRankingPanel.test.tsx` | exit 0              |
 
 Do not run the full web test suite or `check-types`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/src/lib/slug.ts` (only if you add a helper; prefer not to)
 - `apps/web/src/components/story/StoryRankingPanel.tsx`
 - `apps/web/src/components/story/StoryRankingPanel.test.tsx` (create)
 
 **Out of scope**:
+
 - `StoryRow.tsx`, `story.$id.ts`, ranking copy, day bounds.
 
 ## Git workflow

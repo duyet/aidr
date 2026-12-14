@@ -49,21 +49,23 @@ Email at 07:00 and Telegram at 08:00 are local-time gates. Do not describe those
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run src/lib/seo.test.ts src/components/story/story-ranking.test.ts worker/__tests__/story-ranking.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/src/lib/site.ts apps/web/src/components/story/story-ranking.ts` | exit 0 |
+| Purpose       | Command                                                                                                                                         | Expected on success |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run src/lib/seo.test.ts src/components/story/story-ranking.test.ts worker/__tests__/story-ranking.test.ts` | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/src/lib/site.ts apps/web/src/components/story/story-ranking.ts`                                                  | exit 0              |
 
 `story-ranking.test.ts` under `src/components/story/` may not exist. If the pending sentence has no test, add one next to `story-ranking.ts` only when an existing test file already imports `REASON_COPY` or the sentence helper. Otherwise assert via the exported function that returns the pending sentence. Read `story-ranking.ts` for that function's name (`reasonSentence` or similar) before writing the test. Do not run the full suite or `check-types`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/src/lib/site.ts`
 - `apps/web/src/components/story/story-ranking.ts`
 - a test file only if one already covers the pending sentence, or a new `apps/web/src/components/story/story-ranking.copy.test.ts`
 
 **Out of scope**:
+
 - `ingest-schedule.ts` constants, `about.tsx`, `llms-txt.ts`, README, CLAUDE.md, ALGORITHM.md.
 
 ## Git workflow

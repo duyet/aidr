@@ -40,20 +40,22 @@ Callers: `StoryMetaAside.tsx` and `StorySources.tsx`. Do not edit them. `story-m
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run src/components/story/lib.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/src/components/story/lib.ts src/components/story/lib.test.ts` | exit 0 |
+| Purpose       | Command                                                                                      | Expected on success |
+| ------------- | -------------------------------------------------------------------------------------------- | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run src/components/story/lib.test.ts`                   | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/src/components/story/lib.ts src/components/story/lib.test.ts` | exit 0              |
 
 Do not run the full web test suite or `check-types`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/src/components/story/lib.ts`
 - `apps/web/src/components/story/lib.test.ts` (create)
 
 **Out of scope**:
+
 - `story-meta.ts`, `StoryMetaAside.tsx`, `StorySources.tsx`.
 
 ## Git workflow

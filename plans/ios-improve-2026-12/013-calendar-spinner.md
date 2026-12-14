@@ -39,6 +39,7 @@ loading, and every load clears its own mark however it ends.
 ## Current state
 
 Files:
+
 - `apps/ios/AIDR/Archive/ArchiveModels.swift` — `ArchiveMonthModel` (app target, `@MainActor @Observable`). The bug lives here.
 - `apps/ios/AIDR/Archive/CalendarTab.swift` — reads `model.isLoading` at lines 155 (header spinner), 462 (`waiting` cells), 555 (empty-agenda spinner). No change needed.
 - `apps/ios/AIDRKitTests/ArchiveModelsTests.swift` — Swift Testing (`import Testing`, `@Test`, `#expect`), `@testable import AIDR`, `@MainActor struct ArchiveModelsTests`. The test target `AIDRKitTests` (project.yml) depends on the `AIDR` app target, so app-target types are reachable.
@@ -95,21 +96,23 @@ Conventions: models are `@MainActor @Observable`; tests build the model with a `
 
 There is no Mac or Swift toolchain on this machine. Swift runs only on CI.
 
-| Purpose | Command | Expected on success |
-|---|---|---|
-| Push for CI | `git push -u origin feat/ios-calendar-spinner` | branch on origin |
-| Run CI check | `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push` | exit 0 (green) |
-| CI status | `gh run list --workflow ios.yml --branch feat/ios-calendar-spinner --limit 1` | latest run `completed success` |
-| Text check | `rg -n "pending" apps/ios/AIDR/Archive/ArchiveModels.swift` | see Done criteria |
+| Purpose      | Command                                                                       | Expected on success            |
+| ------------ | ----------------------------------------------------------------------------- | ------------------------------ |
+| Push for CI  | `git push -u origin feat/ios-calendar-spinner`                                | branch on origin               |
+| Run CI check | `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push`          | exit 0 (green)                 |
+| CI status    | `gh run list --workflow ios.yml --branch feat/ios-calendar-spinner --limit 1` | latest run `completed success` |
+| Text check   | `rg -n "pending" apps/ios/AIDR/Archive/ArchiveModels.swift`                   | see Done criteria              |
 
 ## Scope
 
 **In scope** (the only files you should modify):
+
 - `apps/ios/AIDR/Archive/ArchiveModels.swift` — only `ArchiveMonthModel`
 - `apps/ios/AIDRKitTests/ArchiveModelsTests.swift` — add tests
 - `plans/ios-improve-2026-12/README.md` — status row, if it exists
 
 **Out of scope** (do NOT touch):
+
 - `apps/ios/AIDR/Archive/CalendarTab.swift` — its `isLoading` reads stay as they are.
 - `prefetch(month:)` in the same model — it never set `pending` by design ("The shown month's status does not change").
 - The `target == month` guards that skip applying data or errors for a month no longer shown — keep them.
@@ -147,6 +150,7 @@ Do not expect `model.summaries` in these tests.
 In `ArchiveModels.swift`, `ArchiveMonthModel` only:
 
 - Replace line 93-94 with:
+
   ```swift
   /// Loads still on their way, counted per month, so a month the reader left
   /// never keeps the spinner on for the month on screen.
@@ -154,6 +158,7 @@ In `ArchiveModels.swift`, `ArchiveMonthModel` only:
   ```
 - Replace line 113 with `var isLoading: Bool { (pending[month] ?? 0) > 0 }`.
 - In `load`, replace `pending = 1` (line 167) with:
+
   ```swift
   pending[target, default: 0] += 1
   defer {

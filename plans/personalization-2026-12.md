@@ -3,6 +3,7 @@
 Status (2026-12-14, chore/plans-sweep): PARTIAL. Web and iOS learning shipped (P1, T1, L1, W1, W2, I1, I2); the taste events are defined but nothing calls them yet (sweep); the topic re-measure and two web signals are open.
 
 Item status (2026-12-14):
+
 - DONE: P1 theme tags: d19b6da2 (merged da675d04); `score.ts:68`; `algorithm.ts` entry at line 93.
 - DONE: T1 17 topics and coverage script: `interests.json` (17 interests, 6 roles), `scripts/topic-coverage.ts`, 3fbe401a.
 - DONE: L1 taste core: 1c9c36a0, `src/lib/taste.ts`.

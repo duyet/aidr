@@ -3,6 +3,7 @@
 Status (2026-12-14, ecb98a80): OWNER-ONLY. Code, fixtures and tests are on master; what is left is remote D1 applies and held calls for the owner.
 
 Item status (2026-12-14):
+
 - DONE: Code: `worker/dangling-merges.ts`, `unmerge-793` and `unmerge-797` decisions, `unmerge-decisions-fixtures.test.ts`, `dangling-merges.test.ts`.
 - DONE: #728 share cards (issue closed, unmerge applied 12-10) and #797 model check (issue closed).
 - OWNER-ONLY: #733 two held calls: rows 5a000d84 and d6956205 need keep-or-merge (issue open).

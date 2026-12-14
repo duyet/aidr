@@ -30,6 +30,7 @@ Doc, which is wrong:
 
 ```md
 # apps/web/ALGORITHM.md:207-210
+
 - LLM-heavy Workflow steps use `retries: 0`. `LLM_STEP` and
   `BACKFILL_TRANSLATE_STEP` time out at 5 minutes, above
   `TRANSLATE_TIMEOUT_MS`, so a slow translate can return and write. A
@@ -38,11 +39,13 @@ Doc, which is wrong:
 
 ```md
 # apps/web/ALGORITHM.md:229
+
 - Score and TL;DR hang-cap per model at 70s/90s (translate stays 25s).
 ```
 
 ```md
 # apps/web/ALGORITHM.md:276-278
+
 - **Feed share cap.** The flood gate only bounds new rows, and a source
   without `maxItems` (e.g. `marketbrief`) can still dominate. `getFeed`
 ```
@@ -84,19 +87,21 @@ Confirm the `maxItems: 6` on the `marketbrief` entry before editing the sentence
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Doc check | `rg -n "90s|marketbrief" apps/web/ALGORITHM.md` | no `70s/90s` and no `without \`maxItems\` (e.g. \`marketbrief\`)` |
-| Lint | none required for a markdown-only edit | |
+| Purpose   | Command                                | Expected on success                 |
+| --------- | -------------------------------------- | ----------------------------------- |
+| Doc check | `rg -n "90s                            | marketbrief" apps/web/ALGORITHM.md` | no `70s/90s` and no `without \`maxItems\` (e.g. \`marketbrief\`)` |
+| Lint      | none required for a markdown-only edit |                                     |
 
 Do not change `llm.ts` or `catalog.ts` to match the stale sentences.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/ALGORITHM.md`
 
 **Out of scope**:
+
 - `llm.ts`, `context.ts`, `catalog.ts`, any test, the model-bench section of ALGORITHM.md (the later hang-cap paragraphs).
 
 ## Git workflow
@@ -117,7 +122,7 @@ In "Ops pitfalls":
 
 In the feed-share paragraph, delete the claim that `marketbrief` has no `maxItems`. Say a source that omits `maxItems` can still dominate the served feed, and that `marketbrief` is already capped at 6 by the flood gate. Keep the 25% `capSourceShare` description intact.
 
-**Verify**: `rg -n "70s/90s|e.g. \`marketbrief\`" apps/web/ALGORITHM.md` → no matches. `rg -n "135s|35s|maxItems: 6" apps/web/ALGORITHM.md` → the pitfalls section contains 135s and 35s.
+**Verify**: `rg -n "70s/90s|e.g. \`marketbrief\`" apps/web/ALGORITHM.md`→ no matches.`rg -n "135s|35s|maxItems: 6" apps/web/ALGORITHM.md` → the pitfalls section contains 135s and 35s.
 
 ### Step 2: No code drift
 

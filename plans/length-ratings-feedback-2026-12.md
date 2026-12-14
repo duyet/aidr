@@ -3,6 +3,7 @@
 Status (2026-12-14, chore/plans-sweep): PARTIAL. Server P1-P5 shipped (repairs from reports and the issue-loop intake are on this branch, sweep); web, extension and the iOS kit are done except the analytics events and the MediaReporter swap; I2 waits on feat/ios-phase0; the judge and the flag are owner-only. `SUMMARY_LENGTHS_ENABLED` is off.
 
 Item status (2026-12-14):
+
 - DONE: P1 shared length rule: 244fc75a, `src/lib/summary-length.ts`, fixtures.
 - DONE: P2 summary-lengths step: e089bd69, migration 0093, `worker/summary-lengths/`, ALGORITHM 9c, EN+VI `algorithm.ts` entry; flag off (`wrangler.toml:422`).
 - DONE: P3 API sends versions: `routes/api/feed.ts`, `story.$id.ts`, contract tests.

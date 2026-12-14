@@ -27,7 +27,11 @@ export type SendResult =
   | { status: "withheld"; error: string };
 
 // telegram.ts
-export interface FallbackReason { code: string; host?: string; detail?: string }
+export interface FallbackReason {
+  code: string;
+  host?: string;
+  detail?: string;
+}
 export function fallbackReasonText(reason: FallbackReason): string;
 ```
 

@@ -37,7 +37,9 @@ be `NEWS_ADMIN_USER_IDS` and/or backend-set `publicMetadata.role`.
 function claimRole(payload: ClerkPayload): unknown {
   const metadata = payload.metadata as { role?: unknown } | undefined;
   if (metadata?.role !== undefined) return metadata.role;
-  const publicMetadata = payload.publicMetadata as { role?: unknown } | undefined;
+  const publicMetadata = payload.publicMetadata as
+    | { role?: unknown }
+    | undefined;
   if (publicMetadata?.role !== undefined) return publicMetadata.role;
   const org = payload.o as { rol?: unknown } | undefined;
   if (org?.rol !== undefined) return org.rol;
@@ -46,7 +48,9 @@ function claimRole(payload: ClerkPayload): unknown {
 
 export function isClerkAdmin(payload: ClerkPayload, env: Env): boolean {
   const allowlist = (env.NEWS_ADMIN_USER_IDS ?? "")
-    .split(",").map((id) => id.trim()).filter(Boolean);
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
   if (allowlist.includes(payload.sub)) return true;
   return claimRole(payload) === "admin";
 }
@@ -60,18 +64,20 @@ Issuer in tests is `https://clerk.aidr.today`.
 
 ## Commands you will need
 
-| Purpose | Command | Expected |
-|---------|---------|----------|
-| Tests | `export PATH="/home/box/.local/node-v22.22.1-linux-x64/bin:$PATH"` then `pnpm --filter @aidr/web test -- worker/__tests__/admin-clerk.test.ts` | all pass, including the new negative `o.rol` case |
-| Types | `pnpm --filter @aidr/web check-types` | exit 0 |
+| Purpose | Command                                                                                                                                        | Expected                                          |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Tests   | `export PATH="/home/box/.local/node-v22.22.1-linux-x64/bin:$PATH"` then `pnpm --filter @aidr/web test -- worker/__tests__/admin-clerk.test.ts` | all pass, including the new negative `o.rol` case |
+| Types   | `pnpm --filter @aidr/web check-types`                                                                                                          | exit 0                                            |
 
 ## Scope
 
 **In scope**
+
 - `apps/web/worker/admin/clerk.ts`
 - `apps/web/worker/__tests__/admin-clerk.test.ts`
 
 **Out of scope**
+
 - Rewriting JWT verification / JWKS
 - Clerk TanStack Start `clerkMiddleware` / AuthButtons
 - MCP auth (`checkAuth` vs `checkAdminAuth`) — separate finding

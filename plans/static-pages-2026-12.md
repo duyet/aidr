@@ -3,6 +3,7 @@
 Status (2026-12-14, ecb98a80): PARTIAL. Unit 1 (settled stories, capture and carry) is merged and runs in `deploy`; Phase B, later phases and the production checks are open.
 
 Item status (2026-12-14):
+
 - DONE: Unit 1 settled stories: 9b90977d, 1fcdd428, fa01453c, 49a3418f; `scripts/static-pages.ts`; feat/static-pages fully merged.
 - PARTIAL: Production checks 1-8: no record after 49a3418f; need live `curl -sI` and Workers Observability.
 - OWNER-ONLY: Phase B `/en/{id}` canonical: owner decision 1 (SEO URL change) and 2 (scheduled deploy).

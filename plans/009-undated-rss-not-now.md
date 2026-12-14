@@ -30,20 +30,20 @@ Status (2026-12-14, ecb98a80): DONE. `worker/sources/rss.ts` date handling plus 
 
 ```ts
 // apps/web/worker/sources/rss.ts:291-297
-    const pub =
-      tagText(chunk, "pubDate") ??
-      tagText(chunk, "published") ??
-      tagText(chunk, "updated");
-    const publishedMs = pub ? Date.parse(pub) : Number.NaN;
-    const publishedAt = Number.isFinite(publishedMs) ? publishedMs : Date.now();
+const pub =
+  tagText(chunk, "pubDate") ??
+  tagText(chunk, "published") ??
+  tagText(chunk, "updated");
+const publishedMs = pub ? Date.parse(pub) : Number.NaN;
+const publishedAt = Number.isFinite(publishedMs) ? publishedMs : Date.now();
 ```
 
 ```ts
 // apps/web/worker/sources/rss.ts:380-383
-    const sinceMs = sinceEpochSec * 1000;
-    const inWindow = parseRssItems(xml).filter(
-      (item) => item.publishedAt >= sinceMs
-    );
+const sinceMs = sinceEpochSec * 1000;
+const inWindow = parseRssItems(xml).filter(
+  (item) => item.publishedAt >= sinceMs
+);
 ```
 
 `apps/web/scripts/verify-source-feeds.ts` lines 270–275 count an item as usable only when `Number.isFinite(item.publishedAt)`. Do not edit that script. `NaN` is not finite, so an undated item stops counting as usable there, which matches its comment.
@@ -52,20 +52,22 @@ Existing tests in `rss.test.ts` build `<item>` blocks with no `pubDate` and asse
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/rss.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/worker/sources/rss.ts apps/web/worker/__tests__/rss.test.ts` | exit 0 |
+| Purpose       | Command                                                                                     | Expected on success |
+| ------------- | ------------------------------------------------------------------------------------------- | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/rss.test.ts`                      | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/worker/sources/rss.ts apps/web/worker/__tests__/rss.test.ts` | exit 0              |
 
 Do not run the full web test suite or `check-types`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/worker/sources/rss.ts`
 - `apps/web/worker/__tests__/rss.test.ts`
 
 **Out of scope**:
+
 - `verify-source-feeds.ts`, `mail/content.ts`, the flood gate, dedupe.
 
 ## Git workflow

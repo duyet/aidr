@@ -3,6 +3,7 @@
 Status (2026-12-14, ecb98a80): OWNER-ONLY. Remaining actions are branch deletion, keep-or-discard of dirty worktrees and merge decisions; several triage rows are stale (see items).
 
 Item status (2026-12-14):
+
 - OWNER-ONLY: chore/new-cf-account: 4f6af511 unmerged; `wrangler.toml:2` is still 7df185a1; needs a deploy decision.
 - SUPERSEDED: desk/local-issue-loop--topics-ios: role presets are on master (`ReaderRole`, #1334 5b44737a); deleting the branch is owner-only.
 - SUPERSEDED: feat/919-jev-kind: `apps/web/scripts/kind-eval.ts` is on master via fbc0d213 (feat/919-jev-kind-2).

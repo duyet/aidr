@@ -54,14 +54,14 @@ All are used only by UI tests or the screenshot job. `ios.yml` test steps and
 (project.yml line 94 `config: Debug`). **The screenshot run keeps every hook when the
 hooks are guarded by `#if DEBUG`.** Decision for every hook below: Debug only.
 
-| Hook | Where | Used by |
-|---|---|---|
-| `-AIDR_FIXTURE appstore` (AppStoreFixture type, URLProtocol, isRequested/base/cacheDirectory) | AIDRKit/Sources/AIDRKit/AppStoreFixture.swift, AIDRApp.swift:14, RefreshJob.swift:24, ContentClient.swift:41 | AppStoreScreenshotTests, AppStoreFixtureTests |
-| `AIDR_API_BASE` env | RefreshJob.swift:25, ContentClient.swift:42 | TodayJourneyTests, StoryJourneyTests, BriefJourneyTests, Driver.app(offline:) |
-| `-aidr.ui.prefs`, `-aidr.ui.shareReset`, `-aidr.ui.settings` | AIDR/Settings/SettingsSupport.swift (SettingsHooks), AIDRApp.swift:17-18, RootView.swift:70 | Settings, Story, Screenshot tests |
-| `-aidr.ui.tab` | AIDR/App/RootView.swift:26-30 | most UI tests |
-| `AIDR_BRIEF_NO_IMAGES`, `AIDR_BRIEF_VIDEO_DATE` env | AIDR/Brief/BriefStore.swift:48, 71 | BriefJourneyTests |
-| `AIDR_SHARE_CARD_DUMP` env | AIDR/Share/ShareComposer.swift:300 | StoryJourneyTests |
+| Hook                                                                                          | Where                                                                                                        | Used by                                                                       |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `-AIDR_FIXTURE appstore` (AppStoreFixture type, URLProtocol, isRequested/base/cacheDirectory) | AIDRKit/Sources/AIDRKit/AppStoreFixture.swift, AIDRApp.swift:14, RefreshJob.swift:24, ContentClient.swift:41 | AppStoreScreenshotTests, AppStoreFixtureTests                                 |
+| `AIDR_API_BASE` env                                                                           | RefreshJob.swift:25, ContentClient.swift:42                                                                  | TodayJourneyTests, StoryJourneyTests, BriefJourneyTests, Driver.app(offline:) |
+| `-aidr.ui.prefs`, `-aidr.ui.shareReset`, `-aidr.ui.settings`                                  | AIDR/Settings/SettingsSupport.swift (SettingsHooks), AIDRApp.swift:17-18, RootView.swift:70                  | Settings, Story, Screenshot tests                                             |
+| `-aidr.ui.tab`                                                                                | AIDR/App/RootView.swift:26-30                                                                                | most UI tests                                                                 |
+| `AIDR_BRIEF_NO_IMAGES`, `AIDR_BRIEF_VIDEO_DATE` env                                           | AIDR/Brief/BriefStore.swift:48, 71                                                                           | BriefJourneyTests                                                             |
+| `AIDR_SHARE_CARD_DUMP` env                                                                    | AIDR/Share/ShareComposer.swift:300                                                                           | StoryJourneyTests                                                             |
 
 Not hooks, leave alone: `-aidr.prefs` and `-aidr.notify.enabled` are real UserDefaults keys
 (`SettingsKey.notifyEnabled`, AIDRKit/Sources/AIDRKit/SettingsKeys.swift:6). "Send a test now"
@@ -70,6 +70,7 @@ is already `#if DEBUG` (SettingsScreen.swift:144-157, id `settings-test-button`)
 ### Excerpts at d22d4cdd
 
 `apps/ios/AIDR/App/AIDRApp.swift`:
+
 ```swift
 13:    // `-AIDR_FIXTURE appstore`: the App Store screenshots read the bundled fixture, never the network.
 14:    AppStoreFixture.installIfRequested()
@@ -79,6 +80,7 @@ is already `#if DEBUG` (SettingsScreen.swift:144-157, id `settings-test-button`)
 18:    SettingsHooks.resetShareMemory()
 ```
 `apps/ios/AIDRKit/Sources/AIDRKit/RefreshJob.swift`:
+
 ```swift
 21:  /// AIDR_API_BASE points the app at another origin, as TodayStore does. The
 22:  /// App Store fixture answers on an origin that never resolves.
@@ -91,6 +93,7 @@ is already `#if DEBUG` (SettingsScreen.swift:144-157, id `settings-test-button`)
 29:  }
 ```
 `apps/ios/AIDRKit/Sources/AIDRKit/ContentClient.swift`:
+
 ```swift
 39:  public static let live = ContentClient(
 40:    api: RefreshJob.defaultClient(),
@@ -98,6 +101,7 @@ is already `#if DEBUG` (SettingsScreen.swift:144-157, id `settings-test-button`)
 42:    alwaysRevalidate: ProcessInfo.processInfo.environment["AIDR_API_BASE"] != nil)
 ```
 `apps/ios/AIDR/Settings/SettingsSupport.swift` (enum SettingsHooks, lines 9-29):
+
 ```swift
 9:  enum SettingsHooks {
 11:    static func resetShareMemory() {
@@ -116,6 +120,7 @@ is already `#if DEBUG` (SettingsScreen.swift:144-157, id `settings-test-button`)
 line 71 `guard let date = environment["AIDR_BRIEF_VIDEO_DATE"] ?? feed?.tldr?.date else { return }`.
 
 `apps/ios/AIDR/Share/ShareComposer.swift:299-302`:
+
 ```swift
   private func dumpForUITests(_ png: Data) {
     guard let path = ProcessInfo.processInfo.environment["AIDR_SHARE_CARD_DUMP"] else { return }
@@ -123,6 +128,7 @@ line 71 `guard let date = environment["AIDR_BRIEF_VIDEO_DATE"] ?? feed?.tldr?.da
   }
 ```
 `apps/ios/project.yml:88-97` (the only scheme):
+
 ```yaml
 schemes:
   AIDR:
@@ -155,19 +161,20 @@ Convention: UI strings are inline vi/en pairs; this plan adds none. `apps/ios/DE
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---|---|---|
-| Local text checks | `rg -n "<pattern>" apps/ios/AIDR apps/ios/AIDRKit/Sources` | as stated per step |
-| Push for CI | `git push -u origin feat/ios-release-build-safety` | pushed (the `feat/ios-*` prefix triggers ios.yml) |
-| Run status | `gh run list --workflow ios.yml --branch feat/ios-release-build-safety --limit 1` | latest run listed |
-| Full verification | `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push` | waits for the run, downloads artifacts, exit 0 = green |
-| Failure log | `gh run view <run-id> --log-failed` | shows the failing step |
+| Purpose           | Command                                                                           | Expected on success                                    |
+| ----------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Local text checks | `rg -n "<pattern>" apps/ios/AIDR apps/ios/AIDRKit/Sources`                        | as stated per step                                     |
+| Push for CI       | `git push -u origin feat/ios-release-build-safety`                                | pushed (the `feat/ios-*` prefix triggers ios.yml)      |
+| Run status        | `gh run list --workflow ios.yml --branch feat/ios-release-build-safety --limit 1` | latest run listed                                      |
+| Full verification | `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push`              | waits for the run, downloads artifacts, exit 0 = green |
+| Failure log       | `gh run view <run-id> --log-failed`                                               | shows the failing step                                 |
 
 Never run swift or xcodebuild locally (none exists). Do not deploy, write remote D1 or sync secrets.
 
 ## Scope
 
 **In scope** (the only files you may modify):
+
 - `apps/ios/AIDRKit/Sources/AIDRKit/AppStoreFixture.swift`
 - `apps/ios/AIDRKit/Sources/AIDRKit/DebugHooks.swift` (create)
 - `apps/ios/AIDRKit/Sources/AIDRKit/RefreshJob.swift`, `ContentClient.swift`
@@ -180,6 +187,7 @@ Never run swift or xcodebuild locally (none exists). Do not deploy, write remote
 - `plans/ios-improve-2026-12/README.md` (status row only)
 
 **Out of scope** (do not touch):
+
 - `apps/ios/AppStore/**` (docs, checklist, fixtures): lane `feat/ios-appstore` owns them. Do NOT tick checklist row 3.10 there;
   write "3.10 can be ticked" in the README status row instead.
 - `.github/workflows/ios-screenshots.yml` (builds Debug, needs no change), the `testflight` job in ios.yml.
@@ -203,6 +211,7 @@ Never run swift or xcodebuild locally (none exists). Do not deploy, write remote
 
 Create `AIDRKit/Sources/AIDRKit/DebugHooks.swift` (internal, no `public`), the one place that reads the launch
 overrides and returns nothing in Release:
+
 ```swift
 import Foundation
 
@@ -265,16 +274,17 @@ and confirm every code hit (not a `//` or `///` comment) sits after an `#if DEBU
 
 In `project.yml` under `schemes:` add a second scheme beside `AIDR` (leave the existing one unchanged). The unit test target
 cannot build in Release (`@testable import` needs testability), so this scheme leaves it out:
+
 ```yaml
-  AIDRRelease:
-    build:
-      targets:
-        AIDR: all
-        AIDRUITests: [test]
-    test:
-      config: Release
-      targets:
-        - AIDRUITests
+AIDRRelease:
+  build:
+    targets:
+      AIDR: all
+      AIDRUITests: [test]
+  test:
+    config: Release
+    targets:
+      - AIDRUITests
 ```
 **Verify**: `rg -n "AIDRRelease|config: Release" apps/ios/project.yml` shows the scheme once, indented 2 spaces like `AIDR:`.
 
@@ -282,6 +292,7 @@ cannot build in Release (`@testable import` needs testability), so this scheme l
 
 Create `apps/ios/AIDRUITests/ReleaseSmokeTests.swift` (XCTest, `@MainActor` test method, `continueAfterFailure = false` in `setUp`).
 One test, `testReleaseIgnoresHooksAndHasNoTestButton`. Order:
+
 1. `#if DEBUG`: `XCTFail("ReleaseSmokeTests runs only under the AIDRRelease scheme (Release configuration)")` and return; the rest is the
    `#else` branch. A Debug run must fail loudly, never pass vacuously.
 2. Launch with arguments `-AppleLanguages (en) -AppleLocale en_US -aidr.notify.enabled YES -aidr.ui.tab today -aidr.ui.settings YES`
@@ -304,13 +315,14 @@ One test, `testReleaseIgnoresHooksAndHasNoTestButton`. Order:
 
 In `.github/workflows/ios.yml`:
 a) In the Debug step "UI tests (screenshot journey)" add one line `-skip-testing:AIDRUITests/ReleaseSmokeTests \` beside the
-   AppStoreScreenshotTests skip (that test fails by design in Debug).
+AppStoreScreenshotTests skip (that test fails by design in Debug).
 b) Add a job `release-smoke` between `build` and `testflight`, parallel to `build` (no `needs`), same `if:` as `build`,
-   `runs-on: macos-26`, `timeout-minutes: 40`, same `DEVELOPER_DIR` env and working-directory as `build`. Steps:
-   1. `actions/checkout@v7` with the same `ref` input as `build` (copy it).
-   2. "Select Xcode", "Pick and boot simulator" (id `sim`; reuses `scripts/pick-simulator.py`), "Install XcodeGen", "Generate project": copy
-      verbatim from the `build` job.
-   3. `id: smoke`, name "Release UI smoke", `timeout-minutes: 25` (GH expression written as UDID below):
+`runs-on: macos-26`, `timeout-minutes: 40`, same `DEVELOPER_DIR` env and working-directory as `build`. Steps:
+
+1. `actions/checkout@v7` with the same `ref` input as `build` (copy it).
+2. "Select Xcode", "Pick and boot simulator" (id `sim`; reuses `scripts/pick-simulator.py`), "Install XcodeGen", "Generate project": copy
+   verbatim from the `build` job.
+3. `id: smoke`, name "Release UI smoke", `timeout-minutes: 25` (GH expression written as UDID below):
 ```bash
 set -o pipefail
 mkdir -p build
@@ -323,7 +335,7 @@ xcodebuild test -project AIDR.xcodeproj -scheme AIDRRelease -configuration Relea
   CODE_SIGNING_ALLOWED=NO -quiet 2>&1 | tee build/release-smoke.log
 ```
       Replace UDID with the same expression the build job uses: `steps.sim.outputs.udid` in a GitHub expression (see its "Build for testing" step).
-   4. Name "Release binary has no hooks", with `if:` set to not cancelled and `steps.smoke.outcome == 'success'`:
+4. Name "Release binary has no hooks", with `if:` set to not cancelled and `steps.smoke.outcome == 'success'`:
 ```bash
 app=build/dd-release/Build/Products/Release-iphonesimulator/AIDR.app
 test -d "$app"   # the smoke ran a Release product, not Debug
@@ -331,9 +343,10 @@ for s in AIDR_FIXTURE aidr.ui. AIDR_API_BASE AIDR_BRIEF_ AIDR_SHARE_CARD_DUMP; d
   if grep -aq -- "$s" "$app/AIDR"; then echo "Release binary still contains $s"; exit 1; fi
 done
 ```
-   5. `actions/upload-artifact@v7`, name `release-smoke`, paths `apps/ios/build/release-smoke.xcresult` and
-      `apps/ios/build/release-smoke.log`, `if: always()`, `if-no-files-found: warn`.
-Add a comment above the job: "The only launch of the Release configuration: it proves the Debug-only hooks are compiled out."
+
+5. `actions/upload-artifact@v7`, name `release-smoke`, paths `apps/ios/build/release-smoke.xcresult` and
+   `apps/ios/build/release-smoke.log`, `if: always()`, `if-no-files-found: warn`.
+   Add a comment above the job: "The only launch of the Release configuration: it proves the Debug-only hooks are compiled out."
 
 **Verify**: `python3 -c "import yaml; print(list(yaml.safe_load(open('.github/workflows/ios.yml'))['jobs']))"` prints
 `['build', 'release-smoke', 'testflight']` (without PyYAML: `rg -n "^  [a-z-]+:$" .github/workflows/ios.yml` shows those three job keys).
@@ -360,6 +373,7 @@ tests (including AppStoreFixtureTests) and the Release archive must all pass. Th
 ## Done criteria
 
 All must hold:
+
 - [ ] Code hits of `rg -n "AIDR_FIXTURE|aidr\.ui\.|AIDR_BRIEF_|AIDR_SHARE_CARD_DUMP|AIDR_API_BASE" apps/ios/AIDR apps/ios/AIDRKit/Sources` are all inside `#if DEBUG`
 - [ ] `AppStoreFixture.swift` is wholly inside `#if DEBUG`
 - [ ] ios.yml on the branch: jobs `build` and `release-smoke` green (`verify-aidr-ios drive --no-push` exit 0)
@@ -371,6 +385,7 @@ All must hold:
 ## STOP conditions
 
 Stop and report (do not improvise) if:
+
 - A "Current state" excerpt does not match the live code (drift check).
 - AppStoreFixtureTests or the screenshot workflow fail after Steps 1-2 because `DEBUG` is not defined for the AIDRKit package in Debug
   (symptom: "cannot find 'AppStoreFixture' in scope" in the package, or the fixture is not served). Do not paper over it with a runtime flag; report it.

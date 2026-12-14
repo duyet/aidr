@@ -25,42 +25,44 @@ Status (2026-12-14, ecb98a80): DONE. `notify/index.ts:177` reports "digest N, tr
 
 ```ts
 // apps/web/worker/notify/index.ts:649-664
-    const stats = await env.DB.prepare(
-      `SELECT
+const stats = await env.DB.prepare(
+  `SELECT
          SUM(CASE WHEN item_id NOT LIKE 'digest:%' AND posted_at >= ? THEN 1 ELSE 0 END) AS sent_today,
          MAX(posted_at) AS last_posted_at
        FROM notifications WHERE channel = ? AND status = 'sent'`
-    )
-      .bind(dayStartMs, notifier.id)
-      .first<{ sent_today: number | null; last_posted_at: number | null }>();
+)
+  .bind(dayStartMs, notifier.id)
+  .first<{ sent_today: number | null; last_posted_at: number | null }>();
 
-    const importanceFloor = trendingImportanceFloor(
-      stats?.sent_today ?? 0,
-      sent[notifier.id] > 0 ? null : (stats?.last_posted_at ?? null),
-      now
-    );
+const importanceFloor = trendingImportanceFloor(
+  stats?.sent_today ?? 0,
+  sent[notifier.id] > 0 ? null : (stats?.last_posted_at ?? null),
+  now
+);
 ```
 
 Digest item ids are `digest:` plus the date. Trending rows use the story id.
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/notify.test.ts worker/__tests__/story-ranking.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/worker/notify/index.ts apps/web/worker/notify/story-ranking.ts` | exit 0 |
+| Purpose       | Command                                                                                                          | Expected on success |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/notify.test.ts worker/__tests__/story-ranking.test.ts` | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/worker/notify/index.ts apps/web/worker/notify/story-ranking.ts`                   | exit 0              |
 
 Do not run the full web suite or `check-types`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/worker/notify/index.ts`
 - `apps/web/worker/notify/story-ranking.ts` (only the last-posted query, if it also takes `MAX(posted_at)` without the digest filter)
 - `apps/web/worker/__tests__/notify.test.ts`
 - `apps/web/worker/__tests__/story-ranking.test.ts` only if that query is built by an exported function there
 
 **Out of scope**:
+
 - Telegram send, Facebook, the importance numbers themselves.
 
 ## Git workflow

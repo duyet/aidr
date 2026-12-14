@@ -39,21 +39,23 @@ The next migration number is `0050`. Match the header style of `0048_items_read_
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Order check | `pnpm --filter @aidr/web run check:migration-order` | exit 0 |
-| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/migration-0050.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/worker/__tests__/migration-0050.test.ts` | exit 0 |
+| Purpose       | Command                                                                           | Expected on success |
+| ------------- | --------------------------------------------------------------------------------- | ------------------- |
+| Order check   | `pnpm --filter @aidr/web run check:migration-order`                               | exit 0              |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/migration-0050.test.ts` | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/worker/__tests__/migration-0050.test.ts`           | exit 0              |
 
 Do not run the full web suite or `check-types`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/migrations/0050_subscriber_token_and_source_indexes.sql` (create)
 - `apps/web/worker/__tests__/migration-0050.test.ts` (create)
 
 **Out of scope**:
+
 - handler SQL, `system-queries.ts`, production D1, earlier migration files.
 
 ## Git workflow

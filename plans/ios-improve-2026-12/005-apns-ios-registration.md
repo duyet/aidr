@@ -73,17 +73,18 @@ banner for that kind has to stop, and only then.
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---|---|---|
-| Push for CI | `git push -u origin feat/ios-push-registration` | pushed |
-| Wait for CI | `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push` | exit 0 |
-| CI status | `gh run list --workflow ios.yml --branch feat/ios-push-registration --limit 1` | `completed success` |
+| Purpose     | Command                                                                        | Expected on success |
+| ----------- | ------------------------------------------------------------------------------ | ------------------- |
+| Push for CI | `git push -u origin feat/ios-push-registration`                                | pushed              |
+| Wait for CI | `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push`           | exit 0              |
+| CI status   | `gh run list --workflow ios.yml --branch feat/ios-push-registration --limit 1` | `completed success` |
 
 No Swift toolchain on the dev machine. A real token needs a signed TestFlight build on a phone: that is an operator check (step 7), not yours.
 
 ## Scope
 
 **In scope**:
+
 - `apps/ios/AIDRKit/Sources/AIDRKit/PushRegistrar.swift` (create): install id, change detection, PUT/DELETE, the `sending` set.
 - `apps/ios/AIDRKit/Sources/AIDRKit/InstallID.swift` (create): Keychain-backed random id.
 - `apps/ios/AIDRKit/Sources/AIDRKit/APIClient.swift` (add a JSON-body request helper)
@@ -97,6 +98,7 @@ No Swift toolchain on the dev machine. A real token needs a signed TestFlight bu
 - `apps/ios/AppStore/privacy.md` (row C8, the EN and VI policy paragraphs at ~93 and ~110, the note at ~195)
 
 **Out of scope**:
+
 - A Notification Service Extension for push images. It needs a second App ID and provisioning profile in `apps/ios/scripts/ci-signing.mjs`; do it as a later plan.
 - Edition-ready / weekly pushes (plan 012). Send `kinds` for them only once plan 012 says so; for now send `trending` only.
 - Sign-in. If `feat/ios-clerk` has merged, pass its session token through the `bearer` closure (step 3); otherwise leave the closure returning nil.

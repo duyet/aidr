@@ -34,37 +34,44 @@ export const INGEST_ALARM_INTERVAL_MS = 30 * 60 * 1000;
 
 ```md
 # README.md:49
+
 One hourly `NewsIngestWorkflow`. The contract is [`apps/web/ALGORITHM.md`](apps/web/ALGORITHM.md).
 ```
 
 ```md
 # README.md:53
+
 3. **Publish** — one edition per language (`worker/digest/edition.ts`). Email uses the subscriber's timezone from 07:00 and their digest size. Telegram VI and Telegram EN each post once from 08:00 `Asia/Ho_Chi_Minh`. A missing language column is skipped and retried; it is not filled from the other language. Trending posts stay on Telegram.
 ```
 
 ```md
 # CLAUDE.md:7
+
 Read [`apps/web/ALGORITHM.md`](apps/web/ALGORITHM.md) before changing ingest, ranking, prompts, admin/MCP, or notify surfaces. One hourly run consumes sources, ranks items, writes `tldr_snapshots`, then publishes that edition to email and Telegram. Language columns do not fall back to each other (`worker/digest/edition.ts`).
 ```
 
 ```md
 # CLAUDE.md:14
+
 - Deploy: `pnpm --filter @aidr/web deploy` or `pnpm run cf:deploy:prod`. D1 and Worker secrets use the `cf` CLI. `wrangler deploy` still uploads the Worker: `cf migrate` (cf 1.0.0-beta.5) drops Workflow and Durable Object bindings, which the hourly ingest needs. Config stays `apps/web/wrangler.toml`.
 ```
 
 ```md
 # apps/web/ALGORITHM.md:32
+
 One hourly run does three jobs. Prompts live in `worker/llm.ts`; the steps live in `worker/ingest/` (one module per step), run in order by `worker/workflow.ts`.
 ```
 
 ```md
 # apps/web/ALGORITHM.md:46
+
 An empty `bullets_vi` or `bullets_en` means that language is not ready. The channel skips and the next hourly run retries. Email is not a `Notifier`: a notifier is one target plus a trending post.
 ```
 
 ```md
 # docs/decisions/threat-model-and-release-checklist.md:62
-   `GET /api/health`, and one hourly run reaching email and Telegram.
+
+`GET /api/health`, and one hourly run reaching email and Telegram.
 ```
 
 Leave the "Scheduling & coalesce" section as it is. It is already correct. Do not edit `apps/web/worker/README.md` (plan 017 owns that file). Do not edit `apps/web/src/lib/site.ts` (plan 016). Do not change `INGEST_ALARM_INTERVAL_MS`. Do not change the cf 1.0.0-beta.5 warning except the words "hourly ingest", which become "30-minute ingest". Do not drop the `cf migrate` warning.
@@ -73,21 +80,23 @@ Email 07:00 and Telegram 08:00 stay local-time gates. They are not the ingest pe
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Doc check | `rg -n "One hourly|hourly run|hourly ingest|Trending posts stay on Telegram" README.md CLAUDE.md apps/web/ALGORITHM.md docs/decisions/threat-model-and-release-checklist.md` | no matches |
+| Purpose   | Command            | Expected on success |
+| --------- | ------------------ | ------------------- |
+| Doc check | `rg -n "One hourly | hourly run          | hourly ingest | Trending posts stay on Telegram" README.md CLAUDE.md apps/web/ALGORITHM.md docs/decisions/threat-model-and-release-checklist.md` | no matches |
 
 No test suite. Do not run `pnpm --filter @aidr/web test`.
 
 ## Scope
 
 **In scope**:
+
 - `README.md`
 - `CLAUDE.md`
 - `apps/web/ALGORITHM.md` (only the two sentences in Current state)
 - `docs/decisions/threat-model-and-release-checklist.md` (only the post-deploy bullet)
 
 **Out of scope**:
+
 - `apps/web/worker/README.md`, `apps/web/src/**`, `ingest-schedule.ts`, the Scheduling section of ALGORITHM.md, the model-bench section.
 
 ## Git workflow

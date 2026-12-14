@@ -3,6 +3,7 @@
 Status (2026-12-14, ecb98a80): DONE. All four phases shipped: dc2a94ef (web Newspaper theme), b74fe442 (extension), `packages/ui/themes.ts`, `src/lib/skin.ts`, `Customize.tsx` picker.
 
 Item status (2026-12-14):
+
 - DONE: Phase 1 single token source: `styles.css:12` imports `@aidr/ui/tokens.css`; old `:root` blocks gone.
 - DONE: Phase 2 registry and picker: `THEME_IDS`, `parseThemeId`, head boot script `skin.ts`, picker at `Customize.tsx:297-308`, `skin.test.ts`.
 - DONE: Phase 3 Newspaper on web: dc2a94ef, `packages/ui/themes/newspaper.css`, Newsreader and Playfair fonts, contrast test.
@@ -57,13 +58,13 @@ Theme and light/dark are two separate choices. Every theme has a light and a dar
 
 ### Other surfaces that paint brand colors
 
-| Surface | Where | Themed? | Why |
-|---|---|---|---|
-| OG / share cards | `apps/web/src/lib/story-og.tsx:76` (`YELLOW = "#f5c518"`), `routes/api/og.*` | No | A share card is the brand seen by people who never chose a theme. It is rendered once and cached by URL. |
-| Email | `apps/web/worker/mail/markdown.ts`, `templates.ts` | No | Inline hex for mail clients. One edition goes to every subscriber. No reader preference exists at send time. |
-| Telegram, Facebook | `worker/notify` | No | Platform renders the post. |
-| Video, release films | `videos/`, `.agents/skills/aidr-video` | No | Fixed brand asset. |
-| MCP anatomy figure | `apps/web/src/components/mcp/anatomy/anatomy.css` | Inherits tokens only | Another agent owns this area. It reads `--background`/`--foreground`, so it follows whatever tokens the theme sets. No theme-specific rules. |
+| Surface              | Where                                                                        | Themed?              | Why                                                                                                                                          |
+| -------------------- | ---------------------------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| OG / share cards     | `apps/web/src/lib/story-og.tsx:76` (`YELLOW = "#f5c518"`), `routes/api/og.*` | No                   | A share card is the brand seen by people who never chose a theme. It is rendered once and cached by URL.                                     |
+| Email                | `apps/web/worker/mail/markdown.ts`, `templates.ts`                           | No                   | Inline hex for mail clients. One edition goes to every subscriber. No reader preference exists at send time.                                 |
+| Telegram, Facebook   | `worker/notify`                                                              | No                   | Platform renders the post.                                                                                                                   |
+| Video, release films | `videos/`, `.agents/skills/aidr-video`                                       | No                   | Fixed brand asset.                                                                                                                           |
+| MCP anatomy figure   | `apps/web/src/components/mcp/anatomy/anatomy.css`                            | Inherits tokens only | Another agent owns this area. It reads `--background`/`--foreground`, so it follows whatever tokens the theme sets. No theme-specific rules. |
 
 ## Design
 
@@ -101,10 +102,10 @@ Today the web uses `.dark` and the extension uses `html[data-theme="dark"]` plus
 
 ### Storage and no-flash apply
 
-| Surface | Stored where | Applied when |
-|---|---|---|
-| Web | `localStorage["aidr_skin"]` (string id) | A 4-line inline script in `<head>`, before CSS paints, sets `document.documentElement.dataset.skin`. Same technique next-themes uses for `.dark`. |
-| Extension | `chrome.storage` key `skin` in `settings.js` (`DEFAULT_SETTINGS.skin = "aidr"`) | `boot.js` already awaits settings before first paint and calls `applyAppearance`, which sets `data-skin`. |
+| Surface   | Stored where                                                                    | Applied when                                                                                                                                      |
+| --------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web       | `localStorage["aidr_skin"]` (string id)                                         | A 4-line inline script in `<head>`, before CSS paints, sets `document.documentElement.dataset.skin`. Same technique next-themes uses for `.dark`. |
+| Extension | `chrome.storage` key `skin` in `settings.js` (`DEFAULT_SETTINGS.skin = "aidr"`) | `boot.js` already awaits settings before first paint and calls `applyAppearance`, which sets `data-skin`.                                         |
 
 Why not a cookie and server-rendered attribute: the home page and story pages are edge-cached HTML. A cookie that changes the HTML would split the cache per reader. The inline script keeps one cached document for everyone, and the theme is a CSS switch on top.
 
@@ -125,17 +126,17 @@ Interaction with existing rows:
 
 ### Newspaper theme spec
 
-| Element | Light | Dark |
-|---|---|---|
-| Page (`--background`, `--card`) | `#f4efe4` newsprint | `#16140f` |
-| Ink (`--foreground`) | `#141210` | `#ebe5d6` |
-| Secondary text (`--muted-foreground`) | `#4a453d` | `#b5ad9c` |
-| Quiet text (`--quiet-foreground`) | `#5e584e` | `#a39b8a` |
-| Hairline (`--border`) | `#14121033` | `#ebe5d633` |
-| Heavy rule (`--rule`, new) | `#141210` | `#ebe5d6` |
-| Accent (`--accent`, tags and active link) | `#8b1a1a` oxblood | `#e07a5f` |
-| Primary pill (`--primary`) | `#141210` | `#ebe5d6` |
-| Brand yellow (`--brand`) | unchanged `#f5c518`, used only for the logo mark | unchanged |
+| Element                                   | Light                                            | Dark        |
+| ----------------------------------------- | ------------------------------------------------ | ----------- |
+| Page (`--background`, `--card`)           | `#f4efe4` newsprint                              | `#16140f`   |
+| Ink (`--foreground`)                      | `#141210`                                        | `#ebe5d6`   |
+| Secondary text (`--muted-foreground`)     | `#4a453d`                                        | `#b5ad9c`   |
+| Quiet text (`--quiet-foreground`)         | `#5e584e`                                        | `#a39b8a`   |
+| Hairline (`--border`)                     | `#14121033`                                      | `#ebe5d633` |
+| Heavy rule (`--rule`, new)                | `#141210`                                        | `#ebe5d6`   |
+| Accent (`--accent`, tags and active link) | `#8b1a1a` oxblood                                | `#e07a5f`   |
+| Primary pill (`--primary`)                | `#141210`                                        | `#ebe5d6`   |
+| Brand yellow (`--brand`)                  | unchanged `#f5c518`, used only for the logo mark | unchanged   |
 
 Contrast targets, checked in phase 3 by extending `apps/web/src/lib/contrast-tokens.test.ts`: every text token at 4.5:1 or better on `--background` and `--card`. The values above are a starting point; the test decides.
 
@@ -162,24 +163,24 @@ Layout rules (scoped to `[data-skin="newspaper"]`):
 
 Variables the theme system reads. "New" means phase 1 adds it with the AI;DR value so the AI;DR output does not change.
 
-| Token | AI;DR light | AI;DR dark | Newspaper light | Newspaper dark | Notes |
-|---|---|---|---|---|---|
-| `--background` | `#f7f7f5` | `#0c0c0c` | `#f4efe4` | `#16140f` | |
-| `--foreground` | `#0a0a0a` | `#fafafa` | `#141210` | `#ebe5d6` | |
-| `--card` | `#ffffff` | `#171717` | `#f4efe4` | `#16140f` | |
-| `--muted` | `#e5e5e3` | `#2a2a2a` | `#e9e2d3` | `#24211a` | |
-| `--muted-foreground` | `#474747` | `#a3a3a3` | `#4a453d` | `#b5ad9c` | |
-| `--quiet-foreground` | `#5c5c5c` | `#9a9a9a` | `#5e584e` | `#a39b8a` | |
-| `--border` | `#0a0a0a14` | `#ffffff1a` | `#14121033` | `#ebe5d633` | |
-| `--accent` | `#b45309` | `#f59e0b` | `#8b1a1a` | `#e07a5f` | |
-| `--primary` | `#0a0a0a` | `#fafafa` | `#141210` | `#ebe5d6` | |
-| `--editorial-font-serif` | EB Garamond | same | Playfair Display | same | headlines |
-| `--editorial-font-sans` | Source Sans 3 | same | Newsreader | same | body UI text |
-| `--rule` (new) | `var(--border)` | `var(--border)` | `#141210` | `#ebe5d6` | heavy section rules |
-| `--radius` | current value | same | `0` | `0` | |
-| `--label-variant` (new) | `normal` | same | `small-caps` | same | section labels |
-| `--label-tracking` (new) | `0` | same | `0.06em` | same | |
-| `--feed-columns` (new) | `1` | same | `3` (2 at 700 to 1023, 1 below) | same | TL;DR and top stories |
+| Token                    | AI;DR light     | AI;DR dark      | Newspaper light                 | Newspaper dark | Notes                 |
+| ------------------------ | --------------- | --------------- | ------------------------------- | -------------- | --------------------- |
+| `--background`           | `#f7f7f5`       | `#0c0c0c`       | `#f4efe4`                       | `#16140f`      |                       |
+| `--foreground`           | `#0a0a0a`       | `#fafafa`       | `#141210`                       | `#ebe5d6`      |                       |
+| `--card`                 | `#ffffff`       | `#171717`       | `#f4efe4`                       | `#16140f`      |                       |
+| `--muted`                | `#e5e5e3`       | `#2a2a2a`       | `#e9e2d3`                       | `#24211a`      |                       |
+| `--muted-foreground`     | `#474747`       | `#a3a3a3`       | `#4a453d`                       | `#b5ad9c`      |                       |
+| `--quiet-foreground`     | `#5c5c5c`       | `#9a9a9a`       | `#5e584e`                       | `#a39b8a`      |                       |
+| `--border`               | `#0a0a0a14`     | `#ffffff1a`     | `#14121033`                     | `#ebe5d633`    |                       |
+| `--accent`               | `#b45309`       | `#f59e0b`       | `#8b1a1a`                       | `#e07a5f`      |                       |
+| `--primary`              | `#0a0a0a`       | `#fafafa`       | `#141210`                       | `#ebe5d6`      |                       |
+| `--editorial-font-serif` | EB Garamond     | same            | Playfair Display                | same           | headlines             |
+| `--editorial-font-sans`  | Source Sans 3   | same            | Newsreader                      | same           | body UI text          |
+| `--rule` (new)           | `var(--border)` | `var(--border)` | `#141210`                       | `#ebe5d6`      | heavy section rules   |
+| `--radius`               | current value   | same            | `0`                             | `0`            |                       |
+| `--label-variant` (new)  | `normal`        | same            | `small-caps`                    | same           | section labels        |
+| `--label-tracking` (new) | `0`             | same            | `0.06em`                        | same           |                       |
+| `--feed-columns` (new)   | `1`             | same            | `3` (2 at 700 to 1023, 1 below) | same           | TL;DR and top stories |
 
 Every other existing token (`--heat-*`, `--chart-*`, `--sidebar-*`, `--brand*`, reader bg swatches) keeps its AI;DR value under Newspaper unless phase 3 finds a contrast failure.
 

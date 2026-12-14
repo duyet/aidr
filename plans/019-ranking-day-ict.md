@@ -53,29 +53,31 @@ export function archiveDateOfSec(sec: number): string | null {
 
 ```ts
 // apps/web/worker/__tests__/story-ranking.test.ts:44-46
-  it("splits UTC days like the homepage grouping", () => {
-    expect(dayBounds(86400 + 5)).toEqual([86400, 172800]);
-  });
+it("splits UTC days like the homepage grouping", () => {
+  expect(dayBounds(86400 + 5)).toEqual([86400, 172800]);
+});
 ```
 
 That test locks the UTC behavior. It must change. `86400 + 5` is 1970-01-02 00:00:05 UTC, which is 07:00 ICT on 1970-01-02, so the ICT day is not the UTC day that starts at 86400. Prefer a modern timestamp in the new test so the ICT offset is obvious: `Date.parse("2026-10-05T18:00:00Z") / 1000` falls on ICT calendar date `2026-10-06`, whose start is `Date.parse("2026-10-05T17:00:00Z") / 1000`.
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/story-ranking.test.ts src/lib/day-archive.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/worker/notify/story-ranking.ts apps/web/worker/__tests__/story-ranking.test.ts` | exit 0 |
+| Purpose       | Command                                                                                                        | Expected on success |
+| ------------- | -------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/story-ranking.test.ts src/lib/day-archive.test.ts`   | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/worker/notify/story-ranking.ts apps/web/worker/__tests__/story-ranking.test.ts` | exit 0              |
 
 If `day-archive.test.ts` does not exist, drop it from the command. Do not run the full suite or `check-types`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/worker/notify/story-ranking.ts`
 - `apps/web/worker/__tests__/story-ranking.test.ts`
 
 **Out of scope**:
+
 - `day-archive.ts` (call it, do not edit it), the ranking panel copy, ALGORITHM.md, homepage feed grouping.
 
 ## Git workflow

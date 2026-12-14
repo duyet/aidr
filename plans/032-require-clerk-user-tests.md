@@ -53,19 +53,21 @@ Votes and suggestions call this function. Do not edit those callers.
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run src/lib/clerk-auth-fn.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/src/lib/clerk-auth-fn.test.ts` | exit 0 |
+| Purpose       | Command                                                                 | Expected on success |
+| ------------- | ----------------------------------------------------------------------- | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run src/lib/clerk-auth-fn.test.ts` | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/src/lib/clerk-auth-fn.test.ts`           | exit 0              |
 
 Do not run the full web suite or `check-types`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/src/lib/clerk-auth-fn.test.ts` (create)
 
 **Out of scope**:
+
 - `clerk-auth-fn.ts`, unless the STOP condition says the excerpt moved and the test cannot import the function. Do not "fix" the catch.
 
 ## Git workflow

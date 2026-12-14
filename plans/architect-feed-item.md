@@ -3,6 +3,7 @@
 Status (2026-12-14, chore/plans-sweep): DONE. Steps 1-3 shipped (`source_lang`, `hasDayOgCopy`, `localizedTitle`); step 4 Full/Collapsed union is dd7e0161 on chore/plans-sweep.
 
 Item status (2026-12-14):
+
 - DONE: Steps 1-3 `source_lang` and `hasDayOgCopy`: `types.ts:37`, `feed-queries.ts:64,138`, `day-card-pick.ts:11`.
 - DONE: `localizedTitle` uses `source_lang`: `display-title.ts:4,30`.
 - DONE: Step 4 Full/Collapsed union: dd7e0161 (sweep). `FeedItem = FullFeedItem | CollapsedFeedItem`, `stripItemDetail` returns `CollapsedFeedItem`, /api JSON unchanged; two casts remain where a row is neither shape (`withGridSummaries` in `homepage-feed.ts`).
@@ -22,13 +23,19 @@ One `FeedItem` (`src/lib/types.ts`) covers every row.
 ## Target types
 
 ```ts
-interface FeedItemBase { /* today's fields */ source_lang: Lang }
+interface FeedItemBase {
+  /* today's fields */ source_lang: Lang;
+}
 interface FullFeedItem extends FeedItemBase {
-  summary: string | null; summary_vi: string | null; sources: ItemSource[];
+  summary: string | null;
+  summary_vi: string | null;
+  sources: ItemSource[];
   lazyDetail?: undefined;
 }
 interface CollapsedFeedItem extends FeedItemBase {
-  summary: null; summary_vi: null; sources: [];
+  summary: null;
+  summary_vi: null;
+  sources: [];
   lazyDetail: boolean; // true: the full row has detail to fetch
 }
 type FeedItem = FullFeedItem | CollapsedFeedItem;

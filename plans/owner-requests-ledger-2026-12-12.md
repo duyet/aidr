@@ -3,6 +3,7 @@
 Status (2026-12-14, ecb98a80): PARTIAL. Most asks are on master; open work is the iPhone timeline, explain and length units, plus owner-only secrets and console actions.
 
 Item status (2026-12-14):
+
 - DONE: Done-since-asked bullets (topic picker, Papers and Models, onboarding, redesign phase 0, push backend): commits on master.
 - DONE: Timeline modes web (U1, U2, U6): 2f6643e5, migration 0091.
 - PARTIAL: Timeline modes iPhone (U0, U3, U4, U5): b8e89e67 and 5b44737a on master; U3 and U4 open (see timeline-modes).

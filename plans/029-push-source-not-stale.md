@@ -42,10 +42,10 @@ export function isSourceStale(health: SourceRunHealth, id: string): boolean {
 
 ```ts
 // apps/web/src/lib/system-queries.ts:1305-1308
-    const isStale =
-      source.type !== "push" &&
-      parsed.skipReason !== "disabled" &&
-      parsed.emptyRuns >= threshold;
+const isStale =
+  source.type !== "push" &&
+  parsed.skipReason !== "disabled" &&
+  parsed.emptyRuns >= threshold;
 ```
 
 `USER_SOURCE_ID` is `"user"`. Keep that id exempt even if a caller forgets the type. Add the type.
@@ -54,22 +54,24 @@ export function isSourceStale(health: SourceRunHealth, id: string): boolean {
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/source-health.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/worker/source-health.ts apps/web/src/lib/system-queries.ts apps/web/worker/__tests__/source-health.test.ts` | exit 0 |
+| Purpose       | Command                                                                                                                                    | Expected on success |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/source-health.test.ts`                                                           | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/worker/source-health.ts apps/web/src/lib/system-queries.ts apps/web/worker/__tests__/source-health.test.ts` | exit 0              |
 
 Do not run the full web suite or `check-types`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/worker/source-health.ts`
 - its callers, only to pass the new argument
 - `apps/web/worker/__tests__/source-health.test.ts`
 - `apps/web/src/lib/system-queries.ts` only if the reader comment must say "every push id", not a behavior change (the reader is already correct)
 
 **Out of scope**:
+
 - `upsertSource`, catalog seed, stale thresholds.
 
 ## Git workflow

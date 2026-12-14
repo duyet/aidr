@@ -3,6 +3,7 @@
 Status (2026-12-14, chore/plans-sweep): OWNER-ONLY. All code landed (migrations 0023-0025, `ITEM_BIND_ARITY` 22); the reviewer is off (`TRANSLATION_REVIEW_ENABLED = "false"`, `wrangler.toml:358`) and enabling it and the remote apply and verify are owner steps.
 
 Item status (2026-12-14):
+
 - DONE: 0023 translation reviews: `0023_translation_reviews.sql`, `migration-0023.test.ts`, `translation-review*.ts`.
 - DONE: 0024 media manifest: `0024_item_media_manifest.sql`, used in `worker/ingest/write.ts`.
 - DONE: 0025 run identity: `0025_llm_call_run_identity.sql`; `worker/llm-call-log.ts:59` writes `run_id`.

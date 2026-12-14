@@ -41,19 +41,21 @@ CI runs `pnpm run check-types` (`.github/workflows/ci.yml`). That script is `pnp
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Email types | `pnpm --filter @aidr/email check-types` | exit 0 |
-| Script check | `node -e "const s=require('./package.json').scripts['check-types']; if(!s.includes('@aidr/email')||!s.includes('@aidr/web')) process.exit(1)"` | exit 0 |
+| Purpose      | Command                                                                                           | Expected on success |
+| ------------ | ------------------------------------------------------------------------------------------------- | ------------------- |
+| Email types  | `pnpm --filter @aidr/email check-types`                                                           | exit 0              |
+| Script check | `node -e "const s=require('./package.json').scripts['check-types']; if(!s.includes('@aidr/email') |                     | !s.includes('@aidr/web')) process.exit(1)"` | exit 0 |
 
 Do not run `pnpm --filter @aidr/web check-types` or the full web test suite. Those are the OOM risk this repo already hit.
 
 ## Scope
 
 **In scope**:
+
 - `package.json` (root)
 
 **Out of scope**:
+
 - `apps/email/**` source, deploy workflows, `apps/web/package.json`.
 
 ## Git workflow

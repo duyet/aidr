@@ -33,6 +33,7 @@ Three small defects share one code path. (1) `/api/story/:id` and `/api/week/:we
 ## Current state
 
 Files:
+
 - `apps/web/src/routes/api/story.$id.ts` — story JSON API; no ETag.
 - `apps/web/src/routes/api/week.$week.ts` — weekly edition JSON API; no ETag.
 - `apps/web/src/lib/etag.ts` — `withEtag(request, response)`: weak SHA-256 tag, 304 on match, only tags 200 GET. Tested in `apps/web/src/lib/etag.test.ts`.
@@ -41,6 +42,7 @@ Files:
 - `apps/ios/AIDRKit/Sources/AIDRKit/ContentCache.swift` — `ContentKey`, file naming (read only here; do NOT edit).
 
 Web story handler (`story.$id.ts:53-84`): the id is cut at 64 characters and passed to `getStory`, so BOTH an 8-char prefix and a full 64-char id work (the lookup is a prefix range match, `idPrefixBinds`):
+
 ```ts
 53        try {
 54          const idPrefix = params.id.slice(0, 64);
@@ -61,12 +63,14 @@ Web story handler (`story.$id.ts:53-84`): the id is cut at 64 characters and pas
 84          );
 ```
 `getStory` (`apps/web/src/lib/story-queries.ts:273-279`) returns null when two published rows share the prefix; that is the 404:
+
 ```ts
   const stories = await queryStories(db, idPrefix, 2, true);
   // Two published rows share the prefix: refuse rather than guess. ...
   if (stories.length > 1) return null;
 ```
 Week handler (`week.$week.ts`): the handler signature drops `request` although `HandlerArgs` (line 9) already has it:
+
 ```ts
 34      GET: async ({ params }: HandlerArgs) => {
 ...
@@ -82,6 +86,7 @@ Week handler (`week.$week.ts`): the handler signature drops `request` although `
 The exemplar (`feed.ts:60-72`): `return withEtag(request, Response.json({...}, { headers: {...} }));` with `import { withEtag } from "../../lib/etag";` (feed.ts:3). The `etag.ts` doc comment (lines 1-9) reads "Conditional GET for JSON APIs that only change once per 30-minute edition (/api/feed, /api/public)."
 
 iOS client (`ContentClient.swift`):
+
 ```swift
 66  private func download(_ key: ContentKey) async throws -> ContentFetch? {
 67    let existing = cache.read(key)
@@ -99,6 +104,7 @@ iOS client (`ContentClient.swift`):
 `APIClient.urlRequest` (APIClient.swift:85-94) builds a plain `URLRequest(url:)` (default cache policy, `timeoutInterval = 20`); `send` calls `session.data(for:)` on `URLSession.shared` (default `URLCache`). `fetch(_:)` is the "ask the server" entry point: `load` only calls it when the copy is stale or missing, and `ContentClient+Typed.swift:37` calls `fetch` for `force: true`. So every `download` is meant to reach the origin.
 
 Cache naming (`ContentCache.swift:12-14, 44`) — the cache entry for a story is the 8-char file, shared by 8- and 64-char ids. Keep it:
+
 ```swift
   /// /api/story/:id. Keyed by the first 8 characters, so the 64-character id
   /// from the feed and the 8-character id from an archive page share one entry.
@@ -112,20 +118,21 @@ Rule: English and Vietnamese never fall back to each other. This plan adds no UI
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---|---|---|
-| Web lint | `pnpm exec biome lint apps/web/src/routes/api apps/web/src/lib/etag.ts apps/web/src/routes/-api-etag.test.ts` | exit 0 |
-| Web tests | `pnpm --filter @aidr/web test -- api-etag story-errors week-errors etag api-contract` | all pass |
-| Web types | `pnpm --filter @aidr/web check-types` | exit 0 |
-| Push for iOS CI | `git push -u origin feat/ios-story-etag-full-id` | pushed |
-| iOS verify | `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push` | exit 0 (green) |
-| CI status | `gh run list --workflow ios.yml --branch feat/ios-story-etag-full-id --limit 1` | completed / success |
+| Purpose         | Command                                                                                                       | Expected on success |
+| --------------- | ------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Web lint        | `pnpm exec biome lint apps/web/src/routes/api apps/web/src/lib/etag.ts apps/web/src/routes/-api-etag.test.ts` | exit 0              |
+| Web tests       | `pnpm --filter @aidr/web test -- api-etag story-errors week-errors etag api-contract`                         | all pass            |
+| Web types       | `pnpm --filter @aidr/web check-types`                                                                         | exit 0              |
+| Push for iOS CI | `git push -u origin feat/ios-story-etag-full-id`                                                              | pushed              |
+| iOS verify      | `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push`                                          | exit 0 (green)      |
+| CI status       | `gh run list --workflow ios.yml --branch feat/ios-story-etag-full-id --limit 1`                               | completed / success |
 
 There is no Mac or Swift toolchain here: Swift changes are verified only by CI. Do not deploy, write remote D1 or sync secrets.
 
 ## Scope
 
 **In scope** (the only files you should modify or create):
+
 - `apps/web/src/routes/api/story.$id.ts`
 - `apps/web/src/routes/api/week.$week.ts`
 - `apps/web/src/lib/etag.ts` (doc comment only)
@@ -135,6 +142,7 @@ There is no Mac or Swift toolchain here: Swift changes are verified only by CI. 
 - `plans/ios-improve-2026-12/README.md` (status row only, if it exists)
 
 **Out of scope** (do NOT touch):
+
 - `ContentCache.swift` file naming / `ContentKey.story`: the 8-char cache key must stay (existing caches and `feat/ios-read-like`'s 8-char ReadState keys depend on it).
 - `APIClient.swift` and `URLCache`/thumbnail loading (`ImagePipeline`): the fix is per request in `ContentClient`, so thumbnails keep their cache.
 - `getStory` / `story-queries.ts` (the collision refusal is correct server behaviour; a separate plan, `plans/007-ambiguous-story-prefix.md`, may cover the web side).
@@ -161,28 +169,33 @@ There is no Mac or Swift toolchain here: Swift changes are verified only by CI. 
 ### Step 2: Web tests for the new ETags
 
 Create `apps/web/src/routes/-api-etag.test.ts`, modelled on `-week-errors.test.ts` and `-story-errors.test.ts` (same `ApiRoute.options as unknown as { server: { handlers: { GET: Get } } }` cast; `Get` for story takes `{ request, params: { id }, context: {} }`). Mock so no DB is needed:
+
 - `vi.mock("cloudflare:workers", () => ({ env: { DB: {} } }))`
 - story: `vi.mock("../lib/story-queries", () => ({ getStory: vi.fn() }))` returning `{ id: "138a03cd".padEnd(64, "0"), title: "t" }` (cast as needed; `storyPath` only reads `id`). If `readSession(db)` or `loadStoryRanking` breaks with the stub, `vi.mock("../lib/db", ...)` with `readSession: (db) => db`.
 - week: `vi.mock("../lib/week-open", () => ({ loadWeekEdition: vi.fn() }))` returning `{ edition: { provisional: false, week: "2026-W41" } }` and `vi.mock("../lib/week-queries", () => ({ weekApiBody: () => ({ week: "2026-W41", stories: [] }) }))`. Check `weekCacheControl` (lib/week) works with that stub; otherwise also mock it.
 
 Cases, for each of story and week:
+
 1. A GET returns 200 with an `ETag` starting `W/"` and still has its original `Cache-Control`.
 2. A second GET with `If-None-Match` set to that tag returns 304 with an empty body and the same `ETag`.
 3. A different body (change the mock) gives a different `ETag` and a 200 for the old tag.
-Also: story with a 64-char id param and with an 8-char id param both call `getStory` with that exact string (`expect(getStory).toHaveBeenCalledWith(expect.anything(), id)`), pinning that the route accepts the full id.
+   Also: story with a 64-char id param and with an 8-char id param both call `getStory` with that exact string (`expect(getStory).toHaveBeenCalledWith(expect.anything(), id)`), pinning that the route accepts the full id.
 
 **Verify**: `pnpm --filter @aidr/web test -- api-etag story-errors week-errors etag api-contract` → all pass, including the new file; then `pnpm exec biome lint apps/web/src/routes/api apps/web/src/lib/etag.ts apps/web/src/routes/-api-etag.test.ts` → exit 0. Commit: `feat(web): tag /api/story and /api/week responses with an ETag`.
 
 ### Step 3: Make every ContentClient fetch reach the origin, and ask by the full id
 
 In `ContentClient.swift`:
+
 1. In `download` (line 68), after `var request = Self.request(api, key)`, add `request.cachePolicy = .reloadIgnoringLocalCacheData` with a one-line comment: "fetch means ask the server: a max-age copy in URLCache must not stand in for it". This is per request, so thumbnails (ImagePipeline) keep `URLCache`.
 2. In `request(_:_:)` (line 101) replace `id.prefix(8)` with a value that is the full id when longer than 8, else the id:
+
    ```swift
    case .story(let id):
      // The full id when we hold it: an 8-character prefix is ambiguous when two stories share it.
      request = api.urlRequest("api/story/\(id.prefix(64))", query: [APIClient.neutralLang])
    ```
+
    (`prefix(64)` returns an 8-char id unchanged and matches the server's own 64 cut.) Do NOT change `ContentKey.fileName`; the cache stays keyed by 8 characters, so a story fetched by full id lands in the same file an 8-char id reads.
    An id with characters outside letters, digits, "-", "_" never reaches the network path today because `ContentKey.fileName` rejects it for cache writes only; keep `prefix(64)` and do not add extra validation.
 
@@ -191,6 +204,7 @@ In `ContentClient.swift`:
 ### Step 4: Swift tests
 
 Append to `ContentClientTests` (Swift Testing, same helpers; no new files):
+
 1. `@Test func aStoryIsAskedForByItsFullId()`: `let id = try APIClient.decode(Item.self, from: Fixtures.data("story")).id` (64 chars); server returns `Reply(headers: ["ETag": "W/\"s1\""], body: story)`; `_ = try await client(server).fetch(.story(id))`; `#expect(server.requests[0].url?.path == "/api/story/\(id)")`. Then fetch `.story(String(id.prefix(8)))` on a fresh server and expect path `/api/story/\(id.prefix(8))` (8-char ids stay 8 chars).
 2. `@Test func theFullIdAndThePrefixShareOneCacheEntry()`: fetch `.story(id)`, then `#expect(content.cached(.story(String(id.prefix(8))))?.data == fetched.data)` (pins the stable cache name; fails if someone changes the key to the full id).
 3. `@Test func aStoryRevalidatesWithItsEtagAndCostsA304()`: server answers 304 for `If-None-Match == W/"s1"`; fetch twice; second request carries the header, `!second.changed`, data equal. (Mirrors `anUnchangedFeedCostsA304AndKeepsTheBytes`.)
@@ -216,6 +230,7 @@ Append to `ContentClientTests` (Swift Testing, same helpers; no new files):
 ## STOP conditions
 
 Stop and report (do not improvise) if:
+
 - Any "Current state" excerpt does not match the live code, or the drift check shows in-scope changes.
 - `git log origin/master --oneline -- apps/ios/AIDRKit/Sources/AIDRKit/ContentClient.swift` shows a newer commit than `0516f2ab` (another lane changed the file; re-read before editing).
 - Mocking the story route in Step 2 needs more than `cloudflare:workers`, `story-queries`, and `db` mocks (the handler has changed shape).

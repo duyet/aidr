@@ -3,6 +3,7 @@
 Status (2026-12-14, chore/plans-sweep): PARTIAL. Healthy at write time; code fixes shipped, the cluster gate is now verifiable (008c1557, sweep); the TL;DR chain is in flight, the rest is owner-only.
 
 Item status (2026-12-14):
+
 - DONE: Verdict and #1296: issue closed.
 - OWNER-ONLY: Missing `GITHUB_ALERT_TOKEN` (four symptoms): secret; #1027 open, #1319 closed.
 - DONE: Thumbnail dispatch warning: `worker/ingest/dispatch-thumbs.ts:13`, e73f3f9f.

@@ -44,20 +44,22 @@ Status (2026-12-14, ecb98a80): DONE. `worker/suggestions.ts:912,918` finish as `
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/suggestions.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/worker/suggestions.ts apps/web/worker/__tests__/suggestions.test.ts` | exit 0 |
+| Purpose       | Command                                                                                             | Expected on success |
+| ------------- | --------------------------------------------------------------------------------------------------- | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/suggestions.test.ts`                      | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/worker/suggestions.ts apps/web/worker/__tests__/suggestions.test.ts` | exit 0              |
 
 Do not run the full web suite or `check-types`. If the suggestions test file has another name, use the file that already imports `approveSuggestionById` or create `worker/__tests__/suggestion-approve.test.ts`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/worker/suggestions.ts` (`approveSuggestionById` only)
 - one suggestions test file
 
 **Out of scope**:
+
 - `approveUnifiedSuggestion`, the admin route, translation prompts.
 
 ## Git workflow

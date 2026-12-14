@@ -3,6 +3,7 @@
 Status (2026-12-14, chore/plans-sweep): DONE. Waves 0-2 shipped in cf510082 (layout, accent, infinite days, TabBar, PhoneMenu, StoryEndCard). "Phases 3 and 4" belong to the iOS redesign, not this web plan. Decision 1 (Vietnamese category names) stays an owner decision.
 
 Item status (2026-12-14):
+
 - DONE: Waves 0-2: cf510082; `prefs.ts` (`layout`, `accent`, `infiniteDays`, `feedDays`), `header/LayoutSwitch.tsx`, `prefs/Customize.tsx`, `StoryEndCard`.
 - OWNER-ONLY: Decision 1 Vietnamese category names in the UI: "the owner decides later"; names stay English.
 
@@ -62,8 +63,8 @@ Weeks, Calendar, Subscribe (email first, Telegram promoted, then Facebook, Chrom
 ## Waves
 
 - **Wave 0 (foundation, one agent).** tokens (+ extension copy, styles.css, DESIGN.md, contrast tests), `lib/prefs.ts` new prefs and validation, analytics registry for the new prefs, `__root.tsx` data attributes, global CSS for layouts, accents, highlight modes, buttons and icons helpers, localized category names helper.
-- **Wave 1 (parallel, disjoint files).** A header and menus (HeaderBar, header/*, LangToggle, GetAIDRMenu, PhoneMenu, NewsFooter). B home feed (StoryRow, DaySection, FeedDays, CategoryNav, TrendingChips, StoryThumb, KeywordText, CategoryLabel, FeedSkeleton, HomeSections, routes/index.tsx home composition). C AI;DR card (TldrSection, TldrBulletList, TldrBulletRow, TldrSection tests). D Customize panel (PrefsPanel, prefs/*). E story (StoryPage, story-page/*, StoryDialog, story-dialog/*, StoryDetail, story/*, ReadNext).
-- **Wave 2 (parallel).** F weeks, calendar, week routes and WeeklyPaper, calendar/*. G subscribe, mail, EmailSubscribeForm, mcp/*, extension, brand. H data and system pages, release and ReleaseArticle, about, privacy, terms, auth pages, submit/contribute/suggest, search/*, SearchBox.
+- **Wave 1 (parallel, disjoint files).** A header and menus (HeaderBar, header/_, LangToggle, GetAIDRMenu, PhoneMenu, NewsFooter). B home feed (StoryRow, DaySection, FeedDays, CategoryNav, TrendingChips, StoryThumb, KeywordText, CategoryLabel, FeedSkeleton, HomeSections, routes/index.tsx home composition). C AI;DR card (TldrSection, TldrBulletList, TldrBulletRow, TldrSection tests). D Customize panel (PrefsPanel, prefs/_). E story (StoryPage, story-page/_, StoryDialog, story-dialog/_, StoryDetail, story/*, ReadNext).
+- **Wave 2 (parallel).** F weeks, calendar, week routes and WeeklyPaper, calendar/_. G subscribe, mail, EmailSubscribeForm, mcp/_, extension, brand. H data and system pages, release and ReleaseArticle, about, privacy, terms, auth pages, submit/contribute/suggest, search/*, SearchBox.
 - **Wave 3.** Coordinator: check-types, full vitest, biome, `.agents/skills/verify-aidr` on a local dev server, screenshots against the reference, fix list.
 
 ## Wave 0 results (done) and decisions
@@ -78,6 +79,7 @@ Wave 0 landed the tokens, prefs, analytics registry, root attributes and global 
 - **Bilingual mode.** `prefs.bilingual` shows the other language under the leading one (`prefs.bilingualFirst`). Use `<Bi vi={...} en={...} />` (add `inline` for short labels) for UI text. For story data, render each language from its own column, leading one full size and the other with the `bi-second` class. A missing language renders nothing. The language switch is VI | EN | VI+EN: VI and EN set `bilingual` false and call onLangChange; VI+EN sets `bilingual` true and the language to `bilingualFirst`.
 
 Decisions made while reading Wave 0's report:
+
 1. Category names stay English in the UI for now (keep categoryLabel and the existing lang.test.ts regression that protects search and filter matching). The prototype showed Vietnamese names. The owner decides later; use topicLabel only if a task here says so.
 2. tldrView defaults to "text" (stored in prefs, replacing TldrSection's local state).
 3. feedDays defaults to 3 (today's home behavior).

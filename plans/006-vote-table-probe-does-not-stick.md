@@ -55,20 +55,22 @@ Conventions: Vitest, no new dependencies. A comment may state a constraint the c
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---------|---------|---------------------|
-| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/votes.test.ts` | exit 0 |
-| Lint | `pnpm exec biome lint apps/web/worker/votes.ts apps/web/worker/__tests__/votes.test.ts` | exit 0 |
+| Purpose       | Command                                                                                 | Expected on success |
+| ------------- | --------------------------------------------------------------------------------------- | ------------------- |
+| Targeted test | `pnpm --filter @aidr/web exec vitest run worker/__tests__/votes.test.ts`                | exit 0              |
+| Lint          | `pnpm exec biome lint apps/web/worker/votes.ts apps/web/worker/__tests__/votes.test.ts` | exit 0              |
 
 Run both from the repo root. Do not run `pnpm --filter @aidr/web test` (the full suite) or `check-types`.
 
 ## Scope
 
 **In scope**:
+
 - `apps/web/worker/votes.ts`
 - `apps/web/worker/__tests__/votes.test.ts`
 
 **Out of scope**:
+
 - `feed-queries.ts`, `story-queries.ts`, migrations, ranking.
 
 ## Git workflow

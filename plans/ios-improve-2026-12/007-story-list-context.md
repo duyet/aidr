@@ -42,12 +42,15 @@ is open.
 Verified at HEAD (e9296911; the Archive files are unchanged since d22d4cdd except as noted by the drift check).
 
 Files:
+
 - `apps/ios/AIDR/App/AppState.swift` — the global list (line 18: `var storyIDs: [String] = []`).
 - `apps/ios/AIDR/App/RouteDestination.swift` — reads it at push time:
+
   ```swift
   12    case .story(let id): StoryScreen(id: id, lang: lang, list: appState.storyIDs)
   ```
 - `apps/ios/AIDR/Archive/DayScreen.swift` — passive write, lines 11 and 52-54:
+
   ```swift
   11   @Environment(AppState.self) private var appState
   ...
@@ -55,6 +58,7 @@ Files:
   53       if !ids.isEmpty { appState.storyIDs = ids }
   54     }
   ```
+
   Rows that push a story and set nothing on tap: `DigestBulletRow` (line 111,
   `NavigationLink(value: Route.story(id: id)) { row(item, topic, color) }`
   then `.buttonStyle(.plain)`) and `RankedRow` (line 197,
@@ -66,12 +70,14 @@ Files:
   `DayRanked(day: day, stories: model.stories, lang: lang)` (lines 70-71).
   The list the screen means is `day.stories.map(\.storyId)` (ranked order).
 - `apps/ios/AIDR/Archive/WeekScreen.swift` — passive write, lines 11 and 50-52:
+
   ```swift
   50     .onChange(of: stories.map(\.itemId), initial: true) { _, ids in
   51       if !ids.isEmpty { appState.storyIDs = ids }
   52     }
   60   private var stories: [ArchiveWeekStory] { model.edition?.stories(in: lang) ?? [] }
   ```
+
   `WeekStoryCard` (line 239) is the only row; its link is
   `NavigationLink(value: Route.story(id: story.itemId)) {` (line 246), then
   `.buttonStyle(.plain)` (line 253). It is built twice in `WeekScreen.content`:
@@ -79,6 +85,7 @@ Files:
   and `WeekStoryCard(story: story, style: .tile, lang: lang)` (line 170).
 - `apps/ios/AIDR/Today/TodayView.swift` — the stomping writes, lines 160-164 (`ranked` is
   `TodayStories.filter(today.stories, category: category, tag: tag)`, line 120):
+
   ```swift
   160     .refreshable { await refresh() }
   161     .onAppear { appState.storyIDs = ranked.map(\.id) }
@@ -86,6 +93,7 @@ Files:
   163       appState.storyIDs = ids
   164     }
   ```
+
   DigestSection is built at line 148:
   `DigestSection(store: store, feed: feed, lang: lang, category: category, tag: tag)`.
 - `apps/ios/AIDR/Today/DigestSection.swift` — the Today digest rows open a story via
@@ -120,16 +128,17 @@ Files:
 
 There is no Mac or Swift toolchain on this machine; Swift is verified on CI only.
 
-| Purpose | Command | Expected on success |
-|---|---|---|
-| Local text checks | `rg -n "storyIDs" apps/ios/AIDR --glob '*.swift'` | matches the lists in Steps |
-| Push for CI | `git push -u origin feat/ios-story-list-context` | branch pushed |
-| CI status | `gh run list --workflow ios.yml --branch feat/ios-story-list-context --limit 1` | latest run `completed success` |
-| Full iOS check | `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push` | exit 0 (waits for the run, downloads artifacts) |
+| Purpose           | Command                                                                         | Expected on success                             |
+| ----------------- | ------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Local text checks | `rg -n "storyIDs" apps/ios/AIDR --glob '*.swift'`                               | matches the lists in Steps                      |
+| Push for CI       | `git push -u origin feat/ios-story-list-context`                                | branch pushed                                   |
+| CI status         | `gh run list --workflow ios.yml --branch feat/ios-story-list-context --limit 1` | latest run `completed success`                  |
+| Full iOS check    | `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive --no-push`            | exit 0 (waits for the run, downloads artifacts) |
 
 ## Scope
 
 **In scope** (the only files you should modify):
+
 - `apps/ios/AIDR/Archive/DayScreen.swift`
 - `apps/ios/AIDR/Archive/WeekScreen.swift`
 - `apps/ios/AIDR/Today/TodayView.swift`
@@ -138,6 +147,7 @@ There is no Mac or Swift toolchain on this machine; Swift is verified on CI only
 - `plans/ios-improve-2026-12/README.md` (status row)
 
 **Out of scope** (do NOT touch):
+
 - `StoryScreen.swift`, `StoryRow.swift`, `BriefPager.swift`, `BriefStoryPage.swift`, `BriefTab.swift`, `StoryActions.swift` — branch `feat/ios-read-like` (commit 32edcb16, unmerged) edits them. This plan must not need them.
 - `AppState.swift`, `RouteDestination.swift`, `CalendarTab.swift` (see follow-up above).
 - `AIDRApp.swift`, `SettingsScreen.swift`, `project.yml` (`feat/ios-clerk`), `apps/ios/AppStore/**`.
@@ -153,14 +163,17 @@ There is no Mac or Swift toolchain on this machine; Swift is verified on CI only
 ### Step 1: Day rows set the list on tap; drop the Day passive write
 
 In `DayScreen.swift`:
+
 1. Delete the `.onChange(of: model.day?.stories.map(\.storyId) ?? [], initial: true) { ... }` block (lines 52-54) and the `@Environment(AppState.self) private var appState` line (11) of `DayScreen` (it becomes unused there).
 2. Add to `DigestBulletRow`, `RankedRow` and `DayDigest`: a `let neighbors: [String]` property. `DayDigest(day:stories:lang:)` passes `neighbors: day.stories.map(\.storyId)` to each `DigestBulletRow`; `DayRanked` passes the same expression to each `RankedRow`. (Compute it once per body as `let ids = day.stories.map(\.storyId)`; `DayDigest` and `DayRanked` both already hold `day`, so no new parameter is needed on them.)
 3. In `DigestBulletRow` and `RankedRow` add `@Environment(AppState.self) private var appState`, and right after the link's `.buttonStyle(.plain)` add:
+
    ```swift
    .simultaneousGesture(TapGesture().onEnded {
      if !neighbors.isEmpty { appState.storyIDs = neighbors }
    })
    ```
+
    (Same shape as `StoryRow.swift:49-51`. In `DigestBulletRow` it goes on the `NavigationLink` branch only, not the non-link `else` branch.)
 
 **Verify**: `rg -n "storyIDs" apps/ios/AIDR/Archive/DayScreen.swift` → exactly 2 matches, both `appState.storyIDs = neighbors`; `rg -n "appState" apps/ios/AIDR/Archive/DayScreen.swift` → matches only inside `DigestBulletRow` and `RankedRow` (none in `DayScreen` itself).
@@ -168,6 +181,7 @@ In `DayScreen.swift`:
 ### Step 2: Week cards set the list on tap; drop the Week passive write
 
 In `WeekScreen.swift`:
+
 1. Delete the `.onChange(of: stories.map(\.itemId), initial: true) { ... }` block (lines 50-52) and `@Environment(AppState.self) private var appState` (line 11) of `WeekScreen`.
 2. Give `WeekStoryCard` a `let neighbors: [String]` (place it after `let style`, before `var blurbLines` so the memberwise call order stays valid) and `@Environment(AppState.self) private var appState`. Pass `neighbors: stories.map(\.itemId)` at both call sites (lines 167 and 170; `stories` is `WeekScreen.stories`, line 60 — compute once in `content` as `let ids = stories.map(\.itemId)` if the ViewBuilder allows, else inline).
 3. After the link's `.buttonStyle(.plain)` (line 253) add the same `.simultaneousGesture(TapGesture().onEnded { ... })` as Step 1.
@@ -177,6 +191,7 @@ In `WeekScreen.swift`:
 ### Step 3: Today digest rows set the list on tap
 
 In `DigestSection.swift`: add `let storyIDs: [String]` to `DigestSection` (after `let tag: String?`, documented as "the ranked list below, in order: a digest story opens inside it") and `let neighbors: [String]` to `DigestLink`, passed as `neighbors: storyIDs` in the `DigestLink(...)` call (lines 34-36). In `DigestLink` add `@Environment(AppState.self) private var appState` and change line 146 to:
+
 ```swift
 case .story(let id):
   if !neighbors.isEmpty { appState.storyIDs = neighbors }

@@ -90,11 +90,11 @@ the same source the app uses.
 **Where notify runs.** `apps/web/worker/workflow.ts:390-394`:
 
 ```ts
-      if (!skipUnselectedStep(ctx, "notify")) {
-        const notifyResult = await notifyChannels(ctx);
-        notified = notifyResult.sent;
-        notifyReason = notifyResult.reasons;
-      }
+if (!skipUnselectedStep(ctx, "notify")) {
+  const notifyResult = await notifyChannels(ctx);
+  notified = notifyResult.sent;
+  notifyReason = notifyResult.reasons;
+}
 ```
 
 `notifyChannels` is in `worker/ingest/publish.ts:268-293` and returns early in a
@@ -110,6 +110,7 @@ One APNs request per device would exhaust it. There is no Queue binding today
 (`wrangler.toml:36`; scheduling is the DO alarm).
 
 **Existing pieces to copy.**
+
 - Route shape: `apps/web/src/routes/api/read.ts` (`createFileRoute("/api/read")({ server: { handlers: { POST } } })`, `resolveEnv(context)`, `NO_STORE` headers, swallow-and-log). Its test is `src/routes/api/-read.test.ts`.
 - Rate limit binding: `wrangler.toml:73-79` (`[[ratelimits]] name = "READ_LIMITER" namespace_id = "8220"`, `[ratelimits.simple] limit = 1 period = 60`); typed in `worker/types.ts` as `READ_LIMITER?: RateLimit;`.
 - Optional Clerk identity: `worker/admin/clerk.ts` `verifyClerkToken(token, env)` (verifies RS256, `exp`, `nbf`, issuer; returns the payload with `sub` or null).
@@ -130,14 +131,14 @@ add a migration with the next number.
 
 ## Commands you will need
 
-| Purpose | Command | Expected on success |
-|---|---|---|
-| Install | `pnpm install` | exit 0 |
-| Lint touched files | `pnpm exec biome lint apps/web/worker/push apps/web/src/routes/api/push.devices.ts` | exit 0 |
-| Web tests | `pnpm --filter @aidr/web test -- push` | all pass |
-| All web tests | `pnpm --filter @aidr/web test` | all pass |
-| Types | `pnpm --filter @aidr/web check-types` | exit 0 |
-| Next migration number | `ls apps/web/migrations | tail -1` | `0079_yt_state.sql` (else see STOP) |
+| Purpose               | Command                                                                             | Expected on success |
+| --------------------- | ----------------------------------------------------------------------------------- | ------------------- |
+| Install               | `pnpm install`                                                                      | exit 0              |
+| Lint touched files    | `pnpm exec biome lint apps/web/worker/push apps/web/src/routes/api/push.devices.ts` | exit 0              |
+| Web tests             | `pnpm --filter @aidr/web test -- push`                                              | all pass            |
+| All web tests         | `pnpm --filter @aidr/web test`                                                      | all pass            |
+| Types                 | `pnpm --filter @aidr/web check-types`                                               | exit 0              |
+| Next migration number | `ls apps/web/migrations                                                             | tail -1`            | `0079_yt_state.sql` (else see STOP) |
 
 ## Suggested executor toolkit
 
@@ -147,6 +148,7 @@ add a migration with the next number.
 ## Scope
 
 **In scope** (create unless noted):
+
 - `apps/web/migrations/0080_push_devices.sql`
 - `apps/web/worker/push/devices.ts` — validation, upsert, delete, disable
 - `apps/web/worker/push/apns.ts` — ES256 JWT, payload, one-device send, response mapping
@@ -165,6 +167,7 @@ add a migration with the next number.
 - `docs/decisions/apns-transport.md` (create: the transport decision record, step 9)
 
 **Out of scope**:
+
 - Any Swift (plan 005). `apps/ios/AppStore/**` (plan 005 updates `privacy.md`).
 - Edition-ready and weekly pushes (plan `plans/ios-improve-2026-12/012-push-edition-weekly.md`). Build the table and payload so they fit, but enqueue only `trending`.
 - The `notifiers` array, trending gates, `claimDelivery` and the rest of `worker/notify/index.ts` — read only.
@@ -225,6 +228,7 @@ CREATE TABLE IF NOT EXISTS push_jobs (
 ### Step 2: `worker/push/devices.ts` and its tests
 
 Export:
+
 - `parseRegistration(body: unknown): Registration | { error: string }` — `install_id`: UUID (`/^[0-9a-f-]{36}$/i`); `token`: lowercase hex, even length, 64 to 200 characters (do not hard-code 64: Apple says the length can change); `env`: `production|sandbox`; `lang`: `en|vi`; `kinds`: array, each in `trending|edition|weekly`, deduped; `tz`: optional, at most 64 chars, `/^[A-Za-z0-9_+\-/]+$/`; `app_version`: optional, at most 32 chars.
 - `installHash(installId: string): Promise<string>` — SHA-256 hex via `crypto.subtle.digest`.
 - `upsertDevice(db, reg, userId: string | null, nowMs)` — `INSERT … ON CONFLICT(install_hash) DO UPDATE` every field and clear `disabled_at`. Before it, `DELETE FROM push_devices WHERE token = ? AND install_hash != ?` (a reinstall gets a new install id with the same token; the unique index would refuse it).
@@ -238,6 +242,7 @@ Tests (vitest, the `SqliteD1` harness from `notify-dedup.integration.test.ts`): 
 ### Step 3: `PUT/DELETE /api/push/devices`
 
 Create `src/routes/api/push.devices.ts` (path `/api/push/devices`; check the generated route tree maps a dotted file name the way `subscribe.confirm.ts` maps to `/api/subscribe/confirm`).
+
 - `PUT`: rate-limit with `env.PUSH_LIMITER` keyed on `CF-Connecting-IP`; a missing limiter (tests) allows. Parse JSON with `parseRegistration`. If an `Authorization: Bearer …` header is present, `verifyClerkToken`; invalid → 401 `{error:"invalid_token"}`; valid → `user_id = payload.sub`. Upsert; answer 200 with `Cache-Control: no-store` and the body `{"sending": [...]}`: the kinds from this registration the server actually pushes right now (`["trending"] ∩ kinds` when `PUSH_ENABLED === "true"`, else `[]`). The app uses it to stop posting its own local banner for a kind only when the server really sends it (plan 005). 400 `{error}` on a bad body, 429 when limited, 503 when `env.DB` is missing.
 - `DELETE`: body `{install_id}`; same limiter; 204 whether or not a row existed.
 - Never echo the token back. Log errors without the token.
@@ -274,6 +279,7 @@ Tests: make an EC P-256 key pair at runtime with `crypto.subtle.generateKey`, ex
 ### Step 5: `worker/push/jobs.ts`: one job per new Telegram trending post
 
 `enqueueTrendingPushes(env, nowMs)`:
+
 1. Return `{skipped: "disabled"}` unless `env.PUSH_ENABLED === "true"` and `env.PUSH_QUEUE` exists.
 2. `INSERT OR IGNORE INTO push_jobs (kind, lang, ref, created_at) SELECT 'trending', CASE n.channel WHEN 'telegram' THEN 'vi' ELSE 'en' END, n.item_id, ? FROM notifications n WHERE n.channel IN ('telegram','telegram-en') AND n.status = 'sent' AND n.item_id NOT LIKE 'digest:%' AND n.posted_at >= ?` with a 2-hour lookback. Export `CHANNEL_LANG` from `trending-posts.ts` and build the CASE from it, so the two never disagree.
 3. First run: if `push_jobs` held no row before step 2, mark every inserted row `status='seeded'` and send nothing (the app's own rule: "the first refresh only remembers").
@@ -285,9 +291,9 @@ Tests: make an EC P-256 key pair at runtime with `crypto.subtle.generateKey`, ex
 Wire it after notify in `worker/workflow.ts`:
 
 ```ts
-      if (!skipUnselectedStep(ctx, "push")) {
-        await pushStep(ctx);
-      }
+if (!skipUnselectedStep(ctx, "push")) {
+  await pushStep(ctx);
+}
 ```
 
 Add `"push"` to the step list in `worker/ingest/mode.ts` right after `"notify"`.
@@ -299,6 +305,7 @@ Tests (SQLite harness): two `sent` Telegram rows → two jobs, `vi` and `en`; a 
 ### Step 6: Queue consumer `worker/push/consume.ts`
 
 `consumePushBatch(batch, env)`, for each message `{kind, lang, ref, after}`:
+
 1. Load the job; if `status` is `done`, `auth_error`, `capped` or `seeded`, ack.
 2. Load the story by full id (`title`, `title_vi`, `summary`, `summary_vi`, `status = 'published'`); build the payload; null → mark the job `done` with 0 sent, ack.
 3. Page: `SELECT rowid, token, env FROM push_devices WHERE lang = ? AND disabled_at IS NULL AND instr(',' || kinds || ',', ',' || ? || ',') > 0 AND rowid > ? ORDER BY rowid LIMIT 200`.
@@ -366,6 +373,7 @@ the token.
 ### Step 10: Operator hand-off (do not do these yourself)
 
 Write these into your report and the README status row, in order:
+
 1. `npx wrangler queues create aidr-push` on the account in `apps/web/wrangler.toml`.
 2. Apply migration 0080 to remote D1 the usual way (the deploy gate requires it).
 3. Create an APNs auth key (Certificates, Identifiers & Profiles, Keys, "Apple Push Notifications service"); set Worker secrets `APNS_KEY_P8`, `APNS_KEY_ID`, `APNS_TEAM_ID` with `pnpm sync-env` (`scripts/sync-env.ts` may need the three names added).
