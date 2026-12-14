@@ -1,296 +1,296 @@
 [
- {
-  "job": "relevance",
-  "id": "05dd0de35b61d1c748aec9e9b923e280c19ccf33ed9b38853c48ea77173932b1",
-  "winner": "stored",
-  "note": "Market selloff story; AI is not the subject."
- },
- {
-  "job": "relevance",
-  "id": "2acbff1405baf4c92f59a25eb7d25e0e0576100009714b242b41729c93aa23cb",
-  "winner": "stored",
-  "note": "Tax policy, no AI."
- },
- {
-  "job": "relevance",
-  "id": "6e8651e96b385fcfca3274adb1f4cd571a0d94f0ea6642288f7398e3cae6aa62",
-  "winner": "both",
-  "note": "An AI tool (Grok) is part of the incident; reject at 0.27 is harsh, publish defensible."
- },
- {
-  "job": "relevance",
-  "id": "8987110325a65a3b397440595e1e4d4c4e52df8b32bbefb85d8b6c163ae2851a",
-  "winner": "stored",
-  "note": "Tax policy, no AI."
- },
- {
-  "job": "relevance",
-  "id": "a715786b1234a52cf6ba3d72ff9cfa3a451bbf009bdef7266aa3b0ae96653970",
-  "winner": "stored",
-  "note": "Bank stocks, no AI."
- },
- {
-  "job": "relevance",
-  "id": "c7f79b9db6b992f7e13a727a74fac92620ce529c3088e7c446b7a5821a5cde51",
-  "winner": "both",
-  "note": "Title-only HN post about AI; either call defensible."
- },
- {
-  "job": "same-event",
-  "id": "02c464eff1:4875f30590",
-  "winner": "drex",
-  "note": "A model on OpenRouter and a protein-mapping result are different events; the merge was wrong."
- },
- {
-  "job": "same-event",
-  "id": "06469808af:d57b951e6a",
-  "winner": "stored",
-  "note": "One Google engineer resignation reported twice; Drex 0.31 missed it."
- },
- {
-  "job": "same-event",
-  "id": "0938418bfe:e5dd3ea584",
-  "winner": "drex",
-  "note": "Both report the same Nvidia filing and its export-fine warning; the clusterer missed a duplicate."
- },
- {
-  "job": "same-event",
-  "id": "26c942e6df:c3e7d3d8be",
-  "winner": "both",
-  "note": "Same Anthropic projections but different headline figures."
- },
- {
-  "job": "same-event",
-  "id": "4016d38194:a1c7e0394f",
-  "winner": "drex",
-  "note": "Same Gemini agent launch."
- },
- {
-  "job": "same-event",
-  "id": "47d6cb5f39:53708a8c1c",
-  "winner": "drex",
-  "note": "Same New York Times lawsuit against the Grok maker."
- },
- {
-  "job": "same-event",
-  "id": "8f0e21ac03:f7e6928186",
-  "winner": "both",
-  "note": "Related OpenAI revenue claims for different quarters."
- },
- {
-  "job": "same-event",
-  "id": "gold:0e916f59:f5517994",
-  "winner": "drex",
-  "note": "Same Axios scoop; the gold negative is a missed duplicate."
- },
- {
-  "job": "same-event",
-  "id": "0377ef84a0:df62e51542",
-  "winner": "drex",
-  "note": "A GPT release and a Microsoft coding benchmark are different events; the merge was wrong."
- },
- {
-  "job": "same-event",
-  "id": "8343be4958:ec21f66127",
-  "winner": "both",
-  "note": "Two takes on one scandal, not one report."
- },
- {
-  "job": "same-event",
-  "id": "33615eace6:8e6b1c07d0",
-  "winner": "drex",
-  "note": "Same OpenAI and Mazda design collaboration."
- },
- {
-  "job": "same-event",
-  "id": "d25f9ae020:e8307c1423",
-  "winner": "drex",
-  "note": "Same ChatGPT violence-safeguards announcement."
- },
- {
-  "job": "same-event",
-  "id": "472cc64f97:7be24a40bc",
-  "winner": "both",
-  "note": "Same market reaction seen through two companies."
- },
- {
-  "job": "same-event",
-  "id": "08e4a491e5:fb7c17c60d",
-  "winner": "drex",
-  "note": "Same Runlayer funding round."
- },
- {
-  "job": "category",
-  "id": "003348b4252f07e93c1b72d4bb4ac0fd1438fba718f2613ba42717b1ed1c3329",
-  "winner": "both",
-  "note": "Agentic commerce podcast; Tools or Agents."
- },
- {
-  "job": "category",
-  "id": "07137d1fdcfecf6fd5037d55bb6dd0442b08ce9e7996477a1aea55e4561ff383",
-  "winner": "stored",
-  "note": "Drex Chips is wrong for a data-leak case."
- },
- {
-  "job": "category",
-  "id": "0d2dd33e5c1b239a3e2481984e6f0e25ea6ee4f5e396ef39c502df6b956c2836",
-  "winner": "both",
-  "note": "Neither Research nor Industry fits well."
- },
- {
-  "job": "category",
-  "id": "1abe7ecf19efca0253789e6808e25f55d61e3404ca139d64cefec161a0126b13",
-  "winner": "stored",
-  "note": "Rack deployment is Infra; Chips is defensible but weaker."
- },
- {
-  "job": "category",
-  "id": "9c9f9376e123f188982565f70a64ef503a6e110ae51110409aed2debf25ca41a",
-  "winner": "drex",
-  "note": "Releases is the last-resort category and wrong for an opinion piece."
- },
- {
-  "job": "importance",
-  "id": "31737a9f1a53c49c0dbe4936ab68808bf07521e2447f30024d5633a1170bcbed",
-  "winner": "both",
-  "note": "Stock gift of an AI company; 1 is low, 4 is high."
- },
- {
-  "job": "importance",
-  "id": "90f9a6942ac37bd8807034bacf0fa5b74c974cb619c9ce216dcd129f4294f11a",
-  "winner": "stored",
-  "note": "Market selloff, importance 1 is right; Drex 5.25 inflates it."
- },
- {
-  "job": "importance",
-  "id": "d20c6f1b82ea6fc3afdbfbc797c3427deeeaa0b90d2bf58cc4d7097f2bdc9089",
-  "winner": "stored",
-  "note": "Same selloff story."
- },
- {
-  "job": "quality",
-  "id": "00eedfff7d5b9149155c5bb43dbc6c92303b5a02ef93eceba0372829fd55c9d0",
-  "winner": "stored",
-  "note": "Summary describes a primary study with numbers; 8 is nearer than 5."
- },
- {
-  "job": "quality",
-  "id": "0d514b28778bd1727ad53d512f5df27095017ee432971460662f328c888eff56",
-  "winner": "both",
-  "note": "Aggregator rewrite of a smuggling report; 7 and 3 are both arguable."
- },
- {
-  "job": "quality",
-  "id": "71c7d947b6f72528bd29ab7e1ffc8c65c5a735f6cc1e0501e6e331baa7550527",
-  "winner": "both",
-  "note": "Headline-only aggregator item; 2 and 5 are both arguable."
- },
- {
-  "job": "reader-quality",
-  "id": "05cc5248a1205be26cd96442557d685d24d8f08db765813aceaf0e0a5d7ff007",
-  "winner": "drex",
-  "note": "HN link to a news article; quality 0 is wrong."
- },
- {
-  "job": "reader-quality",
-  "id": "13cc0c3088ccdfbff94e06df8815ceb37a6a5535b0dc5a2e25dee6756d12fcbf",
-  "winner": "drex",
-  "note": "The post carries concrete findings; quality 0 is wrong."
- },
- {
-  "job": "reader-quality",
-  "id": "225969a8e2e637a012fa2db653e7e082cc9a58eb7fc5a56c3894ea7833640b9c",
-  "winner": "drex",
-  "note": "A working demo; 2 is fairer than 0."
- },
- {
-  "job": "reader-quality",
-  "id": "4616c83272b5383b5a4fa565a075f0e7005458881d1e6ec5da5b654f87eccb66",
-  "winner": "drex",
-  "note": "A Show HN with a description; 1 is fairer than 0."
- },
- {
-  "job": "relevance-variant",
-  "id": "11abf43a9e0830109a756ef31183e7e8362eabfde86b2ea6be7f1dbb8e18e843",
-  "winner": "drex",
-  "note": "Retro computer books, not AI."
- },
- {
-  "job": "relevance-variant",
-  "id": "21ce466b6c0a025ef43440285c891bbb55b738343fd9dd3d58861fdab3a14dc4",
-  "winner": "drex",
-  "note": "Trade talks, not AI."
- },
- {
-  "job": "relevance-variant",
-  "id": "4ad1795e53b2f2b5a9d787d0d9e7d1859e23fc32818df05c51e338cc88a01e0b",
-  "winner": "drex",
-  "note": "Market move; AI is not the subject."
- },
- {
-  "job": "relevance-variant",
-  "id": "692564e4efd1283d03e97eb74ab8a2dbdd3c644bc445b2c83b4eaa1d7ddd7f07",
-  "winner": "both",
-  "note": "Funding bill with a $2B NSA AI line; either call defensible."
- },
- {
-  "job": "relevance-variant",
-  "id": "71c7d947b6f72528bd29ab7e1ffc8c65c5a735f6cc1e0501e6e331baa7550527",
-  "winner": "drex",
-  "note": "Maths class enrolment; AI only in passing."
- },
- {
-  "job": "relevance-variant",
-  "id": "98a113e9d79f19748533349ad3391ad70f7b496d7dd3521ef4861060c4f820aa",
-  "winner": "stored",
-  "note": "An AI-driven career change essay; AI is the subject."
- },
- {
-  "job": "relevance-variant",
-  "id": "a7418cc76ee01733dd91bb38a38424818dc07f719692e8e142d9534e9a30aafd",
-  "winner": "drex",
-  "note": "Satellite imagery, not AI."
- },
- {
-  "job": "relevance-variant",
-  "id": "ad3f6d65d1dacc248bf2eac690e181dbc5cec285dd01844d327206491f4f5e4c",
-  "winner": "stored",
-  "note": "Hiring cut justified by AI savings; AI is the stated cause."
- },
- {
-  "job": "relevance-variant",
-  "id": "aee7b864752b34565dea7db187ac8ac48f6e8fa521e9293e729a1803f719fefa",
-  "winner": "drex",
-  "note": "Industrial acquisition, not AI."
- },
- {
-  "job": "relevance-variant",
-  "id": "b87d24d7a4232f1abdfd767814960de179f08dd84b8facf3ba012606b0552258",
-  "winner": "stored",
-  "note": "Vance on AI and worker stock; AI is the subject."
- },
- {
-  "job": "relevance-variant",
-  "id": "f0753e44c943e84c378c2f39fa65a906d628af5b214653e43d29936d0ff9c2b9",
-  "winner": "drex",
-  "note": "Year-in-review post, not AI news."
- },
- {
-  "job": "relevance-variant",
-  "id": "046bde90b5a7543490a46e0fbaf42f8a70b195c91280aff634d88e1c6211eb54",
-  "winner": "stored",
-  "note": "CoreWeave is AI infrastructure; Drex 0.29 is a miss."
- },
- {
-  "job": "relevance-variant",
-  "id": "af0ba288b08190b70c243b43fad24b30af181015dbc88c8098aa6b208d1c740f",
-  "winner": "drex",
-  "note": "AI cooperation agreement between states; relevant."
- },
- {
-  "job": "relevance-variant",
-  "id": "b9e09f93b3e03c7e2c55884dee69c72401b44d46a889a09e4c646a2e56b5e656",
-  "winner": "stored",
-  "note": "Post-quantum cryptography is not AI."
- }
+  {
+    "job": "relevance",
+    "id": "05dd0de35b61d1c748aec9e9b923e280c19ccf33ed9b38853c48ea77173932b1",
+    "winner": "stored",
+    "note": "Market selloff story; AI is not the subject."
+  },
+  {
+    "job": "relevance",
+    "id": "2acbff1405baf4c92f59a25eb7d25e0e0576100009714b242b41729c93aa23cb",
+    "winner": "stored",
+    "note": "Tax policy, no AI."
+  },
+  {
+    "job": "relevance",
+    "id": "6e8651e96b385fcfca3274adb1f4cd571a0d94f0ea6642288f7398e3cae6aa62",
+    "winner": "both",
+    "note": "An AI tool (Grok) is part of the incident; reject at 0.27 is harsh, publish defensible."
+  },
+  {
+    "job": "relevance",
+    "id": "8987110325a65a3b397440595e1e4d4c4e52df8b32bbefb85d8b6c163ae2851a",
+    "winner": "stored",
+    "note": "Tax policy, no AI."
+  },
+  {
+    "job": "relevance",
+    "id": "a715786b1234a52cf6ba3d72ff9cfa3a451bbf009bdef7266aa3b0ae96653970",
+    "winner": "stored",
+    "note": "Bank stocks, no AI."
+  },
+  {
+    "job": "relevance",
+    "id": "c7f79b9db6b992f7e13a727a74fac92620ce529c3088e7c446b7a5821a5cde51",
+    "winner": "both",
+    "note": "Title-only HN post about AI; either call defensible."
+  },
+  {
+    "job": "same-event",
+    "id": "02c464eff1:4875f30590",
+    "winner": "drex",
+    "note": "A model on OpenRouter and a protein-mapping result are different events; the merge was wrong."
+  },
+  {
+    "job": "same-event",
+    "id": "06469808af:d57b951e6a",
+    "winner": "stored",
+    "note": "One Google engineer resignation reported twice; Drex 0.31 missed it."
+  },
+  {
+    "job": "same-event",
+    "id": "0938418bfe:e5dd3ea584",
+    "winner": "drex",
+    "note": "Both report the same Nvidia filing and its export-fine warning; the clusterer missed a duplicate."
+  },
+  {
+    "job": "same-event",
+    "id": "26c942e6df:c3e7d3d8be",
+    "winner": "both",
+    "note": "Same Anthropic projections but different headline figures."
+  },
+  {
+    "job": "same-event",
+    "id": "4016d38194:a1c7e0394f",
+    "winner": "drex",
+    "note": "Same Gemini agent launch."
+  },
+  {
+    "job": "same-event",
+    "id": "47d6cb5f39:53708a8c1c",
+    "winner": "drex",
+    "note": "Same New York Times lawsuit against the Grok maker."
+  },
+  {
+    "job": "same-event",
+    "id": "8f0e21ac03:f7e6928186",
+    "winner": "both",
+    "note": "Related OpenAI revenue claims for different quarters."
+  },
+  {
+    "job": "same-event",
+    "id": "gold:0e916f59:f5517994",
+    "winner": "drex",
+    "note": "Same Axios scoop; the gold negative is a missed duplicate."
+  },
+  {
+    "job": "same-event",
+    "id": "0377ef84a0:df62e51542",
+    "winner": "drex",
+    "note": "A GPT release and a Microsoft coding benchmark are different events; the merge was wrong."
+  },
+  {
+    "job": "same-event",
+    "id": "8343be4958:ec21f66127",
+    "winner": "both",
+    "note": "Two takes on one scandal, not one report."
+  },
+  {
+    "job": "same-event",
+    "id": "33615eace6:8e6b1c07d0",
+    "winner": "drex",
+    "note": "Same OpenAI and Mazda design collaboration."
+  },
+  {
+    "job": "same-event",
+    "id": "d25f9ae020:e8307c1423",
+    "winner": "drex",
+    "note": "Same ChatGPT violence-safeguards announcement."
+  },
+  {
+    "job": "same-event",
+    "id": "472cc64f97:7be24a40bc",
+    "winner": "both",
+    "note": "Same market reaction seen through two companies."
+  },
+  {
+    "job": "same-event",
+    "id": "08e4a491e5:fb7c17c60d",
+    "winner": "drex",
+    "note": "Same Runlayer funding round."
+  },
+  {
+    "job": "category",
+    "id": "003348b4252f07e93c1b72d4bb4ac0fd1438fba718f2613ba42717b1ed1c3329",
+    "winner": "both",
+    "note": "Agentic commerce podcast; Tools or Agents."
+  },
+  {
+    "job": "category",
+    "id": "07137d1fdcfecf6fd5037d55bb6dd0442b08ce9e7996477a1aea55e4561ff383",
+    "winner": "stored",
+    "note": "Drex Chips is wrong for a data-leak case."
+  },
+  {
+    "job": "category",
+    "id": "0d2dd33e5c1b239a3e2481984e6f0e25ea6ee4f5e396ef39c502df6b956c2836",
+    "winner": "both",
+    "note": "Neither Research nor Industry fits well."
+  },
+  {
+    "job": "category",
+    "id": "1abe7ecf19efca0253789e6808e25f55d61e3404ca139d64cefec161a0126b13",
+    "winner": "stored",
+    "note": "Rack deployment is Infra; Chips is defensible but weaker."
+  },
+  {
+    "job": "category",
+    "id": "9c9f9376e123f188982565f70a64ef503a6e110ae51110409aed2debf25ca41a",
+    "winner": "drex",
+    "note": "Releases is the last-resort category and wrong for an opinion piece."
+  },
+  {
+    "job": "importance",
+    "id": "31737a9f1a53c49c0dbe4936ab68808bf07521e2447f30024d5633a1170bcbed",
+    "winner": "both",
+    "note": "Stock gift of an AI company; 1 is low, 4 is high."
+  },
+  {
+    "job": "importance",
+    "id": "90f9a6942ac37bd8807034bacf0fa5b74c974cb619c9ce216dcd129f4294f11a",
+    "winner": "stored",
+    "note": "Market selloff, importance 1 is right; Drex 5.25 inflates it."
+  },
+  {
+    "job": "importance",
+    "id": "d20c6f1b82ea6fc3afdbfbc797c3427deeeaa0b90d2bf58cc4d7097f2bdc9089",
+    "winner": "stored",
+    "note": "Same selloff story."
+  },
+  {
+    "job": "quality",
+    "id": "00eedfff7d5b9149155c5bb43dbc6c92303b5a02ef93eceba0372829fd55c9d0",
+    "winner": "stored",
+    "note": "Summary describes a primary study with numbers; 8 is nearer than 5."
+  },
+  {
+    "job": "quality",
+    "id": "0d514b28778bd1727ad53d512f5df27095017ee432971460662f328c888eff56",
+    "winner": "both",
+    "note": "Aggregator rewrite of a smuggling report; 7 and 3 are both arguable."
+  },
+  {
+    "job": "quality",
+    "id": "71c7d947b6f72528bd29ab7e1ffc8c65c5a735f6cc1e0501e6e331baa7550527",
+    "winner": "both",
+    "note": "Headline-only aggregator item; 2 and 5 are both arguable."
+  },
+  {
+    "job": "reader-quality",
+    "id": "05cc5248a1205be26cd96442557d685d24d8f08db765813aceaf0e0a5d7ff007",
+    "winner": "drex",
+    "note": "HN link to a news article; quality 0 is wrong."
+  },
+  {
+    "job": "reader-quality",
+    "id": "13cc0c3088ccdfbff94e06df8815ceb37a6a5535b0dc5a2e25dee6756d12fcbf",
+    "winner": "drex",
+    "note": "The post carries concrete findings; quality 0 is wrong."
+  },
+  {
+    "job": "reader-quality",
+    "id": "225969a8e2e637a012fa2db653e7e082cc9a58eb7fc5a56c3894ea7833640b9c",
+    "winner": "drex",
+    "note": "A working demo; 2 is fairer than 0."
+  },
+  {
+    "job": "reader-quality",
+    "id": "4616c83272b5383b5a4fa565a075f0e7005458881d1e6ec5da5b654f87eccb66",
+    "winner": "drex",
+    "note": "A Show HN with a description; 1 is fairer than 0."
+  },
+  {
+    "job": "relevance-variant",
+    "id": "11abf43a9e0830109a756ef31183e7e8362eabfde86b2ea6be7f1dbb8e18e843",
+    "winner": "drex",
+    "note": "Retro computer books, not AI."
+  },
+  {
+    "job": "relevance-variant",
+    "id": "21ce466b6c0a025ef43440285c891bbb55b738343fd9dd3d58861fdab3a14dc4",
+    "winner": "drex",
+    "note": "Trade talks, not AI."
+  },
+  {
+    "job": "relevance-variant",
+    "id": "4ad1795e53b2f2b5a9d787d0d9e7d1859e23fc32818df05c51e338cc88a01e0b",
+    "winner": "drex",
+    "note": "Market move; AI is not the subject."
+  },
+  {
+    "job": "relevance-variant",
+    "id": "692564e4efd1283d03e97eb74ab8a2dbdd3c644bc445b2c83b4eaa1d7ddd7f07",
+    "winner": "both",
+    "note": "Funding bill with a $2B NSA AI line; either call defensible."
+  },
+  {
+    "job": "relevance-variant",
+    "id": "71c7d947b6f72528bd29ab7e1ffc8c65c5a735f6cc1e0501e6e331baa7550527",
+    "winner": "drex",
+    "note": "Maths class enrolment; AI only in passing."
+  },
+  {
+    "job": "relevance-variant",
+    "id": "98a113e9d79f19748533349ad3391ad70f7b496d7dd3521ef4861060c4f820aa",
+    "winner": "stored",
+    "note": "An AI-driven career change essay; AI is the subject."
+  },
+  {
+    "job": "relevance-variant",
+    "id": "a7418cc76ee01733dd91bb38a38424818dc07f719692e8e142d9534e9a30aafd",
+    "winner": "drex",
+    "note": "Satellite imagery, not AI."
+  },
+  {
+    "job": "relevance-variant",
+    "id": "ad3f6d65d1dacc248bf2eac690e181dbc5cec285dd01844d327206491f4f5e4c",
+    "winner": "stored",
+    "note": "Hiring cut justified by AI savings; AI is the stated cause."
+  },
+  {
+    "job": "relevance-variant",
+    "id": "aee7b864752b34565dea7db187ac8ac48f6e8fa521e9293e729a1803f719fefa",
+    "winner": "drex",
+    "note": "Industrial acquisition, not AI."
+  },
+  {
+    "job": "relevance-variant",
+    "id": "b87d24d7a4232f1abdfd767814960de179f08dd84b8facf3ba012606b0552258",
+    "winner": "stored",
+    "note": "Vance on AI and worker stock; AI is the subject."
+  },
+  {
+    "job": "relevance-variant",
+    "id": "f0753e44c943e84c378c2f39fa65a906d628af5b214653e43d29936d0ff9c2b9",
+    "winner": "drex",
+    "note": "Year-in-review post, not AI news."
+  },
+  {
+    "job": "relevance-variant",
+    "id": "046bde90b5a7543490a46e0fbaf42f8a70b195c91280aff634d88e1c6211eb54",
+    "winner": "stored",
+    "note": "CoreWeave is AI infrastructure; Drex 0.29 is a miss."
+  },
+  {
+    "job": "relevance-variant",
+    "id": "af0ba288b08190b70c243b43fad24b30af181015dbc88c8098aa6b208d1c740f",
+    "winner": "drex",
+    "note": "AI cooperation agreement between states; relevant."
+  },
+  {
+    "job": "relevance-variant",
+    "id": "b9e09f93b3e03c7e2c55884dee69c72401b44d46a889a09e4c646a2e56b5e656",
+    "winner": "stored",
+    "note": "Post-quantum cryptography is not AI."
+  }
 ]

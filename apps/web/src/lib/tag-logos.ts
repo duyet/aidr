@@ -10,13 +10,13 @@
  * the same map, so both clients stay in step.
  */
 import { labLogoPath, labOf } from "../../worker/model-releases/logos.js";
+import { SITE_URL } from "./site";
 import {
   ALIASES,
   ENTITIES,
   type EntityId,
   normalizeFacetValue,
 } from "./tag-facets";
-import { SITE_URL } from "./site";
 
 /** Official domain of an entity with no curated lab mark. */
 const DOMAINS: Partial<Record<EntityId, string>> = {

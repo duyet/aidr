@@ -5040,16 +5040,16 @@ parses it at the boundary (trim, drop empties, drop duplicates, refuse a key wit
 whitespace) and runs one request over the keys (`withApiKeys`, and `fetchWithApiKeys`
 for plain `fetch` callers).
 
-| Secret | Chain | Why |
-| --- | --- | --- |
-| `ANYROUTER_API_KEY` (also `ANYROUTER_LOCAL_API_KEY` for local scripts) | yes | one gateway account per key, any key serves any model |
-| `FIRECRAWL_API_KEY` | yes | search and scrape, no account identity |
-| `AA_API_KEY` | yes | read-only benchmark API |
-| `GITHUB_ALERT_TOKEN` | yes | all tokens must be for the same user and repo access: issues and dispatches are authored by the token's owner |
-| `CF_ANALYTICS_API_TOKEN` | yes | read-only analytics for a fixed account id |
-| `TELEGRAM_BOT_TOKEN`, `FACEBOOK_PAGE_ACCESS_TOKEN`, `THREADS_ACCESS_TOKEN`, `YOUTUBE_*` | no | each names one bot, Page, profile or channel; rotating would post as somebody else |
-| `CLERK_SECRET_KEY` | no | names one Clerk instance (development and production must never mix) |
-| `CLERK_WEBHOOK_SECRET`, `NEWS_UNSUBSCRIBE_SECRET`, `NEWS_ADMIN_TOKEN`, `YOUTUBE_BROKER_SECRET`, `APNS_*` | no | verification or signing secrets, not outbound API keys |
+| Secret                                                                                                   | Chain | Why                                                                                                           |
+| -------------------------------------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------- |
+| `ANYROUTER_API_KEY` (also `ANYROUTER_LOCAL_API_KEY` for local scripts)                                   | yes   | one gateway account per key, any key serves any model                                                         |
+| `FIRECRAWL_API_KEY`                                                                                      | yes   | search and scrape, no account identity                                                                        |
+| `AA_API_KEY`                                                                                             | yes   | read-only benchmark API                                                                                       |
+| `GITHUB_ALERT_TOKEN`                                                                                     | yes   | all tokens must be for the same user and repo access: issues and dispatches are authored by the token's owner |
+| `CF_ANALYTICS_API_TOKEN`                                                                                 | yes   | read-only analytics for a fixed account id                                                                    |
+| `TELEGRAM_BOT_TOKEN`, `FACEBOOK_PAGE_ACCESS_TOKEN`, `THREADS_ACCESS_TOKEN`, `YOUTUBE_*`                  | no    | each names one bot, Page, profile or channel; rotating would post as somebody else                            |
+| `CLERK_SECRET_KEY`                                                                                       | no    | names one Clerk instance (development and production must never mix)                                          |
+| `CLERK_WEBHOOK_SECRET`, `NEWS_UNSUBSCRIBE_SECRET`, `NEWS_ADMIN_TOKEN`, `YOUTUBE_BROKER_SECRET`, `APNS_*` | no    | verification or signing secrets, not outbound API keys                                                        |
 
 - A key is refused, and the next key is tried, on 401 or 403 (bad or revoked),
   402 (no credit; the "can only afford N" retry with fewer tokens still runs

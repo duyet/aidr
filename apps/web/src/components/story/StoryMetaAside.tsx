@@ -5,10 +5,10 @@ import { storyPath } from "../../lib/slug";
 import { topicColor } from "../../lib/topic-color";
 import type { FeedItem, Lang } from "../../lib/types";
 import { CategoryLabel } from "../CategoryLabel";
+import { TagLogo } from "../TagLogo";
 import { fmtTime } from "./lib";
 import { MediaGallery } from "./MediaGallery";
 import { StoryRankingPanel } from "./StoryRankingPanel";
-import { TagLogo } from "../TagLogo";
 import { StoryVotes } from "./StoryVotes";
 import {
   formatStoryScore,
