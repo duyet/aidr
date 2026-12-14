@@ -162,6 +162,8 @@ export interface ModelReleaseStory {
   title_lang: Lang;
   path: string;
   published_at: number;
+  /** The story's own image (`items.image_url`); null when it has none. Clients show a thumbnail only when set. */
+  image_url: string | null;
 }
 
 export interface ModelRelease {
@@ -239,6 +241,7 @@ export interface ModelReleaseRow {
   story_source_lang: string | null;
   story_published_at: number | null;
   story_importance: number | null;
+  story_image_url: string | null;
 }
 
 /**
@@ -308,7 +311,7 @@ SELECT r.key, r.name, r.family, r.org, o.avatar_url AS org_avatar_url, r.release
        CASE WHEN e.status IN ('published', 'merged') THEN e.llm_importance END AS item_importance,
        s.id AS story_id, s.title AS story_title, t.title AS story_title_vi,
        s.source_lang AS story_source_lang, s.published_at AS story_published_at,
-       s.llm_importance AS story_importance
+       s.llm_importance AS story_importance, s.image_url AS story_image_url
 FROM r
 LEFT JOIN hf_org_avatars o ON o.org = lower(r.org)
 LEFT JOIN items e ON e.url IN (r.weights_url, r.api_url)
@@ -366,9 +369,10 @@ export interface ModelStoryCandidate {
   title_vi: string | null;
   source_lang: string | null;
   published_at: number;
+  image_url: string | null;
 }
 
-export const MODEL_STORY_CANDIDATES_SQL = `SELECT s.id, s.title, t.title AS title_vi, s.source_lang, s.published_at
+export const MODEL_STORY_CANDIDATES_SQL = `SELECT s.id, s.title, t.title AS title_vi, s.source_lang, s.published_at, s.image_url
 FROM items s
 LEFT JOIN translations t ON t.item_id = s.id AND t.lang = 'vi'
 WHERE s.status = 'published' AND s.published_at >= ? AND s.published_at < ?
@@ -483,6 +487,7 @@ export function groupModelReleases(
         title_lang: title.fallbackFromEnglish ? "en" : lang,
         path: storyPath({ id: row.story_id }, lang),
         published_at: row.story_published_at ?? row.released_at,
+        image_url: row.story_image_url || null,
       });
       storyImportance.set(row.story_id, row.story_importance);
     }
@@ -550,6 +555,7 @@ function addStoriesNamingRelease(
       title_lang: title.fallbackFromEnglish ? "en" : lang,
       path: storyPath({ id: c.id }, lang),
       published_at: c.published_at,
+      image_url: c.image_url || null,
     });
   }
 }

@@ -219,3 +219,31 @@ struct ModelFilterSheet: View {
     .accessibilityIdentifier(id)
   }
 }
+
+/// The sliders button that opens the filter, wearing the number of filters set. On the Models page and in Compare.
+struct ModelFilterButton: View {
+  let count: Int
+  let lang: Lang
+  var identifier = "models-filter-button"
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: "slider.horizontal.3")
+        .overlay(alignment: .topTrailing) {
+          if count > 0 {
+            Text(String(count))
+              .font(.system(size: 10, weight: .bold))
+              .foregroundStyle(Palette.signalInk)
+              .frame(minWidth: 14, minHeight: 14)
+              .background(Palette.signal, in: Capsule())
+              .offset(x: 7, y: -5)
+              .accessibilityHidden(true)
+          }
+        }
+    }
+    .accessibilityLabel(lang.pick("Lọc model", "Filter models"))
+    .accessibilityValue(count == 0 ? "" : lang.pick("\(count) đang bật", "\(count) on"))
+    .accessibilityIdentifier(identifier)
+  }
+}

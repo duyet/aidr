@@ -465,10 +465,13 @@ public struct AppStoreFixture: Sendable {
           "benchmarks": (model.benchmarks ?? []).map { ["dataset": $0.dataset, "metric": $0.metric, "value": $0.value] as [String: Any] },
         ] as [String: Any]
       }
+      // The lead story has a picture; the stories after it have none, so a screenshot shows both row layouts.
       let stories: [[String: Any]] = ([release.story].compactMap { $0 } + (release.moreStories ?? [])).compactMap { self.story($0) }.map { story in
-        [
+        let leads = story.id == release.story && story.id != noPicture
+        return [
           "id": story.id, "title": lang == .vi ? story.titleVi : story.title, "title_lang": lang.rawValue,
           "path": "/\(story.shortId)?lang=\(lang.rawValue)", "published_at": released,
+          "image_url": leads ? Self.pictureURL(story) : NSNull(),
         ] as [String: Any]
       }
       return [

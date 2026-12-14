@@ -15,7 +15,7 @@ struct SourceMarkView: View {
     let side = Font.scaledSize(size, relativeTo: .caption)
     let shape = RoundedRectangle(cornerRadius: Radius.mark, style: .continuous)
     Group {
-      if let asset = mark.asset, !Self.lettersOnly {
+      if let asset = mark.asset, !Self.lettersOnly || mark.id == "anyrouter" {
         Image(asset)
           .resizable()
           .interpolation(.high)

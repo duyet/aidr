@@ -167,12 +167,22 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertTrue(element(app, "model-announcement-link").exists, "the lab's own post, when the server found one")
     XCTAssertTrue(element(app, "model-anyrouter-link").exists, "AnyRouter lists Fern-3-8B")
     XCTAssertEqual(element(app, "model-anyrouter-link").label, "AnyRouter")
+    // The pills wear the logo of where they go, and say so to VoiceOver: AnyRouter, or the link and whose logo it is.
+    XCTAssertTrue(element(app, "model-weights-link").label.hasPrefix("Weights"), "the weights pill: \(element(app, "model-weights-link").label)")
+    attachShot(app, "papers-model-detail-logos-en")
     let results = element(app, "model-benchmarks-hf:fernlab/fern-3-8b")
     XCTAssertTrue(Driver.reveal(app, results), "the benchmarks its card states")
     XCTAssertTrue(
       results.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'ReasonBench' AND label CONTAINS '71.2'")).firstMatch.exists,
       "ReasonBench reads 71.2")
     attachShot(app, "papers-model-release-en")
+    // A related story with a picture shows it as a thumbnail; one without keeps the text row and gets no box.
+    let thumbs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'model-release-story-thumb-'"))
+    let storyRows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'model-release-story-'"))
+    XCTAssertTrue(Driver.reveal(app, storyRows.firstMatch), "the related stories")
+    XCTAssertEqual(storyRows.count, 2, "both stories about Fern-3")
+    XCTAssertEqual(thumbs.count, 1, "only the story with a picture gets a thumbnail")
+    attachShot(app, "papers-model-detail-thumbnail-en")
 
     // Compare: pick another model, read the two side by side, and a gap stays a gap.
     Driver.tap(app, element(app, "model-compare"))
@@ -180,6 +190,21 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertTrue(other.waitForExistence(timeout: 10), "the other models in the list")
     XCTAssertTrue(element(app, "compare-pick-api:quillworks/quill-swift").exists, "an API model can be picked too")
     XCTAssertFalse(element(app, "compare-pick-hf:fernlab/fern-3-8b").exists, "a model is not compared with itself")
+    // The same filter as the Models list narrows who can be picked.
+    element(app, "compare-filter-button").tap()
+    guard waitFor(app, "models-filter-sheet", "Compare did not open the Models filter") else { return }
+    tapInFilter(app, "models-filter-weights-closed")
+    element(app, "models-filter-done").tap()
+    XCTAssertTrue(Driver.poll(timeout: 10) { !self.element(app, "models-filter-sheet").exists }, "the filter closed")
+    XCTAssertTrue(Driver.poll(timeout: 10) { !other.exists }, "an open-weight model is gone under Closed")
+    XCTAssertTrue(element(app, "compare-pick-api:quillworks/quill-swift").waitForExistence(timeout: 10), "a closed model stays")
+    XCTAssertEqual(element(app, "compare-filter-button").value as? String, "1 on")
+    attachShot(app, "papers-model-compare-filter-en")
+    element(app, "compare-filter-button").tap()
+    guard waitFor(app, "models-filter-sheet", "Compare did not reopen the Models filter") else { return }
+    element(app, "models-filter-reset").tap()
+    element(app, "models-filter-done").tap()
+    XCTAssertTrue(other.waitForExistence(timeout: 10), "Reset brings every model back")
     other.tap()
     guard waitFor(app, "compare-table", "the comparison did not open") else { return }
     let shared = element(app, "compare-row-reasonbench/accuracy")
