@@ -129,7 +129,7 @@ function d1() {
   const row = (key: string) =>
     raw
       .prepare(
-        "SELECT context_tokens, context_source, price_in_per_m, price_out_per_m, price_source, config_checked_at FROM model_releases WHERE key = ?"
+        "SELECT context_tokens, context_source, price_in_per_m, price_out_per_m, config_checked_at FROM model_releases WHERE key = ?"
       )
       .get(key);
   return { db, model, row, writes };
@@ -155,18 +155,17 @@ describe("openRouterSpecs", () => {
 });
 
 describe("anyRouterSpecs", () => {
-  it("never reads AnyRouter's own price, only the list price it states", () => {
-    expect(anyRouterSpecs(ar("a/b")).priceInPerM).toBeNull();
-    const listed = anyRouterSpecs(
+  it("reads no price: not what AnyRouter charges, and not its list price either", () => {
+    const priced = anyRouterSpecs(
       ar("a/b", {
         pricing: {
-          input_per_1m: 0,
-          output_per_1m: 0,
-          list_pricing: { input_per_1m: 2.5, output_per_1m: 10 },
+          input_per_1m: 5.5,
+          output_per_1m: 27.5,
+          list_pricing: { input_per_1m: 2, output_per_1m: 10 },
         },
       })
     );
-    expect([listed.priceInPerM, listed.priceOutPerM]).toEqual([2.5, 10]);
+    expect([priced.priceInPerM, priced.priceOutPerM]).toEqual([null, null]);
   });
 
   it("takes the window only when most backends state it", () => {
@@ -328,14 +327,11 @@ describe("resolveModelSpecs", () => {
       context_tokens: 400_000,
       context_source: "openrouter",
       price_in_per_m: 1,
-      price_source: "openrouter",
     });
     expect(row("epoch:anthropic/claudeopus4")).toMatchObject({
       context_tokens: 200_000,
       context_source: "anyrouter",
-      price_in_per_m: 15,
-      price_out_per_m: 75,
-      price_source: "anyrouter",
+      price_in_per_m: null,
     });
     expect(row("hf:acme/tiny-8b")).toMatchObject({
       context_tokens: 8192,
@@ -351,7 +347,7 @@ describe("resolveModelSpecs", () => {
     expect(result).toMatchObject({
       missing: 4,
       openrouter: { matched: 1, unmatched: 3, context: 1, price: 1 },
-      anyrouter: { matched: 1, unmatched: 2, context: 1, price: 1 },
+      anyrouter: { matched: 1, unmatched: 2, context: 1, price: 0 },
       configChecked: 1,
       configFilled: 1,
     });
@@ -377,7 +373,6 @@ describe("resolveModelSpecs", () => {
       context_source: null,
       price_in_per_m: 7,
       price_out_per_m: 9,
-      price_source: null,
     });
     expect(row("hf:acme/gated")).toMatchObject({
       context_tokens: null,

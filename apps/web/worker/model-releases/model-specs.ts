@@ -27,7 +27,6 @@ import {
   type ContextSource,
   hfConfigContext,
   openRouterSpecs,
-  type PriceSource,
   SPEC_COLUMNS,
   type SpecRow,
   type Specs,
@@ -221,7 +220,7 @@ function fillFromCatalog(
   rows: SpecCandidate[],
   entries: readonly Entry[],
   specsOf: (entry: Entry) => Specs,
-  source: ContextSource & PriceSource
+  source: ContextSource
 ): { statements: D1PreparedStatement[]; count: SourceCount } {
   const find = catalogMatcher(entries);
   const statements: D1PreparedStatement[] = [];
@@ -235,9 +234,7 @@ function fillFromCatalog(
     }
     count.matched++;
     const specs = specsOf(entry);
-    statements.push(
-      ...specStatements(db, row, specs, { context: source, price: source })
-    );
+    statements.push(...specStatements(db, row, specs, source));
     if (row.context_tokens === null && specs.contextTokens !== null) {
       count.context++;
       row.context_tokens = specs.contextTokens;

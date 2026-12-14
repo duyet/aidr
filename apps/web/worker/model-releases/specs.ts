@@ -8,7 +8,6 @@
 import { openRouterReleaseFacts, positive, rec } from "./facts.js";
 
 export type ContextSource = "anyrouter" | "openrouter" | "hf-config";
-export type PriceSource = "anyrouter" | "openrouter";
 
 export interface Specs {
   contextTokens: number | null;
@@ -52,17 +51,15 @@ function pricePair(
 }
 
 /**
- * One entry of AnyRouter's catalog. Its `context_length` is the longest
- * window of any backend it routes to (GPT-4o reads 1,048,576 because one
- * backend states that; OpenAI's own is 128,000), so it counts only when more
- * than half the backends that state a window state that one. The price is
- * `pricing.list_pricing`, the list price AnyRouter states for a model; the
- * plain `pricing` is what AnyRouter charges (credits carry its margin, a
- * free tier is 0), so it is never read as the model's price.
+ * One entry of AnyRouter's catalog: the window only. Its `context_length` is
+ * the longest window of any backend it routes to (GPT-4o reads 1,048,576
+ * because one backend states that; OpenAI's own is 128,000), so it counts only
+ * when more than half the backends that state a window state that one. No
+ * price is read: `pricing` is what AnyRouter charges (credits carry its
+ * margin, a free tier is 0), and `list_pricing` was checked against the labs'
+ * pages and is wrong for some (Gemini 4 Carbon reads 2/10, Google lists 4/20).
  */
 export function anyRouterSpecs(entry: Record<string, unknown>): Specs {
-  const list = rec(rec(entry.pricing).list_pricing);
-  const num = (v: unknown) => (typeof v === "number" ? v : null);
   const top = positive(entry.context_length);
   const windows = (
     Array.isArray(entry.per_upstream) ? entry.per_upstream : []
@@ -72,8 +69,8 @@ export function anyRouterSpecs(entry: Record<string, unknown>): Specs {
   });
   const agreeing = windows.filter((window) => window === top).length;
   return {
+    ...NO_SPECS,
     contextTokens: top !== null && agreeing * 2 > windows.length ? top : null,
-    ...pricePair(num(list.input_per_1m), num(list.output_per_1m)),
   };
 }
 
@@ -127,7 +124,7 @@ export function specStatements(
   db: D1Database,
   row: SpecRow,
   specs: Specs,
-  sources: { context: ContextSource; price: PriceSource }
+  contextSource: ContextSource
 ): D1PreparedStatement[] {
   const out: D1PreparedStatement[] = [];
   if (row.context_tokens === null && specs.contextTokens !== null)
@@ -136,7 +133,7 @@ export function specStatements(
         .prepare(
           "UPDATE model_releases SET context_tokens = ?, context_source = ? WHERE key = ? AND context_tokens IS NULL"
         )
-        .bind(Math.round(specs.contextTokens), sources.context, row.key)
+        .bind(Math.round(specs.contextTokens), contextSource, row.key)
     );
   if (
     row.price_in_per_m === null &&
@@ -147,9 +144,9 @@ export function specStatements(
     out.push(
       db
         .prepare(
-          "UPDATE model_releases SET price_in_per_m = ?, price_out_per_m = ?, price_source = ? WHERE key = ? AND price_in_per_m IS NULL AND price_out_per_m IS NULL"
+          "UPDATE model_releases SET price_in_per_m = ?, price_out_per_m = ? WHERE key = ? AND price_in_per_m IS NULL AND price_out_per_m IS NULL"
         )
-        .bind(specs.priceInPerM, specs.priceOutPerM, sources.price, row.key)
+        .bind(specs.priceInPerM, specs.priceOutPerM, row.key)
     );
   return out;
 }

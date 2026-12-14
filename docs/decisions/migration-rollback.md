@@ -1080,16 +1080,16 @@ manual `DELETE` or `UPDATE`):
 
 ## 0107_model_specs_source.sql
 
-- Change: adds `model_releases.context_source`, `price_source` (TEXT, nullable)
-  and `config_checked_at` (INTEGER, nullable). The `model-anyrouter` and
-  `model-specs` ingest steps fill `context_tokens` and the two prices from
-  AnyRouter's and OpenRouter's catalogs and from a repo's `config.json`, and
-  record which source gave each (ALGORITHM.md §8b, "Context window and price").
+- Change: adds `model_releases.context_source` (TEXT, nullable) and
+  `config_checked_at` (INTEGER, nullable). The `model-specs` ingest step fills
+  `context_tokens` and the two prices from OpenRouter's and AnyRouter's catalogs
+  and from a repo's `config.json`, and records where a window came from and when
+  a config was read (ALGORITHM.md §8b, "Context window and price").
 - Risk: additive; an old Worker ignores the columns. The new Worker reads and
   writes them, so it must deploy after this file; the deploy applies migrations
   first. Nothing is filled until the first ingest run after the deploy.
 - Rollback: roll the Worker back, then `ALTER TABLE model_releases DROP COLUMN
-  context_source;`, `... DROP COLUMN price_source;` and `... DROP COLUMN
+  context_source;` and `ALTER TABLE model_releases DROP COLUMN
   config_checked_at;`. The filled values stay and are refilled on a later run.
 
 ## Human steps
