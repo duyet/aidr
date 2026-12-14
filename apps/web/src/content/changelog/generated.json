@@ -13,6 +13,27 @@
     ]
   },
   {
+    "id": "extension-0.1.30",
+    "date": "2026-12-14",
+    "product": "extension",
+    "version": "0.1.30",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Follow the reader theme choice."
+      },
+      {
+        "stage": "new",
+        "en": "Match the website's card grid on the new tab."
+      },
+      {
+        "stage": "fixed",
+        "en": "Keep card pictures when thumbnails are off, like the site."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.37",
     "date": "2026-12-13",
     "product": "ios",
