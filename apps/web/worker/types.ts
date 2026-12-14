@@ -14,6 +14,7 @@ export interface Env {
   READ_LIMITER?: RateLimit;
   EVENTS_LIMITER?: RateLimit;
   PUSH_LIMITER?: RateLimit;
+  VOTE_LIMITER?: RateLimit;
   /** APNs fan-out queue (`worker/push/`). Unbound until the operator creates
    *  `aidr-push` and uncomments it in wrangler.toml. */
   PUSH_QUEUE?: Queue<PushMessage>;

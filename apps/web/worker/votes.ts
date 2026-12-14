@@ -49,11 +49,34 @@ export async function applyVote(
   db: D1Database,
   input: { itemId: string; userId: string; value: VoteValue; nowMs?: number }
 ): Promise<VoteResult> {
-  if (!isStoryId(input.itemId)) return { ok: false, error: "Story not found" };
-  if (!isUserId(input.userId)) return { ok: false, error: "Sign in required" };
   if (input.value !== 1 && input.value !== -1) {
     return { ok: false, error: "Invalid vote" };
   }
+  const { value } = input;
+  return writeVote(db, input, (current) => nextVote(current, value));
+}
+
+/** Sets one signed-in reader's vote to `desired` (0 clears it). Unlike
+ * `applyVote`, sending the same value twice is a no-op, so a retried request
+ * from a phone can never undo the reader's choice. */
+export async function setVote(
+  db: D1Database,
+  input: { itemId: string; userId: string; desired: -1 | 0 | 1; nowMs?: number }
+): Promise<VoteResult> {
+  const { desired } = input;
+  if (desired !== 1 && desired !== -1 && desired !== 0) {
+    return { ok: false, error: "Invalid vote" };
+  }
+  return writeVote(db, input, () => (desired === 0 ? null : desired));
+}
+
+async function writeVote(
+  db: D1Database,
+  input: { itemId: string; userId: string; nowMs?: number },
+  decide: (current: VoteValue | null) => VoteValue | null
+): Promise<VoteResult> {
+  if (!isStoryId(input.itemId)) return { ok: false, error: "Story not found" };
+  if (!isUserId(input.userId)) return { ok: false, error: "Sign in required" };
 
   const [storyRead, voteRead] = await db.batch([
     db.prepare(RANK_ROW_SQL).bind(input.itemId),
@@ -67,7 +90,7 @@ export async function applyVote(
   }
   const raw = (voteRead.results as { value: number }[] | undefined)?.[0]?.value;
   const current: VoteValue | null = raw === 1 || raw === -1 ? raw : null;
-  const next = nextVote(current, input.value);
+  const next = decide(current);
   const nowMs = input.nowMs ?? Date.now();
   const updatedAt = Math.floor(nowMs / 1000);
 

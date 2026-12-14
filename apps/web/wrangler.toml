@@ -97,6 +97,15 @@ namespace_id = "8222"
   limit = 10
   period = 60
 
+# PUT/GET /api/votes: 30 a minute per signed-in account.
+[[ratelimits]]
+name = "VOTE_LIMITER"
+namespace_id = "8223"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
+
 # iPhone push fan-out (worker/push/). Commented out so a deploy never depends on
 # the queue or on the deploy token's Queues permission. To turn push on: run
 # `wrangler queues create aidr-push`, uncomment both blocks, set the APNS_*

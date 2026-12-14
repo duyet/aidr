@@ -60,6 +60,7 @@ import { Route as ApiInternalYoutubeTokenRouteImport } from './routes/api/intern
 import { Route as ApiOgIdRouteImport } from './routes/api/og.$id'
 import { Route as ApiPapersDateRouteImport } from './routes/api/papers.$date'
 import { Route as ApiPushDevicesRouteImport } from './routes/api/push.devices'
+import { Route as ApiVotesRouteImport } from './routes/api/votes'
 import { Route as ApiStoryIdRouteImport } from './routes/api/story.$id'
 import { Route as ApiSubscribeConfirmRouteImport } from './routes/api/subscribe.confirm'
 import { Route as ApiSubscribePreviewRouteImport } from './routes/api/subscribe.preview'
@@ -339,6 +340,11 @@ const ApiPushDevicesRoute = ApiPushDevicesRouteImport.update({
   path: '/api/push/devices',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiVotesRoute = ApiVotesRouteImport.update({
+  id: '/api/votes',
+  path: '/api/votes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiStoryIdRoute = ApiStoryIdRouteImport.update({
   id: '/api/story/$id',
   path: '/api/story/$id',
@@ -509,6 +515,7 @@ export interface FileRoutesByFullPath {
   '/api/og/$id': typeof ApiOgIdRoute
   '/api/papers/$date': typeof ApiPapersDateRoute
   '/api/push/devices': typeof ApiPushDevicesRoute
+  '/api/votes': typeof ApiVotesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
   '/api/subscribe/preview': typeof ApiSubscribePreviewRoute
@@ -585,6 +592,7 @@ export interface FileRoutesByTo {
   '/api/og/$id': typeof ApiOgIdRoute
   '/api/papers/$date': typeof ApiPapersDateRoute
   '/api/push/devices': typeof ApiPushDevicesRoute
+  '/api/votes': typeof ApiVotesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
   '/api/subscribe/preview': typeof ApiSubscribePreviewRoute
@@ -662,6 +670,7 @@ export interface FileRoutesById {
   '/api/og/$id': typeof ApiOgIdRoute
   '/api/papers/$date': typeof ApiPapersDateRoute
   '/api/push/devices': typeof ApiPushDevicesRoute
+  '/api/votes': typeof ApiVotesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
   '/api/subscribe/preview': typeof ApiSubscribePreviewRoute
@@ -740,6 +749,7 @@ export interface FileRouteTypes {
     | '/api/og/$id'
     | '/api/papers/$date'
     | '/api/push/devices'
+    | '/api/votes'
     | '/api/story/$id'
     | '/api/subscribe/confirm'
     | '/api/subscribe/preview'
@@ -816,6 +826,7 @@ export interface FileRouteTypes {
     | '/api/og/$id'
     | '/api/papers/$date'
     | '/api/push/devices'
+    | '/api/votes'
     | '/api/story/$id'
     | '/api/subscribe/confirm'
     | '/api/subscribe/preview'
@@ -892,6 +903,7 @@ export interface FileRouteTypes {
     | '/api/og/$id'
     | '/api/papers/$date'
     | '/api/push/devices'
+    | '/api/votes'
     | '/api/story/$id'
     | '/api/subscribe/confirm'
     | '/api/subscribe/preview'
@@ -967,6 +979,7 @@ export interface RootRouteChildren {
   ApiInternalYoutubeTokenRoute: typeof ApiInternalYoutubeTokenRoute
   ApiOgIdRoute: typeof ApiOgIdRoute
   ApiPushDevicesRoute: typeof ApiPushDevicesRoute
+  ApiVotesRoute: typeof ApiVotesRoute
   ApiStoryIdRoute: typeof ApiStoryIdRoute
   ApiThumbIdRoute: typeof ApiThumbIdRoute
   ApiWebhooksClerkRoute: typeof ApiWebhooksClerkRoute
@@ -1335,6 +1348,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPushDevicesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/votes': {
+      id: '/api/votes'
+      path: '/api/votes'
+      fullPath: '/api/votes'
+      preLoaderRoute: typeof ApiVotesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/story/$id': {
       id: '/api/story/$id'
       path: '/api/story/$id'
@@ -1624,6 +1644,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiInternalYoutubeTokenRoute: ApiInternalYoutubeTokenRoute,
   ApiOgIdRoute: ApiOgIdRoute,
   ApiPushDevicesRoute: ApiPushDevicesRoute,
+  ApiVotesRoute: ApiVotesRoute,
   ApiStoryIdRoute: ApiStoryIdRoute,
   ApiThumbIdRoute: ApiThumbIdRoute,
   ApiWebhooksClerkRoute: ApiWebhooksClerkRoute,

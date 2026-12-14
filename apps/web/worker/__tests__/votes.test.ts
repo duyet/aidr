@@ -6,7 +6,7 @@ import {
   RANK_SIGNAL_JOIN,
   rankScore,
 } from "../ranking.js";
-import { applyVote, listReaderVotes, nextVote } from "../votes.js";
+import { applyVote, listReaderVotes, nextVote, setVote } from "../votes.js";
 
 const ITEM = "a".repeat(64);
 const OTHER = "b".repeat(64);
@@ -207,5 +207,55 @@ describe("applyVote", () => {
     expect(
       db.prepare("SELECT COUNT(*) AS n FROM item_votes").get() as { n: number }
     ).toEqual({ n: 0 });
+  });
+});
+
+describe("setVote", () => {
+  const set = (
+    database: D1Database,
+    desired: -1 | 0 | 1,
+    userId = "user_a",
+    itemId = ITEM
+  ) => setVote(database, { itemId, userId, desired, nowMs: NOW });
+
+  it("keeps +1 when the same request is sent twice (a retry must not un-like)", async () => {
+    const { db, published } = seed();
+    const database = d1(db);
+    await set(database, 1);
+    const again = await set(database, 1);
+    expect(again).toMatchObject({ ok: true, myVote: 1, voteNet: 1 });
+    expect(stored(db, ITEM).rank_score).toBeCloseTo(expected(published, 1), 6);
+    expect(
+      db.prepare("SELECT COUNT(*) AS n FROM item_votes").get() as { n: number }
+    ).toEqual({ n: 1 });
+  });
+
+  it("clears the vote on 0 and stays cleared when 0 is sent again", async () => {
+    const { db, published } = seed();
+    const database = d1(db);
+    await set(database, 1);
+    expect(await set(database, 0)).toMatchObject({ myVote: 0, voteNet: 0 });
+    expect(await set(database, 0)).toMatchObject({ myVote: 0, voteNet: 0 });
+    expect(stored(db, ITEM).rank_score).toBeCloseTo(expected(published, 0), 6);
+  });
+
+  it("replaces a downvote with a like", async () => {
+    const { db } = seed();
+    const database = d1(db);
+    await set(database, -1);
+    expect(await set(database, 1)).toMatchObject({ myVote: 1, voteNet: 1 });
+  });
+
+  it("refuses an unpublished story and an invalid value", async () => {
+    const { db } = seed();
+    db.prepare("UPDATE items SET status = 'rejected' WHERE id = ?").run(ITEM);
+    expect(await set(d1(db), 1)).toEqual({
+      ok: false,
+      error: "Story not found",
+    });
+    expect(await set(d1(db), 2 as 1, "user_a", OTHER)).toEqual({
+      ok: false,
+      error: "Invalid vote",
+    });
   });
 });
