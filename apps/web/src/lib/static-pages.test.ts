@@ -12,6 +12,7 @@ import {
   pinnedAssets,
   planStaticPages,
   type StaticPageEntry,
+  serializeStaticManifest,
   sha256Hex,
   staticOffKey,
   staticStoryFile,
@@ -434,10 +435,45 @@ describe("static manifest", () => {
       entry({ id: "12345678", assets: ["assets/a.css"] }),
     ];
     expect(
-      parseStaticManifest(JSON.parse(JSON.stringify({ version: 1, pages })))
-        .pages
+      parseStaticManifest(JSON.parse(serializeStaticManifest(pages))).pages
     ).toEqual(pages);
     expect(pinnedAssets(pages)).toEqual(["assets/a.css", "assets/b.js"]);
+  });
+
+  it("reads the version 1 manifest the live site serves before this deploy", () => {
+    const pages = [entry({ assets: ["assets/a.css"] })];
+    expect(parseStaticManifest({ version: 1, pages }).pages).toEqual(pages);
+  });
+
+  it("stays under the Workers 25 MiB asset limit at production scale", () => {
+    // 2026-12-14: 11,593 pages, 68 assets each, 51 distinct lists; inline,
+    // the manifest was 25.4 MiB and the deploy failed.
+    const lists = Array.from({ length: 51 }, (_, s) =>
+      Array.from({ length: 68 }, (_, a) => `assets/chunk-${s}-${a}-Abc123xy.js`)
+    );
+    const pages = Array.from({ length: 40_000 }, (_, i) =>
+      entry({
+        id: i.toString(16).padStart(8, "0"),
+        assets: lists[i % lists.length],
+      })
+    );
+    const bytes = new TextEncoder().encode(
+      serializeStaticManifest(pages)
+    ).length;
+    expect(bytes).toBeLessThan(25 * 1024 * 1024);
+    expect(
+      parseStaticManifest(JSON.parse(serializeStaticManifest(pages))).pages
+    ).toEqual(pages);
+  });
+
+  it("rejects a page that names an asset list the manifest lacks", () => {
+    expect(() =>
+      parseStaticManifest({
+        version: 2,
+        assetSets: [["assets/a.css"]],
+        pages: [{ ...entry(), assets: undefined, assetSet: 3 }],
+      })
+    ).toThrow(/malformed/);
   });
 
   it("rejects paths that would write outside the page or asset folders", () => {
