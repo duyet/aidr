@@ -156,7 +156,7 @@ inside the Workflow. The mode travels as `create({ id, params })` and
 `worker/ingest/mode.ts` owns the step names:
 `fetch, dedupe, score, translate, write, backfill-content,
 backfill-translate, backfill-en-summary, backfill-score, qa-translations, inbound-email,
-review-suggestions, review-submissions, freshness, tldr, explain, related, weekly, papers, paper-dossier, paper, day-card, email, notify, push`. In a dry run
+review-suggestions, review-submissions, freshness, tldr, explain, related, weekly, papers, paper-dossier, paper, day-card, email, notify, push, paper-deck`. In a dry run
 `inbound-email` only classifies the pending batch (no rows written, no
 acknowledgements sent).
 
@@ -3890,6 +3890,66 @@ draws a sparkline from 3 or more days.
   arXiv id has no dossier in the step (the script handles one by hand); the
   rebuild of `papers` is unit 5. No `mergeDossier`, no `arxiv` listing kind, no
   `project` page kind, no paperswithcode.co `/related`.
+
+#### Paper deck
+
+`worker/papers/deck-step.ts` (the step), `deck.ts` (prompts, attempts and the
+checks), `worker/ingest/paper-deck.ts`, step `paper-deck` (last, after `push`,
+so a slow deck delays no email, post or push; a new deck shows after the next
+run's edge purge), table `paper_decks` (0108). Chain
+`ANYROUTER_PAPER_DECK_MODEL` (`openai/gpt-6-luna,openai/gpt-5.6-luna`). Unit 5
+of [`plans/paper-analyzer-2026-12/DESIGN.md`](../../plans/paper-analyzer-2026-12/DESIGN.md);
+quality in `fulltext-results.md` there.
+
+- **Which paper.** The same ranking as the dossier: the top 8 papers by trend
+  score, those with a dossier (`dossier_at` set), best first. A language is due
+  when it has no row, or its row has no deck, fewer than 3 tries and was last
+  tried 6 hours ago or more. A paper with no English deck gets English, then
+  Vietnamese in the same step; a paper with English and no Vietnamese gets
+  Vietnamese, translated from the stored English deck.
+- **Allowance.** One paper a run and 8 papers a UTC day (papers whose rows were
+  written that day). 40,000 tokens a run: a language starts only when its
+  estimate still fits (English 17,500, Vietnamese 16,000: both attempts at the
+  medians of fulltext-results.md). No language starts after 5 minutes of step
+  time; the step times out after 14 minutes and is not retried, since a retry
+  spends the tokens again. Measured on a local copy of D1 with the real chain:
+  12,800 to 25,000 tokens, 90 to 210 seconds and $0.0013 to $0.0039 a paper
+  for both languages (4 papers, 2026-12-14).
+- **Full text.** Read again from the arXiv HTML at deck time with
+  `readFulltext` and never stored. The request comes out of the dossier's run
+  budget (`DOSSIER_RUN_SUBREQUESTS`, 3 papers × 8 = 24, minus what the sweep
+  spent this run), and Firecrawl is never used here: its day cap counts dossier
+  rows only. A dossier whose full text came through Firecrawl (a PDF) gets a
+  deck from the abstract and summaries, and the deck's `groundedOn` says so. A
+  full text that cannot be read counts as a try.
+- **Checks.** English: `parseDeck` (shape, caps, visual limits, variety,
+  every number traced to the sources, every term marked) and the voice checks
+  of Explain (`worker/explain/parse.ts`: no first person, URL or emoji; its
+  advice check is left out because a "use" takeaway is advice by design).
+  Vietnamese adds the skeleton of the English deck, `looksVietnamese` and the
+  house draft checks (`draftIssuesByCheck`: kept English terms, glossary rules,
+  calques, magnitudes, glosses, stutter, garbled words, decimals, money) on
+  every string a reader sees: slide text, kickers, diagram labels and captions,
+  term names and definitions. echo and titleCase judge only slide titles and
+  text. A Vietnamese deck that fails is stored as NULL with its reasons, so
+  /papers shows "Slide của bài báo này chưa có bản tiếng Việt." to Vietnamese
+  readers and the English deck to English readers only.
+- **Rows.** One upsert per language. A stored deck is never replaced, and a
+  failed row changes only once its 6-hour wait is over, so a replayed run
+  writes nothing. `attempts` counts tries (each up to 2 model calls),
+  `reject_reason` holds each attempt's first reasons (500 characters), `model`
+  the model that wrote the deck or failed last.
+- **Run stats.** "N decks of M tries; D papers due (pool P, T today); allowance:
+  1 paper, X of 40000 tokens, S of R subrequests, Ns;" then one item per
+  language with its calls, tokens, seconds and reason. A dry run runs as
+  `paper-deck-preview`: same calls, no row written.
+- **Run it by hand.** `pnpm --filter @aidr/web exec tsx scripts/paper-deck-run.ts
+  --db <copy of a local D1 sqlite>` runs the step as a dry run against the copy
+  opened read-only, with the real chain and arXiv reads, and prints the step
+  line and each deck's full-text-only numbers and copied 10-word runs.
+- **Not here yet.** The grounding gate of DESIGN.md §8 (a review model rating
+  each idea and takeaway) is not built. No admin or MCP tool rebuilds one
+  paper's deck.
 
 ### 10f. Explain (LLM)
 
