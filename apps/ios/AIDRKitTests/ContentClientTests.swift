@@ -203,4 +203,55 @@ struct ContentClientTests {
     let fetched = try #require(try await content.fetch(.week("2026-W48")))
     #expect(fetched.meta.provisional)
   }
+
+  private func storyOrigin() throws -> (server: StubServer, id: String) {
+    let body = try Fixtures.data("story")
+    let id = try APIClient.decode(Item.self, from: body).id
+    let server = StubServer { request in
+      if request.value(forHTTPHeaderField: "If-None-Match") == "W/\"s1\"" {
+        return Reply(status: 304, headers: ["ETag": "W/\"s1\""])
+      }
+      return Reply(headers: ["ETag": "W/\"s1\""], body: body)
+    }
+    return (server, id)
+  }
+
+  @Test func aStoryIsAskedForByItsFullId() async throws {
+    let (server, id) = try storyOrigin()
+    #expect(id.count > 8)
+    _ = try await client(server).fetch(.story(id))
+    #expect(server.requests[0].url?.path == "/api/story/\(id)")
+
+    let (short, _) = try storyOrigin()
+    _ = try await client(short).fetch(.story(String(id.prefix(8))))
+    #expect(short.requests[0].url?.path == "/api/story/\(id.prefix(8))", "an 8-character id stays 8 characters")
+  }
+
+  @Test func theFullIdAndThePrefixShareOneCacheEntry() async throws {
+    let (server, id) = try storyOrigin()
+    let content = client(server)
+    let fetched = try #require(try await content.fetch(.story(id)))
+    #expect(content.cached(.story(String(id.prefix(8))))?.data == fetched.data)
+  }
+
+  @Test func aStoryRevalidatesWithItsEtagAndCostsA304() async throws {
+    let (server, id) = try storyOrigin()
+    let content = client(server)
+    let first = try #require(try await content.fetch(.story(id)))
+    let second = try #require(try await content.fetch(.story(id)))
+    #expect(server.requests[1].value(forHTTPHeaderField: "If-None-Match") == "W/\"s1\"")
+    #expect(!second.changed)
+    #expect(second.data == first.data)
+  }
+
+  @Test func aFetchBypassesTheLocalUrlCache() async throws {
+    let week = Data(#"{"week":"2026-W48","start_date":"2026-11-23","end_date":"2026-11-29","provisional":true,"stories":[]}"#.utf8)
+    let weekServer = StubServer { _ in Reply(body: week) }
+    _ = try await client(weekServer).fetch(.week("2026-W48"))
+    #expect(weekServer.requests[0].cachePolicy == .reloadIgnoringLocalCacheData)
+
+    let (storyServer, id) = try storyOrigin()
+    _ = try await client(storyServer).fetch(.story(id))
+    #expect(storyServer.requests[0].cachePolicy == .reloadIgnoringLocalCacheData)
+  }
 }

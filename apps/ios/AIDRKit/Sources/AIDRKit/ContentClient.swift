@@ -62,6 +62,8 @@ public struct ContentClient: Sendable {
   private func download(_ key: ContentKey, body wantsBody: Bool, allowsConstrained: Bool) async throws -> ContentFetch? {
     let existing = cache.readMeta(key)
     var request = Self.request(api, key)
+    // fetch means ask the server: a max-age copy in URLCache must not stand in for it
+    request.cachePolicy = .reloadIgnoringLocalCacheData
     request.allowsConstrainedNetworkAccess = allowsConstrained
     if let etag = existing?.etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
     let (body, response) = try await api.send(request)
@@ -98,7 +100,8 @@ public struct ContentClient: Sendable {
       request = api.urlRequest(
         "api/feed", query: [URLQueryItem(name: "days", value: "3"), APIClient.neutralLang])
     case .story(let id):
-      request = api.urlRequest("api/story/\(id.prefix(8))", query: [APIClient.neutralLang])
+      // The full id when we hold it: an 8-character prefix is ambiguous when two stories share it.
+      request = api.urlRequest("api/story/\(id.prefix(64))", query: [APIClient.neutralLang])
     case .day(let date, let lang):
       request = api.urlRequest("date/\(date).md", query: [URLQueryItem(name: "lang", value: lang.rawValue)])
       request.setValue("text/markdown", forHTTPHeaderField: "Accept")
