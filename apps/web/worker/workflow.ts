@@ -28,6 +28,7 @@ import {
   skipUnselectedStep,
 } from "./ingest/mode.js";
 import { collectModelReleases } from "./ingest/model-releases.js";
+import { collectPaperDossiers } from "./ingest/paper-dossier.js";
 import { collectPaperCatalog } from "./ingest/papers.js";
 import {
   generateExplain,
@@ -367,6 +368,10 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
 
       if (!skipUnselectedStep(ctx, "papers")) {
         await collectPaperCatalog(ctx);
+      }
+
+      if (!skipUnselectedStep(ctx, "paper-dossier")) {
+        await collectPaperDossiers(ctx);
       }
 
       if (!skipUnselectedStep(ctx, "paper")) {

@@ -156,7 +156,7 @@ inside the Workflow. The mode travels as `create({ id, params })` and
 `worker/ingest/mode.ts` owns the step names:
 `fetch, dedupe, score, translate, write, backfill-content,
 backfill-translate, backfill-en-summary, backfill-score, qa-translations, inbound-email,
-review-suggestions, review-submissions, freshness, tldr, explain, related, weekly, papers, paper, day-card, email, notify, push`. In a dry run
+review-suggestions, review-submissions, freshness, tldr, explain, related, weekly, papers, paper-dossier, paper, day-card, email, notify, push`. In a dry run
 `inbound-email` only classifies the pending batch (no rows written, no
 acknowledgements sent).
 
@@ -3514,6 +3514,87 @@ is called, and `hf-papers` and `arxiv-research` keep their caps.
   `fetched_at` range read for links. Once per announcement day: one arXiv
   request and about a thousand inserts. Measured locally on real data: 90
   days of Daily Papers is 3,495 papers in about 50 seconds.
+
+#### Paper dossier
+
+`worker/papers/` (`dossier.ts`, `dossier-parse.ts`, `read-source.ts`,
+`trend-load.ts`), step `paper-dossier` (right after `papers`), table
+`paper_sources` and the columns `papers.dossier_at` and `papers.dossier_due`
+and the index `idx_papers_listed` (0104; the 14-day window was a full scan of
+about 4,100 rows four times a run). Types: `src/lib/paper-source.ts`. Unit 3 of
+[`plans/paper-analyzer-2026-12/DESIGN.md`](../../plans/paper-analyzer-2026-12/DESIGN.md).
+It gathers what several public sources say about a paper, once, so the deck
+step reads D1 and not the web. A data step: no ranking, no prompt and no model
+call, so it adds no `algorithm.ts` entry.
+
+- **Which papers.** The 14-day window is ranked with `trendScore`
+  (`trend-load.ts` reads the inputs from D1: upvotes, trending rank, stars and
+  author likes from stored sources, linked stories, new models). The top 8 are
+  the pool. Of those, at most 3 whose sweep is due are read in one run, best
+  score first. A sweep is due at first sight, then 6, 24 and 72 hours after the
+  paper was first seen (`first_seen_at`), then the dossier is frozen
+  (`dossier_due` NULL). A sweep that finds no source is retried in an hour and
+  leaves `dossier_at` NULL. No new paper starts after 20 seconds of step time.
+- **Sources, in the order a paper spends its 8 subrequests.** Hugging Face
+  `/api/papers/{id}` (abstract, `ai_summary`, keywords, repo and stars,
+  project page, media, linked models); paperswithcode.co
+  `/api/v1/papers/{id}` (tldr, tasks, methods with their origin paper, model
+  repos); the arXiv HTML `/html/{id}`; the README of the linked repo
+  (`raw.githubusercontent.com`, the repo from Hugging Face or from
+  paperswithcode.co's source link); an author's X thread through
+  `api.fxtwitter.com/2/thread/{id}`; one Hugging Face model card that cites the
+  paper (the most liked of its linked models). Nothing is matched by title.
+  Hugging Face, paperswithcode.co, fxtwitter and the model card never go to
+  Firecrawl: a failure is a miss.
+- **X threads are read only when a link is known.** No source links a thread
+  (SOURCE-PROBE.md). A thread is read from an id attached by hand (a stored
+  `x` row of that paper, which a sweep reads again), one in paperswithcode.co's
+  `x_threads`, or one in the README. Finding a thread by a Firecrawl search of
+  the title is not built (DESIGN.md §14, question 5 is open). `isAuthor` is a
+  match of the account's display name with a Hugging Face author name; a lab
+  account is `false`.
+- **Full text, not stored.** The arXiv HTML is parsed into sections and figure
+  captions (`arxivFullText`, 2 to 9 ms for 220 KB to 2.1 MB, measured), and the
+  row keeps only its url, the SHA-256 of the section text, the character count,
+  the section headings and the caption count. The deck step calls
+  `readFulltext(arxivId, ...)` and reads the text again at deck time (owner
+  decision, 2026-12-14). When the HTML is missing (404, blocked or too thin),
+  Firecrawl scrapes the PDF page and the same row records `via: firecrawl` and
+  the PDF url. arXiv requests are 3 seconds apart; a response over 2.5 MB is
+  dropped.
+- **`readSource(url, ctx, { parse, fallback })`** fetches with the SSRF-safe
+  fetch, then runs the parser. Only when the fetch is blocked (403, 429, 5xx or
+  a network error), empty (the parser finds nothing), or a 404 the caller marks
+  as worth a second try, it calls Firecrawl `/v2/scrape` (markdown) and runs the
+  same parser. Firecrawl is allowed only for the full text and the README, at
+  most 2 a run and 20 a day (the day's count is the stored rows with
+  `via = 'firecrawl'` written that UTC day, so it undercounts a failed scrape);
+  with no `FIRECRAWL_API_KEY` there is no fallback.
+- **The cap.** One `SubrequestBudget` of 8 per paper counts every request,
+  Firecrawl's included. A spent budget marks the remaining kinds
+  `skipped: budget`. The best case is 6 requests, the worst 8 (the HTML and the
+  README both falling back). A redirect is a further subrequest the budget
+  cannot see; the sources above answer without one, and the tests and the
+  script count real `fetch` calls.
+- **Rows.** `paper_sources` is keyed (paper, kind, url) with `via`, the last
+  HTTP `status` and `facts` (the `PaperSource` variant as JSON). The upsert
+  writes only when `facts`, `via` or `status` differ, so a rerun on unchanged
+  sources writes no source row and `fetched_at` keeps the time the facts last
+  changed. A source that did not answer leaves its old row, which is not proof
+  that it is gone. Kinds: `hf`, `pwc`, `fulltext`, `repo`, `x`, `model-card`.
+- **Run stats.** The step line reads "N of M due papers swept (pool P); R source
+  rows changed; S subrequests, F firecrawl;" then one `paper source count
+  seconds` item per paper.
+- **Rebuild a dossier by hand.** `pnpm --filter @aidr/web exec tsx
+  scripts/paper-dossier.ts <arXiv id>... [ubm]` runs the same sweep against an
+  in-memory D1 with real network reads, prints which kinds each paper has, the
+  subrequests and seconds, and the rows a second run writes (`--x
+  <paper>=<status id>` attaches a thread, `--pwc <paper>=<id>` names a paper with
+  no arXiv id).
+- **Not here yet.** `papers` is still keyed by arXiv id, so a paper with no
+  arXiv id has no dossier in the step (the script handles one by hand); the
+  rebuild of `papers` is unit 5. No `mergeDossier`, no `arxiv` listing kind, no
+  `project` page kind, no paperswithcode.co `/related`.
 
 ### 10f. Explain (LLM)
 
