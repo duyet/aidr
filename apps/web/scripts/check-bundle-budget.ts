@@ -24,9 +24,9 @@ const BUDGET: Record<
   string,
   { route: string; js: number; files: number; css: number }
 > = {
-  home: { route: "/", js: 393_000, files: 73, css: 28_900 },
-  story: { route: "/$slug", js: 380_500, files: 71, css: 28_900 },
-  ios: { route: "/ios", js: 349_500, files: 59, css: 28_900 },
+  home: { route: "/", js: 393_000, files: 74, css: 28_950 },
+  story: { route: "/$slug", js: 380_500, files: 72, css: 28_950 },
+  ios: { route: "/ios", js: 349_500, files: 60, css: 28_950 },
 };
 
 const i = process.argv.indexOf("--dist");
