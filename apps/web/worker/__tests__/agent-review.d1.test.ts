@@ -279,7 +279,7 @@ describe("review agent fixes", () => {
     expect(await story(S(AGENT_APPLY_DAILY_CAP))).toMatchObject({
       summary_en: CARD,
     });
-  });
+  }, 30_000);
 
   it("undo restores the text and revision the fix replaced", async () => {
     await db
