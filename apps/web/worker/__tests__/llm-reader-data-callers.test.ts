@@ -124,7 +124,9 @@ function sourceFiles(dir: string): string[] {
     if (entry.isDirectory()) {
       return entry.name === "__tests__" ? [] : sourceFiles(full);
     }
-    return entry.name.endsWith(".ts") ? [full] : [];
+    return entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts")
+      ? [full]
+      : [];
   });
 }
 
