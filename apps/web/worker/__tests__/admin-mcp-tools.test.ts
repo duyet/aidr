@@ -36,6 +36,14 @@ vi.mock("../reader-reports.js", async (orig) => ({
   listReaderReports: echo("listReaderReports"),
   decideReaderReports: echo("decideReaderReports"),
 }));
+vi.mock("../review-agent/actions.js", async (orig) => ({
+  ...(await orig<typeof import("../review-agent/actions.js")>()),
+  applyFix: echo("applyFix"),
+  finishAgentRun: echo("finishAgentRun"),
+  proposeFix: echo("proposeFix"),
+  startAgentRun: echo("startAgentRun"),
+  undoFix: echo("undoFix"),
+}));
 vi.mock("../admin/handlers/items.js", async (orig) => ({
   ...(await orig<typeof import("../admin/handlers/items.js")>()),
   pushItems: echo("pushItems"),
@@ -53,6 +61,7 @@ const handlers = {
   ...(await import("../admin/handlers/moderation.js")),
   ...(await import("../admin/handlers/day-video.js")),
   ...(await import("../reader-reports.js")),
+  ...(await import("../review-agent/actions.js")),
 };
 const { ADMIN_MCP_TOOL_NAMES } = await import("../mcp/admin-tools.js");
 const { handleMcpRequest } = await import("../admin/mcp.js");
@@ -192,6 +201,26 @@ const ROWS: [string, unknown, HandlerName, unknown[]][] = [
     { ids: [4], status: "filed", issue: 9 },
     "decideReaderReports",
     [{ ids: [4], status: "filed", issue: 9 }],
+  ],
+  [
+    "propose_fix",
+    { run_id: "r1", kind: "summary_fix", reason: "why" },
+    "proposeFix",
+    [{ run_id: "r1", kind: "summary_fix", reason: "why" }],
+  ],
+  ["apply_fix", { id: 3 }, "applyFix", [{ id: 3 }, "mcp"]],
+  ["undo_fix", { id: 3 }, "undoFix", [{ id: 3 }, "mcp"]],
+  [
+    "start_agent_run",
+    { run_id: "r1", day: "2026-12-13", mode: "propose" },
+    "startAgentRun",
+    [{ run_id: "r1", day: "2026-12-13", mode: "propose" }],
+  ],
+  [
+    "finish_agent_run",
+    { run_id: "r1", status: "done" },
+    "finishAgentRun",
+    [{ run_id: "r1", status: "done" }],
   ],
 ];
 

@@ -480,6 +480,10 @@ GA4_PROPERTY_ID = ""
 # whatever this says; the API serves them only when it is "1". Flip it after
 # the rows have been written for 2 days and the weekly judge sample passes.
 # SUMMARY_LENGTHS_ENABLED = "1"
+# Claude review agent (ALGORITHM.md "Review agent"): comma-separated content
+# fix kinds an apply-mode run may write, e.g. "summary_fix". Empty: the agent
+# only proposes, whatever its mode.
+CLAUDE_AGENT_AUTO_APPLY = ""
 APNS_TOPIC = "oneni.aidr.app"
 # Cloudflare Email Sending. Onboard aidr.today (`wrangler email sending enable aidr.today`)
 # then these From addresses can deliver. Override with EMAIL_FROM / EMAIL_NOTES_FROM.

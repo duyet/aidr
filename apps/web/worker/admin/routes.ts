@@ -6,6 +6,14 @@ import {
   storeOgCard,
 } from "../../src/lib/og-cards.js";
 import { storeStoryThumb } from "../../src/lib/story-thumb.js";
+import {
+  applyFix,
+  finishAgentRun,
+  listAgentReview,
+  proposeFix,
+  startAgentRun,
+  undoFix,
+} from "../review-agent/actions.js";
 import { backfillClerkUsers } from "../clerk-users.js";
 import { fetchClientUsage } from "../client-usage.js";
 import { syncGa4Insights } from "../ga4/insights.js";
@@ -709,6 +717,72 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
     tool: {
       name: "decide_reader_reports",
       call: (env, args) => decideReaderReports(env, args),
+    },
+  },
+  {
+    method: "GET",
+    path: "agent/review",
+    handle: async ({ env, url }) =>
+      Response.json(await listAgentReview(env, url.searchParams.get("limit"))),
+  },
+  {
+    method: "POST",
+    path: "agent/runs/start",
+    async handle({ env, request }) {
+      const read = await readJsonBody(request);
+      if ("error" in read) return badRequest(read.error);
+      return handlerResponse(await startAgentRun(env, fields(read.body)));
+    },
+    tool: {
+      name: "start_agent_run",
+      call: (env, args) => startAgentRun(env, args),
+    },
+  },
+  {
+    method: "POST",
+    path: "agent/runs/finish",
+    async handle({ env, request }) {
+      const read = await readJsonBody(request);
+      if ("error" in read) return badRequest(read.error);
+      return handlerResponse(await finishAgentRun(env, fields(read.body)));
+    },
+    tool: {
+      name: "finish_agent_run",
+      call: (env, args) => finishAgentRun(env, args),
+    },
+  },
+  {
+    method: "POST",
+    path: "agent/fixes",
+    async handle({ env, request }) {
+      const read = await readJsonBody(request);
+      if ("error" in read) return badRequest(read.error);
+      return handlerResponse(await proposeFix(env, fields(read.body)));
+    },
+    tool: { name: "propose_fix", call: (env, args) => proposeFix(env, args) },
+  },
+  {
+    method: "POST",
+    path: "agent/fixes/:id/apply",
+    handle: async ({ env, params, actor }) =>
+      handlerResponse(
+        await applyFix(env, { id: Number(params.id) }, actor ?? "admin")
+      ),
+    tool: {
+      name: "apply_fix",
+      call: (env, args, actor) => applyFix(env, args, actor),
+    },
+  },
+  {
+    method: "POST",
+    path: "agent/fixes/:id/undo",
+    handle: async ({ env, params, actor }) =>
+      handlerResponse(
+        await undoFix(env, { id: Number(params.id) }, actor ?? "admin")
+      ),
+    tool: {
+      name: "undo_fix",
+      call: (env, args, actor) => undoFix(env, args, actor),
     },
   },
   {

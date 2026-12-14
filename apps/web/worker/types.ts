@@ -21,6 +21,8 @@ export interface Env {
   PUSH_ENABLED?: string;
   EXPLAIN_ENABLED?: string;
   SUMMARY_LENGTHS_ENABLED?: string;
+  /** Comma-separated content fix kinds an apply-mode review run may write (worker/review-agent/fix-kinds.ts); empty applies none. */
+  CLAUDE_AGENT_AUTO_APPLY?: string;
   APNS_KEY_P8?: string;
   APNS_KEY_ID?: string;
   APNS_TEAM_ID?: string;
