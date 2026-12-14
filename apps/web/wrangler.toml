@@ -427,6 +427,9 @@ ANYROUTER_JEV_MODEL = "typesafe/jev"
 # call. Its outages matched Jev's, so it never covered for Jev. Turn it back
 # on only after the bench (decision step, --models anyrouter/decision) shows
 # it serving Jev.
+# 2026-12-14: nace-ai/drex-max-v2 was measured on score (scripts/drex-eval.ts)
+# and is on no chain. It would need a pinned-model check in place of servedByJev.
+# See ALGORITHM.md "Drex Max v2 shadow eval".
 ANYROUTER_DECISION_MODEL = ""
 # Derived from VITE_CLERK_PUBLISHABLE_KEY's base64 domain suffix, then
 # overridden to the /__clerk Worker proxy (Cloudflare Error 1000/1014

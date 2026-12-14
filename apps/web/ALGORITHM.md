@@ -1719,6 +1719,60 @@ Batches of 5.
   row's stored tags and title entities in `topic_daily`, so a rescore counts
   only the canonical tags it adds, once per story, on the row's ingest
   (`fetched_at`) day, and never counts titles again.
+- **Drex Max v2 shadow eval (2026-12-14, not switched).** `nace-ai/drex-max-v2`
+  (Nace AI's multimodal decision model, $0.04 per 1M input tokens, platform
+  route) takes the same `jevScoreQuestions` through `callSystemOne` with the
+  model id changed; `POST /api/v1/decisions` and `/systemone` are one handler.
+  `scripts/drex-eval.ts` (`fetch`, `run`, `report`) replays it read-only over
+  production D1; `scripts/kind-eval.ts --model` reruns the #919 held-out set.
+  Calls are capped per account and minute (5 on Go from a donated key, shared
+  by every key of the account, so the runs paced themselves at 4 a minute).
+  The numbers, same stories, last 7 days unless noted:
+  - **Relevance gate.** With the production wording Drex hides 5 of the 38
+    stories the hide rule rejected (Jev 38 of 38 by definition), because it
+    reads market and politics stories as tech news; it hides 0 of 91 random
+    published ones. Of 6 hand-checked disagreements the stored decision was
+    right 4 times, both defensible 2, Drex never. A second wording with true/false criteria hides 24 of 38
+    rejects and 1 of 60 random published ones, and on a hand-check of 14 of the
+    disagreements Drex was right 8 times, the stored decision 5, both 1. Not as
+    good as Jev, not switched.
+  - **Importance and quality.** Importance Spearman 0.86 against the stored
+    Jev scores (n 161); quality 0.59. On the 50 hand-banded stories of
+    `fixtures/importance-eval.json`, Drex puts 38 in band and Jev run the same
+    day 38 (Jev's September scores: 30). #918: of 231 published HN and Lobsters
+    stories in 14 days, 138 (59.7%) are stored at quality 0; Drex scores 2.1% of
+    a sample of those and 0% of the rest at 0 (1.3% weighted), and 42.6% of the
+    stored zeros reach 4 or more. Ranking multiplies by quality, so this moves
+    about 60% of reader-sourced stories and needs `rank-replay` first.
+  - **Kind (#919), 219 held-out stories.** Drama at P >= 0.5: precision 95.6%
+    (Wilson low 87.8, reweighted 88.5), recall 80.2%. At argmax the reweighted
+    precision is 83.6%, under the 85% bar. Breaking: argmax reweighted
+    precision 62.7%; at P >= 0.6 it is 92.9% with Wilson low 68.5 and recall
+    44.8%, so it misses the bar. Adding `kind` moved importance by 0.09 on
+    average and no category (15 of 15), inside the preregistered limits.
+  - **Same event.** One `noul` question per pair: AUC 0.91 on 60 pairs from
+    production, 0.97 on the 46 cluster-gold pairs. Of 14 disagreements with
+    the stored merge decision Drex was right 9 times (it undid two wrong merges
+    and found seven pairs the clusterer kept apart, one a gold-set negative), the stored decision once.
+    It needs a candidate pair per call, so it is a gate, not a replacement for
+    the batched cluster call.
+  - **Latency and cost.** Drex 1.4 s p50, 3.2 s p95 from the local machine
+    (Jev run the same day: 1.4 s). Input tokens per story: Drex 1,480, Jev
+    1,974 (1,578 in production). At list that is $0.059 against $0.066 per 1,000
+    stories, a wash; the chat fallback costs $0.019 per 1,000 but takes 10 s a
+    batch. The cluster call costs about $0.066 per 1,000 stories; a pair gate
+    at 267 tokens a pair is $0.011 per 1,000 pairs.
+  - **Facets.** Stored `item_tags` scorer rows are too few in the window to
+    compare modality or audience; category agrees with the stored value on
+    77% of 161 stories. Of 5 hand-checked disagreements Drex was right once,
+    the stored value twice, both twice.
+
+  Nothing is on a chain. A switch needs the relevance gate answered (keep Jev
+  for it, or accept the leak), a `rank-replay` of the new quality and
+  importance, and `servedBy` in `scoreOneWithSystemOne` to accept the pinned
+  model (it only accepts Jev today). The hand-checks are in
+  `scripts/fixtures/drex-eval/handcheck.json`; they are one reviewer's calls on
+  disagreements only.
 - **Optional JEV review panel** (`worker/jev-panel/`), off unless
   `JEV_PANEL_ENABLED` is truthy. When on, two judges from different vendor
   families (`JEV_PANEL_RELEVANCE_MODEL`, `JEV_PANEL_SOURCE_QUALITY_MODEL`)
