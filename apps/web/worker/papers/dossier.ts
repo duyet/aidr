@@ -9,6 +9,8 @@
  *      missing or empty) and the repo README (together)
  *   3. the X thread an author posted, when a link to it is known, and one
  *      Hugging Face model card that cites the paper (together)
+ *   4. the paper's thumbnail: the first figure of the full text (no request),
+ *      else one HEAD of its Hugging Face card, else its repo's card
  * The full text is parsed for its size, hash and headings and dropped.
  */
 import { normalizeArxivId } from "../../src/lib/paper.js";
@@ -18,6 +20,7 @@ import type {
   SourceKind,
 } from "../../src/lib/paper-source.js";
 import { SOURCE_KINDS } from "../../src/lib/paper-source.js";
+import type { PaperThumb, ThumbSource } from "../../src/lib/paper-thumb.js";
 import {
   arxivFullText,
   type FullText,
@@ -38,16 +41,26 @@ import {
   FirecrawlGate,
   jsonParser,
   type MissReason,
+  PAPER_SUBREQUESTS_MAX,
   type ReadContext,
   readSource,
   SubrequestBudget,
 } from "./read-source.js";
+import {
+  firstArxivFigure,
+  hfThumbExists,
+  pickThumbnail,
+  saveThumbnail,
+} from "./thumbnail.js";
+import { recordTrendDay } from "./trend-day.js";
 import { loadTrendCandidates } from "./trend-load.js";
 
 /** The papers by trend score that a sweep looks at. */
 export const DOSSIER_POOL = 8;
 /** Due papers swept in one run (DESIGN.md §6: 3 papers, 24 subrequests). */
 export const DOSSIER_PER_RUN = 3;
+/** Subrequests the paper steps spend in one run: the dossier's papers at their cap. The deck step reads its full text from what the sweep left. */
+export const DOSSIER_RUN_SUBREQUESTS = DOSSIER_PER_RUN * PAPER_SUBREQUESTS_MAX;
 /** Firecrawl scrapes in one run, and in one UTC day. */
 export const FIRECRAWL_RUN_MAX = 2;
 export const FIRECRAWL_DAY_MAX = 20;
@@ -88,6 +101,8 @@ export interface Dossier {
   paperId: string;
   rows: DossierRow[];
   coverage: Record<SourceKind, KindOutcome>;
+  /** The picture the paper wears, or null when the clients draw the tile. */
+  thumbnail: PaperThumb | null;
   subrequests: number;
   firecrawl: number;
   ms: number;
@@ -102,7 +117,7 @@ export interface DossierDeps {
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 let lastArxivAt = 0;
 
-async function arxivGap(deps: DossierDeps): Promise<void> {
+export async function arxivGap(deps: DossierDeps): Promise<void> {
   const now = deps.now ?? Date.now;
   const wait = lastArxivAt + ARXIV_GAP_MS - now();
   if (wait > 0) await (deps.pace ?? sleep)(wait);
@@ -110,7 +125,7 @@ async function arxivGap(deps: DossierDeps): Promise<void> {
 }
 
 const hfPaperUrl = (id: string) => `https://huggingface.co/papers/${id}`;
-const arxivHtmlUrl = (id: string) => `https://arxiv.org/html/${id}`;
+export const arxivHtmlUrl = (id: string) => `https://arxiv.org/html/${id}`;
 const arxivPdfUrl = (id: string) => `https://arxiv.org/pdf/${id}`;
 
 export interface FullTextRead {
@@ -135,7 +150,11 @@ export async function readFulltext(
   const res = await readSource(arxivHtmlUrl(arxivId), ctx, {
     parse: (text) => {
       const html = arxivFullText(text);
-      if (usableFullText(html)) return html;
+      if (usableFullText(html))
+        return {
+          ...html,
+          figure: firstArxivFigure(text, arxivHtmlUrl(arxivId)),
+        };
       const md = markdownFullText(text);
       return usableFullText(md) ? md : null;
     },
@@ -343,10 +362,21 @@ export async function gatherDossier(
       cardRead?.status
     );
 
+  // 4. The thumbnail, last, so it never costs the deck an X thread or a model
+  // card: the figure came with the full text, the card costs one HEAD.
+  const thumbnail = await pickThumbnail({
+    arxivId: ref.arxivId,
+    figure: fullRead?.ok ? (fullRead.read.text.figure ?? null) : null,
+    onHf: hf !== null,
+    repo,
+    probeHf: () => hfThumbExists(ref.arxivId as string, budget),
+  });
+
   return {
     paperId: ref.paperId,
     rows,
     coverage,
+    thumbnail,
     subrequests: budget.used,
     firecrawl: firecrawl.used - firecrawlBefore,
     ms: (deps.now ?? Date.now)() - started,
@@ -401,6 +431,7 @@ export interface PaperSweep {
   title: string;
   found: number;
   changed: number;
+  thumbnail: ThumbSource | null;
   subrequests: number;
   firecrawl: number;
   ms: number;
@@ -415,6 +446,8 @@ export interface SweepResult {
   subrequests: number;
   firecrawl: number;
   notes: string[];
+  /** Rows written to `paper_trend_days` this run (0 when the day was already written). */
+  trendDayRows?: number;
 }
 
 export interface SweepOptions {
@@ -484,6 +517,13 @@ export async function sweepDossiers(
     firecrawl: 0,
     notes: [],
   };
+  try {
+    result.trendDayRows = await recordTrendDay(db, candidates, nowMs);
+  } catch (error) {
+    result.notes.push(
+      `trend day failed: ${error instanceof Error ? error.message : "error"}`
+    );
+  }
   if (due.length === 0) return result;
   const gate = new FirecrawlGate(
     env.FIRECRAWL_API_KEY,
@@ -518,6 +558,7 @@ export async function sweepDossiers(
         deps
       );
       const changed = await upsertSources(db, c.paperId, dossier.rows, nowSec);
+      await saveThumbnail(db, c.paperId, dossier.thumbnail, nowSec);
       const swept = dossier.rows.length > 0;
       await db
         .prepare(
@@ -536,6 +577,7 @@ export async function sweepDossiers(
         title: c.title,
         found: dossier.rows.length,
         changed,
+        thumbnail: dossier.thumbnail?.source ?? null,
         subrequests: dossier.subrequests,
         firecrawl: dossier.firecrawl,
         ms: dossier.ms,

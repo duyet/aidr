@@ -32,6 +32,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   type Deck,
   deckTexts,
@@ -216,7 +217,11 @@ function loadPaper(id: string, raw: string, ubmText: string): PaperInputs {
 const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
 /** Runs of 10 or more words a deck shares with the full text and not with input A. */
-function copiedSpans(deck: Deck, bOnly: string, aText: string): string[] {
+export function copiedSpans(
+  deck: Deck,
+  bOnly: string,
+  aText: string
+): string[] {
   const n = 10;
   const grams = (ws: string[]) => {
     const out = new Set<string>();
@@ -388,7 +393,7 @@ function sum(xs: (number | null)[]): number {
 const CAP_RE = /is (\d+) chars, cap (\d+)/;
 
 /** AnyRouter list prices in USD per million tokens (in, out), read with list_models on 2026-12-14. Streamed answers carry no cost, so the report prices tokens. */
-const PRICES: Record<string, [number, number]> = {
+export const PRICES: Record<string, [number, number]> = {
   "openai/gpt-6-luna": [0.05, 0.25],
   "openai/gpt-5.6-luna": [0.1, 0.6],
   "deepseek/deepseek-v4-flash": [0.042448, 0.084896],
@@ -743,14 +748,22 @@ function replay(): void {
   }
 }
 
-const command = process.argv[2];
-if (command === "run") await run();
-else if (command === "inputs") inputs();
-else if (command === "report") report();
-else if (command === "render") render();
-else if (command === "words") wordNumbers();
-else if (command === "replay") replay();
-else {
-  console.error("usage: paper-deck-eval.ts run|report|render (see the header)");
-  process.exit(1);
+// scripts/paper-deck-run.ts imports copiedSpans and PRICES; only a direct run reads the command.
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  const command = process.argv[2];
+  if (command === "run") await run();
+  else if (command === "inputs") inputs();
+  else if (command === "report") report();
+  else if (command === "render") render();
+  else if (command === "words") wordNumbers();
+  else if (command === "replay") replay();
+  else {
+    console.error(
+      "usage: paper-deck-eval.ts run|report|render (see the header)"
+    );
+    process.exit(1);
+  }
 }

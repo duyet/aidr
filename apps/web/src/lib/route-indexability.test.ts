@@ -69,6 +69,7 @@ describe("routeIndexability", () => {
       "/api/story/abcdef12",
       "/api/story/abcdef12.md",
       `/api/thumb/${"ab".repeat(32)}`,
+      "/api/paper-thumb/2612.11463",
     ]) {
       expect(routeIndexability({ pathname })).toMatchObject({
         kind: "api",
@@ -84,6 +85,18 @@ describe("routeIndexability", () => {
     ["65 hex characters", `/api/thumb/${"a".repeat(65)}`],
     ["a version prefix", `/api/thumb/v1/${"ab".repeat(32)}`],
   ])("keeps a thumb path with %s private", (_label, pathname) => {
+    expect(routeIndexability({ pathname })).toMatchObject({
+      kind: "private",
+      cacheControl: PRIVATE_CACHE_CONTROL,
+    });
+  });
+
+  it.each([
+    ["an extra segment", "/api/paper-thumb/2612.11463/extra"],
+    ["a file extension", "/api/paper-thumb/2612.11463.png"],
+    ["a story id", `/api/paper-thumb/${"ab".repeat(32)}`],
+    ["a path trick", "/api/paper-thumb/../admin"],
+  ])("keeps a paper thumb path with %s private", (_label, pathname) => {
     expect(routeIndexability({ pathname })).toMatchObject({
       kind: "private",
       cacheControl: PRIVATE_CACHE_CONTROL,

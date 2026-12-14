@@ -1,6 +1,6 @@
-# Paper of the day
+# Papers
 
-One AI research paper a day, explained as a diagram: problem, idea, steps, result and limits, in English and Vietnamese. The page is `/papers`, each day is `/papers/<date>`, and `GET /api/papers` returns the newest picks.
+`/papers` leads with the paper of the day, then the papers ranked by the stored trend day (else the week by upvotes). Each card leads with a figure from its deck in the page's language (the results chart when there is one, else slide 1) and opens in place (details and summary) into the slides, the number, flash cards, concept map, sources and lineage. Each day is `/papers/<date>`, opened. `GET /api/papers` returns the newest picks, each with `lead_figure: {en, vi}`.
 
 ## Sub-features
 
@@ -21,7 +21,7 @@ Preconditions:
 - `verify-aidr doctor` reports `ok: true`.
 
 - **Page, API and day.** Run `.agents/skills/verify-aidr/bin/verify-aidr drive papers`. `/papers` 200, `/api/papers?limit=3` has the shape above, `/papers/<newest date>` 200. Evidence: `papers.html`, `papers-api.json`, `papers-mobile.png`.
-- **Look.** Read `papers-mobile.png` with the Read tool: badge, date, title, authors, arXiv chip, tl;dr, then the problem and idea cards joined by arrows.
+- **Look.** Read `papers-mobile.png` with the Read tool: the pick's figure, badge, date, title, authors, then the ranked cards. A paper with no deck in the page's language says so and never shows the other language's slides.
 - **Language rule.** In `papers-api.json`, an `explainer_vi` of `null` must stay `null`; the page must not show English text in its place.
 
 ## Gotchas

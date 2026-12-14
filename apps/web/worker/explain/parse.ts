@@ -21,12 +21,13 @@ export interface ExplainSource {
 
 const FIRST_PERSON_EN =
   /\b(?:I|I'm|I've|I'd|I'll|me|my|myself|we|we're|we've|we'll|our|ours|ourselves)\b/i;
-const FIRST_PERSON_VI = /(?<!\p{L})(?:tôi|chúng tôi|chúng ta)(?!\p{L})/iu;
+export const FIRST_PERSON_VI =
+  /(?<!\p{L})(?:tôi|chúng tôi|chúng ta)(?!\p{L})/iu;
 const ADVICE_EN =
   /\b(?:you|readers?) (?:should|must|need to|ought to|had better)\b|\bI recommend\b/i;
 const ADVICE_VI = /(?<!\p{L})(?:bạn (?:nên|cần|hãy)|hãy)(?!\p{L})/iu;
-const URL_RE = /https?:\/\/|www\./i;
-const EMOJI_RE = /\p{Extended_Pictographic}/u;
+export const URL_RE = /https?:\/\/|www\./i;
+export const EMOJI_RE = /\p{Extended_Pictographic}/u;
 
 function flat(value: unknown, max: number): string | null | undefined {
   if (typeof value !== "string") return null;

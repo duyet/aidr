@@ -380,6 +380,12 @@ describe("one paper's sweep", () => {
   const HTML_URL = "https://arxiv.org/html/2612.05429";
   const PDF_URL = "https://arxiv.org/pdf/2612.05429";
   const POST = "2130621090518974743";
+  const HF_CARD =
+    "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/";
+  const FIGURE_HTML = fixture("arxiv-html-2612.11222.txt").replace(
+    "</article>",
+    `<figure class="ltx_figure"><img src="2612.05429v3/overview.png" class="ltx_graphics" width="476" height="200" alt="Refer to caption"><figcaption class="ltx_caption">Figure 1: Overview.</figcaption></figure></article>`
+  );
 
   function everything(): Handler {
     return (url) => {
@@ -394,6 +400,7 @@ describe("one paper's sweep", () => {
         return text(fixture("fx-thread-ubm.json"));
       if (url.endsWith("/raw/main/README.md"))
         return text(fixture("model-card-vidu-s3.txt"));
+      if (url.startsWith(HF_CARD)) return text("no card", 404);
       throw new Error(`unexpected ${url}`);
     };
   }
@@ -405,7 +412,7 @@ describe("one paper's sweep", () => {
   };
   const deps = { pace: async () => undefined };
 
-  it("finds every kind in 6 subrequests and records where each came from", async () => {
+  it("finds every kind in 7 subrequests (the last a HEAD for the card) and records where each came from", async () => {
     const calls = stubFetch(everything());
     const d = await gatherDossier(ref, gate(), deps);
     expect(d.rows.map((r) => r.kind).sort()).toEqual([
@@ -416,8 +423,12 @@ describe("one paper's sweep", () => {
       "repo",
       "x",
     ]);
-    expect(d.subrequests).toBe(6);
-    expect(calls).toHaveLength(6);
+    expect(d.subrequests).toBe(7);
+    expect(calls).toHaveLength(7);
+    expect(calls[6]).toMatchObject({
+      url: `${HF_CARD}2612.05429.png`,
+      init: { method: "HEAD" },
+    });
     expect(d.rows.find((r) => r.kind === "x")?.attached).toBe(true);
     expect(d.rows.find((r) => r.kind === "fulltext")?.url).toBe(HTML_URL);
     expect(d.rows.find((r) => r.kind === "repo")?.url).toBe(
@@ -485,7 +496,75 @@ describe("one paper's sweep", () => {
       found: 0,
       note: "no link to a thread in any source",
     });
-    expect(d.subrequests).toBe(5);
+    expect(d.subrequests).toBe(6);
+  });
+
+  describe("thumbnail", () => {
+    const withHtml =
+      (html: string, card: Response): Handler =>
+      (url) =>
+        url === HTML_URL
+          ? text(html)
+          : url.startsWith(HF_CARD)
+            ? card
+            : everything()(url);
+
+    it("takes the figure from the full text it already read, with no extra request", async () => {
+      const calls = stubFetch(withHtml(FIGURE_HTML, text("", 200)));
+      const d = await gatherDossier(ref, gate(), deps);
+      expect(d.thumbnail).toEqual({
+        url: "https://arxiv.org/html/2612.05429v3/overview.png",
+        source: "figure",
+      });
+      expect(d.subrequests).toBe(6);
+      expect(calls.some((c) => c.url.startsWith(HF_CARD))).toBe(false);
+    });
+
+    it("falls to the Hugging Face card when the page has no figure and the card exists", async () => {
+      stubFetch(
+        withHtml(
+          fixture("arxiv-html-2612.11222.txt"),
+          new Response(null, { headers: { "content-type": "image/png" } })
+        )
+      );
+      const d = await gatherDossier(ref, gate(), deps);
+      expect(d.thumbnail).toEqual({
+        url: `${HF_CARD}2612.05429.png`,
+        source: "hf",
+      });
+    });
+
+    it("falls to the repo's social preview when Hugging Face has no card", async () => {
+      stubFetch(everything());
+      const d = await gatherDossier(ref, gate(), deps);
+      expect(d.thumbnail).toEqual({
+        url: "https://opengraph.githubassets.com/1/shengshu-ai/Vidu-S3",
+        source: "repo",
+      });
+    });
+
+    it("spends no HEAD once the budget is gone, and still has the repo card", async () => {
+      const calls = stubFetch(everything());
+      const d = await gatherDossier(ref, gate(), deps, 4);
+      expect(calls.some((c) => c.url.startsWith(HF_CARD))).toBe(false);
+      expect(d.thumbnail?.source).toBe("repo");
+    });
+
+    it("has no thumbnail for a paper with no figure, no card and no repo", async () => {
+      stubFetch((url) =>
+        url.startsWith("https://huggingface.co/api/papers/")
+          ? text("{}", 404)
+          : url.startsWith("https://raw.githubusercontent.com/")
+            ? text("gone", 404)
+            : url.startsWith("https://paperswithcode.co")
+              ? text("{}", 404)
+              : url === HTML_URL
+                ? text(fixture("arxiv-html-2612.11222.txt"))
+                : text("nope", 404)
+      );
+      const d = await gatherDossier({ ...ref, xPostIds: [] }, gate(), deps);
+      expect(d.thumbnail).toBeNull();
+    });
   });
 
   it("keeps the other sources when one answers with an error", async () => {

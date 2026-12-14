@@ -1,4 +1,5 @@
 import { looksVietnamese } from "./display-title";
+import type { LeadFigures } from "./paper-board";
 import { figureText, type PaperFigure, parsePaperFigure } from "./paper-figure";
 import type { Lang } from "./types";
 
@@ -104,6 +105,8 @@ export interface PaperOfDay {
   title_vi: string | null;
   authors: string[];
   paper_url: string;
+  /** The picture: a path on this site's proxy, or null when the client draws a tile. */
+  thumbnail_url: string | null;
   signals: PaperSignals;
   explainer_en: PaperExplainer | null;
   explainer_vi: PaperExplainer | null;
@@ -111,6 +114,8 @@ export interface PaperOfDay {
   related_news: PaperStory[];
   /** Model releases whose Hugging Face tags cite the paper. */
   models: PaperModel[];
+  /** The deck's results chart, else its slide 1 diagram, per language (no fallback across languages). */
+  lead_figure: LeadFigures;
 }
 
 export interface PaperStory {
@@ -144,8 +149,11 @@ export interface PaperListing {
   upvotes: number;
   sources: PaperListingSource[];
   paper_url: string;
+  /** The picture: a path on this site's proxy, or null when the client draws a tile. */
+  thumbnail_url: string | null;
   related_news: PaperStory[];
   models: PaperModel[];
+  lead_figure: LeadFigures;
 }
 
 export interface PaperCatalog {

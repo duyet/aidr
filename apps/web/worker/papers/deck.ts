@@ -11,12 +11,14 @@ import {
   type Deck,
   type DeckEvidence,
   type DeckParse,
+  deckTexts,
   parseDeck,
   type RichText,
   richPlain,
   type SourceKind,
   VI_CAP_SCALE,
 } from "../../src/lib/paper-deck.js";
+import { EMOJI_RE, FIRST_PERSON_VI, URL_RE } from "../explain/parse.js";
 import { callAnyrouter } from "../llm/call.js";
 import { parseJson } from "../llm/json.js";
 import { fenceUntrusted } from "../llm/prompt-safety.js";
@@ -34,7 +36,7 @@ import type { Env } from "../types.js";
 
 export const DECK_ATTEMPTS = 2;
 const DECK_MAX_TOKENS = 16_384;
-const DECK_TIMEOUT_MS = 240_000;
+export const DECK_TIMEOUT_MS = 240_000;
 /** Free models queue before their first token: at 35s (the TL;DR budget) every muse-ember and nemotron deck call timed out on 2026-12-14. */
 const DECK_FIRST_TOKEN_MS = 120_000;
 
@@ -376,11 +378,20 @@ Respond with strict JSON only: {"strings":{"slides.0.kicker":"..."},"marks":{"te
 
 type Text = { title: string; summary: string };
 
+/** Paths the slide and term pairs of vietnameseDraftIssues read as a title and a summary. */
+const PAIRED_PATH_RE =
+  /^(?:slides\.\d+\.(?:title|lede|idea|takeaway\.text)|glossary\.\d+\.(?:short|inPaper))$/;
+
+/** Checks that judge a headline, not a label. */
+const HEADLINE_CHECKS = new Set(["echo", "titleCase"]);
+
 /**
- * The house Vietnamese draft checks, per slide and per term. length and
- * repeat stay off: they are tuned for news cards. A term name is not a
- * headline, so echo and titleCase never judge it: the prompt keeps method
- * names in English, and echo rejected them (unit1-results.md, run 4).
+ * The house Vietnamese draft checks, per slide, per term and on every other
+ * string a reader sees (kickers, diagram labels and captions, term names).
+ * length and repeat stay off: they are tuned for news cards. A label or a
+ * term name is not a headline, so echo and titleCase never judge it: the
+ * prompt keeps method names in English, and echo rejected them
+ * (unit1-results.md, run 4).
  */
 export function vietnameseDraftIssues(
   en: Deck,
@@ -410,11 +421,41 @@ export function vietnameseDraftIssues(
         { title: "", summary: `${v.short} ${v.inPaper}` },
       ]);
   });
-  return pairs.flatMap(([where, source, candidate]) =>
-    Object.entries(draftIssuesByCheck(source, candidate, rules, false)).flatMap(
-      ([check, issues]) => issues.map((issue) => `${where} ${check}: ${issue}`)
-    )
-  );
+  const labels: [string, Text, Text][] = [];
+  const viStrings = deckStrings(rawDeck(vi));
+  for (const [path, text] of Object.entries(deckStrings(rawDeck(en)))) {
+    const v = viStrings[path];
+    if (v !== undefined && !PAIRED_PATH_RE.test(path))
+      labels.push([
+        path,
+        { title: "", summary: text },
+        { title: "", summary: v },
+      ]);
+  }
+  const issues = (pair: [string, Text, Text], skip: Set<string>) =>
+    Object.entries(draftIssuesByCheck(pair[1], pair[2], rules, false)).flatMap(
+      ([check, found]) =>
+        skip.has(check) ? [] : found.map((i) => `${pair[0]} ${check}: ${i}`)
+    );
+  return [
+    ...pairs.flatMap((p) => issues(p, new Set())),
+    ...labels.flatMap((p) => issues(p, HEADLINE_CHECKS)),
+  ];
+}
+
+/**
+ * The voice checks of Explain (worker/explain/parse.ts) on every string of a
+ * Vietnamese deck: no first person, URL or emoji. Its advice check is left
+ * out because a "use" takeaway is advice by design.
+ */
+export function vietnameseVoiceIssues(deck: Deck): string[] {
+  return deckTexts(deck).flatMap(({ where, text }) => [
+    ...(FIRST_PERSON_VI.test(text)
+      ? [`${where} is in the first person; write about the authors`]
+      : []),
+    ...(URL_RE.test(text) ? [`${where} has a URL`] : []),
+    ...(EMOJI_RE.test(text) ? [`${where} has an emoji`] : []),
+  ]);
 }
 
 export interface DeckAttempt {
@@ -645,7 +686,10 @@ export async function writeVietnameseDeck(
         };
       const parsed = parseDeck(raw, "vi", evidence, en);
       if (!parsed.ok) return parsed;
-      const issues = vietnameseDraftIssues(en, parsed.deck, rules);
+      const issues = [
+        ...vietnameseDraftIssues(en, parsed.deck, rules),
+        ...vietnameseVoiceIssues(parsed.deck),
+      ];
       return issues.length ? { ok: false, reasons: issues } : parsed;
     },
     VIETNAMESE_RETRY,

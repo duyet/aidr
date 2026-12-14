@@ -156,7 +156,7 @@ inside the Workflow. The mode travels as `create({ id, params })` and
 `worker/ingest/mode.ts` owns the step names:
 `fetch, dedupe, score, translate, write, backfill-content,
 backfill-translate, backfill-en-summary, backfill-score, qa-translations, inbound-email,
-review-suggestions, review-submissions, freshness, tldr, explain, related, weekly, papers, paper-dossier, paper, day-card, email, notify, push`. In a dry run
+review-suggestions, review-submissions, freshness, tldr, explain, related, weekly, papers, paper-dossier, paper, day-card, email, notify, push, paper-deck`. In a dry run
 `inbound-email` only classifies the pending batch (no rows written, no
 acknowledgements sent).
 
@@ -3824,7 +3824,10 @@ about 4,100 rows four times a run). Types: `src/lib/paper-source.ts`. Unit 3 of
 [`plans/paper-analyzer-2026-12/DESIGN.md`](../../plans/paper-analyzer-2026-12/DESIGN.md).
 It gathers what several public sources say about a paper, once, so the deck
 step reads D1 and not the web. A data step: no ranking, no prompt and no model
-call, so it adds no `algorithm.ts` entry.
+call, so it adds no `algorithm.ts` entry. The step also records each paper's
+trend score and rank for the day, top 100, once per UTC day into
+`paper_trend_days` (0109); a rerun the same day writes nothing, and /papers
+draws a sparkline from 3 or more days.
 
 - **Which papers.** The 14-day window is ranked with `trendScore`
   (`trend-load.ts` reads the inputs from D1: upvotes, trending rank, stars and
@@ -3890,10 +3893,101 @@ call, so it adds no `algorithm.ts` entry.
   subrequests and seconds, and the rows a second run writes (`--x
   <paper>=<status id>` attaches a thread, `--pwc <paper>=<id>` names a paper with
   no arXiv id).
+- **Thumbnails.** `papers.thumbnail_url`, `thumbnail_source` (`figure`, `hf`
+  or `repo`) and `thumbnail_at` (0108). Best source first: the first real
+  figure of the arXiv HTML page (`worker/papers/thumbnail.ts`, read from the
+  `fulltext` fetch the dossier already makes, no extra request); then the Hugging
+  Face social card, kept only when one HEAD says 200 (one subrequest from the
+  dossier budget); then the repo's GitHub og image; else NULL. The figure is the
+  first raster image inside `<article class="ltx_document">` that is not a
+  logo, icon or badge by name, is at least 100 px on its short side and at most
+  4:1; an image with no size hints counts only inside a captioned
+  `ltx_figure`. A rank guard in the UPDATE (`figure` < `hf` < `repo`) means a
+  worse source never replaces a better one. Catch-up step `paper-thumbnails`
+  (`thumbnail-sweep.ts`, right after `paper-dossier`): 3 papers per run, first
+  try for papers listed in the last 30 days, then a retry every 6 hours for 3
+  days while the source is not a figure; it exists because the dossier pool
+  covers only the top 8 papers by trend. The APIs return a root-relative proxy
+  path, `/api/paper-thumb/<id>?v=<hash>`, never the source address. The route
+  reads the source from `papers.thumbnail_url`, allows three hosts (arxiv.org
+  `/html/`, cdn-thumbnails.huggingface.co, opengraph.githubassets.com),
+  renders 640x360 WebP into `OG_CACHE` (`paper-thumb/v1/<sha256>.webp`) and
+  answers 404, never a redirect, so a reader's browser never calls the
+  publisher. A paper with no picture gets a tile from the clients: the title's
+  initials on a topic-palette color picked by hashing the paper id (papers have
+  no topic of their own). `scripts/paper-thumbnails.ts` measures coverage over
+  recent papers and writes rank-guarded UPDATE statements with `--sql`; it never
+  writes D1, the remote apply is the owner's. On /papers a ranked card with a deck
+  leads with the deck's figure; a card with none (every card until the deck writer
+  lands) leads with this thumbnail or the tile, so the grid is never bare text.
 - **Not here yet.** `papers` is still keyed by arXiv id, so a paper with no
   arXiv id has no dossier in the step (the script handles one by hand); the
   rebuild of `papers` is unit 5. No `mergeDossier`, no `arxiv` listing kind, no
   `project` page kind, no paperswithcode.co `/related`.
+
+#### Paper deck
+
+`worker/papers/deck-step.ts` (the step), `deck.ts` (prompts, attempts and the
+checks), `worker/ingest/paper-deck.ts`, step `paper-deck` (last, after `push`,
+so a slow deck delays no email, post or push; a new deck shows after the next
+run's edge purge), table `paper_decks` (0108). Chain
+`ANYROUTER_PAPER_DECK_MODEL` (`openai/gpt-6-luna,openai/gpt-5.6-luna`). Unit 5
+of [`plans/paper-analyzer-2026-12/DESIGN.md`](../../plans/paper-analyzer-2026-12/DESIGN.md);
+quality in `fulltext-results.md` there.
+
+- **Which paper.** The same ranking as the dossier: the top 8 papers by trend
+  score, those with a dossier (`dossier_at` set), best first. A language is due
+  when it has no row, or its row has no deck, fewer than 3 tries and was last
+  tried 6 hours ago or more. A paper with no English deck gets English, then
+  Vietnamese in the same step; a paper with English and no Vietnamese gets
+  Vietnamese, translated from the stored English deck.
+- **Allowance.** One paper a run and 8 papers a UTC day (papers whose rows were
+  written that day). A start gate of 40,000 tokens a run: a language starts
+  only while the run's tokens plus its estimate stay under it (English 17,500,
+  Vietnamese 16,000: both attempts at the medians of fulltext-results.md). It
+  is not a ceiling: a language can spend more than its estimate (17,929
+  measured for one Vietnamese deck). No language starts after 5 minutes of step
+  time; the step times out after 14 minutes and is not retried, since a retry
+  spends the tokens again. Measured on a local copy of D1 with the real chain:
+  12,800 to 25,000 tokens, 90 to 210 seconds and $0.0013 to $0.0039 a paper
+  for both languages (4 papers, 2026-12-14).
+- **Full text.** Read again from the arXiv HTML at deck time with
+  `readFulltext` and never stored. The request comes out of the dossier's run
+  budget (`DOSSIER_RUN_SUBREQUESTS`, 3 papers × 8 = 24, minus what the sweep
+  spent this run), and Firecrawl is never used here: its day cap counts dossier
+  rows only. A dossier whose full text came through Firecrawl (a PDF) gets a
+  deck from the abstract and summaries, and the deck's `groundedOn` says so. A
+  full text that cannot be read counts as a try.
+- **Checks.** English: `parseDeck` (shape, caps, visual limits, variety,
+  every number traced to the sources, every term marked). Vietnamese adds the
+  skeleton of the English deck, `looksVietnamese`, the voice checks of Explain
+  (`worker/explain/parse.ts`: no first person, URL or emoji; its advice check
+  is left out because a "use" takeaway is advice by design) and the house
+  draft checks (`draftIssuesByCheck`: kept English terms, glossary rules,
+  calques, magnitudes, glosses, stutter, garbled words, decimals, money) on
+  every string a reader sees: slide text, kickers, diagram labels and captions,
+  term names and definitions. echo and titleCase judge only slide titles and
+  text. A Vietnamese deck that fails is stored as NULL with its reasons, so
+  /papers shows "Slide của bài báo này chưa có bản tiếng Việt." to Vietnamese
+  readers and the English deck to English readers only.
+- **Rows.** One upsert per language. A stored deck is never replaced, and a
+  failed row changes only once its 6-hour wait is over, so a replayed run
+  writes nothing. `attempts` counts tries (each up to 2 model calls),
+  `reject_reason` holds each attempt's first reasons (500 characters), `model`
+  the model that wrote the deck or failed last.
+- **Run stats.** "N decks of M tries; D papers due (pool P, T today); allowance:
+  1 paper, X tokens (start gate 40000), arXiv S of R (dossier budget), C model
+  calls, Ns;" then one item per language with its calls, tokens, seconds and
+  reason. Model calls are subrequests too (2 to 4 a run) and have no cap of
+  their own beyond 2 attempts a language. A dry run runs as
+  `paper-deck-preview`: same calls, no row written.
+- **Run it by hand.** `pnpm --filter @aidr/web exec tsx scripts/paper-deck-run.ts
+  --db <copy of a local D1 sqlite>` runs the step as a dry run against the copy
+  opened read-only, with the real chain and arXiv reads, and prints the step
+  line and each deck's full-text-only numbers and copied 10-word runs.
+- **Not here yet.** The grounding gate of DESIGN.md §8 (a review model rating
+  each idea and takeaway) is not built. No admin or MCP tool rebuilds one
+  paper's deck.
 
 ### 10f. Explain (LLM)
 
