@@ -698,6 +698,34 @@ export function skeletonIssues(en: Deck, vi: Deck): string[] {
 }
 
 /**
+ * Unmarked terms on a deck that failed earlier checks, read from the raw
+ * slide text. Without them a deck rejected for one long field came back with
+ * the field fixed and a term still unmarked (2026-12-14: 11463, 04464).
+ */
+function hiddenMarks(
+  root: Record<string, unknown>,
+  terms: DraftTerm[],
+  lang: Lang
+): string[] {
+  const texts = (Array.isArray(root.slides) ? root.slides : []).flatMap((s) => {
+    const o = obj(s);
+    return [o?.lede, o?.idea, obj(o?.takeaway)?.text].filter(
+      (t): t is string => typeof t === "string"
+    );
+  });
+  const unmarked = terms.filter(
+    (t) => !texts.some((x) => markTerms(x, [t]).some((p) => "term" in p))
+  );
+  if (lang === "en" && terms.length - unmarked.length >= DECK_TERMS.min)
+    return [];
+  return unmarked.map(unmarkedReason);
+}
+
+function unmarkedReason(t: DraftTerm): string {
+  return `term ${t.id}: none of its marks (${t.marks.map((m) => `"${m}"`).join(", ")}) appears word for word in a lede, idea or takeaway`;
+}
+
+/**
  * Checks a model's deck and returns it with terms marked, or every reason it
  * fails. Vietnamese also needs the accepted English deck: same skeleton, and
  * each lede and idea in Vietnamese.
@@ -724,7 +752,11 @@ export function parseDeck(
   const r = new Reader(capsFor(lang));
   const terms = readGlossary(root.glossary, r);
   const slides = readSlides(root.slides, r, terms);
-  if (r.reasons.length) return { ok: false, reasons: r.reasons };
+  if (r.reasons.length)
+    return {
+      ok: false,
+      reasons: [...r.reasons, ...hiddenMarks(root, terms, lang)],
+    };
 
   const firstSlide = new Map<TermId, number>();
   slides.forEach((s, i) => {
@@ -732,7 +764,12 @@ export function parseDeck(
       for (const term of termOf(part))
         if (!firstSlide.has(term)) firstSlide.set(term, i + 1);
   });
-  const glossary: GlossaryTerm[] = terms.map((t) => ({
+  // An English term no slide marks is dropped while the glossary keeps its minimum: a flash card that opens from nowhere is the only harm, and it was the commonest reject (2026-12-14). Vietnamese keeps the English glossary, so it is rejected there.
+  const unmarked = terms.filter((t) => !firstSlide.has(t.id));
+  const dropUnmarked =
+    lang === "en" && terms.length - unmarked.length >= DECK_TERMS.min;
+  const kept = dropUnmarked ? terms.filter((t) => firstSlide.has(t.id)) : terms;
+  const glossary: GlossaryTerm[] = kept.map((t) => ({
     id: t.id,
     term: t.term,
     short: t.short,
@@ -741,11 +778,7 @@ export function parseDeck(
     slide: firstSlide.get(t.id) ?? 0,
   }));
   const reasons: string[] = [];
-  for (const t of terms)
-    if (!firstSlide.has(t.id))
-      reasons.push(
-        `term ${t.id}: none of its marks (${t.marks.map((m) => `"${m}"`).join(", ")}) appears word for word in a lede, idea or takeaway`
-      );
+  if (!dropUnmarked) for (const t of unmarked) reasons.push(unmarkedReason(t));
   const deck: Deck = {
     version: 1,
     lang,

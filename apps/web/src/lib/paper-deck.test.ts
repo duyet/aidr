@@ -184,10 +184,27 @@ describe("parseDeck", () => {
     expect(deck.groundedOn).toEqual(["pwc", "x"]);
   });
 
-  it("rejects a term no lede, idea or takeaway mentions, so no flash card points nowhere", () => {
+  it("drops an English term no lede, idea or takeaway mentions, so no flash card points nowhere", () => {
     const raw = rawDeck();
     raw.glossary.push(term("fnirs", "fNIRS"));
-    expect(reasons(raw).join()).toMatch(/term fnirs/);
+    const r = parseDeck(raw, "en", EVIDENCE);
+    expect(r.ok && r.deck.glossary.map((g) => g.id)).not.toContain("fnirs");
+    expect(r.ok && r.deck.glossary.length).toBe(6);
+  });
+
+  it("names an unmarked term even when a slide fails its caps, so one retry fixes both", () => {
+    const raw = rawDeck();
+    raw.glossary[0] = term(String(raw.glossary[0].id), "nowhere");
+    raw.slides[1].title = "A title far longer than the thirty-six cap";
+    const why = reasons(raw).join();
+    expect(why).toMatch(/title is \d+ chars/);
+    expect(why).toMatch(/none of its marks \("nowhere"\)/);
+  });
+
+  it("rejects an unmarked term when dropping it would leave fewer than 6", () => {
+    const raw = rawDeck();
+    raw.glossary[0] = term(String(raw.glossary[0].id), "nowhere");
+    expect(reasons(raw).join()).toMatch(/none of its marks/);
   });
 
   describe("compare", () => {

@@ -33,6 +33,8 @@ export function parseJson<T>(raw: string): T {
   }
 }
 
+const KEY_AFTER_RE = /^\s*,\s*"(?:[^"\\]|\\.)*"\s*:/;
+
 function dropStrayClosers(text: string): string {
   const stack: string[] = [];
   let out = "";
@@ -52,8 +54,13 @@ function dropStrayClosers(text: string): string {
     else if (ch === "{" || ch === "[") stack.push(ch === "{" ? "}" : "]");
     else if (ch === "}" || ch === "]") {
       const closesRoot = stack.length === 1;
-      const next = text.slice(i + 1).trimStart()[0];
-      if (stack.at(-1) !== ch || (closesRoot && next === ",")) continue;
+      const rest = text.slice(i + 1);
+      const next = rest.trimStart()[0];
+      // A key after the close means the object was closed early: inside a list, `,"key":` is never valid.
+      const closesEarly =
+        ch === "}" && stack.at(-2) === "]" && KEY_AFTER_RE.test(rest);
+      if (stack.at(-1) !== ch || (closesRoot && next === ",") || closesEarly)
+        continue;
       stack.pop();
     }
     out += ch;

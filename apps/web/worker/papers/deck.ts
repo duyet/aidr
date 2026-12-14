@@ -20,7 +20,8 @@ import {
 import { callAnyrouter } from "../llm/call.js";
 import { parseJson } from "../llm/json.js";
 import { fenceUntrusted } from "../llm/prompt-safety.js";
-import { TLDR_FIRST_TOKEN_MS, TLDR_SLICE_MAX_MS } from "../llm/timeouts.js";
+import { TLDR_SLICE_MAX_MS } from "../llm/timeouts.js";
+import { parseModels } from "../llm/transport.js";
 import type { ChatMessage } from "../llm/types.js";
 import { VI_STYLE } from "../llm/vi-style.js";
 import { draftIssuesByCheck } from "../translation-draft-check.js";
@@ -34,6 +35,8 @@ import type { Env } from "../types.js";
 export const DECK_ATTEMPTS = 2;
 const DECK_MAX_TOKENS = 16_384;
 const DECK_TIMEOUT_MS = 240_000;
+/** Free models queue before their first token: at 35s (the TL;DR budget) every muse-ember and nemotron deck call timed out on 2026-12-14. */
+const DECK_FIRST_TOKEN_MS = 120_000;
 
 /** What one paper's sources say, before the caps. Full text is prompt-only: never stored, never quoted. */
 export interface DeckInput {
@@ -101,6 +104,7 @@ export function pickSections(
       )
     )
       continue;
+    if (parts.limits.some((p) => /^[^.]*conclusion/i.test(p))) break;
     const part = PART_RE.find(([, re]) => re.test(s.heading))?.[0] ?? "method";
     parts[part].push(`${s.heading}. ${s.text}`);
   }
@@ -309,6 +313,14 @@ export function deckStrings(
   return out;
 }
 
+/** Sets the string at a deckStrings path, such as "slides.2.visual.rows.0.text". */
+function setPath(raw: unknown, path: string, text: string): void {
+  const keys = path.split(".");
+  let node = raw as Record<string, unknown>;
+  for (const k of keys.slice(0, -1)) node = node[k] as Record<string, unknown>;
+  node[keys[keys.length - 1]] = text;
+}
+
 /**
  * The English deck with its strings swapped for the translation. The
  * skeleton (sections, kinds, tones, values, cells, ids) is copied from the
@@ -332,11 +344,7 @@ export function translatedRawDeck(
       missing.push(path);
       continue;
     }
-    const keys = path.split(".");
-    let node = raw as unknown as Record<string, unknown>;
-    for (const k of keys.slice(0, -1))
-      node = node[k] as Record<string, unknown>;
-    node[keys[keys.length - 1]] = text;
+    setPath(raw, path, text);
   }
   for (const term of raw.glossary) {
     const marks = a.marks?.[term.id];
@@ -433,6 +441,59 @@ const ENGLISH_RETRY =
 const VIETNAMESE_RETRY =
   'Fix only what the reasons name and keep every other string exactly as it was. "slide N" in a reason is the keys under "slides.(N-1)", and "term X" is the glossary entry with id X. Rewrite each quoted text that is over its cap to well under the cap, dropping a clause rather than a fact. For a term whose marks are not found, write the term into one of those lede, idea or takeaway strings and mark it. Return the full {"strings","marks"} object again, with every key, as strict JSON.';
 
+const CAP_REASON_RE =
+  /^.+ is (\d+) chars, cap (\d+): cut at least \d+ chars from "(.*)"$/s;
+
+/** How a language's answer exposes its strings by path, and how one is replaced. */
+interface AnswerFields {
+  strings(answer: unknown): Record<string, string>;
+  patch(answer: unknown, path: string, text: string): void;
+}
+
+/**
+ * The fields to shorten when every reason is a cap, by path, or null when a
+ * reason is anything else or its text is not found. A full-deck retry
+ * rewrote fields that had passed and broke them (2026-12-14: 04464, 13700,
+ * 05701), so a deck that is only too long gets these fields rewritten alone.
+ */
+function capOnlyFields(
+  answer: unknown,
+  reasons: string[],
+  fields: AnswerFields
+): { path: string; cap: number; text: string }[] | null {
+  const strings = Object.entries(fields.strings(answer));
+  const out: { path: string; cap: number; text: string }[] = [];
+  for (const reason of reasons) {
+    const m = CAP_REASON_RE.exec(reason);
+    if (!m) return null;
+    const hits = strings.filter(
+      ([, v]) => v.replace(/\s+/g, " ").trim() === m[3]
+    );
+    if (!hits.length) return null;
+    for (const [path] of hits)
+      if (!out.some((o) => o.path === path))
+        out.push({ path, cap: Number(m[2]), text: m[3] });
+  }
+  return out.length ? out : null;
+}
+
+function shortenMessages(
+  system: ChatMessage,
+  over: { path: string; cap: number; text: string }[]
+): ChatMessage[] {
+  return [
+    system,
+    {
+      role: "user",
+      content: `Each text below is over its length cap in characters. Rewrite each one shorter, in the same language, keeping its meaning, every number and every model, method or term name it contains; drop a clause rather than a fact. Aim for the target.
+
+${over.map((o) => `- ${o.path} (cap ${o.cap}, target ${Math.floor(o.cap * 0.85)}): ${JSON.stringify(o.text)}`).join("\n")}
+
+Respond with strict JSON only: {"strings":{"${over[0].path}":"..."}} with exactly these keys.`,
+    },
+  ];
+}
+
 function retryMessages(
   messages: ChatMessage[],
   content: string,
@@ -460,27 +521,44 @@ async function attemptLoop(
   env: Env,
   messages: ChatMessage[],
   parse: (raw: unknown) => DeckParse,
-  retryNote: string
+  retryNote: string,
+  fields: AnswerFields
 ): Promise<DeckRun> {
   const attempts: DeckAttempt[] = [];
   let sent = messages;
+  /** The rejected answer whose over-cap fields the next attempt rewrites. */
+  let shortening: { answer: unknown; paths: string[] } | null = null;
+  let chain = parseModels(env.ANYROUTER_PAPER_DECK_MODEL);
   for (let n = 1; n <= DECK_ATTEMPTS; n++) {
     const started = Date.now();
     try {
       const result = await callAnyrouter(env, sent, {
         json: true,
-        modelSpec: env.ANYROUTER_TLDR_MODEL,
-        task: "tldr",
+        modelSpec: chain.join(","),
+        task: "paper-deck",
         sensitive: true,
         timeoutMs: DECK_TIMEOUT_MS,
         maxSliceMs: Math.max(TLDR_SLICE_MAX_MS, DECK_TIMEOUT_MS),
-        firstTokenMs: TLDR_FIRST_TOKEN_MS,
+        firstTokenMs: DECK_FIRST_TOKEN_MS,
         maxTokens: DECK_MAX_TOKENS,
       });
       let parsed: DeckParse;
+      let json = true;
+      let answer: unknown = null;
       try {
-        parsed = parse(parseJson(result.content));
+        answer = parseJson(result.content);
+        if (shortening) {
+          const short = (answer as { strings?: Record<string, unknown> })
+            ?.strings;
+          answer = structuredClone(shortening.answer);
+          for (const path of shortening.paths) {
+            const text = short?.[path];
+            if (typeof text === "string") fields.patch(answer, path, text);
+          }
+        }
+        parsed = parse(answer);
       } catch {
+        json = false;
         parsed = { ok: false, reasons: ["not valid JSON"] };
       }
       attempts.push({
@@ -495,7 +573,18 @@ async function attemptLoop(
         rejected: parsed.ok ? null : result.content,
       });
       if (parsed.ok) return { deck: parsed.deck, attempts };
-      sent = retryMessages(messages, result.content, parsed.reasons, retryNote);
+      // The retry starts after the model that wrote the rejected deck, so a free model that answers but misses the checks cannot use up both attempts.
+      chain = chain.slice(
+        Math.min(chain.indexOf(result.model) + 1, chain.length - 1)
+      );
+      const over = json ? capOnlyFields(answer, parsed.reasons, fields) : null;
+      shortening = over ? { answer, paths: over.map((o) => o.path) } : null;
+      // Broken JSON has no fields to fix, and quoting it back got the same broken answer (17181, 2026-12-14), so it gets a fresh try.
+      sent = over
+        ? shortenMessages(messages[0], over)
+        : json
+          ? retryMessages(messages, result.content, parsed.reasons, retryNote)
+          : messages;
     } catch (error) {
       attempts.push({
         ok: false,
@@ -519,7 +608,11 @@ export function writeEnglishDeck(env: Env, input: DeckInput): Promise<DeckRun> {
     env,
     messages,
     (raw) => parseDeck(raw, "en", evidence),
-    ENGLISH_RETRY
+    ENGLISH_RETRY,
+    {
+      strings: (raw) => deckStrings(raw),
+      patch: (raw, path, text) => setPath(raw, path, text),
+    }
   );
 }
 
@@ -555,6 +648,17 @@ export async function writeVietnameseDeck(
       const issues = vietnameseDraftIssues(en, parsed.deck, rules);
       return issues.length ? { ok: false, reasons: issues } : parsed;
     },
-    VIETNAMESE_RETRY
+    VIETNAMESE_RETRY,
+    {
+      strings: (answer) =>
+        Object.fromEntries(
+          Object.entries(
+            (answer as { strings?: Record<string, unknown> })?.strings ?? {}
+          ).filter((e): e is [string, string] => typeof e[1] === "string")
+        ),
+      patch: (answer, path, text) => {
+        (answer as { strings: Record<string, string> }).strings[path] = text;
+      },
+    }
   );
 }
