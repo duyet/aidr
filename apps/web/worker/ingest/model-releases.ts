@@ -1,5 +1,10 @@
 import { resolveAnnouncements } from "../model-releases/announcements.js";
 import { resolveAnyRouter } from "../model-releases/anyrouter.js";
+import {
+  describeModelSpecs,
+  EMPTY_MODEL_SPECS,
+  resolveModelSpecs,
+} from "../model-releases/model-specs.js";
 import { resolveOrgAvatars } from "../model-releases/org-avatars.js";
 import { releaseFactsOf, writeModelReleases } from "../model-releases/store.js";
 import { recordStep } from "../run-stats.js";
@@ -42,6 +47,14 @@ export async function collectModelReleases(
     { steps }
   );
   recordStep(steps, "model-anyrouter", `${anyrouter} updated`);
+  const specs = await safeStep(
+    step,
+    "model-specs",
+    EMPTY_MODEL_SPECS,
+    () => resolveModelSpecs(env.DB, Math.floor(Date.now() / 1000)),
+    { steps }
+  );
+  recordStep(steps, "model-specs", describeModelSpecs(specs));
   const announcements = await safeStep(
     step,
     "model-announcements",

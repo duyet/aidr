@@ -2674,7 +2674,7 @@ object to the item they already emit, so the feed costs no fetch.
 | `released_at`                       | `createdAt`                                                                  | `created`                                   |
 | `license`                           | `cardData.license` (`license_name` when `other`), else the `license:` tag    | none                                        |
 | `params`                            | `safetensors.total` (every tensor, so `Qwen4-35B-A3B` reads 57B)             | none                                        |
-| `context_tokens`                    | none                                                                         | `context_length`                            |
+| `context_tokens`                    | none (filled from `config.json`, see "Context window and price")             | `context_length`                            |
 | `price_in_per_m`, `price_out_per_m` | none                                                                         | `pricing.prompt`, `pricing.completion` x 1M |
 | `task`                              | `pipeline_tag`                                                               | `architecture.modality`                     |
 | `benchmarks`                        | `cardData["model-index"]` results, only registry benchmarks (see Benchmarks) | none                                        |
@@ -2792,8 +2792,9 @@ fallback. The frontier is `paretoFrontier` in
 its score beats every cheaper one; equal cost and score are all kept.
 The cost axis is `cost_per_task` where a source states it (ARC-AGI-2 today)
 or the listed price per 1M tokens (input and output blended 3:1). Prices
-are stored for very few models in production, so the price view is
-sparse until more are filled in.
+come from OpenRouter or AnyRouter for the models those catalogs list (see
+"Context window and price"), so the price view covers 136 of 1388 models,
+and the old Epoch history stays empty.
 
 **AnyRouter page.** `anyrouter_id` (migration 0102) is the id AnyRouter's
 public catalog (`GET https://anyrouter.dev/api/v1/models`) lists a model
@@ -2814,6 +2815,90 @@ nothing, so the stored ids stay and no pipeline error is filed. `/api/models` gi
 request never reaches AnyRouter. The web `/models` list and the app's release
 screen show an "AnyRouter" link only when it is set. A link is not a ranking
 input and changes no score.
+
+**Context window and price.** Only a new OpenRouter listing stated them, so on
+2026-12-14 production had a window and a price for 1 of 1388 models, and the
+other 1267 are Epoch AI history rows no listing names. The `model-specs` step
+(`worker/model-releases/model-specs.ts`, after `model-anyrouter`) fills what
+is still null, in this order, and the first source to state a value keeps it
+(each `UPDATE` repeats `IS NULL` in its WHERE, so a rerun writes nothing and
+the OpenRouter listing's own upsert is never undone):
+
+1. **OpenRouter's catalog** (`GET https://openrouter.ai/api/v1/models`, one
+   request, no key): `context_length`, and the base `pricing.prompt` and
+   `completion` per token x 1M (an `overrides` tier above a prompt size is
+   ignored; a pair of zeros or a negative price is not a price). Prices come
+   only from here. A model matches by the repo in `hugging_face_id` (a `hf:`
+   key), the id AnyRouter linked, the id its key spells (the squash rule of
+   AnyRouter, unique ids only), or the same lab by `modelIdentity` (`mistral`
+   is `mistralai`) and the same name with only letters and digits. An entry
+   whose name differs by a plus sign never matches (Epoch's key for "Command A+"
+   squashes to "Command A"'s). There is no partial or fuzzy match; models no
+   entry names are counted as unmatched.
+2. **AnyRouter's catalog** (the one `model-anyrouter` reads, fetched again in
+   this step because a step result is not shared): the same match, window only.
+   AnyRouter's `context_length` is the longest window of any backend it routes
+   to (GPT-4o reads 1,048,576, OpenAI states 128,000), so it counts only when
+   more than half of the backends that state a window state that one. Its
+   prices are never read: `pricing` adds its margin (Claude Fable 5 is 11
+   there, 10 at OpenRouter) or is 0 on a free tier, and `list_pricing` is
+   wrong for some labs (Gemini 4 Carbon reads 2/10, Google lists 4/20; GPT-5
+   Pro reads 12/96, OpenAI lists 15/120).
+3. **The repo's `config.json`** for a model with a Hugging Face
+   `weights_url` (`https://huggingface.co/<repo>/resolve/main/config.json`):
+   `max_position_embeddings` of the config or its `text_config` / `llm_config`,
+   or `rope_scaling.original_max_position_embeddings` x `factor` when that is
+   longer (a Llama 3 config already holds the scaled 131072, so 8192 x 8 never
+   lowers it). Ten repos a run at most, newest first; a repo is asked once
+   (`config_checked_at`, written whether or not it gave a window, so a gated
+   repo or a music or image model is not asked every run) and again after 30
+   days. A 429, a 5xx or a network error is not recorded and ends the run's
+   reads. A repo with a window is never asked again. An encoder or embedding
+   model states its own limit (NASA's BERT reads 514), which is that model's
+   input length, not a chat window.
+
+The two catalogs (0.9 MB and 3.4 MB) are fetched only when a row that still
+lacks a window or price has not been looked up in them for a day
+(`catalog_checked_at`, `CATALOG_RECHECK_SEC`). About 1,250 rows stay empty
+for good, so without it every 30-minute run would fetch and parse both; with
+it they cost one fetch a day, and a new model is looked up on the next run.
+
+`context_source` (`anyrouter`, `openrouter`, `hf-config`) says where a filled
+window came from; NULL beside a value means the OpenRouter listing wrote it
+(migration 0107). A price is OpenRouter's listed price: the lab's own for a
+closed model (checked for OpenAI, Anthropic, Google and Z.ai), a host's for an
+open one (DeepSeek-V4-Pro reads 0.83 input there, DeepSeek's page lists less).
+The run's steps record `N missing; openrouter M matched, K unmatched, ...`.
+
+Cost: at steady state about 1250 models stay empty for good (Epoch's older and
+non-text rows), so every run makes one OpenRouter request (0.9 MB) and one
+AnyRouter request (3.4 MB, a second one beside `model-anyrouter`'s) and parses
+both, whether or not anything changes; the step is skipped only when no stored
+model lacks a window or a price. Config requests are at most ten a run, and
+D1 writes only rows that change, so a second run writes nothing.
+
+Measured on 2026-12-14 with the real code over the live catalogs and Hugging
+Face, on an in-memory copy of the 1388 production models (15 runs, 107 config
+requests: 83 answered 200, 13 gated, 11 missing), share of models with a value:
+
+| set                | window before | window after | price before | price after |
+| ------------------ | ------------- | ------------ | ------------ | ----------- |
+| all 1388           | 1 (0.1%)      | 221 (15.9%)  | 1 (0.1%)     | 136 (9.8%)  |
+| released last 90 d | 1 of 70       | 32 (45.7%)   | 1 of 70      | 26 (37.1%)  |
+| flagship, 237      | 1 (0.4%)      | 106 (44.7%)  | 1 (0.4%)     | 83 (35.0%)  |
+
+Windows by source: OpenRouter 135, AnyRouter 28, config 57; prices:
+OpenRouter 135. OpenRouter named 135 of the 1387 models still empty, AnyRouter
+40 more (28 with a window most of its backends agree on). Most of the 70
+releases of the last 90 days that stay empty are image, voice, video and music
+models, which have no window. Spot-checked against the labs' own pages: GPT-5
+(400,000; $1.25 and $10), GPT-4o (128,000; $2.50 and $10), GPT-4.1
+(1,047,576; $2 and $8), GPT-5.5 (1,050,000; $5 and $30), GLM-5.1 (204,800 for
+the page's 200K; $1.40 and $4.40), Claude Fable 5.2 ($8 and $40), Claude Opus
+5.5 ($4 and $20), Claude Opus 4 ($15 and $75, 200K), and three config windows
+(Nanbeige4.3-3B 524,288, Hy3 262,144, Solar Open 100B 131,072) against their
+cards. One was wrong and is now guarded: "Command A+" took Command A's 256,000
+(Cohere lists 128,000).
 
 **Official post.** `announcement_url` (migration 0103) is the lab's own
 release post, shown as "Official post" ("Bài công bố") on `/models`. It
@@ -3053,8 +3138,12 @@ filtered page is never empty while an older match exists. The client sends
 the same filters with `before=<next_before>` for the next page. `facets`
 describe the whole history, not the current filter, so the sheet's counts do
 not move while a reader picks. On 2026-12-14 production stated `context_tokens`
-for 1 of 1388 models, so `ctx_*` leaves almost every row out until more
-context windows are known; `facets.context.known` says how many are.
+for 1 of 1388 models; the `model-specs` step (below) brings that to about 221,
+and `facets.context.known` says how many are known. The rest, mostly Epoch's
+older and non-text models, never pass a `ctx_*` bound. The app offers the
+Context section from 20 known models (`ModelFacets.minKnownContext`), with
+three floors (128K, 200K, 1M) that, over the 221 known values, keep 171, 139
+and 82 models (77%, 63%, 37%).
 
 Paging. Without `days`, `/api/models` returns one page of the history:
 `filter` `all` | `upstream` | `flagship` applied in SQL, `limit`

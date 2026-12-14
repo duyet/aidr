@@ -67,13 +67,13 @@ function str(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function rec(value: unknown): Record<string, unknown> {
+export function rec(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
 }
 
-function positive(value: unknown): number | null {
+export function positive(value: unknown): number | null {
   const n =
     typeof value === "number" ? value : Number(str(value) || Number.NaN);
   return Number.isFinite(n) && n > 0 ? n : null;

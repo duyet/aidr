@@ -18,26 +18,32 @@ const FETCH_TIMEOUT_MS = 15_000;
 /** Statements per D1 batch. */
 const UPDATE_BATCH = 100;
 
+/** A catalog entry with its id. */
+export interface CatalogEntry {
+  id: string;
+  [field: string]: unknown;
+}
+
 /**
- * The model ids AnyRouter lists. Throws on a failed request or a body that
+ * The models AnyRouter lists. Throws on a failed request or a body that
  * is not a non-empty list, so an outage or a changed shape is never stored
  * as "AnyRouter lists nothing".
  */
-export async function fetchAnyRouterIds(
+export async function fetchAnyRouterCatalog(
   fetcher: typeof fetch = fetch
-): Promise<string[]> {
+): Promise<CatalogEntry[]> {
   const res = await fetcher(CATALOG_URL, {
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     headers: { Accept: "application/json", "User-Agent": SOURCE_USER_AGENT },
   });
   if (!res.ok) throw new Error(`anyrouter catalog returned ${res.status}`);
   const body = (await res.json()) as { data?: unknown };
-  const ids = (Array.isArray(body.data) ? body.data : []).flatMap((m) => {
+  const entries = (Array.isArray(body.data) ? body.data : []).flatMap((m) => {
     const id = (m as { id?: unknown } | null)?.id;
-    return typeof id === "string" && id ? [id] : [];
+    return typeof id === "string" && id ? [m as CatalogEntry] : [];
   });
-  if (ids.length === 0) throw new Error("anyrouter catalog lists no model");
-  return ids;
+  if (entries.length === 0) throw new Error("anyrouter catalog lists no model");
+  return entries;
 }
 
 /**
@@ -117,7 +123,7 @@ export async function resolveAnyRouter(
   if (rows.length === 0) return 0;
   let ids: string[];
   try {
-    ids = await fetchAnyRouterIds(fetcher);
+    ids = (await fetchAnyRouterCatalog(fetcher)).map((entry) => entry.id);
   } catch (error) {
     console.warn(
       "anyrouter-catalog:",
