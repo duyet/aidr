@@ -10,6 +10,7 @@ import {
 import { storyPath } from "../../lib/slug";
 import type { Lang } from "../../lib/types";
 import { PaperDiagram } from "./PaperDiagram";
+import { PaperThumb } from "./PaperThumb";
 
 export function formatPaperDate(date: string, lang: Lang): string {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString(
@@ -71,46 +72,56 @@ export function PaperOfDayView({
   const why = whyPicked(paper, lang);
   return (
     <article className="flex flex-col gap-5">
-      <header className="flex flex-col gap-2.5">
-        <p className={`${EYEBROW} flex flex-wrap items-center gap-x-3 gap-y-1`}>
-          <a
-            href={withLang(PAPERS_INDEX_PATH, lang)}
-            className="inline-flex items-center gap-1 rounded-full bg-signal px-2 py-0.5 font-sans text-[11px] font-bold uppercase tracking-[0.08em] text-signal-ink"
+      <header className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-[minmax(0,1fr)_17rem] sm:items-start">
+        <div className="flex flex-col gap-2.5">
+          <p
+            className={`${EYEBROW} flex flex-wrap items-center gap-x-3 gap-y-1`}
           >
-            <FileText aria-hidden className="size-3" strokeWidth={2.5} />
-            {vi ? "Bài báo của ngày" : "Paper of the day"}
-          </a>
-          <time dateTime={paper.date} className="tabular-nums">
-            {formatPaperDate(paper.date, lang)}
-          </time>
-          <span>
-            {vi ? "Bản thảo, chưa bình duyệt" : "Preprint, not peer reviewed"}
-          </span>
-        </p>
-        <Heading className={PAGE_TITLE}>{paperTitleFor(paper, lang)}</Heading>
-        {authors ? (
-          <p className="text-[calc(14px*var(--reader-font-size,1))] text-muted-foreground">
-            {authors}
+            <a
+              href={withLang(PAPERS_INDEX_PATH, lang)}
+              className="inline-flex items-center gap-1 rounded-full bg-signal px-2 py-0.5 font-sans text-[11px] font-bold uppercase tracking-[0.08em] text-signal-ink"
+            >
+              <FileText aria-hidden className="size-3" strokeWidth={2.5} />
+              {vi ? "Bài báo của ngày" : "Paper of the day"}
+            </a>
+            <time dateTime={paper.date} className="tabular-nums">
+              {formatPaperDate(paper.date, lang)}
+            </time>
+            <span>
+              {vi ? "Bản thảo, chưa bình duyệt" : "Preprint, not peer reviewed"}
+            </span>
           </p>
-        ) : null}
-        <p className="flex flex-wrap gap-2 pt-1">
-          <a
-            href={paper.paper_url}
-            target="_blank"
-            rel="noopener"
-            className="chip"
-          >
-            {paper.paper_id
-              ? `arXiv ${paper.paper_id}`
-              : vi
-                ? "Đọc bài báo"
-                : "Read the paper"}
-            <ArrowUpRight aria-hidden className="size-3.5" />
-          </a>
-          <a href={storyPath({ id: paper.item_id }, lang)} className="chip">
-            {vi ? "Tin trên AI;DR" : "Story on AI;DR"}
-          </a>
-        </p>
+          <Heading className={PAGE_TITLE}>{paperTitleFor(paper, lang)}</Heading>
+          {authors ? (
+            <p className="text-[calc(14px*var(--reader-font-size,1))] text-muted-foreground">
+              {authors}
+            </p>
+          ) : null}
+          <p className="flex flex-wrap gap-2 pt-1">
+            <a
+              href={paper.paper_url}
+              target="_blank"
+              rel="noopener"
+              className="chip"
+            >
+              {paper.paper_id
+                ? `arXiv ${paper.paper_id}`
+                : vi
+                  ? "Đọc bài báo"
+                  : "Read the paper"}
+              <ArrowUpRight aria-hidden className="size-3.5" />
+            </a>
+            <a href={storyPath({ id: paper.item_id }, lang)} className="chip">
+              {vi ? "Tin trên AI;DR" : "Story on AI;DR"}
+            </a>
+          </p>
+        </div>
+        <PaperThumb
+          src={paper.thumbnail_url}
+          title={paper.title}
+          paperId={paper.paper_id}
+          className="sm:order-last"
+        />
       </header>
       {explainer ? (
         <>
