@@ -77,6 +77,7 @@ targets:
     platform: iOS
     sources:
       - path: AIDRKitTests
+      - path: ../web/src/lib/fixtures/summary-length-cases.json
     dependencies:
       - target: AIDR
       - package: AIDRKit

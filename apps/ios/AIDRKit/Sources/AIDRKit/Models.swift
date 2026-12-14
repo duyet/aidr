@@ -167,6 +167,11 @@ public struct Item: Decodable, Sendable, Equatable, Identifiable {
   public var titleVi: String?
   public var summary: String?
   public var summaryVi: String?
+  public var summaryVeryShort: String?
+  public var summaryVeryShortVi: String?
+  public var summaryMedium: String?
+  public var summaryMediumVi: String?
+  public var summaryLengthsV: Int?
   public var category: String?
   public var publishedAt: Int64?
   public var points: Int?
@@ -182,7 +187,8 @@ public struct Item: Decodable, Sendable, Equatable, Identifiable {
   public var media: [MediaAsset]
 
   enum CodingKeys: String, CodingKey {
-    case id, url, title, titleVi, summary, summaryVi, category, publishedAt, points, comments
+    case id, url, title, titleVi, summary, summaryVi, summaryVeryShort, summaryVeryShortVi, summaryMedium
+    case summaryMediumVi, summaryLengthsV, category, publishedAt, points, comments
     case rankScore, sourceId, sourceLang, tags, imageUrl, voteNet, sources, permalink, mediaManifest
   }
 
@@ -194,6 +200,11 @@ public struct Item: Decodable, Sendable, Equatable, Identifiable {
     titleVi = try c.decodeIfPresent(String.self, forKey: .titleVi)
     summary = try c.decodeIfPresent(String.self, forKey: .summary)
     summaryVi = try c.decodeIfPresent(String.self, forKey: .summaryVi)
+    summaryVeryShort = try? c.decodeIfPresent(String.self, forKey: .summaryVeryShort)
+    summaryVeryShortVi = try? c.decodeIfPresent(String.self, forKey: .summaryVeryShortVi)
+    summaryMedium = try? c.decodeIfPresent(String.self, forKey: .summaryMedium)
+    summaryMediumVi = try? c.decodeIfPresent(String.self, forKey: .summaryMediumVi)
+    summaryLengthsV = try? c.decodeIfPresent(Int.self, forKey: .summaryLengthsV)
     category = try c.decodeIfPresent(String.self, forKey: .category)
     publishedAt = try c.decodeIfPresent(Int64.self, forKey: .publishedAt)
     points = try c.decodeIfPresent(Int.self, forKey: .points)

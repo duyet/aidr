@@ -48,6 +48,12 @@ public enum ReaderDigestView: String, Codable, CaseIterable, Sendable {
   case rows2, rows3
 }
 
+public enum ReaderSummaryLength: String, Codable, CaseIterable, Sendable {
+  case veryShort = "very_short"
+  case short
+  case medium
+}
+
 public struct ReaderPrefs: Codable, Hashable, Sendable {
   public static let digestCounts = [8, 12, 16]
 
@@ -67,6 +73,7 @@ public struct ReaderPrefs: Codable, Hashable, Sendable {
   public var interests: Set<ReaderInterest> = []
   public var onlyMyTopics: Bool = false
   public var timeline: TodayTimeline = .news
+  public var summaryLength: ReaderSummaryLength = .short
 
   public var topicFilter: Set<ReaderInterest> { onlyMyTopics ? interests : [] }
 
@@ -93,6 +100,7 @@ public struct ReaderPrefs: Codable, Hashable, Sendable {
     interests = Set(names.compactMap(ReaderInterest.init(rawValue:)))
     onlyMyTopics = (try? c.decodeIfPresent(Bool.self, forKey: .onlyMyTopics)) ?? d.onlyMyTopics
     timeline = (try? c.decodeIfPresent(TodayTimeline.self, forKey: .timeline)) ?? d.timeline
+    summaryLength = (try? c.decodeIfPresent(ReaderSummaryLength.self, forKey: .summaryLength)) ?? d.summaryLength
   }
 }
 
