@@ -1,0 +1,122 @@
+{
+  "id": "134617",
+  "arxiv_id": "2612.05429",
+  "source": "arxiv",
+  "source_url": null,
+  "url_abs": "https://arxiv.org/abs/2612.05429",
+  "url_pdf": "https://arxiv.org/pdf/2612.05429.pdf",
+  "title": "Vidu S3: Real-Time Interaction, Editing, and Code-Driven Gaming",
+  "abstract": "We present Vidu S3, a family of models for character interaction, video editing, and code-driven gaming. Each uses a large mixture-of-experts backbone and outputs 1080p video in real time on consumer GPUs. Vidu S3-Avatar generates character videos from speech, text instructions, and visual references. Users can ask characters to move, handle objects, or change clothes and backgrounds during a stream. Vidu S3-Editing edits incoming video streams, covering clothing changes, style transfer, background replacement, subject replacement, local editing, and visual effects. Vidu S3-Game turns game descriptions into playable worlds: agents write and update the game code, while a streaming video model renders low-fidelity RGB gameplay in a chosen visual style. All three models support synchronized left- and right-eye views for spatial interaction. Starting December 7, 2026, the model weights will be available on Hugging Face (https://huggingface.co/GensPI/Vidu-S3) and the code on GitHub (https://github.com/shengshu-ai/Vidu-S3).",
+  "authors": ["Jintao Zhang", "Kai Jiang", "Jintao Chen"],
+  "published": "2026-12-03",
+  "conference": null,
+  "conference_url_abs": null,
+  "conference_url_pdf": null,
+  "proceeding": null,
+  "conference_slug": null,
+  "conference_name": null,
+  "conference_award": null,
+  "version": "v1",
+  "is_latest_version": true,
+  "trending_rank": null,
+  "citation_count": 0,
+  "semantic_scholar_id": "4723c723d0310b982a17f9b9b8ea46bc5b74ea4c",
+  "citation_updated_at": "2026-12-13T15:34:06.983461Z",
+  "primary_category": "cs.CV",
+  "all_categories": ["cs.CV"],
+  "urls_extracted": true,
+  "tldr": "Vidu S3 combines real-time video generation, editing, and code-driven game rendering in a mixture-of-experts model family. It generates 1080p video on consumer GPUs, with streaming character interaction, video edits, and agent-written playable worlds.",
+  "num_pages": null,
+  "document_type": null,
+  "evaluated_benchmarks": [],
+  "page_title": "Vidu S3: Real-Time Interaction, Editing, and Code-Driven Gaming (arXiv:2612.05429) | Papers with Code",
+  "hf_models": ["https://huggingface.co/GensPI/Vidu-S3"],
+  "hf_datasets": [],
+  "hf_spaces": [],
+  "hf_artifact_summary": {
+    "model_count": 4,
+    "dataset_count": 0,
+    "space_count": 4,
+    "best_kind": "model",
+    "best_count": 4,
+    "best_url": "https://huggingface.co/models?other=arxiv:2612.05429"
+  },
+  "linked_hf_artifacts": null,
+  "has_official_implementation": true,
+  "code_repository_count": 1,
+  "repositories": null,
+  "project_pages": null,
+  "x_threads": null,
+  "tasks": [
+    {
+      "id": "865",
+      "name": "Code Generation",
+      "slug": "code-generation"
+    },
+    {
+      "id": "915",
+      "name": "Streaming Video Understanding",
+      "slug": "streaming-video-understanding"
+    },
+    {
+      "id": "906",
+      "name": "Talking Head Generation",
+      "slug": "talking-head-generation"
+    }
+  ],
+  "methods": [
+    {
+      "id": "1098",
+      "name": "Attention Sink",
+      "slug": "attention-sink",
+      "introduced_year": 2023,
+      "source_paper_id": "21113",
+      "source_url": "/paper/2309.17453",
+      "source_title": "Efficient Streaming Language Models with Attention Sinks",
+      "code_snippet_url": "https://github.com/mit-han-lab/streaming-llm"
+    },
+    {
+      "id": "1216",
+      "name": "Diffusion Forcing",
+      "slug": "diffusion-forcing",
+      "introduced_year": 2024,
+      "source_paper_id": "33962",
+      "source_url": "/paper/2407.01392",
+      "source_title": "Diffusion Forcing: Next-token Prediction Meets Full-Sequence Diffusion",
+      "code_snippet_url": "https://github.com/buoyancy99/diffusion-forcing"
+    },
+    {
+      "id": "125",
+      "name": "Diffusion Transformer (DiT)",
+      "slug": "diffusion-transformer-dit",
+      "introduced_year": 2022,
+      "source_paper_id": "12095",
+      "source_url": "/paper/2212.09748",
+      "source_title": "Scalable Diffusion Models with Transformers",
+      "code_snippet_url": null
+    }
+  ],
+  "introduced_benchmarks": null,
+  "introduced_frameworks": null,
+  "predecessor_papers": null,
+  "successor_papers": null,
+  "organizations": [
+    {
+      "id": "1114",
+      "name": "GensPI",
+      "slug": "genspi",
+      "logo_url": "/api/v1/organizations/genspi/logo/e2c062abdeedb8d0c72740d5c3838f4bf351ae20c4685e9a51de2ba1113d5750.webp",
+      "source": "curation",
+      "added_by_hf_username": null
+    },
+    {
+      "id": "649",
+      "name": "Tsinghua University",
+      "slug": "tsinghua",
+      "logo_url": "/api/v1/organizations/tsinghua/logo/97f2b6f4da73cd0647ebb4b78057c733979c79b883ce14fea65fbbaf5fd507e0.webp",
+      "source": "openalex",
+      "added_by_hf_username": null
+    }
+  ],
+  "leaderboard_ranks": null
+}

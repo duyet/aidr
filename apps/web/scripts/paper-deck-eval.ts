@@ -48,6 +48,7 @@ import {
   writeEnglishDeck,
   writeVietnameseDeck,
 } from "../worker/papers/deck";
+import { arxivFullText } from "../worker/papers/dossier-parse";
 import { benchEnv, stubDb } from "./bench-env";
 
 type InputKind = "A" | "B";
@@ -105,58 +106,6 @@ function need(name: string): string {
 
 function readJson(file: string): any {
   return JSON.parse(readFileSync(file, "utf8"));
-}
-
-const ENTITIES: Record<string, string> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-  nbsp: " ",
-};
-
-function htmlText(html: string): string {
-  return html
-    .replace(/<math\b[^>]*alttext="([^"]*)"[\s\S]*?<\/math>/g, " $1 ")
-    .replace(/<(script|style|table|figure)\b[\s\S]*?<\/\1>/g, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e: string) =>
-      e[0] === "#"
-        ? String.fromCodePoint(
-            e[1] === "x" || e[1] === "X"
-              ? Number.parseInt(e.slice(2), 16)
-              : Number(e.slice(1))
-          )
-        : (ENTITIES[e] ?? m)
-    )
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-/** Top-level sections and figure captions of an arXiv HTML page (LaTeXML). */
-export function arxivFullText(
-  html: string
-): NonNullable<DeckInput["fulltext"]> {
-  const captions = [
-    ...html.matchAll(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/g),
-  ].map((m) => htmlText(m[1]));
-  const starts = [
-    ...html.matchAll(/<section id="S\d+" class="ltx_section">/g),
-  ].map((m) => m.index ?? 0);
-  const sections = starts.map((start, i) => {
-    const body = html.slice(start, starts[i + 1] ?? html.length);
-    const heading = htmlText(
-      /<h2[^>]*>([\s\S]*?)<\/h2>/.exec(body)?.[1] ?? ""
-    ).replace(/^\d+\s*/, "");
-    const text = [
-      ...body.matchAll(/<p\b[^>]*class="ltx_p"[^>]*>([\s\S]*?)<\/p>/g),
-    ]
-      .map((m) => htmlText(m[1]))
-      .join(" ");
-    return { heading, text };
-  });
-  return { sections, captions };
 }
 
 /** Sections of the Universal Brain Model PDF text, split on its numbered top-level headings. */

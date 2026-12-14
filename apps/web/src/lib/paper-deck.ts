@@ -6,13 +6,13 @@
  * terms itself so clients never parse markup.
  */
 import { looksVietnamese } from "./display-title";
+import type { SourceKind } from "./paper-source";
 import type { Lang } from "./types";
 
 export type TermId = string & { readonly __brand: "TermId" };
 
-/** \`PaperSource["kind"]\` of DESIGN.md §3; that union lands with the dossier (unit 3). */
-export type SourceKind =
-  "arxiv" | "hf" | "pwc" | "fulltext" | "repo" | "project" | "x";
+/** The kinds of `PaperSource` (src/lib/paper-source.ts). */
+export type { SourceKind };
 
 export type RichText = ({ text: string } | { text: string; term: TermId })[];
 
