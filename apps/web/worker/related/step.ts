@@ -101,6 +101,99 @@ export function buildRelatedRows(
   return out;
 }
 
+type RelatedKey = Pick<RelatedRow, "itemId" | "relatedId">;
+
+export interface RelatedWrites {
+  upserts: RelatedRow[];
+  deletes: RelatedKey[];
+}
+
+const beats = (a: RelatedRow, b: RelatedRow) =>
+  a.score !== b.score ? a.score > b.score : a.relatedId < b.relatedId;
+
+/**
+ * What changes the table. Each touched story keeps its best `max` rows over
+ * the stored ones and the new matches (score, then related id: the order of
+ * the SQL it replaces). A match is written only if it makes that set and
+ * differs from the stored row; a stored row is deleted only if it falls out.
+ * A match that would be written and pruned in the same batch is never sent.
+ */
+export function planRelatedWrites(
+  stored: readonly RelatedRow[],
+  matched: readonly RelatedRow[],
+  max: number
+): RelatedWrites {
+  const storedBy = new Map<string, Map<string, RelatedRow>>();
+  for (const row of stored) {
+    const rows = storedBy.get(row.itemId) ?? new Map<string, RelatedRow>();
+    storedBy.set(row.itemId, rows);
+    rows.set(row.relatedId, row);
+  }
+  const matchedBy = new Map<string, Map<string, RelatedRow>>();
+  for (const row of matched) {
+    const rows = matchedBy.get(row.itemId) ?? new Map<string, RelatedRow>();
+    matchedBy.set(row.itemId, rows);
+    rows.set(row.relatedId, row);
+  }
+  const plan: RelatedWrites = { upserts: [], deletes: [] };
+  for (const [itemId, fresh] of matchedBy) {
+    const had = storedBy.get(itemId) ?? new Map<string, RelatedRow>();
+    const merged = new Map([...had, ...fresh]);
+    const kept = [...merged.values()]
+      .sort((a, b) => (beats(a, b) ? -1 : beats(b, a) ? 1 : 0))
+      .slice(0, max);
+    const keptIds = new Set(kept.map((row) => row.relatedId));
+    for (const row of kept) {
+      const next = fresh.get(row.relatedId);
+      const old = had.get(row.relatedId);
+      if (
+        next &&
+        (!old ||
+          old.reason !== next.reason ||
+          old.org !== next.org ||
+          old.score !== next.score)
+      ) {
+        plan.upserts.push(next);
+      }
+    }
+    for (const relatedId of had.keys()) {
+      if (!keptIds.has(relatedId)) plan.deletes.push({ itemId, relatedId });
+    }
+  }
+  return plan;
+}
+
+async function loadStored(
+  env: Env,
+  itemIds: readonly string[]
+): Promise<RelatedRow[]> {
+  const out: RelatedRow[] = [];
+  for (const ids of chunk([...itemIds], 90)) {
+    const { results } = await env.DB.prepare(
+      `SELECT item_id, related_id, reason, org, score FROM story_related
+        WHERE item_id IN (${ids.map(() => "?").join(",")})`
+    )
+      .bind(...ids)
+      .all<{
+        item_id: string;
+        related_id: string;
+        reason: RelatedReason;
+        org: string | null;
+        score: number;
+      }>();
+    for (const r of results ?? []) {
+      out.push({
+        itemId: r.item_id,
+        relatedId: r.related_id,
+        reason: r.reason,
+        org: r.org,
+        score: r.score,
+      });
+    }
+  }
+  return out;
+}
+
 async function loadTargets(env: Env, nowSec: number): Promise<string[]> {
   const { results } = await env.DB.prepare(
     `SELECT i.id FROM items i
@@ -164,20 +257,23 @@ export async function ensureRelated(
      ON CONFLICT(item_id, related_id) DO UPDATE SET
        reason = excluded.reason, org = excluded.org, score = excluded.score`
   );
-  const prune = env.DB.prepare(
-    `DELETE FROM story_related WHERE item_id = ?1 AND related_id NOT IN (
-       SELECT related_id FROM story_related WHERE item_id = ?1
-        ORDER BY score DESC, related_id LIMIT ?2)`
+  const remove = env.DB.prepare(
+    "DELETE FROM story_related WHERE item_id = ? AND related_id = ?"
   );
   const mark = env.DB.prepare(
     "INSERT OR IGNORE INTO story_related_checked (item_id, checked_at) VALUES (?, ?)"
   );
   const touched = [...new Set(rows.map((r) => r.itemId))];
+  const plan = planRelatedWrites(
+    await loadStored(env, touched),
+    rows,
+    RELATED_MAX_ROWS
+  );
   const statements = [
-    ...rows.map((r) =>
+    ...plan.upserts.map((r) =>
       upsert.bind(r.itemId, r.relatedId, r.reason, r.org, r.score, nowMs)
     ),
-    ...touched.map((id) => prune.bind(id, RELATED_MAX_ROWS)),
+    ...plan.deletes.map((d) => remove.bind(d.itemId, d.relatedId)),
     ...targets.map((t) => mark.bind(t.id, nowMs)),
   ];
   for (const batch of chunk(statements, BATCH_SIZE)) {
