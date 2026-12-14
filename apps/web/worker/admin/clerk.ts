@@ -67,7 +67,9 @@ function claimRole(raw: Record<string, unknown>): string | undefined {
   return typeof role === "string" ? role : undefined;
 }
 
-function parseClerkClaims(raw: Record<string, unknown>): ClerkPayload | null {
+export function parseClerkClaims(
+  raw: Record<string, unknown>
+): ClerkPayload | null {
   const iss = typeof raw.iss === "string" ? raw.iss : null;
   const sub = typeof raw.sub === "string" ? raw.sub : null;
   const exp = typeof raw.exp === "number" ? raw.exp : null;

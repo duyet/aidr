@@ -1,5 +1,8 @@
 import { getRequestHeader } from "@tanstack/react-start/server";
-import type { ClerkPayload } from "../../worker/admin/clerk.js";
+import {
+  type ClerkPayload,
+  parseClerkClaims,
+} from "../../worker/admin/clerk.js";
 import type { Env } from "../../worker/types.js";
 
 function bearerToken(): string | null {
@@ -40,7 +43,11 @@ export async function requireClerkUser(): Promise<{
     const { auth } = await import("@clerk/tanstack-react-start/server");
     const session = await auth();
     if (session.userId) {
-      const claims = (session.sessionClaims ?? {}) as ClerkPayload;
+      const claims = parseClerkClaims(session.sessionClaims ?? {}) ?? {
+        sub: session.userId,
+        iss: "",
+        exp: 0,
+      };
       return {
         userId: session.userId,
         userName: displayName({ ...claims, sub: session.userId }),

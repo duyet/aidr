@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { type ClerkPayload, isClerkAdmin } from "../admin/clerk.js";
+import {
+  type ClerkPayload,
+  isClerkAdmin,
+  parseClerkClaims,
+} from "../admin/clerk.js";
 import type { Env } from "../types.js";
 
 function makeEnv(overrides: Partial<Env> = {}): Env {
@@ -306,5 +310,24 @@ describe("a signed token's claims", () => {
       nbf: Math.floor(Date.now() / 1000) + 600,
     });
     expect(payload).toBeNull();
+  });
+});
+
+describe("parseClerkClaims", () => {
+  it("keeps a name claim", () => {
+    const parsed = parseClerkClaims({
+      sub: "user_1",
+      iss: "https://clerk.example",
+      exp: 123,
+      name: "Ada Lovelace",
+    });
+    expect(parsed?.name).toBe("Ada Lovelace");
+    expect(parsed?.sub).toBe("user_1");
+  });
+
+  it("returns null when sub is missing", () => {
+    expect(
+      parseClerkClaims({ iss: "https://clerk.example", exp: 123 })
+    ).toBeNull();
   });
 });
