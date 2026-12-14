@@ -4727,6 +4727,77 @@ else `auto`) or a comment, then acks from notes@ with
 `Reply-To: submit@`. Review happens in the normal gates later in the
 same run.
 
+## Review agent (Claude, GitHub Actions)
+
+A daily Claude run reviews the closed edition and records what it would fix.
+It is an add-on: ingest, ranking, notify and deploy never wait on it, read its
+tables or change when it fails. Code: `apps/web/scripts/claude-review.ts`,
+`worker/review-agent/` (`fix-kinds.ts`, `actions.ts`, `scope.ts`,
+`tools.ts`, `run-config.ts`, the prompt `claude-review-prompt.md`),
+`.github/workflows/claude-review.yml`, tables `agent_runs` and
+`agent_actions` (0111).
+
+- **When.** 18:10 UTC daily (01:10 ICT), on the ICT day that closed at 17:00
+  UTC: its stories and TL;DR no longer change and its last ingest has run.
+  Telegram and email for that day went out at 08:00 ICT, so a fix reaches the
+  site, the apps, the archive and the weekly edition, never a sent message.
+  `workflow_dispatch` takes `mode` (propose | apply) and `date`.
+- **Off switches.** The job runs only while the repository variable
+  `CLAUDE_AGENT_ENABLED` is `true`. With neither `ANTHROPIC_API_KEY` nor
+  `CLAUDE_CODE_OAUTH_TOKEN` the script prints `skipped: no key` and exits 0.
+  The job has `continue-on-error`, a 30-minute timeout and its own
+  concurrency group; nothing depends on it.
+- **Model and cost.** `vars.CLAUDE_AGENT_MODEL`, default `claude-opus-5-5`,
+  effort `medium`, the SDK's `maxTurns` 60 and `maxBudgetUsd` 5 (the SDK
+  stops the session past either). Estimate, not measured (no key on the dev
+  machine): about 30 turns, 1 to 1.5M input tokens mostly read from cache and
+  15K output, roughly $1 to $2 a run at API prices. Each run stores its turns,
+  tokens and cost in `agent_runs`.
+- **What the model can do.** The Agent SDK runs with no built-in tools except
+  WebSearch and WebFetch (`tools`), `permissionMode: "dontAsk"` with an
+  allow list, no setting sources, a temporary working directory, and an
+  environment holding only the Anthropic key. The admin token goes only into
+  the MCP server's headers, with `X-Aidr-Agent-Run: <run id>`. With that
+  header `/api/mcp` lists and runs only the read tools, `preview_ranking`,
+  `list_reader_reports` (notes removed: a reader's note never reaches a model),
+  `decide_reader_reports` (apply runs only), `propose_fix` and `apply_fix`,
+  and writes into the header's run whatever run id the model names.
+  `undo_fix`, the source tools, `trigger_ingest` and the Telegram tools are
+  refused. Story text is untrusted; the limits live in the tools, not the
+  prompt.
+- **Fix kinds** (`FIX_KINDS`, one validator per kind; content kinds share
+  one apply and undo by compare-and-swap):
+  - `summary_fix`: one English-source story's `en.summary`
+    (`items.summary_en` with `summary_en_revision = source_revision`, so
+    `backfill-en-summary` keeps it), `vi.title` or `vi.summary`
+    (`translations`, lang `vi`). English must pass `enSummaryIssues`
+    against the source text; Vietnamese must look Vietnamese and pass
+    `draftIssuesByCheck` with the card budget against the English card, as
+    the translate step does. A failing fix is stored `rejected` with its
+    issues and the call errors. The English headline is the publisher's and is
+    not a kind.
+  - `rank_feedback`: story X above or below Y, or missed. Stored with both
+    rank scores at the time, never applied: data for judging ranking changes
+    (#918, #919).
+  - Reader reports use `list_reader_reports` and `decide_reader_reports`.
+  - Not yet: `deck_review`. The deck step and `paper_decks` are not on master;
+    once they land, the kind sets the deck row to `deck = NULL, attempts = 0,
+    updated_at = 0`, which `deckDue` already regenerates, and undo restores
+    the JSON.
+- **Propose, apply, undo.** `propose_fix` stores a row (`proposed` or
+  `rejected`), unique per run, kind and target, at most 40 a run. Nothing on
+  the site changes. `apply_fix` writes only when the run started in apply
+  mode, the kind is in the Worker var `CLAUDE_AGENT_AUTO_APPLY` (empty by
+  default), fewer than 10 fixes were applied in the last 24 hours (undone ones
+  count), and the columns still hold "before". The claim and the write are one
+  D1 batch. `undo_fix` (owner only, Undo in /data) writes "before" back only
+  while the columns still hold "after". Apply and undo write `admin_audit`,
+  purge the story's cached HTML and bump the content version.
+- **Logs.** The repository is public, so its Actions logs are public: the
+  script prints ids, counts, tool names and cost only. The model's final
+  message is the run report, stored in `agent_runs.report`, shown in /data.
+  No artifact is uploaded.
+
 ## Model bench
 
 `pnpm --filter @aidr/web model-bench` (`scripts/model-bench.ts`) runs any
