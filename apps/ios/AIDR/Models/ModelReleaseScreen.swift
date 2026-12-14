@@ -81,11 +81,13 @@ struct ModelReleaseScreen: View {
           .tracking(-0.3)
           .foregroundStyle(Palette.foreground)
           .fixedSize(horizontal: false, vertical: true)
-        Text("\(release.org) · \(TodayFormat.dayTitle(release.date, lang: lang) ?? release.date)")
-          .font(.inter(13.5, relativeTo: .footnote))
-          .foregroundStyle(Palette.mutedForeground)
-          .fixedSize(horizontal: false, vertical: true)
-        ModelKindBadge(kind: release.kind)
+        // The kind badge sits at the end of the line, and drops under it only when the line is full.
+        FlowLayout(spacing: Spacing.sm, lineSpacing: Spacing.xs) {
+          Text("\(release.org) · \(TodayFormat.dayTitle(release.date, lang: lang) ?? release.date)")
+            .font(.inter(13.5, relativeTo: .footnote))
+            .foregroundStyle(Palette.mutedForeground)
+          ModelKindBadge(kind: release.kind)
+        }
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -96,7 +98,7 @@ struct ModelReleaseScreen: View {
 
   /// Compare first, then the links out: "Official post", "Weights", "API page" and "AnyRouter", each with the logo of where it goes.
   private func actions(_ release: ModelRelease) -> some View {
-    let buttons = Group {
+    FlowLayout(spacing: Spacing.sm, lineSpacing: Spacing.xs) {
       Button { comparing = true } label: {
         Label(t("So sánh", "Compare"), systemImage: "arrow.left.arrow.right")
       }
@@ -104,7 +106,7 @@ struct ModelReleaseScreen: View {
       ForEach(ModelLinks.links(for: release)) { link in
         Button { web = StoryLink(url: link.url) } label: {
           HStack(spacing: Spacing.xs) {
-            ModelLinkLogo(link: link, org: release.org, logoURL: release.logoURL)
+            ModelLinkLogo(link: link)
             Text(link.title(lang))
           }
         }
@@ -112,11 +114,7 @@ struct ModelReleaseScreen: View {
         .accessibilityIdentifier("model-\(link.kind.rawValue)-link")
       }
     }
-    return ViewThatFits(in: .horizontal) {
-      HStack(spacing: Spacing.sm) { buttons }
-      VStack(alignment: .leading, spacing: 0) { buttons }
-    }
-    .buttonStyle(QuietButtonStyle())
+    .buttonStyle(QuietButtonStyle(compact: true))
     .font(.inter(13.5, .medium, relativeTo: .footnote))
   }
 
@@ -201,23 +199,55 @@ struct ModelReleaseScreen: View {
   }
 }
 
-/// The logo on a link pill: AnyRouter's mark, a bundled source mark, or the lab's logo (a letter tile when the lab has none).
+/// The logo on a link pill, 16 pt: AnyRouter's bundled mark, or the favicon of the site the link opens.
 /// The pill's own label names it for VoiceOver, so the logo itself is hidden.
 private struct ModelLinkLogo: View {
+  static let size: CGFloat = 16
   let link: ModelLink
-  let org: String
-  let logoURL: URL?
 
   var body: some View {
     Group {
       switch link.logo {
       case .asset(let name):
-        SourceMarkView(mark: SourceMark(id: link.logoName.lowercased(), name: link.logoName, asset: name), size: 18)
-      case .lab:
-        ProviderMark(org: org, logoURL: logoURL, size: 18, isDecorative: true)
+        SourceMarkView(mark: SourceMark(id: link.logoName.lowercased(), name: link.logoName, asset: name), size: Self.size)
+      case .favicon(let url):
+        FaviconView(url: url, size: Self.size)
       }
     }
     .accessibilityHidden(true)
+  }
+}
+
+/// A small rounded favicon, loaded through the app's image pipeline (memory and disk cache). A neutral globe
+/// stands in while it loads and when it fails.
+private struct FaviconView: View {
+  let url: URL
+  let size: CGFloat
+
+  @State private var image: UIImage?
+
+  var body: some View {
+    Group {
+      if let image {
+        Image(uiImage: image).resizable().interpolation(.high).scaledToFit()
+      } else {
+        Image(systemName: "globe")
+          .font(.system(size: size * 0.8, weight: .regular))
+          .foregroundStyle(Palette.quietForeground)
+      }
+    }
+    .frame(width: size, height: size)
+    .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+    .task(id: url) {
+      let pipeline = ImagePipeline.shared
+      if let hit = pipeline.cached(url, maxPixel: ImagePipeline.logo) {
+        image = hit.image
+        return
+      }
+      let loaded = await pipeline.load(url, maxPixel: ImagePipeline.logo)
+      if Task.isCancelled { return }
+      withAnimation(Motion.fade) { image = loaded?.image }
+    }
   }
 }
 

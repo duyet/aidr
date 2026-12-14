@@ -1,8 +1,7 @@
 import Foundation
 
 /// One link out of a model release, and the logo its pill wears. The logo comes from where the link
-/// goes: AnyRouter's mark for AnyRouter, a bundled source mark when the host has one (Hugging Face, GitHub,
-/// OpenAI ...), else the lab's own logo, which the view draws as a letter tile when the lab has none.
+/// goes: AnyRouter's mark for AnyRouter, else the favicon of the site the link opens.
 public struct ModelLink: Equatable, Sendable, Identifiable {
   public enum Kind: String, Sendable {
     case announcement, weights, api, anyrouter
@@ -11,14 +10,14 @@ public struct ModelLink: Equatable, Sendable, Identifiable {
   public enum Logo: Equatable, Sendable {
     /// A mark in the app's asset catalog.
     case asset(String)
-    /// The lab's logo (`ProviderMark`): its picture, or a letter tile.
-    case lab
+    /// The favicon of the site the link opens.
+    case favicon(URL)
   }
 
   public var kind: Kind
   public var url: URL
   public var logo: Logo
-  /// Who the logo stands for: "AnyRouter", the host's name or the lab.
+  /// Who the logo stands for: "AnyRouter", the host's name or the lab (read by VoiceOver when the text does not say).
   public var logoName: String
 
   public var id: String { kind.rawValue }
@@ -41,6 +40,15 @@ public struct ModelLink: Equatable, Sendable, Identifiable {
 }
 
 public enum ModelLinks {
+  /// The favicon of a link's site. Same source as the website's source icons (`src/lib/source-icon.ts`,
+  /// Google's favicon service), asked for 64 px so a 16 pt icon stays sharp at 3x. Nil for a URL with no host.
+  public static func faviconURL(for url: URL) -> URL? {
+    guard let host = url.host(percentEncoded: false)?.lowercased(), !host.isEmpty else { return nil }
+    var parts = URLComponents(string: "https://www.google.com/s2/favicons")
+    parts?.queryItems = [URLQueryItem(name: "domain", value: host), URLQueryItem(name: "sz", value: "64")]
+    return parts?.url
+  }
+
   /// The links of a release, one per kind, in the order the pills show: official post, weights, API page, AnyRouter.
   /// A kind no model of the release has is left out.
   public static func links(for release: ModelRelease) -> [ModelLink] {
@@ -54,10 +62,9 @@ public enum ModelLinks {
     return found.compactMap { kind, url in
       guard let url else { return nil }
       if kind == .anyrouter { return ModelLink(kind: kind, url: url, logo: .asset("mark-anyrouter"), logoName: "AnyRouter") }
-      if let mark = SourceMarks.mark(url: url.absoluteString), let asset = mark.asset {
-        return ModelLink(kind: kind, url: url, logo: .asset(asset), logoName: mark.name)
-      }
-      return ModelLink(kind: kind, url: url, logo: .lab, logoName: release.org)
+      let name = SourceMarks.mark(url: url.absoluteString)?.name ?? release.org
+      guard let favicon = faviconURL(for: url) else { return nil }
+      return ModelLink(kind: kind, url: url, logo: .favicon(favicon), logoName: name)
     }
   }
 }

@@ -22,15 +22,21 @@ struct ModelLinkTests {
     #expect(link.accessibilityLabel(.vi) == "AnyRouter", "the text already says AnyRouter: not read twice")
   }
 
-  @Test func aHostWithABundledMarkWearsIt() throws {
+  @Test func aLinkWearsTheFaviconOfItsSite() throws {
     let link = try #require(try Self.release(weights: "https://huggingface.co/fernlab/fern-3").links.first)
-    #expect(link.logo == .asset("mark-huggingface"))
+    #expect(link.logo == .favicon(URL(string: "https://www.google.com/s2/favicons?domain=huggingface.co&sz=64")!))
     #expect(link.accessibilityLabel(.en) == "Weights, Hugging Face")
   }
 
-  @Test func anUnknownHostFallsBackToTheLabLogoNeverABrokenImage() throws {
+  @Test func faviconURLNamesOnlyTheHostLowercased() throws {
+    let url = try #require(ModelLinks.faviconURL(for: URL(string: "https://OpenAI.com/index/gpt-6?x=1#top")!))
+    #expect(url.absoluteString == "https://www.google.com/s2/favicons?domain=openai.com&sz=64")
+    #expect(ModelLinks.faviconURL(for: URL(string: "mailto:a@b.c")!) == nil, "no host, no favicon")
+  }
+
+  @Test func anUnknownHostKeepsTheLabNameForVoiceOver() throws {
     let link = try #require(try Self.release(api: "https://labwire.news/api").links.first)
-    #expect(link.logo == .lab)
+    #expect(link.logo == .favicon(URL(string: "https://www.google.com/s2/favicons?domain=labwire.news&sz=64")!))
     #expect(link.logoName == "fernlab")
     #expect(link.accessibilityLabel(.vi) == "Trang API, fernlab")
   }
