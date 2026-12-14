@@ -21,10 +21,10 @@ struct ModelFilterSheet: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.xl) {
         header
-        section(t("Phát hành", "Releases")) { tier }
+        section(t("Bản phát hành", "Releases")) { tier }
         if !labs.isEmpty || !filter.labs.isEmpty { labsSection }
         section(t("Trọng số", "Weights")) { weights }
-        if facets?.offersContext ?? true {
+        if facets?.offersContext ?? false {
           section(t("Ngữ cảnh", "Context window")) {
             choices(ModelFilter.Context.allCases, selected: filter.context, id: "context", title: \.label) { filter.context = $0 }
           }

@@ -280,6 +280,7 @@ final class PapersJourneyTests: XCTestCase {
 
   @MainActor
   func testTheModelsFilterNarrowsByLabWeightsContextAndSizeOnTheServer() {
+    savedPrefs = true
     let app = launch()
     guard openModels(app) else { return }
     XCTAssertFalse(element(app, "settings-button").exists, "the sliders button on Models is the filter, not Settings")

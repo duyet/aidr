@@ -127,8 +127,8 @@ struct ModelReleasesScreen: View {
           }
         }
     }
-    .accessibilityLabel(lang.pick("Lọc model", "Filter models"))
-    .accessibilityValue(count == 0 ? "" : lang.pick("\(count) bộ lọc đang bật", "\(count) on"))
+    .accessibilityLabel("Filter models")
+    .accessibilityValue(count == 0 ? "" : "\(count) on")
     .accessibilityIdentifier("models-filter-button")
   }
 
