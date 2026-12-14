@@ -368,7 +368,12 @@ Respond with strict JSON only: {"strings":{"slides.0.kicker":"..."},"marks":{"te
 
 type Text = { title: string; summary: string };
 
-/** The house Vietnamese draft checks, per slide and per term. length and repeat stay off: they are tuned for news cards. */
+/**
+ * The house Vietnamese draft checks, per slide and per term. length and
+ * repeat stay off: they are tuned for news cards. A term name is not a
+ * headline, so echo and titleCase never judge it: the prompt keeps method
+ * names in English, and echo rejected them (unit1-results.md, run 4).
+ */
 export function vietnameseDraftIssues(
   en: Deck,
   vi: Deck,
@@ -393,8 +398,8 @@ export function vietnameseDraftIssues(
     if (v)
       pairs.push([
         `term ${g.id}`,
-        { title: g.term, summary: `${g.short} ${g.inPaper}` },
-        { title: v.term, summary: `${v.short} ${v.inPaper}` },
+        { title: "", summary: `${g.short} ${g.inPaper}` },
+        { title: "", summary: `${v.short} ${v.inPaper}` },
       ]);
   });
   return pairs.flatMap(([where, source, candidate]) =>
@@ -422,10 +427,17 @@ export interface DeckRun {
   attempts: DeckAttempt[];
 }
 
+const ENGLISH_RETRY =
+  "Fix only what the reasons name and keep every other field exactly as it was. Rewrite each quoted text that is over its cap to well under the cap, dropping a clause rather than a fact. For a term whose marks are not found, write the term exactly into a lede, idea or takeaway, or drop it from the glossary while at least 6 terms remain. Return the whole corrected deck as strict JSON.";
+
+const VIETNAMESE_RETRY =
+  'Fix only what the reasons name and keep every other string exactly as it was. "slide N" in a reason is the keys under "slides.(N-1)", and "term X" is the glossary entry with id X. Rewrite each quoted text that is over its cap to well under the cap, dropping a clause rather than a fact. For a term whose marks are not found, write the term into one of those lede, idea or takeaway strings and mark it. Return the full {"strings","marks"} object again, with every key, as strict JSON.';
+
 function retryMessages(
   messages: ChatMessage[],
   content: string,
-  reasons: string[]
+  reasons: string[],
+  note: string
 ): ChatMessage[] {
   return [
     messages[0],
@@ -439,7 +451,7 @@ Your previous answer was rejected:
 Previous answer:
 ${content}
 
-Fix only what the reasons name and keep every other field exactly as it was. Rewrite each quoted text that is over its cap to well under the cap, dropping a clause rather than a fact. For a term whose marks are not found, write the term exactly into a lede, idea or takeaway, or drop it from the glossary while at least 6 terms remain. Return the whole corrected deck as strict JSON.`,
+${note}`,
     },
   ];
 }
@@ -447,7 +459,8 @@ Fix only what the reasons name and keep every other field exactly as it was. Rew
 async function attemptLoop(
   env: Env,
   messages: ChatMessage[],
-  parse: (raw: unknown) => DeckParse
+  parse: (raw: unknown) => DeckParse,
+  retryNote: string
 ): Promise<DeckRun> {
   const attempts: DeckAttempt[] = [];
   let sent = messages;
@@ -482,7 +495,7 @@ async function attemptLoop(
         rejected: parsed.ok ? null : result.content,
       });
       if (parsed.ok) return { deck: parsed.deck, attempts };
-      sent = retryMessages(messages, result.content, parsed.reasons);
+      sent = retryMessages(messages, result.content, parsed.reasons, retryNote);
     } catch (error) {
       attempts.push({
         ok: false,
@@ -502,7 +515,12 @@ async function attemptLoop(
 
 export function writeEnglishDeck(env: Env, input: DeckInput): Promise<DeckRun> {
   const { messages, evidence } = englishDeckPrompt(input);
-  return attemptLoop(env, messages, (raw) => parseDeck(raw, "en", evidence));
+  return attemptLoop(
+    env,
+    messages,
+    (raw) => parseDeck(raw, "en", evidence),
+    ENGLISH_RETRY
+  );
 }
 
 export async function writeVietnameseDeck(
@@ -520,18 +538,23 @@ export async function writeVietnameseDeck(
     { role: "system", content: system },
     { role: "user", content: vietnameseDeckPrompt(input, en) },
   ];
-  return attemptLoop(env, messages, (answer) => {
-    const { raw, missing } = translatedRawDeck(en, answer);
-    if (missing.length)
-      return {
-        ok: false,
-        reasons: [
-          `strings missing or empty: ${missing.slice(0, 20).join(", ")}`,
-        ],
-      };
-    const parsed = parseDeck(raw, "vi", evidence, en);
-    if (!parsed.ok) return parsed;
-    const issues = vietnameseDraftIssues(en, parsed.deck, rules);
-    return issues.length ? { ok: false, reasons: issues } : parsed;
-  });
+  return attemptLoop(
+    env,
+    messages,
+    (answer) => {
+      const { raw, missing } = translatedRawDeck(en, answer);
+      if (missing.length)
+        return {
+          ok: false,
+          reasons: [
+            `strings missing or empty: ${missing.slice(0, 20).join(", ")}`,
+          ],
+        };
+      const parsed = parseDeck(raw, "vi", evidence, en);
+      if (!parsed.ok) return parsed;
+      const issues = vietnameseDraftIssues(en, parsed.deck, rules);
+      return issues.length ? { ok: false, reasons: issues } : parsed;
+    },
+    VIETNAMESE_RETRY
+  );
 }

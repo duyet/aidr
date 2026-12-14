@@ -652,11 +652,69 @@ function inputs(): void {
   }
 }
 
+const NUMBER_WORDS: Record<string, number> = {
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  twenty: 20,
+  hundred: 100,
+  thousand: 1000,
+  half: 0.5,
+  quarter: 0.25,
+  quarters: 0.75,
+  double: 2,
+  twice: 2,
+  triple: 3,
+};
+
+/**
+ * Numbers written as words on accepted English decks that the evidence
+ * states neither as the word nor as digits. parseDeck reads digits only, so
+ * this audit is the check for the rest. "one" is skipped: it is everywhere.
+ */
+function wordNumbers(): void {
+  const out = need("out");
+  const raw = need("raw");
+  const ubmText = readFileSync(need("ubm-text"), "utf8");
+  for (const r of readRuns(out)) {
+    if (r.lang !== "en" || !r.deck) continue;
+    const p = loadPaper(r.paper, raw, ubmText);
+    const evidence = deckEvidence(p[r.input]).evidence.text.toLowerCase();
+    const has = (re: RegExp) => re.test(evidence);
+    const found = new Set<string>();
+    const missing = new Set<string>();
+    for (const { text } of deckTextsOf(r.deck))
+      for (const w of text.toLowerCase().match(/\p{L}+/gu) ?? []) {
+        const value = NUMBER_WORDS[w];
+        if (value === undefined) continue;
+        found.add(w);
+        const digit = String(value).replace(".", "\\.");
+        if (
+          !has(new RegExp(`\\b${w}\\b`)) &&
+          !has(new RegExp(`(^|[^\\d.])${digit}(?![\\d])`))
+        )
+          missing.add(w);
+      }
+    console.log(
+      `${r.paper} ${r.input}: words ${[...found].join(",") || "-"}; untraced ${[...missing].join(",") || "-"}`
+    );
+  }
+}
+
 const command = process.argv[2];
 if (command === "run") await run();
 else if (command === "inputs") inputs();
 else if (command === "report") report();
 else if (command === "render") render();
+else if (command === "words") wordNumbers();
 else {
   console.error("usage: paper-deck-eval.ts run|report|render (see the header)");
   process.exit(1);
