@@ -40,6 +40,7 @@ vi.mock("../sources/http.js", async (original) => ({
 const { ensurePaperOfDay, loadPaperCandidates } = await import(
   "../paper-of-day.js"
 );
+const { fetchSourceJson } = await import("../sources/http.js");
 
 const MIGRATIONS = [
   "0001_init.sql",
@@ -203,7 +204,7 @@ beforeAll(async () => {
     url: "https://huggingface.co/papers/2612.00003",
     title: "Old paper",
     importance: 10,
-    published_at: IN_WINDOW - 3 * 86_400,
+    published_at: IN_WINDOW - 6 * 86_400,
   });
 }, 120_000);
 afterAll(() => mf?.dispose());
@@ -322,5 +323,105 @@ describe("paper of the day", () => {
       .first<{ item_id: string; explainer_en: string | null }>();
     expect(row?.item_id).toBe("c-blog");
     expect(row?.explainer_en).toBeNull();
+  });
+});
+
+describe("paper of the day over a weekend", () => {
+  const at = (iso: string) => Date.parse(iso) / 1000;
+  const FRI = at("2026-12-18T06:00:00Z");
+  const MON = at("2026-12-21T00:10:00Z");
+  const paper = (id: string, n: number, importance: number, when: number) =>
+    insertItem({
+      id,
+      source_id: "hf-papers",
+      url: `https://huggingface.co/papers/2612.2000${n}`,
+      title: `Weekend paper ${id}`,
+      summary: ABSTRACT,
+      importance,
+      published_at: when,
+    });
+  const rowFor = (date: string) =>
+    db
+      .prepare("SELECT item_id FROM paper_of_day WHERE date = ?")
+      .bind(date)
+      .first<{ item_id: string }>();
+
+  beforeAll(async () => {
+    await db.prepare("DELETE FROM paper_of_day").run();
+    await db.prepare("DELETE FROM items").run();
+    await paper("fri-1", 1, 9, FRI);
+    await paper("fri-2", 2, 8, FRI);
+    await paper("fri-3", 3, 7, FRI);
+    await paper("fri-4", 4, 6, FRI);
+    await paper("mon-1", 5, 10, MON);
+  });
+
+  beforeEach(() => {
+    hf.body = [];
+    llm.content = JSON.stringify({ en: EXPLAINER_EN, vi: EXPLAINER_VI });
+  });
+
+  it("gives a day nothing from the window after its own", async () => {
+    const run = await ensurePaperOfDay(
+      env(),
+      at("2026-12-19T01:00:00Z") * 1000
+    );
+    expect(run.date).toBe("2026-12-19");
+    expect(await rowFor("2026-12-18")).toBeNull();
+    expect((await rowFor("2026-12-19"))?.item_id).toBe("fri-1");
+  });
+
+  it("lets Sunday reuse Friday's batch for the next best paper, listing Friday's upvotes", async () => {
+    const run = await ensurePaperOfDay(
+      env(),
+      at("2026-12-20T01:00:00Z") * 1000
+    );
+    expect(run.date).toBe("2026-12-20");
+    expect((await rowFor("2026-12-20"))?.item_id).toBe("fri-2");
+    const url = vi.mocked(fetchSourceJson).mock.calls.at(-1)?.[0];
+    expect(url).toContain("date=2026-12-18");
+  });
+
+  it("keeps Monday off Monday's own batch and off the picks already made", async () => {
+    const run = await ensurePaperOfDay(
+      env(),
+      at("2026-12-21T01:00:00Z") * 1000
+    );
+    expect(run.date).toBe("2026-12-21");
+    expect((await rowFor("2026-12-21"))?.item_id).toBe("fri-3");
+  });
+
+  it("gives Monday's batch to Tuesday", async () => {
+    const run = await ensurePaperOfDay(
+      env(),
+      at("2026-12-22T01:00:00Z") * 1000
+    );
+    expect(run.date).toBe("2026-12-22");
+    expect((await rowFor("2026-12-22"))?.item_id).toBe("mon-1");
+  });
+
+  it("never reaches a paper more than 4 days back", async () => {
+    const run = await ensurePaperOfDay(
+      env(),
+      at("2026-12-25T01:00:00Z") * 1000
+    );
+    expect(run.generated).toBe(false);
+    expect(run.reason).toBe("every paper in reach was already picked");
+    const { results } = await db
+      .prepare("SELECT item_id FROM paper_of_day")
+      .all<{ item_id: string }>();
+    const ids = results.map((r) => r.item_id);
+    expect(ids.sort()).toEqual(["fri-1", "fri-2", "fri-3", "mon-1"]);
+  });
+
+  it("gives nothing when no paper lies within 4 days", async () => {
+    const run = await ensurePaperOfDay(
+      env(),
+      at("2026-12-30T01:00:00Z") * 1000
+    );
+    expect(run.generated).toBe(false);
+    expect(run.reason).toBe(
+      "no paper stories in the window or the days before it"
+    );
   });
 });

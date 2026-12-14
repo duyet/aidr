@@ -141,7 +141,8 @@ Rules the app must keep:
 
 - Show the explainer of the app language only. A null explainer means "not
   ready": show the title and the links, never the other language.
-- A date can be missing (most weekends). Show the newest pick with its date,
+- A date can still be missing (no unpicked paper within 4 days back; a
+  weekend normally reuses the last weekday's batch). Show the newest pick with its date,
   not "today".
 - Draw the diagram from the fields (problem → idea → numbered steps →
   result, limits below), as `apps/web/src/components/paper/PaperDiagram.tsx`
