@@ -158,7 +158,7 @@ export async function proposeFix(
     return { error: "reason is required", status: 400 };
   }
   const run = await readRun(env, runId);
-  if (!run || run.status !== "running") {
+  if (run?.status !== "running") {
     return { error: "run is not running", status: 409 };
   }
   const prepared = await FIX_KINDS[kind].prepare(env, args);
