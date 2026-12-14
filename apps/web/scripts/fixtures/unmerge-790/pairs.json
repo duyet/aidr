@@ -1006,7 +1006,7 @@
       "mergedId": "eed67d86f88e63f94a7c003e8af218cb21250937d0f7048b2e14c22e55e2598b",
       "group": "eed67d86f88e63f94a7c003e8af218cb21250937d0f7048b2e14c22e55e2598b",
       "why": "labelled",
-      "distinct": true,
+      "sameAs": "4228cb91605c446862d662bbda63d97690b0119a66fd57caf85ebd7515bd21d0",
       "canonical": "[hn] How to Write with an LLM",
       "merged": "[the-decoder] Anthropic wants you to know Claude leads a quarter of its research, but \"lead\" doesn't mean what you think"
     },

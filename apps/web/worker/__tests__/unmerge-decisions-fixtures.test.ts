@@ -35,3 +35,20 @@ describe("dangling decisions fixtures (#797, #793)", () => {
     expect(added.every((d) => d.decision.kind === "same-as")).toBe(true);
   });
 });
+
+describe("unmerge-790 pairs fixture", () => {
+  it("points the eed67d86 pair at the live 4228cb91 story, not a republish", () => {
+    const raw = JSON.parse(
+      readFileSync(
+        new URL(
+          "../../scripts/fixtures/unmerge-790/pairs.json",
+          import.meta.url
+        ),
+        "utf8"
+      )
+    ) as { pairs: { mergedId: string; sameAs?: string; distinct?: boolean }[] };
+    const pair = raw.pairs.find((p) => p.mergedId.startsWith("eed67d86"));
+    expect(pair?.sameAs?.startsWith("4228cb91")).toBe(true);
+    expect(pair?.distinct).toBeUndefined();
+  });
+});
