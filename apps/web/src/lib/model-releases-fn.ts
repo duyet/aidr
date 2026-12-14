@@ -4,8 +4,8 @@ import { readSession } from "./db";
 import {
   getModelReleases,
   type ModelReleaseFilter,
-  NO_CRITERIA,
   type ModelReleasesResponse,
+  NO_CRITERIA,
   parseModelReleaseFilter,
 } from "./model-releases";
 import type { Lang } from "./types";
