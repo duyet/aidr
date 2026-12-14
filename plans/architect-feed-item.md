@@ -1,11 +1,11 @@
 # Architect: FeedItem (PLAN.md Boundary 6)
 
-Status (2026-12-14, ecb98a80): PARTIAL. Steps 1-3 shipped (`source_lang`, `hasDayOgCopy`, `localizedTitle`); the Full/Collapsed union (step 4) is not built.
+Status (2026-12-14, chore/plans-sweep): DONE. Steps 1-3 shipped (`source_lang`, `hasDayOgCopy`, `localizedTitle`); step 4 Full/Collapsed union is dd7e0161 on chore/plans-sweep.
 
 Item status (2026-12-14):
 - DONE: Steps 1-3 `source_lang` and `hasDayOgCopy`: `types.ts:37`, `feed-queries.ts:64,138`, `day-card-pick.ts:11`.
 - DONE: `localizedTitle` uses `source_lang`: `display-title.ts:4,30`.
-- OPEN: Step 4 Full/Collapsed union: `types.ts:52` still has `lazyDetail?: boolean`; `stripItemDetail` (`feed-fn.ts:37`) returns `FeedItem`.
+- DONE: Step 4 Full/Collapsed union: dd7e0161 (sweep). `FeedItem = FullFeedItem | CollapsedFeedItem`, `stripItemDetail` returns `CollapsedFeedItem`, /api JSON unchanged; two casts remain where a row is neither shape (`withGridSummaries` in `homepage-feed.ts`).
 
 Goal: a feed row says what it is (full or collapsed) and what language its source is in, so no consumer guesses either. Readers see the same HTML and the same /api JSON, plus one added field.
 

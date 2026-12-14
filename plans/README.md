@@ -52,7 +52,7 @@ Status values: DONE | PARTIAL | OPEN | SUPERSEDED | OWNER-ONLY | IN FLIGHT. Each
 | [architect-admin](architect-admin.md) | Architect: admin surface (PLAN.md boundary 3, unit C3) | PARTIAL | Steps 1-5 landed; one cast remains at `src/lib/clerk-auth-fn.ts:43`. A sweep attempt (96805ebe) was reverted (1a17c513): `parseClerkClaims` requires `iss` and `exp` and dropped display names; needs a name-only claims reader. |
 | [architect-edge-cache](architect-edge-cache.md) | Architect: edge cache and routes (PLAN.md boundary 7) | IN FLIGHT | CF cost and caching lane (perf/cf-cost); not audited in the 2026-12-14 sweep. |
 | [architect-extension](architect-extension.md) | Architect: extension story display | DONE | `apps/extension/js/display-story.js` plus test; commits a686781d and 8ede4007 (newtab renders from the view). |
-| [architect-feed-item](architect-feed-item.md) | Architect: FeedItem (PLAN.md Boundary 6) | PARTIAL | Steps 1-3 shipped (`source_lang`, `hasDayOgCopy`, `localizedTitle`); the Full/Collapsed union (step 4) is not built. |
+| [architect-feed-item](architect-feed-item.md) | Architect: FeedItem (PLAN.md Boundary 6) | DONE | Steps 1-3 shipped; step 4 Full/Collapsed union is dd7e0161 (sweep). |
 | [architect-notify](architect-notify.md) | Architect: notify delivery result (PLAN.md Boundary 2, unit C4) | DONE | `worker/notify/types.ts:38-43` tagged `SendResult`; `telegram.ts:107,115` `FallbackReason`; `scripts/review/post.ts:420` formats the records. |
 | [architect-subscribe](architect-subscribe.md) | Architect: subscribe() input | DONE | Commit 61d243b4; `parseSubscribeBody` at `subscribe/handlers.ts:134`, `subscribe(env, input, {ip, schedule})` at `:157`. |
 
