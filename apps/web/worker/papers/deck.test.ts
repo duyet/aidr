@@ -5,8 +5,10 @@ import type { Env } from "../types";
 import {
   type DeckInput,
   deckStrings,
+  deckVoiceIssues,
   pickSections,
   translatedRawDeck,
+  vietnameseDraftIssues,
   writeEnglishDeck,
 } from "./deck";
 
@@ -92,6 +94,46 @@ describe("Vietnamese translation map", () => {
     expect(translatedRawDeck(EN, { strings: {} }).missing).toContain(
       "slides.0.title"
     );
+  });
+});
+
+describe("Vietnamese deck checks", () => {
+  const withLegend = (deck: Deck, labels: [string, string]): Deck => {
+    const out = structuredClone(deck);
+    const visual = out.slides[0].visual;
+    if (visual.kind === "grid") {
+      visual.legend[0].label = labels[0];
+      visual.legend[1].label = labels[1];
+    }
+    return out;
+  };
+
+  it("checks diagram labels too, so a house English term translated in a legend is caught", () => {
+    const en = withLegend(EN, ["Hidden tokens", "Kept"]);
+    const vi = withLegend({ ...EN, lang: "vi" }, ["Các mã bị ẩn", "Kept"]);
+    const issues = vietnameseDraftIssues(en, vi, []);
+    expect(
+      issues.some((i) => i.startsWith("slides.0.visual.legend.0.label keep:"))
+    ).toBe(true);
+    // A label kept in English is a name, not an untranslated headline.
+    expect(issues.some((i) => i.includes("legend.1.label"))).toBe(false);
+  });
+
+  it("rejects first person, links and emoji in either language", () => {
+    const en = structuredClone(EN);
+    en.slides[0].idea = [{ text: "We hide, then guess." }];
+    en.slides[0].takeaway.text = [{ text: "See https://example.com 🚀" }];
+    expect(deckVoiceIssues(en)).toEqual([
+      "slide 1 idea is in the first person; write about the authors",
+      "slide 1 takeaway has a URL",
+      "slide 1 takeaway has an emoji",
+    ]);
+    const vi: Deck = { ...structuredClone(EN), lang: "vi" };
+    vi.slides[0].idea = [{ text: "Chúng tôi che rồi đoán." }];
+    expect(deckVoiceIssues(vi)).toEqual([
+      "slide 1 idea is in the first person; write about the authors",
+    ]);
+    expect(deckVoiceIssues(EN)).toEqual([]);
   });
 });
 
