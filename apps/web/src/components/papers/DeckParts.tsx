@@ -41,7 +41,8 @@ export const PART_HINT = "text-[12.5px] text-muted-foreground";
 /**
  * Slides differ in height, and a scroller is as tall as its tallest child, so
  * the shorter slides would leave a blank block under them. Once the page runs,
- * the strip is cut to the height of the slide that is most in view; without
+ * the strip is cut to the tallest slide that is more than half in view, so a
+ * visible slide is never clipped; without
  * script it stays as tall as the tallest slide, which is only extra space.
  */
 function useFitActiveSlide(strip: React.RefObject<HTMLOListElement | null>) {
@@ -51,19 +52,16 @@ function useFitActiveSlide(strip: React.RefObject<HTMLOListElement | null>) {
     let frame = 0;
     const fit = () => {
       const view = el.getBoundingClientRect();
-      let best: HTMLElement | null = null;
-      let seen = 0;
+      let tallest = 0;
       for (const slide of el.children as HTMLCollectionOf<HTMLElement>) {
         const box = slide.getBoundingClientRect();
-        const overlap =
+        const seen =
           Math.min(box.right, view.right) - Math.max(box.left, view.left);
-        if (overlap > seen) {
-          seen = overlap;
-          best = slide;
-        }
+        if (seen > box.width / 2)
+          tallest = Math.max(tallest, slide.offsetHeight);
       }
-      if (best)
-        el.style.height = `${best.offsetHeight + Number.parseFloat(getComputedStyle(el).paddingBottom)}px`;
+      if (tallest)
+        el.style.height = `${tallest + Number.parseFloat(getComputedStyle(el).paddingBottom)}px`;
     };
     const queue = () => {
       cancelAnimationFrame(frame);

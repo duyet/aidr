@@ -233,7 +233,7 @@ export function SourceGraph({
     "aidr",
   ];
   const shown = keys.filter((k) => has(k) || facts.swept);
-  const W = 440;
+  const W = 460;
   const H = 300;
   const cx = W / 2;
   const cy = H / 2;

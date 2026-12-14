@@ -16,7 +16,6 @@ import type { Slide, Visual } from "../../lib/paper-deck";
 import { storyPath } from "../../lib/slug";
 import type { Lang } from "../../lib/types";
 import { PaperDiagram } from "../paper/PaperDiagram";
-import { PaperFigure } from "../paper/PaperFigure";
 import { PaperThumb } from "../paper/PaperThumb";
 import { PAPERS_COPY } from "./copy";
 import { FlashCards, Slides } from "./DeckParts";
@@ -343,10 +342,6 @@ export function PaperFeature({
   const explainer = paperExplainerFor(pick, lang);
   const slide = card ? leadSlide(card) : null;
   const figure = slide?.visual ?? null;
-  const oldFigure = !figure && explainer?.figure ? explainer.figure : null;
-  // The summary already draws the diagram; the open body must not repeat it.
-  const bodyExplainer =
-    explainer && oldFigure ? { ...explainer, figure: undefined } : explainer;
   const authors = authorLine(pick.authors, lang);
   const why = whyPicked(pick, lang);
   const vi = lang === "vi";
@@ -366,10 +361,6 @@ export function PaperFeature({
             lang={lang}
             large
           />
-        ) : oldFigure ? (
-          <div className="bg-muted p-4 sm:p-6 [&_figure]:border-0 [&_figure]:bg-transparent [&_figure]:p-0">
-            <PaperFigure figure={oldFigure} lang={lang} />
-          </div>
         ) : (
           <LeadPanel
             figure={null}
@@ -429,13 +420,13 @@ export function PaperFeature({
             idPrefix={`fc-pick-${pick.date}`}
             link={false}
             fallback={
-              bodyExplainer ? (
-                <PaperDiagram explainer={bodyExplainer} lang={lang} />
+              explainer ? (
+                <PaperDiagram explainer={explainer} lang={lang} />
               ) : null
             }
           />
-        ) : bodyExplainer ? (
-          <PaperDiagram explainer={bodyExplainer} lang={lang} />
+        ) : explainer ? (
+          <PaperDiagram explainer={explainer} lang={lang} />
         ) : null}
         <p className="flex flex-wrap gap-2">
           <a

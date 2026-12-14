@@ -39,6 +39,7 @@ const MIGRATIONS = [
   "0101_model_release_history.sql",
   "0104_paper_sources.sql",
   "0108_paper_thumbnails.sql",
+  "0109_paper_trend_days.sql",
 ];
 
 /** Found by hand in the source probe: no source links these threads. */
