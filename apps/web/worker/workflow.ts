@@ -28,6 +28,7 @@ import {
   skipUnselectedStep,
 } from "./ingest/mode.js";
 import { collectModelReleases } from "./ingest/model-releases.js";
+import { generatePaperDecks } from "./ingest/paper-deck.js";
 import { collectPaperDossiers } from "./ingest/paper-dossier.js";
 import { collectPaperCatalog } from "./ingest/papers.js";
 import {
@@ -129,6 +130,8 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
     let weeklyPreview: WeeklyPreviewSummary | undefined;
     let explainTokens = 0;
     let paperTokens = 0;
+    let paperDeckTokens = 0;
+    let dossierSubrequests = 0;
     let emailsSent = 0;
     let notified: Record<string, number> = {};
     let notifyReason: Record<string, NotifyChannelReason> = {};
@@ -371,7 +374,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
       }
 
       if (!skipUnselectedStep(ctx, "paper-dossier")) {
-        await collectPaperDossiers(ctx);
+        dossierSubrequests = await collectPaperDossiers(ctx);
       }
 
       if (!skipUnselectedStep(ctx, "paper")) {
@@ -396,6 +399,10 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
 
       if (!skipUnselectedStep(ctx, "push")) {
         await pushStep(ctx);
+      }
+
+      if (!skipUnselectedStep(ctx, "paper-deck")) {
+        paperDeckTokens = await generatePaperDecks(ctx, dossierSubrequests);
       }
     } catch (error) {
       runError = sanitizeError(error)?.message ?? "ingest run failed";
@@ -439,7 +446,8 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
           tldrTokens +
           weeklyTokens +
           explainTokens +
-          paperTokens,
+          paperTokens +
+          paperDeckTokens,
         backfilledSummaries,
         backfilledTranslations,
         viEnglish,

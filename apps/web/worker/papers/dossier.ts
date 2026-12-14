@@ -38,6 +38,7 @@ import {
   FirecrawlGate,
   jsonParser,
   type MissReason,
+  PAPER_SUBREQUESTS_MAX,
   type ReadContext,
   readSource,
   SubrequestBudget,
@@ -49,6 +50,8 @@ import { loadTrendCandidates } from "./trend-load.js";
 export const DOSSIER_POOL = 8;
 /** Due papers swept in one run (DESIGN.md §6: 3 papers, 24 subrequests). */
 export const DOSSIER_PER_RUN = 3;
+/** Subrequests the paper steps spend in one run: the dossier's papers at their cap. The deck step reads its full text from what the sweep left. */
+export const DOSSIER_RUN_SUBREQUESTS = DOSSIER_PER_RUN * PAPER_SUBREQUESTS_MAX;
 /** Firecrawl scrapes in one run, and in one UTC day. */
 export const FIRECRAWL_RUN_MAX = 2;
 export const FIRECRAWL_DAY_MAX = 20;

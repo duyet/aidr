@@ -5,8 +5,11 @@ import type { IngestContext } from "./context.js";
 
 /** The paper dossier (ALGORITHM.md §10e "Paper dossier"): of the top 8 papers
  *  by trend score, the 3 whose sweep is due read their public sources into
- *  `paper_sources`. No model call; at most 8 subrequests a paper. */
-export async function collectPaperDossiers(ctx: IngestContext): Promise<void> {
+ *  `paper_sources`. No model call; at most 8 subrequests a paper. Returns the
+ *  subrequests it spent, which the deck step's full-text read comes out of. */
+export async function collectPaperDossiers(
+  ctx: IngestContext
+): Promise<number> {
   const { step, env, steps } = ctx;
   const result = await safeStep<SweepResult | null>(
     step,
@@ -37,4 +40,5 @@ export async function collectPaperDossiers(ctx: IngestContext): Promise<void> {
         ].join("; ")
       : "paper-dossier step failed"
   );
+  return result?.subrequests ?? 0;
 }

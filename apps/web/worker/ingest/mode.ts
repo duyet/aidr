@@ -28,6 +28,7 @@ export const PIPELINE_STEPS = [
   "email",
   "notify",
   "push",
+  "paper-deck",
 ] as const;
 
 type PipelineStep = (typeof PIPELINE_STEPS)[number];
