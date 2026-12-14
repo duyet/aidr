@@ -262,4 +262,33 @@ Rows written a day: 31K on 12-11, 74K on 12-12, 61K on 12-13. Write queries rose
 
 ### Changes in this branch
 
-See the next section, filled in as each change lands.
+Committed on `perf/cf-cost`, **not deployed**. No migration, no new index, no change to ranking, prompts or a model chain. D1 writes are the one billed driver that is growing, and they are all ingest, so every change here removes a write the ingest does not need. Before is measured (1-day D1 insights, 12-14). After is inferred from it and is **not measured**.
+
+| Change | Before (measured) | After (expected) | Proof |
+|---|---|---|---|
+| `sources` seed (`worker/sources/catalog.ts`): the upsert has a WHERE on name, type and config | 3,050 rows a day: all 61 rows, every run | 0, until the catalog changes | `source-seed.migrations.test.ts`: a second seed reports `meta.changes` 0, and a drifted row reports 1 |
+| `model_releases` upsert (`worker/model-releases/store.ts`): a WHERE on every merged column. `updated_at` no longer moves on a replay. Nothing reads it | 4,969 rows a day from 1,251 statements | a row only when a fact changes or a model is new, about 0 to 100 | `model-releases.test.ts`: a replay at a later time reports 0 changes and keeps `updated_at` |
+| `story_related` (`worker/related/step.ts`, `planRelatedWrites`): read the touched stories' stored rows, keep the best 8 over stored and new, write only a new or changed row that makes the 8, delete only a row that falls out. The SQL prune statement is gone | 13.4K rows a day: 3,471 upserts (10,413 rows) and 2,979 deleted. Only 1,178 rows were new in 24 h, so about 2,300 upserts were rewrites or were pruned at once | about 1.2K new rows (3 rows each with indexes) and at most 1.2K deletes: about 4.7K | `related-plan.test.ts` (8 cases: replay, changed score, a match below the 8, a better match, the tie order of the old SQL, a story over the limit) and the existing `related-step.d1.test.ts` |
+
+Together: about 21K of the 46K rows written a day become about 5K. That is about 0.5M rows a month, about $0.50 at the $1 per million margin (inferred). It is the largest saving measured in this pass, and it is small.
+
+### Left alone, with the number that says so
+
+| Candidate | Number | Why not |
+|---|---|---|
+| `cache.cross_version_cache = true` | page cache MISS 696 an hour in deploy hours, 670 otherwise | deploys are not what makes pages miss. Owner decision, unchanged |
+| Indexes and query rewrites for the feed list, sitemap, calendar, category counts | rows read cost $0 (25B included, account at 10.7B) | an index also adds a row written to every write of the table. Latency only, on cache fills, and the feed list already fills once per edition change |
+| `learned_keywords` and `topic_daily` read per item (about 70 queries a run, 11.8M rows a week) | $0, 20 s of D1 time a week | nothing to save |
+| `papers` upsert, 11K rows a day | a row is rewritten about hourly while it trends | by design, close to trend ranking |
+| `UPDATE items SET rank_score` | 8.9K rows a day | ranking |
+| `llm_calls` insert | 3.2K rows a day | it is the call log, 4 rows a call with indexes |
+| Story pages (41.5% of CPU) | p50 9 ms, 20% over 40 ms | the static-pages lane owns them |
+| OG renders (12.8% of CPU) | one render per new story, then R2 | pre-rendering in CI is the lane's job |
+| `/sign-in` for crawlers (3.3% of CPU) | $0.06 a month | too small |
+
+### Measure after the deploy
+
+1. `wrangler d1 insights DB --time-period 1d --sort-by writes --limit 12`: `INSERT INTO sources`, `INSERT INTO model_releases` and `INSERT INTO story_related` rows written, against 3,050, 4,969 and 10,413, and `DELETE FROM story_related` against 2,979.
+2. `d1AnalyticsAdaptiveGroups` `rowsWritten` a day over the 3 days after, against 46K (12-07 to 12-14 average) and 61K to 74K on 12-12 and 12-13.
+3. The story detail API's `related` for a story that gained a follow-up: still the best 4, same order. The `story_related` row count per story stays at most 8.
+4. `bench:cf --usage` cache hit share and CPU a day, only to check nothing moved. This branch changes no cache code.
