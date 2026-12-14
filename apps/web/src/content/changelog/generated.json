@@ -1,5 +1,18 @@
 [
   {
+    "id": "ios-0.1.38",
+    "date": "2026-12-14",
+    "product": "ios",
+    "version": "0.1.38",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "improved",
+        "en": "The Models timeline is in English in both languages: headings, dates, filter, Show more and its name in the AI;DR menu."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.37",
     "date": "2026-12-13",
     "product": "ios",
