@@ -318,6 +318,9 @@ export function kindQuestions(variant: string): SystemOneQuestions {
   };
 }
 
+/** `--model` runs the same eval on another decision model (Drex Max v2, #919); it is part of the cache key. */
+const MODEL = arg("--model") ?? JEV_DEFAULT_MODEL;
+
 function requestBody(item: SampleItem, variant: string) {
   return {
     state: {
@@ -326,7 +329,7 @@ function requestBody(item: SampleItem, variant: string) {
       summary: item.summary,
       source: item.source,
     },
-    model: JEV_DEFAULT_MODEL,
+    model: MODEL,
     questions: kindQuestions(variant),
   };
 }
@@ -385,7 +388,7 @@ async function run() {
     }
     if (called > 0) await new Promise((r) => setTimeout(r, paceMs));
     const body = requestBody(item, variant);
-    const res = await callSystemOne(
+    let res = await callSystemOne(
       env,
       body.state,
       body.questions,
@@ -394,6 +397,19 @@ async function run() {
       SCORE_JEV_TIMEOUT_MS
     );
     called++;
+    if (!res && lastStatus === 429 && process.argv.includes("--retry-429")) {
+      // The decisions endpoint caps requests per account and minute.
+      await new Promise((r) => setTimeout(r, 60_000));
+      res = await callSystemOne(
+        env,
+        body.state,
+        body.questions,
+        "score",
+        body.model,
+        SCORE_JEV_TIMEOUT_MS
+      );
+      called++;
+    }
     appendFileSync(
       ledger,
       `${new Date().toISOString()}\t${variant}\t${item.id}\t${lastStatus}\t${res ? "ok" : "miss"}\n`
