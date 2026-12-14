@@ -151,6 +151,8 @@ struct AnalyticsClientTests {
       + AnalyticsEvent.NotifyKind.allCases.flatMap { kind in [true, false].map { AnalyticsEvent.notifyToggle(kind, on: $0) } }
       + AnalyticsEvent.SignInStep.allCases.map(AnalyticsEvent.signIn)
       + AnalyticsEvent.Timeline.allCases.map { AnalyticsEvent.timelineSwitch(to: $0) }
+      + AnalyticsEvent.InterviewStep.allCases.map(AnalyticsEvent.interview)
+      + TasteSignal.allCases.map(AnalyticsEvent.tasteSignal)
       + AnalyticsEvent.ExplainKind.allCases.flatMap { kind in
         AnalyticsEvent.ExplainProvenance.allCases.flatMap { provenance in
           [true, false].map { AnalyticsEvent.explainFeedback(kind, provenance, helpful: $0) }

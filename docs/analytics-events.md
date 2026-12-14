@@ -58,6 +58,8 @@ The iPhone app has no analytics SDK and talks to no third party. It posts a batc
 | `notify_toggle` | `kind`: `daily`, `instant`, `trending`, `weekly`, `paper`, `models`<br>`on`: `on`, `off` | Which notification kinds do readers turn on or off? |
 | `signin` | `step`: `start`, `done` | How many readers start sign-in in the app, and finish it? |
 | `timeline_switch` | `to`: `news`, `papers`, `models` | Which timeline do app readers switch to: news, papers or models? |
+| `interview` | `step`: `start`, `done`, `skip` | How many readers start the taste test, finish it, or skip it? |
+| `taste_signal` | `kind`: `like`, `unlike`, `hide`, `unhide`, `less`, `open`, `read` | Which kind of signal teaches the taste profile: like, hide, show less or open? |
 | `explain_feedback` | `kind`: `simple`, `why`, `terms`<br>`provenance`: `prepared`, `on_device`<br>`helpful`: `yes`, `no` | Do readers find the prepared and on-device explain answers helpful? |
 
 ## Vendor automatic events

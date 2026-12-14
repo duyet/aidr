@@ -9,6 +9,7 @@ public struct AnalyticsEvent: Equatable, Sendable {
   public enum ShareKind: String, CaseIterable, Sendable { case link, image, text }
   public enum LikeDirection: String, CaseIterable, Sendable { case up, down, clear }
   public enum NotifyKind: String, CaseIterable, Sendable { case daily, instant, trending, weekly, paper, models }
+  public enum InterviewStep: String, CaseIterable, Sendable { case start, done, skip }
   public enum Timeline: String, CaseIterable, Sendable { case news, papers, models }
   public enum SignInStep: String, CaseIterable, Sendable { case start, done }
   public enum ExplainKind: String, CaseIterable, Sendable { case simple, why, terms }
@@ -25,6 +26,8 @@ public struct AnalyticsEvent: Equatable, Sendable {
     .init(name: "notify_toggle", params: ["kind": kind.rawValue, "on": on ? "on" : "off"])
   }
   public static func timelineSwitch(to timeline: Timeline) -> Self { .init(name: "timeline_switch", params: ["to": timeline.rawValue]) }
+  public static func interview(_ step: InterviewStep) -> Self { .init(name: "interview", params: ["step": step.rawValue]) }
+  public static func tasteSignal(_ signal: TasteSignal) -> Self { .init(name: "taste_signal", params: ["kind": signal.rawValue]) }
   public static func signIn(_ step: SignInStep) -> Self { .init(name: "signin", params: ["step": step.rawValue]) }
   public static func explainFeedback(_ kind: ExplainKind, _ provenance: ExplainProvenance, helpful: Bool) -> Self {
     .init(name: "explain_feedback", params: ["kind": kind.rawValue, "provenance": provenance.rawValue, "helpful": helpful ? "yes" : "no"])
@@ -42,6 +45,8 @@ public enum AnalyticsVocabulary {
     "language_switch": ["to": ["en", "vi"]],
     "notify_toggle": ["kind": ["daily", "instant", "trending", "weekly", "paper", "models"], "on": ["on", "off"]],
     "timeline_switch": ["to": ["news", "papers", "models"]],
+    "interview": ["step": ["start", "done", "skip"]],
+    "taste_signal": ["kind": ["like", "unlike", "hide", "unhide", "less", "open", "read"]],
     "signin": ["step": ["start", "done"]],
     "explain_feedback": ["kind": ["simple", "why", "terms"], "provenance": ["prepared", "on_device"], "helpful": ["yes", "no"]],
   ]

@@ -487,6 +487,21 @@ export const IOS_EVENTS = {
       "Which timeline do app readers switch to: news, papers or models?",
     params: { to: oneOf(["news", "papers", "models"]) },
   },
+  interview: {
+    sender: "ios",
+    sinks: ["posthog"],
+    question: "How many readers start the taste test, finish it, or skip it?",
+    params: { step: oneOf(["start", "done", "skip"]) },
+  },
+  taste_signal: {
+    sender: "ios",
+    sinks: ["posthog"],
+    question:
+      "Which kind of signal teaches the taste profile: like, hide, show less or open?",
+    params: {
+      kind: oneOf(["like", "unlike", "hide", "unhide", "less", "open", "read"]),
+    },
+  },
   explain_feedback: {
     sender: "ios",
     sinks: ["posthog"],
