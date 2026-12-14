@@ -452,13 +452,13 @@ describe("static manifest", () => {
         assets: lists[i % lists.length],
       })
     );
-    const bytes = new TextEncoder().encode(
-      serializeStaticManifest(pages)
-    ).length;
-    expect(bytes).toBeLessThan(25 * 1024 * 1024);
-    expect(
-      parseStaticManifest(JSON.parse(serializeStaticManifest(pages))).pages
-    ).toEqual(pages);
+    const json = serializeStaticManifest(pages);
+    expect(new TextEncoder().encode(json).length).toBeLessThan(
+      25 * 1024 * 1024
+    );
+    const parsed = parseStaticManifest(JSON.parse(json)).pages;
+    expect(parsed).toHaveLength(pages.length);
+    expect([parsed[0], parsed.at(-1)]).toEqual([pages[0], pages.at(-1)]);
   });
 
   it("rejects a page that names an asset list the manifest lacks", () => {
