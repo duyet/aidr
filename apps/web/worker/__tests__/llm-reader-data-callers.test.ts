@@ -98,6 +98,10 @@ const CALL_SITES: Record<string, { readerData: boolean; why: string }> = {
     readerData: false,
     why: "a published paper's title and abstract",
   },
+  "papers/deck.ts#attemptLoop": {
+    readerData: false,
+    why: "a public paper's abstract, summaries, author thread and full text",
+  },
 };
 
 const LLM_CALLS = new Set([

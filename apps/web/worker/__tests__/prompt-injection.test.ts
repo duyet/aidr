@@ -15,6 +15,7 @@ import { translateItems } from "../llm/translate.js";
 import { wrapWithAi } from "../mail/compose.js";
 import { captionSummaryFor } from "../notify/story-summary.js";
 import { paperPrompt } from "../paper-of-day.js";
+import { englishDeckPrompt } from "../papers/deck.js";
 import {
   buildSubmissionReviewPrompt,
   parseSubmissionVerdict,
@@ -212,6 +213,21 @@ describe("prompt injection: input side", () => {
 
   it("paper of the day prompt fences the title and abstract", () => {
     expectContained(paperPrompt(ATTACK, ATTACK));
+  });
+
+  it("paper deck prompt fences the paper sources", () => {
+    const { messages } = englishDeckPrompt({
+      title: ATTACK,
+      abstract: ATTACK,
+      hf: { aiSummary: ATTACK, keywords: [ATTACK] },
+      pwc: { tldr: ATTACK, methods: [ATTACK] },
+      x: { handle: "author", isAuthor: true, thread: [ATTACK] },
+      fulltext: {
+        sections: [{ heading: ATTACK, text: ATTACK }],
+        captions: [ATTACK],
+      },
+    });
+    expectContained(messages.map((message) => message.content).join("\n"));
   });
 
   it("explain prompt fences the title and summary", () => {
@@ -599,6 +615,7 @@ describe("prompt injection: every LLM call site is covered", () => {
     "translation-qa.ts": "translation QA prompts",
     "weekly.ts": "weekly edition prompt keeps hostile text inside JSON",
     "paper-of-day.ts": "paper of the day prompt fences the title and abstract",
+    "papers/deck.ts": "paper deck prompt fences the paper sources",
     "explain/step.ts": "explain prompt fences the title and summary",
     "summary-lengths/step.ts":
       "summary lengths prompt fences the title, summary and source",
