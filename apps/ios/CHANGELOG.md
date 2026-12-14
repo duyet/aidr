@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.39](https://github.com/duyet/aidr/compare/ios-v0.1.38...ios-v0.1.39) (2026-12-14)
+
+
+### ✨ Features
+
+* **ios:** filter Models from the sliders button instead of the tabs ([f54b9ee](https://github.com/duyet/aidr/commit/f54b9ee52502197dc7f260c98db979e15baaa416))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** hide Models Context filter without facets, keep the filter button's VoiceOver text English ([25a697d](https://github.com/duyet/aidr/commit/25a697d2b9c98bbf2d9e405a31cb0145ff217494))
+* **ios:** keep the logo and timeline name in Today's bar on a narrow window ([b8e89e6](https://github.com/duyet/aidr/commit/b8e89e67532f2c17205fd2f6504f50551427a8bc))
+
 ## [0.1.38](https://github.com/duyet/aidr/compare/ios-v0.1.37...ios-v0.1.38) (2026-12-14)
 
 
