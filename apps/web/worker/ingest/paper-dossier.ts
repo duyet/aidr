@@ -28,6 +28,11 @@ export async function collectPaperDossiers(ctx: IngestContext): Promise<void> {
             (p) =>
               `${p.paperId} ${p.found} sources ${p.subrequests} req ${(p.ms / 1000).toFixed(1)}s`
           ),
+          result.trendDayRows === undefined
+            ? "trend day: not written"
+            : result.trendDayRows > 0
+              ? `trend day: ${result.trendDayRows} rows`
+              : "trend day: already written",
           ...result.notes,
         ].join("; ")
       : "paper-dossier step failed"

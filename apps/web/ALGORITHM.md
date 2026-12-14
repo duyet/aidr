@@ -3817,7 +3817,10 @@ about 4,100 rows four times a run). Types: `src/lib/paper-source.ts`. Unit 3 of
 [`plans/paper-analyzer-2026-12/DESIGN.md`](../../plans/paper-analyzer-2026-12/DESIGN.md).
 It gathers what several public sources say about a paper, once, so the deck
 step reads D1 and not the web. A data step: no ranking, no prompt and no model
-call, so it adds no `algorithm.ts` entry.
+call, so it adds no `algorithm.ts` entry. The step also records each paper's
+trend score and rank for the day, top 100, once per UTC day into
+`paper_trend_days` (0107); a rerun the same day writes nothing, and /papers
+draws a sparkline from 3 or more days.
 
 - **Which papers.** The 14-day window is ranked with `trendScore`
   (`trend-load.ts` reads the inputs from D1: upvotes, trending rank, stars and
