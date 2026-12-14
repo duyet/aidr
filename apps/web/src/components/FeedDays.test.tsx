@@ -585,7 +585,7 @@ describe("older days behind sign-in", () => {
     render(
       <Harness
         initial={feedOf([today], true)}
-        prefs={{ feedDays: 5 }}
+        prefs={{ feedDays: 7 }}
         clerk={noClerk}
       />
     );
@@ -604,7 +604,7 @@ describe("older days behind sign-in", () => {
     render(
       <Harness
         initial={feedOf([today], true)}
-        prefs={{ feedDays: 5, infiniteDays: true }}
+        prefs={{ feedDays: 7, infiniteDays: true }}
         clerk={signedOutWithClerk}
       />
     );
@@ -618,7 +618,7 @@ describe("older days behind sign-in", () => {
     render(
       <Harness
         initial={feedOf([today], true)}
-        prefs={{ feedDays: 5 }}
+        prefs={{ feedDays: 7 }}
         clerk={loadingClerk}
       />
     );
@@ -632,7 +632,7 @@ describe("older days behind sign-in", () => {
     render(
       <Harness
         initial={feedOf([today], true)}
-        prefs={{ feedDays: 5 }}
+        prefs={{ feedDays: 7 }}
         clerk={signedIn}
       />
     );
