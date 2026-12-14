@@ -475,6 +475,17 @@ describe("parseJson", () => {
     });
   });
 
+  it("keeps a list item whose object was closed before its last keys", () => {
+    const raw =
+      '{"slides":[{"visual":{"kind":"rows","rows":[{"tag":"a"}]}},"title":"T"},{"visual":{"kind":"bars"},"title":"U"}]}';
+    expect(parseJson(raw)).toEqual({
+      slides: [
+        { visual: { kind: "rows", rows: [{ tag: "a" }] }, title: "T" },
+        { visual: { kind: "bars" }, title: "U" },
+      ],
+    });
+  });
+
   it("leaves brackets inside strings alone and still rejects truncation", () => {
     expect(parseJson('{"t":"a]}\\"b"}]')).toEqual({ t: 'a]}"b' });
     expect(() => parseJson('{"results":[{"i":0,"title":"cut')).toThrow();

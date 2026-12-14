@@ -7,7 +7,9 @@
  *   pnpm exec tsx scripts/paper-deck-eval.ts run --raw <probe raw dir>
  *        --ubm-text <ubm.txt> --out <dir> [--knowledge <rows.json>]
  *        [--papers 2612.05429,ubm] [--inputs A,B] [--langs en,vi] [--concurrency 3]
+ *        [--model openai/gpt-6-luna]
  *   pnpm exec tsx scripts/paper-deck-eval.ts report --out <dir> [--md <file>]
+ *   pnpm exec tsx scripts/paper-deck-eval.ts replay --out <dir> --raw <dir>
  *   pnpm exec tsx scripts/paper-deck-eval.ts render --out <dir> --proto <dir>
  *        --dest <dir> --cells 2612.05429:A,ubm:B
  *
@@ -34,6 +36,7 @@ import {
   type Deck,
   deckTexts,
   numberValues,
+  parseDeck,
   type RichText,
   richPlain,
   untracedNumbers,
@@ -41,6 +44,7 @@ import {
 } from "../src/lib/paper-deck";
 import { resetUnavailableModels } from "../worker/llm/breaker";
 import { setLlmCallLogger } from "../worker/llm/call-log";
+import { parseJson } from "../worker/llm/json";
 import {
   type DeckInput,
   type DeckRun,
@@ -104,6 +108,12 @@ function need(name: string): string {
   return v;
 }
 
+/** The Universal Brain Model PDF text; only the ubm paper needs it. */
+function ubmTextArg(): string {
+  const f = arg("ubm-text");
+  return f ? readFileSync(f, "utf8") : "";
+}
+
 function readJson(file: string): any {
   return JSON.parse(readFileSync(file, "utf8"));
 }
@@ -157,12 +167,13 @@ function loadPaper(id: string, raw: string, ubmText: string): PaperInputs {
   const p = (f: string) => path.join(raw, f);
   const samples = path.join(raw, "../samples");
   const pwcId = id === "ubm" ? UBM_PWC_ID : id;
-  const pwc = readJson(p(`pwc-${pwcId}.json`));
-  const methods =
-    readJson(p(`pwc-${pwcId}-methods.json`)).results?.map((m: any) =>
+  const maybe = (f: string) => (existsSync(p(f)) ? readJson(p(f)) : null);
+  const pwc = maybe(`pwc-${pwcId}.json`);
+  const methods: string[] =
+    maybe(`pwc-${pwcId}-methods.json`)?.results?.map((m: any) =>
       String(m.name)
     ) ?? [];
-  const hf = id === "ubm" ? null : readJson(p(`hf-${id}.json`));
+  const hf = id === "ubm" ? null : maybe(`hf-${id}.json`);
   const t = THREADS[id];
   const x = t
     ? {
@@ -177,14 +188,14 @@ function loadPaper(id: string, raw: string, ubmText: string): PaperInputs {
       }
     : null;
   const A: DeckInput = {
-    title: String(hf?.title ?? pwc.title),
-    abstract: String(hf?.summary ?? pwc.abstract)
+    title: String(hf?.title ?? pwc?.title),
+    abstract: String(hf?.summary ?? pwc?.abstract)
       .replace(/\s+/g, " ")
       .trim(),
     hf: hf
       ? { aiSummary: hf.ai_summary ?? null, keywords: hf.ai_keywords ?? [] }
       : null,
-    pwc: { tldr: pwc.tldr ?? null, methods },
+    pwc: pwc ? { tldr: pwc.tldr ?? null, methods } : null,
     x,
     fulltext: null,
   };
@@ -280,12 +291,13 @@ async function pool<T>(
 async function run(): Promise<void> {
   const raw = need("raw");
   const out = need("out");
-  const ubmText = readFileSync(need("ubm-text"), "utf8");
+  const ubmText = ubmTextArg();
   mkdirSync(out, { recursive: true });
   const knowledgeFile = arg("knowledge");
   const knowledge = knowledgeFile ? readJson(knowledgeFile) : [];
+  const model = arg("model");
   const env = benchEnv(
-    {},
+    model ? { ANYROUTER_PAPER_DECK_MODEL: model } : {},
     stubDb((sql) =>
       /translation_knowledge/.test(sql) ? knowledge : []
     ) as never
@@ -375,6 +387,22 @@ function sum(xs: (number | null)[]): number {
 
 const CAP_RE = /is (\d+) chars, cap (\d+)/;
 
+/** AnyRouter list prices in USD per million tokens (in, out), read with list_models on 2026-12-14. Streamed answers carry no cost, so the report prices tokens. */
+const PRICES: Record<string, [number, number]> = {
+  "openai/gpt-6-luna": [0.05, 0.25],
+  "openai/gpt-5.6-luna": [0.1, 0.6],
+  "deepseek/deepseek-v4-flash": [0.042448, 0.084896],
+  "anthropic/claude-haiku-5-5": [0.1, 0.5],
+};
+
+/** An attempt's price from its tokens; a free model, or one not listed, costs 0. */
+function attemptUsd(a: DeckRun["attempts"][number]): number {
+  const [inUsd, outUsd] = PRICES[a.model ?? ""] ?? [0, 0];
+  return (
+    ((a.promptTokens ?? 0) * inUsd + (a.completionTokens ?? 0) * outUsd) / 1e6
+  );
+}
+
 /** True when an attempt failed only on caps, each by at most 10%. */
 function withinLooserCaps(a: DeckRun["attempts"][number]): boolean {
   return (
@@ -390,19 +418,27 @@ function numberReasons(reasons: string[]): number {
   return reasons.filter((r) => r.endsWith("which the sources do not")).length;
 }
 
+function median(xs: number[]): number {
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length ? s[Math.floor((s.length - 1) / 2)] : 0;
+}
+
 function report(): void {
   const out = need("out");
   const runs = readRuns(out);
-  const rows = PAPERS.flatMap((paper) =>
-    (["A", "B"] as const).flatMap((input) =>
-      (["en", "vi"] as const).map(
-        (lang) =>
-          runs.find(
-            (r) => r.paper === paper && r.input === input && r.lang === lang
-          ) ?? null
+  const papers = [...new Set(runs.map((r) => r.paper))];
+  const rows = papers
+    .flatMap((paper) =>
+      (["A", "B"] as const).flatMap((input) =>
+        (["en", "vi"] as const).map(
+          (lang) =>
+            runs.findLast(
+              (r) => r.paper === paper && r.input === input && r.lang === lang
+            ) ?? null
+        )
       )
     )
-  ).filter((r): r is CellRecord => r !== null);
+    .filter((r): r is CellRecord => r !== null);
   const line = (r: CellRecord) => {
     const a = r.attempts;
     const passAt = a.findIndex((x) => x.ok) + 1;
@@ -431,24 +467,36 @@ function report(): void {
           0
         )
       : "-";
-    return `| ${r.paper} | ${r.input} | ${r.lang} | ${verdict} | ${shape} | ${claims} | ${sum(a.map((x) => x.promptTokens))} | ${sum(a.map((x) => x.completionTokens))} | ${(sum(a.map((x) => x.ms)) / 1000).toFixed(0)} | ${untraced} | ${r.fullTextOnlyNumbers.length} | ${r.copiedSpans.length} | ${why} |`;
+    const served = [...new Set(a.map((x) => x.model ?? "error"))].join(", ");
+    return `| ${r.paper} | ${r.input} | ${r.lang} | ${verdict} | ${served} | ${shape} | ${claims} | ${sum(a.map((x) => x.promptTokens))} | ${sum(a.map((x) => x.completionTokens))} | ${(sum(a.map((x) => x.ms)) / 1000).toFixed(0)} | ${sum(a.map(attemptUsd)).toFixed(4)} | ${untraced} | ${r.fullTextOnlyNumbers.length} | ${r.copiedSpans.length} | ${why} |`;
   };
+  const cellsOf = (input: InputKind, lang: Lang) =>
+    rows.filter((r) => r.input === input && r.lang === lang);
   const tally = (input: InputKind, lang: Lang) => {
-    const cells = rows.filter((r) => r.input === input && r.lang === lang);
+    const cells = cellsOf(input, lang);
     return `${cells.filter((r) => r.ok).length}/${cells.length}`;
   };
-  const either = (lang: Lang) =>
-    PAPERS.filter((paper) =>
-      rows.some((r) => r.paper === paper && r.lang === lang && r.ok)
-    ).length;
+  /** Per deck that ran (blocked cells excluded): medians of the attempt sums. */
+  const cost = (input: InputKind, lang: Lang) => {
+    const ran = cellsOf(input, lang).filter((r) => !r.blocked);
+    if (!ran.length) return null;
+    const per = (f: (x: DeckRun["attempts"][number]) => number | null) =>
+      ran.map((r) => sum(r.attempts.map(f)));
+    const usd = per(attemptUsd);
+    return `| ${input} | ${lang} | ${tally(input, lang)} | ${median(per((x) => x.promptTokens))} | ${median(per((x) => x.completionTokens))} | ${(median(per((x) => x.ms)) / 1000).toFixed(0)} | ${(usd.reduce((t, x) => t + x, 0) / usd.length).toFixed(4)} | ${ran.flatMap((r) => r.attempts).filter((x) => x.error).length} |`;
+  };
   const md = [
-    "| paper | input | lang | parseDeck | slides | numbers on deck | tokens in | tokens out | seconds | untraced numbers per attempt | numbers only in full text | 10-word spans copied from full text | first reject reasons |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    "| paper | input | lang | parseDeck | served by | slides | numbers on deck | tokens in | tokens out | seconds | USD | untraced numbers per attempt | numbers only in full text | 10-word spans copied from full text | first reject reasons |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ...rows.map(line),
     "",
-    `Pass within 2 attempts: EN A ${tally("A", "en")}, EN B ${tally("B", "en")}, VI A ${tally("A", "vi")}, VI B ${tally("B", "vi")}.`,
-    `Papers with a passing deck for at least one input: EN ${either("en")}/10, VI ${either("vi")}/10.`,
-    `Attempts lost to the provider (timeout, 5xx): ${rows.flatMap((r) => r.attempts).filter((x) => x.error).length}. Rejected attempts whose only problem was a cap: ${rows.flatMap((r) => r.attempts).filter((x) => x.reasons.length > 0 && x.reasons.every((y) => CAP_RE.test(y))).length}.`,
+    "| input | lang | pass within 2 | median tokens in | median tokens out | median seconds | mean USD | attempts lost to the provider |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ...(["A", "B"] as const).flatMap((input) =>
+      (["en", "vi"] as const).flatMap((lang) => cost(input, lang) ?? [])
+    ),
+    "",
+    `Rejected attempts whose only problem was a cap: ${rows.flatMap((r) => r.attempts).filter((x) => x.reasons.length > 0 && x.reasons.every((y) => CAP_RE.test(y))).length}.`,
     `Hypothetical, not the bar: English cells that would pass with every cap 10% higher: ${rows.filter((r) => r.lang === "en" && (r.ok || r.attempts.some(withinLooserCaps))).length}/${rows.filter((r) => r.lang === "en").length}.`,
   ].join("\n");
   const mdFile = arg("md");
@@ -579,24 +627,33 @@ function loadTitle(paper: string): string {
   return String(readJson(f).title);
 }
 
-/** Evidence size per paper and input, and where each full-text section went. No model call. */
+/**
+ * Evidence size per paper: the whole full text against what section
+ * selection keeps, in characters and estimated tokens (4 characters a
+ * token). No model call.
+ */
 function inputs(): void {
   const raw = need("raw");
-  const ubmText = readFileSync(need("ubm-text"), "utf8");
-  for (const id of PAPERS) {
+  const ubmText = ubmTextArg();
+  const papers = arg("papers")?.split(",") ?? [...PAPERS];
+  const tok = (chars: number) => Math.round(chars / 4);
+  for (const id of papers) {
     const p = loadPaper(id, raw, ubmText);
+    const ft = p.B.fulltext;
+    const whole = ft
+      ? JSON.stringify([ft.sections, ft.captions]).length + p.aText.length
+      : 0;
     const b = deckEvidence(p.B);
     console.log(
       [
         id,
-        `A=${p.aText.length}`,
-        `B=${b.evidence.text.length}`,
-        `sections=${p.B.fulltext?.sections.length}`,
-        `captions=${p.B.fulltext?.captions.length}`,
-        `hf=${p.A.hf ? (p.A.hf.aiSummary ? "summary" : "no summary") : "none"}`,
-        `x=${p.A.x?.handle ?? "none"}`,
+        `A=${p.aText.length} (~${tok(p.aText.length)} tok)`,
+        `whole=${whole} (~${tok(whole)} tok)`,
+        `selected=${b.evidence.text.length} (~${tok(b.evidence.text.length)} tok)`,
+        `sections=${ft?.sections.map((s) => s.heading).join("; ")}`,
+        `captions=${ft?.captions.length}`,
         `grounded=${b.evidence.groundedOn.join("+")}`,
-      ].join(" ")
+      ].join(" | ")
     );
   }
 }
@@ -632,7 +689,7 @@ const NUMBER_WORDS: Record<string, number> = {
 function wordNumbers(): void {
   const out = need("out");
   const raw = need("raw");
-  const ubmText = readFileSync(need("ubm-text"), "utf8");
+  const ubmText = ubmTextArg();
   for (const r of readRuns(out)) {
     if (r.lang !== "en" || !r.deck) continue;
     const p = loadPaper(r.paper, raw, ubmText);
@@ -658,12 +715,41 @@ function wordNumbers(): void {
   }
 }
 
+/**
+ * Reparses the rejected English answers in runs.jsonl with today's parseJson
+ * and parseDeck, so a parser change is measured on answers the model already
+ * gave, with no model call.
+ */
+function replay(): void {
+  const raw = need("raw");
+  const ubmText = ubmTextArg();
+  for (const r of readRuns(need("out"))) {
+    if (r.lang !== "en") continue;
+    const p = loadPaper(r.paper, raw, ubmText);
+    const { evidence } = deckEvidence(p[r.input]);
+    const now = r.attempts.map((a) => {
+      if (a.ok) return "pass";
+      if (!a.rejected) return "error";
+      try {
+        const parsed = parseDeck(parseJson(a.rejected), "en", evidence);
+        return parsed.ok ? "pass" : (parsed.reasons[0] ?? "fail").slice(0, 80);
+      } catch {
+        return "not valid JSON";
+      }
+    });
+    console.log(
+      `${r.paper} was ${r.ok ? "pass" : "fail"}; now ${now.join(" / ")}`
+    );
+  }
+}
+
 const command = process.argv[2];
 if (command === "run") await run();
 else if (command === "inputs") inputs();
 else if (command === "report") report();
 else if (command === "render") render();
 else if (command === "words") wordNumbers();
+else if (command === "replay") replay();
 else {
   console.error("usage: paper-deck-eval.ts run|report|render (see the header)");
   process.exit(1);
