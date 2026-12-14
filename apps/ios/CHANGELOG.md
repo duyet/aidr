@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.38](https://github.com/duyet/aidr/compare/ios-v0.1.37...ios-v0.1.38) (2026-12-14)
+
+
+### ✨ Features
+
+* **ios:** keep the whole Models listing in English ([4c9a4b9](https://github.com/duyet/aidr/commit/4c9a4b9ecd812671931290d400591dace6cd5ad6))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** name the Models timeline in English in both languages ([e84b0b3](https://github.com/duyet/aidr/commit/e84b0b3b172001baf53de1b599ac6c8162d8bdcf))
+
 ## [0.1.37](https://github.com/duyet/aidr/compare/ios-v0.1.36...ios-v0.1.37) (2026-12-13)
 
 
