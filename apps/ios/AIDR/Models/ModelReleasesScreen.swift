@@ -112,24 +112,7 @@ struct ModelReleasesScreen: View {
 
   /// The sliders button: opens the Models filter (not the news Customize sheet) and wears the number of filters set.
   private var filterButton: some View {
-    let count = filter.activeCount
-    return Button { choosing = true } label: {
-      Image(systemName: "slider.horizontal.3")
-        .overlay(alignment: .topTrailing) {
-          if count > 0 {
-            Text(String(count))
-              .font(.system(size: 10, weight: .bold))
-              .foregroundStyle(Palette.signalInk)
-              .frame(minWidth: 14, minHeight: 14)
-              .background(Palette.signal, in: Capsule())
-              .offset(x: 7, y: -5)
-              .accessibilityHidden(true)
-          }
-        }
-    }
-    .accessibilityLabel("Filter models")
-    .accessibilityValue(count == 0 ? "" : "\(count) on")
-    .accessibilityIdentifier("models-filter-button")
+    ModelFilterButton(count: filter.activeCount, lang: en) { choosing = true }
   }
 
   private var activeFilters: some View {

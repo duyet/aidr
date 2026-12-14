@@ -35,6 +35,7 @@ function database() {
   raw.exec(
     "ALTER TABLE items ADD COLUMN source_lang TEXT NOT NULL DEFAULT 'en'"
   );
+  raw.exec(migration("0006_item_content.sql"));
   raw.exec(migration("0090_model_releases.sql"));
   raw.exec(migration("0099_model_release_benchmarks.sql"));
   raw.exec(migration("0100_hf_org_avatars.sql"));
@@ -89,6 +90,7 @@ function item(
     duplicate_of?: string;
     importance?: number;
     title?: string;
+    image_url?: string;
   } = {}
 ) {
   raw
@@ -106,9 +108,33 @@ function item(
       over.duplicate_of ?? null,
       over.importance ?? null
     );
+  if (over.image_url)
+    raw
+      .prepare("UPDATE items SET image_url = ? WHERE id = ?")
+      .run(over.image_url, id);
 }
 
 describe("getModelReleases", () => {
+  it("carries a related story's image_url, null when it has none", async () => {
+    const { raw, db } = database();
+    release(raw, "openrouter:lab/pic", { family: "Picmodel" });
+    item(raw, "e".repeat(64), "https://openrouter.ai/openrouter:lab/pic", {
+      title: "Lab ships Picmodel",
+      image_url: "https://example.com/pic.jpg",
+    });
+    release(raw, "openrouter:lab/bare", { family: "Baremodel" });
+    item(raw, "f".repeat(64), "https://openrouter.ai/openrouter:lab/bare", {
+      title: "Lab ships Baremodel",
+    });
+    const { releases } = await getModelReleases(db, {
+      lang: "en",
+      nowMs: NOW_SEC * 1000,
+    });
+    const by = (f: string) => releases.find((r) => r.family === f)?.stories[0];
+    expect(by("Picmodel")?.image_url).toBe("https://example.com/pic.jpg");
+    expect(by("Baremodel")?.image_url).toBeNull();
+  });
+
   it("gives each release the logo of its organization: a curated mark, else the stored avatar, else null", async () => {
     const { raw, db } = database();
     const HF = "https://huggingface.co";
@@ -384,6 +410,7 @@ function row(over: Partial<ModelReleaseRow>): ModelReleaseRow {
     story_source_lang: null,
     story_published_at: null,
     story_importance: null,
+    story_image_url: null,
     ...over,
   };
 }

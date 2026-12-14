@@ -54,6 +54,7 @@ struct SourceMarkTests {
     }
     #expect(SourceMarks.credits.count == SourceMarks.bundled.count)
     #expect(SourceMarks.credits.contains("Hacker News"))
+    #expect(SourceMarks.mark(url: "https://anyrouter.dev/model/x")?.asset == "mark-anyrouter")
     #expect(!SourceMarks.credits.contains("Simon Willison"))
   }
 

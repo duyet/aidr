@@ -57,6 +57,7 @@ public enum SourceMarks {
     Entry("techcrunch", "TechCrunch", ["techcrunch.com"]),
     Entry("apple", "Apple", ["apple.com"]),
     Entry("anthropic", "Anthropic", ["anthropic.com"]),
+    Entry("anyrouter", "AnyRouter", ["anyrouter.dev", "anyr.dev"]),
     Entry("hn", "Hacker News", ["news.ycombinator.com"]),
     Entry("arstechnica", "Ars Technica", ["arstechnica.com"]),
     Entry("reuters", "Reuters", ["reuters.com"]),
