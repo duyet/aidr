@@ -27,6 +27,12 @@
  *    Vite fixes `import.meta.env.DEV` from NODE_ENV at build time, so a build
  *    from a shell exporting NODE_ENV=development or test would ship the skip.
  *
+ * 5. With `--require-production-build`, `dist/server` must carry the build's
+ *    story render version (`scripts/story-render-version.ts`, defined by
+ *    vite.config.ts). Without it the Worker stamps no story page, the capture
+ *    in `scripts/static-pages.ts` rejects every page, and the HTML cache keys
+ *    stay version-less so a settled story survives a story page change.
+ *
  * Runs in `validate:deploy-artifact`, so it is the same check locally and in
  * CI, after the same build. The deploy runs it again after its own build.
  */
@@ -34,8 +40,13 @@ import { statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readBuildAssets, uncarriableAssets } from "../src/lib/deploy-assets";
-import { devBuildMessage, devClerkSkipFiles } from "../src/lib/dev-build-guard";
+import {
+  devBuildMessage,
+  devClerkSkipFiles,
+  filesWithText,
+} from "../src/lib/dev-build-guard";
 import { STORY_OG_FONT_SOURCES } from "../src/lib/og-fonts";
+import { storyRenderVersion } from "./story-render-version";
 
 const webRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const clientRoot = join(webRoot, "dist/client");
@@ -95,6 +106,13 @@ if (process.argv.includes("--require-production-build")) {
     fail(devBuildMessage(devFiles.map((file) => relative(webRoot, file))));
   }
   console.log("Verified dist/server has no dev-only Clerk skip");
+  const render = storyRenderVersion();
+  if (filesWithText(join(webRoot, "dist/server"), render).length === 0) {
+    fail(
+      `dist/server does not carry the story render version ${render}. vite.config.ts must define import.meta.env.VITE_AIDR_STORY_RENDER from scripts/story-render-version.ts.`
+    );
+  }
+  console.log(`Verified dist/server carries story render version ${render}`);
 }
 
 console.log("Deploy artifact assertion passed");

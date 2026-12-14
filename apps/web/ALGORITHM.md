@@ -801,7 +801,14 @@ story has an `item_content_log` row newer than the copy (one indexed D1 read
 per R2 hit), so title and summary edits show within the hour too; changes that
 log no row (a backfilled image, tags) show within the 7 days. Day pages that
 list a rejected story keep it up to their 36h settled window. Bump `EDGE_CACHE_VERSION`
-to drop every copy at once. A colo with no usable local copy reads R2 before it renders: a
+to drop every copy at once. A story's key (`edgeCacheVersion`) also names the
+story page code that rendered it: `__v` is `3.<render>`, with `<render>` the
+hash `scripts/story-render-version.ts` takes of the story route and the
+components it reaches. A settled copy rendered by older story page code is
+therefore never read, so a story page UI change reaches every story at once
+instead of after the 7 days. The Worker stamps each story render with
+`x-aidr-story-render`, which the static page capture reads
+(`plans/static-pages-2026-12.md`, Render version). A colo with no usable local copy reads R2 before it renders: a
 fresh or stale copy is served as `R2` and copied into the local cache with
 its original `x-aidr-stored-at`, so the fresh and stale windows still count
 from the render. A local STALE entry checks R2 first and takes a fresh copy

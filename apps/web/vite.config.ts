@@ -7,6 +7,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type UserConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
+import { storyRenderVersion } from "./scripts/story-render-version.js";
 import { writeSubsetFonts } from "./scripts/subset-fonts.js";
 import {
   clerkProxyUrlForMode,
@@ -153,6 +154,9 @@ function buildIdentity(): { version: string; sha: string } {
 }
 
 const identity = buildIdentity();
+const storyRender = storyRenderVersion(
+  fileURLToPath(new URL(".", import.meta.url))
+);
 
 export default defineConfig(({ mode }) => {
   const clerkProxyUrl = configuredPublicProxyUrl(mode) ?? "";
@@ -161,6 +165,7 @@ export default defineConfig(({ mode }) => {
     define: {
       "import.meta.env.VITE_AIDR_VERSION": JSON.stringify(identity.version),
       "import.meta.env.VITE_AIDR_SHA": JSON.stringify(identity.sha),
+      "import.meta.env.VITE_AIDR_STORY_RENDER": JSON.stringify(storyRender),
       "import.meta.env.CLERK_PROXY_URL": JSON.stringify(clerkProxyUrl),
       "import.meta.env.VITE_CLERK_PUBLISHABLE_KEY": JSON.stringify(
         buildEnv(mode).VITE_CLERK_PUBLISHABLE_KEY ?? ""

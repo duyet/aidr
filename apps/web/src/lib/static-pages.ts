@@ -109,14 +109,19 @@ export function edgeResidue(html: string): string | null {
 export interface CapturedPage {
   status: number;
   contentLanguage: string | null;
+  render: string | null;
   html: string;
 }
 
 export function captureProblem(
   story: StaticStory,
-  page: CapturedPage
+  page: CapturedPage,
+  render: string
 ): string | null {
   if (page.status !== 200) return `HTTP ${page.status}`;
+  if (page.render !== render) {
+    return `rendered by story page code ${page.render ?? "(unknown)"}, not this build's ${render}`;
+  }
   if (page.contentLanguage !== story.lang) {
     return `Content-Language ${page.contentLanguage ?? "(none)"} is not ${story.lang}`;
   }
@@ -174,6 +179,8 @@ export interface StaticPageEntry extends SitemapStory {
 }
 
 export interface StaticManifest {
+  /** The story page code that rendered every page, or null for a version 2 manifest, which did not record it. */
+  render: string | null;
   pages: StaticPageEntry[];
 }
 
@@ -183,7 +190,8 @@ export interface StaticManifest {
  * passed the Workers 25 MiB asset limit on 2026-12-14.
  */
 export function serializeStaticManifest(
-  pages: readonly StaticPageEntry[]
+  pages: readonly StaticPageEntry[],
+  render: string
 ): string {
   const assetSets: string[][] = [];
   const indexOf = new Map<string, number>();
@@ -196,7 +204,7 @@ export function serializeStaticManifest(
     }
     return { ...page, assetSet };
   });
-  return `${JSON.stringify({ version: 2, assetSets, pages: rows })}\n`;
+  return `${JSON.stringify({ version: 3, render, assetSets, pages: rows })}\n`;
 }
 
 function isRecord(raw: unknown): raw is Record<string, unknown> {
@@ -211,8 +219,17 @@ function isAssetList(raw: unknown): raw is string[] {
 }
 
 export function parseStaticManifest(raw: unknown): StaticManifest {
-  if (!isRecord(raw) || raw.version !== 2 || !Array.isArray(raw.pages)) {
-    throw new Error("static manifest must be { version: 2, assetSets, pages }");
+  if (
+    !isRecord(raw) ||
+    (raw.version !== 2 && raw.version !== 3) ||
+    !Array.isArray(raw.pages)
+  ) {
+    throw new Error(
+      "static manifest must be { version: 3, render, assetSets, pages }"
+    );
+  }
+  if (raw.version === 3 && (typeof raw.render !== "string" || !raw.render)) {
+    throw new Error("static manifest render is malformed");
   }
   const { assetSets } = raw;
   if (!Array.isArray(assetSets) || !assetSets.every(isAssetList)) {
@@ -245,7 +262,7 @@ export function parseStaticManifest(raw: unknown): StaticManifest {
       assets: [...assets],
     };
   });
-  return { pages };
+  return { render: raw.version === 3 ? (raw.render as string) : null, pages };
 }
 
 const key = (s: StaticStory) => `${s.lang}/${s.id}`;
@@ -254,6 +271,8 @@ export interface StaticPlan {
   keep: StaticPageEntry[];
   capture: SitemapStory[];
   dropped: number;
+  /** Live pages rendered by other story page code than this build's. */
+  stale: number;
   held?: string;
 }
 
@@ -262,29 +281,35 @@ const MIN_DROP_ALLOWANCE = 20;
 
 export function planStaticPages(options: {
   live: readonly StaticPageEntry[];
+  /** The story page code that rendered `live`. */
+  liveRender: string | null;
+  /** The story page code of this build. */
+  render: string;
   sitemap: readonly SitemapStory[] | null;
   nowMs: number;
   maxCaptures: number;
   maxPages: number;
 }): StaticPlan {
+  // Pages rendered by other code are dropped whole, outside the sitemap guard
+  // below: that guard is for a short sitemap, and a new render version retires
+  // every page by design.
+  const live = options.liveRender === options.render ? options.live : [];
+  const stale = options.live.length - live.length;
   const hold = (held: string): StaticPlan => ({
-    keep: [...options.live],
+    keep: [...live],
     capture: [],
     dropped: 0,
+    stale,
     held,
   });
   if (!options.sitemap) return hold("sitemap unreadable");
   const listed = new Map(options.sitemap.map((s) => [key(s), s]));
-  const keep = options.live.filter(
+  const keep = live.filter(
     (page) => listed.get(key(page))?.lastmod === page.lastmod
   );
-  const dropped = options.live.length - keep.length;
-  if (
-    dropped > Math.max(MIN_DROP_ALLOWANCE, options.live.length * MAX_DROP_SHARE)
-  ) {
-    return hold(
-      `sitemap would drop ${dropped} of ${options.live.length} pages`
-    );
+  const dropped = live.length - keep.length;
+  if (dropped > Math.max(MIN_DROP_ALLOWANCE, live.length * MAX_DROP_SHARE)) {
+    return hold(`sitemap would drop ${dropped} of ${live.length} pages`);
   }
   const kept = new Set(keep.map(key));
   const room = Math.max(
@@ -299,7 +324,7 @@ export function planStaticPages(options: {
         : b.lastmod.localeCompare(a.lastmod)
     )
     .slice(0, room);
-  return { keep, capture, dropped };
+  return { keep, capture, dropped, stale };
 }
 
 export function pagesWithAssets(
