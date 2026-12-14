@@ -18,7 +18,7 @@ const DECK_STEP = {
 export function deckStepLine(r: DeckStepResult): string {
   return [
     `${r.langs.filter((l) => l.ok).length} decks of ${r.langs.length} tries; ${r.due} papers due (pool ${r.pool}, ${r.today} today)`,
-    `allowance: ${r.allowance.papers} paper, ${r.tokens} of ${r.allowance.tokens} tokens, ${r.subrequests} of ${r.allowance.subrequests} subrequests, ${(r.ms / 1000).toFixed(0)}s`,
+    `allowance: ${r.allowance.papers} paper, ${r.tokens} tokens (start gate ${r.allowance.tokens}), arXiv ${r.subrequests} of ${r.allowance.subrequests} (dossier budget), ${r.langs.reduce((n, l) => n + l.calls, 0)} model calls, ${(r.ms / 1000).toFixed(0)}s`,
     ...r.langs.map(
       (l) =>
         `${l.paperId} ${l.lang} ${l.ok ? "ok" : "failed"} ${l.calls} calls ${l.tokens} tokens ${(l.ms / 1000).toFixed(0)}s${l.reason ? ` (${l.reason.slice(0, 120)})` : ""}`

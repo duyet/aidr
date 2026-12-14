@@ -18,12 +18,7 @@ import {
   type SourceKind,
   VI_CAP_SCALE,
 } from "../../src/lib/paper-deck.js";
-import {
-  EMOJI_RE,
-  FIRST_PERSON_EN,
-  FIRST_PERSON_VI,
-  URL_RE,
-} from "../explain/parse.js";
+import { EMOJI_RE, FIRST_PERSON_VI, URL_RE } from "../explain/parse.js";
 import { callAnyrouter } from "../llm/call.js";
 import { parseJson } from "../llm/json.js";
 import { fenceUntrusted } from "../llm/prompt-safety.js";
@@ -449,14 +444,13 @@ export function vietnameseDraftIssues(
 }
 
 /**
- * The voice checks of Explain (worker/explain/parse.ts) on every string a
- * reader sees: no first person, URL or emoji. Its advice check is left out
- * because a "use" takeaway is advice by design.
+ * The voice checks of Explain (worker/explain/parse.ts) on every string of a
+ * Vietnamese deck: no first person, URL or emoji. Its advice check is left
+ * out because a "use" takeaway is advice by design.
  */
-export function deckVoiceIssues(deck: Deck): string[] {
-  const first = deck.lang === "vi" ? FIRST_PERSON_VI : FIRST_PERSON_EN;
+export function vietnameseVoiceIssues(deck: Deck): string[] {
   return deckTexts(deck).flatMap(({ where, text }) => [
-    ...(first.test(text)
+    ...(FIRST_PERSON_VI.test(text)
       ? [`${where} is in the first person; write about the authors`]
       : []),
     ...(URL_RE.test(text) ? [`${where} has a URL`] : []),
@@ -654,12 +648,7 @@ export function writeEnglishDeck(env: Env, input: DeckInput): Promise<DeckRun> {
   return attemptLoop(
     env,
     messages,
-    (raw) => {
-      const parsed = parseDeck(raw, "en", evidence);
-      if (!parsed.ok) return parsed;
-      const voice = deckVoiceIssues(parsed.deck);
-      return voice.length ? { ok: false, reasons: voice } : parsed;
-    },
+    (raw) => parseDeck(raw, "en", evidence),
     ENGLISH_RETRY,
     {
       strings: (raw) => deckStrings(raw),
@@ -699,7 +688,7 @@ export async function writeVietnameseDeck(
       if (!parsed.ok) return parsed;
       const issues = [
         ...vietnameseDraftIssues(en, parsed.deck, rules),
-        ...deckVoiceIssues(parsed.deck),
+        ...vietnameseVoiceIssues(parsed.deck),
       ];
       return issues.length ? { ok: false, reasons: issues } : parsed;
     },

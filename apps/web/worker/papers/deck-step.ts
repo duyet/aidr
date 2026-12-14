@@ -34,12 +34,12 @@ export const DECK_POOL = 8;
 /** Papers that get a deck in one run, and in one UTC day. */
 export const DECK_PAPERS_PER_RUN = 1;
 export const DECK_PAPERS_PER_DAY = 8;
-/** Tokens one run may spend, prompt and output, both languages. */
+/** A language starts only while the run's tokens plus its estimate stay under this; it is a start gate, not a ceiling. */
 export const DECK_RUN_TOKENS = 40_000;
 /**
- * What one language costs at worst before it starts: both attempts at the
+ * The estimate one language must fit before it starts: both attempts at the
  * median of fulltext-results.md (English 6,629 in and 2,071 out, Vietnamese
- * 5,622 in and 2,354 out). A language starts only when this still fits.
+ * 5,622 in and 2,354 out). A language can spend more (17,929 measured).
  */
 export const DECK_LANG_TOKENS: Record<DeckLang, number> = {
   en: 17_500,

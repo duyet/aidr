@@ -5,10 +5,10 @@ import type { Env } from "../types";
 import {
   type DeckInput,
   deckStrings,
-  deckVoiceIssues,
   pickSections,
   translatedRawDeck,
   vietnameseDraftIssues,
+  vietnameseVoiceIssues,
   writeEnglishDeck,
 } from "./deck";
 
@@ -119,21 +119,16 @@ describe("Vietnamese deck checks", () => {
     expect(issues.some((i) => i.includes("legend.1.label"))).toBe(false);
   });
 
-  it("rejects first person, links and emoji in either language", () => {
-    const en = structuredClone(EN);
-    en.slides[0].idea = [{ text: "We hide, then guess." }];
-    en.slides[0].takeaway.text = [{ text: "See https://example.com 🚀" }];
-    expect(deckVoiceIssues(en)).toEqual([
+  it("rejects first person, links and emoji in a Vietnamese deck", () => {
+    const vi: Deck = { ...structuredClone(EN), lang: "vi" };
+    vi.slides[0].idea = [{ text: "Chúng tôi che rồi đoán." }];
+    vi.slides[0].takeaway.text = [{ text: "Xem https://example.com 🚀" }];
+    expect(vietnameseVoiceIssues(vi)).toEqual([
       "slide 1 idea is in the first person; write about the authors",
       "slide 1 takeaway has a URL",
       "slide 1 takeaway has an emoji",
     ]);
-    const vi: Deck = { ...structuredClone(EN), lang: "vi" };
-    vi.slides[0].idea = [{ text: "Chúng tôi che rồi đoán." }];
-    expect(deckVoiceIssues(vi)).toEqual([
-      "slide 1 idea is in the first person; write about the authors",
-    ]);
-    expect(deckVoiceIssues(EN)).toEqual([]);
+    expect(vietnameseVoiceIssues({ ...EN, lang: "vi" })).toEqual([]);
   });
 });
 

@@ -19,7 +19,7 @@ export interface ExplainSource {
   reference?: { title: string; summary: string };
 }
 
-export const FIRST_PERSON_EN =
+const FIRST_PERSON_EN =
   /\b(?:I|I'm|I've|I'd|I'll|me|my|myself|we|we're|we've|we'll|our|ours|ourselves)\b/i;
 export const FIRST_PERSON_VI =
   /(?<!\p{L})(?:tôi|chúng tôi|chúng ta)(?!\p{L})/iu;

@@ -3908,9 +3908,11 @@ quality in `fulltext-results.md` there.
   Vietnamese in the same step; a paper with English and no Vietnamese gets
   Vietnamese, translated from the stored English deck.
 - **Allowance.** One paper a run and 8 papers a UTC day (papers whose rows were
-  written that day). 40,000 tokens a run: a language starts only when its
-  estimate still fits (English 17,500, Vietnamese 16,000: both attempts at the
-  medians of fulltext-results.md). No language starts after 5 minutes of step
+  written that day). A start gate of 40,000 tokens a run: a language starts
+  only while the run's tokens plus its estimate stay under it (English 17,500,
+  Vietnamese 16,000: both attempts at the medians of fulltext-results.md). It
+  is not a ceiling: a language can spend more than its estimate (17,929
+  measured for one Vietnamese deck). No language starts after 5 minutes of step
   time; the step times out after 14 minutes and is not retried, since a retry
   spends the tokens again. Measured on a local copy of D1 with the real chain:
   12,800 to 25,000 tokens, 90 to 210 seconds and $0.0013 to $0.0039 a paper
@@ -3923,11 +3925,11 @@ quality in `fulltext-results.md` there.
   deck from the abstract and summaries, and the deck's `groundedOn` says so. A
   full text that cannot be read counts as a try.
 - **Checks.** English: `parseDeck` (shape, caps, visual limits, variety,
-  every number traced to the sources, every term marked) and the voice checks
-  of Explain (`worker/explain/parse.ts`: no first person, URL or emoji; its
-  advice check is left out because a "use" takeaway is advice by design).
-  Vietnamese adds the skeleton of the English deck, `looksVietnamese` and the
-  house draft checks (`draftIssuesByCheck`: kept English terms, glossary rules,
+  every number traced to the sources, every term marked). Vietnamese adds the
+  skeleton of the English deck, `looksVietnamese`, the voice checks of Explain
+  (`worker/explain/parse.ts`: no first person, URL or emoji; its advice check
+  is left out because a "use" takeaway is advice by design) and the house
+  draft checks (`draftIssuesByCheck`: kept English terms, glossary rules,
   calques, magnitudes, glosses, stutter, garbled words, decimals, money) on
   every string a reader sees: slide text, kickers, diagram labels and captions,
   term names and definitions. echo and titleCase judge only slide titles and
@@ -3940,8 +3942,10 @@ quality in `fulltext-results.md` there.
   `reject_reason` holds each attempt's first reasons (500 characters), `model`
   the model that wrote the deck or failed last.
 - **Run stats.** "N decks of M tries; D papers due (pool P, T today); allowance:
-  1 paper, X of 40000 tokens, S of R subrequests, Ns;" then one item per
-  language with its calls, tokens, seconds and reason. A dry run runs as
+  1 paper, X tokens (start gate 40000), arXiv S of R (dossier budget), C model
+  calls, Ns;" then one item per language with its calls, tokens, seconds and
+  reason. Model calls are subrequests too (2 to 4 a run) and have no cap of
+  their own beyond 2 attempts a language. A dry run runs as
   `paper-deck-preview`: same calls, no row written.
 - **Run it by hand.** `pnpm --filter @aidr/web exec tsx scripts/paper-deck-run.ts
   --db <copy of a local D1 sqlite>` runs the step as a dry run against the copy
