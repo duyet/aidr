@@ -1,5 +1,7 @@
 # Plan 029: Every push source stays off the stale streak
 
+Status (2026-12-14, ecb98a80): DONE. `worker/source-health.ts:103-110` uses `pushIds.has(id)`; #425.
+
 > **Executor instructions**: Follow this plan step by step. Run every verification command and confirm the expected result before moving on. If a STOP condition hits, stop and report. Do not update `plans/README.md`.
 >
 > **Drift check (run first)**: `git diff --stat 5beb7a0..HEAD -- apps/web/worker/source-health.ts apps/web/src/lib/system-queries.ts apps/web/worker/__tests__/source-health.test.ts`

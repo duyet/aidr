@@ -1,5 +1,7 @@
 # Plan 004: The Worker sends an APNs push to opted-in iPhones when a Telegram channel posts a trending story
 
+Status (2026-12-14, ecb98a80): OWNER-ONLY. Code merged (1270797a: `worker/push/`, migrations 0088 and 0091, `routes/api/push.devices.ts`); queue blocks at `wrangler.toml:105-109` still commented, probe not run, `PUSH_ENABLED` unset. Operator steps in the README.
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and

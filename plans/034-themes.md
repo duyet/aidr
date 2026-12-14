@@ -1,5 +1,15 @@
 # Plan 034: Theme system with AI;DR and Newspaper themes
 
+Status (2026-12-14, ecb98a80): DONE. All four phases shipped: dc2a94ef (web Newspaper theme), b74fe442 (extension), `packages/ui/themes.ts`, `src/lib/skin.ts`, `Customize.tsx` picker.
+
+Item status (2026-12-14):
+- DONE: Phase 1 single token source: `styles.css:12` imports `@aidr/ui/tokens.css`; old `:root` blocks gone.
+- DONE: Phase 2 registry and picker: `THEME_IDS`, `parseThemeId`, head boot script `skin.ts`, picker at `Customize.tsx:297-308`, `skin.test.ts`.
+- DONE: Phase 3 Newspaper on web: dc2a94ef, `packages/ui/themes/newspaper.css`, Newsreader and Playfair fonts, contrast test.
+- DONE: Phase 4 extension: b74fe442, `settings.js` `skin`, `css/newspaper.css`, `settings.test.js:42`.
+- OWNER-ONLY: Six open product questions were never answered; the shipped build uses the plan defaults (AI;DR default, no URL param, cream and gray swatches hidden).
+- OWNER-ONLY: Pixel and computed-style diff proof and extension screenshots are not recorded in the repo (low priority).
+
 > **Executor instructions**: Ship the phases in order. Each phase is one PR that a reviewer can verify on its own. Run every verification command and confirm the expected result before moving on. If a STOP condition hits, stop and report. Do not update `plans/README.md` beyond the row this plan adds.
 >
 > **Drift check (run first)**: `git diff --stat 49f90f44..HEAD -- packages/ui/tokens.css apps/web/src/styles.css apps/web/src/lib/prefs.ts apps/web/src/components/prefs/ThemeTab.tsx apps/extension/js/settings.js apps/extension/js/settings-panel.js`

@@ -1,5 +1,14 @@
 # Static pages for aidr.today, 2026-12
 
+Status (2026-12-14, ecb98a80): PARTIAL. Unit 1 (settled stories, capture and carry) is merged and runs in `deploy`; Phase B, later phases and the production checks are open.
+
+Item status (2026-12-14):
+- DONE: Unit 1 settled stories: 9b90977d, 1fcdd428, fa01453c, 49a3418f; `scripts/static-pages.ts`; feat/static-pages fully merged.
+- PARTIAL: Production checks 1-8: no record after 49a3418f; need live `curl -sI` and Workers Observability.
+- OWNER-ONLY: Phase B `/en/{id}` canonical: owner decision 1 (SEO URL change) and 2 (scheduled deploy).
+- OWNER-ONLY: Owner decisions 2 and 3: scheduled or editorial deploy; confirm Workers Paid (100k files), else lower `--max-files` to about 19,000.
+- OPEN: Later phases (past days, weeks, language-neutral pages): not built; L; overlaps the cache lane.
+
 Goal: serve as much page traffic as possible from Workers Static Assets, which run no Worker and bill no request or CPU, without breaking freshness, SEO or the EN/VI rule.
 
 Owner request: "Build the pages ahead of time as static files ... Do this for AI;DR as well". Branch `feat/static-pages`. Fable's cache work (`perf/cache-revalidate`, `plans/cache-scale-2026-12.md`) owns edge cache headers and keys. This plan owns static generation and the URL scheme.

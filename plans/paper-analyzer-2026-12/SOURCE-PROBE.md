@@ -1,5 +1,7 @@
 # Paper source probe, 2026-12-14 (10 papers: 9 arXiv + Universal Brain Model)
 
+Status (2026-12-14, ecb98a80): IN FLIGHT. Probe findings for the paper-analyzer build (units 1 and 3+, branch feat/paper-deck-unit1).
+
 Raw responses and samples were saved in the session scratchpad (temporary) and are not in the repo; this file holds the findings.
 
 ## Coverage

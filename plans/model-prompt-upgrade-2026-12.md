@@ -1,5 +1,21 @@
 # Model and prompt upgrade, 2026-12
 
+Status (2026-12-14, ecb98a80): OWNER-ONLY. Harness, chain changes and the 919 kind eval are on master; the open items are owner decisions and one unrun experiment.
+
+Item status (2026-12-14):
+- DONE: Harness (blind panel, en-summary and explain steps, cost per day): 3aab74a1, `scripts/model-bench.ts`.
+- DONE: en-summary 25 to 30 words: `worker/en-summary.ts:107`.
+- DONE: `ANYROUTER_MODEL` Haiku replaces GLM: 6f5c014d, `wrangler.toml:245`.
+- DONE: Translate tail hotfix (Sonnet third id): `wrangler.toml:292`.
+- DONE: Cluster failed chain is a no-answer, 403 is a provider error: in 3aab74a1.
+- OWNER-ONLY: Decisions 1-5: Gemma or Sonnet as translate head (about $6.4 a day), Sonnet for explain (about $0.19 a day), own score-fallback chain, DeepSeek BYOK 403; a reorder needs an `algorithm.ts` entry.
+- DONE: Decision 6 English translate chain has 2 ids: matters only when translation review returns (still off).
+- PARTIAL: TL;DR closer experiment: prompt rule rejected; deterministic closer gate shipped (43f4e89b); the same-run A/B rep was never run.
+- OWNER-ONLY: Issue #918 (HN at q0): the floor is an owner call.
+- DONE: Issue #919 kind eval: `apps/web/scripts/kind-eval.ts` is on master (fbc0d213, feat/919-jev-kind-2); branch feat/919-jev-kind is SUPERSEDED.
+- OWNER-ONLY: Issue #832 importance rubric experiment: scoring product call; next experiment not run.
+- DONE: `model-prompt-upgrade-2026-12.evals.jsonl`: 22 lines; regenerate only after a new bench run.
+
 Owner request: "improve more prompt, using more good models for translate and algo of the aidr pipelines".
 Branch `feat/model-prompt-upgrade`. Hotfix `fix/translate-chain-tail` (deployed as b33371e7) is separate.
 

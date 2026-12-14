@@ -1,5 +1,7 @@
 # Plan 031: Delete subscribe_attempts rows older than one day
 
+Status (2026-12-14, ecb98a80): DONE. `worker/rate-limit.ts:56` deletes old `subscribe_attempts`; #427.
+
 > **Executor instructions**: Follow this plan step by step. Run every verification command and confirm the expected result before moving on. If a STOP condition hits, stop and report. Do not update `plans/README.md`.
 >
 > **Drift check (run first)**: `git diff --stat 5beb7a0..HEAD -- apps/web/worker/workflow.ts apps/web/worker/rate-limit.ts apps/web/worker/__tests__/schedule.test.ts`

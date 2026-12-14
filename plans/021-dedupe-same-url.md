@@ -1,5 +1,7 @@
 # Plan 021: One URL in a single ingest run becomes one new row
 
+Status (2026-12-14, ecb98a80): DONE. `worker/ingest/dedupe.ts:228` uses `existingIds = new Set`; #417.
+
 > **Executor instructions**: Follow this plan step by step. Run every verification command and confirm the expected result before moving on. If a STOP condition hits, stop and report. Do not update `plans/README.md`.
 >
 > **Drift check (run first)**: `git diff --stat 5beb7a0..HEAD -- apps/web/worker/ingest/dedupe.ts apps/web/worker/__tests__/dedupe.test.ts`

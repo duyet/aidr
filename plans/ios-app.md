@@ -1,5 +1,15 @@
 # AI;DR for iPhone
 
+Status (2026-12-14, ecb98a80): PARTIAL. Phases 0, 1 and 3 shipped (0.1.38 on 2026-12-14, TestFlight); on-device AI and Phase 4 are open; Phase 5 accounts are partly in.
+
+Item status (2026-12-14):
+- DONE: Phase 0 scaffold, design system, CI: `apps/ios`, `ios.yml` (checkboxes were never ticked).
+- DONE: Phase 1 daily reader: Today, Story, Archive, Settings, Notifications under `apps/ios/AIDR`.
+- OPEN: Phase 2 on-device AI: no `import FoundationModels`; folded into plans/ios-explain-phase2.md (I2, I3).
+- DONE: Phase 3 App Store and TestFlight: `apps/ios/AppStore/`, `PrivacyInfo.xcprivacy`, TestFlight job in `ios.yml`.
+- OPEN: Phase 4 widgets, Share Extension, Intents: no WidgetKit or AppIntent; marked "Later"; each needs an entitlement and App ID change.
+- PARTIAL: Phase 5 accounts: Clerk and SIWA are in (`AIDR/Account/`); votes are not wired (ios-improve 011); feat/ios-prefs-sync is OWNER-ONLY.
+
 Goal: a native iPhone app for AI;DR that people open every day. It reads today's edition fast, even offline. A daily notification with a thumbnail brings them back. It shares a story as a good-looking image. It runs small AI tasks on the device with Apple's Foundation Models. CI builds an unsigned IPA for Sideloadly, and a second job uploads to TestFlight once signing secrets exist.
 
 The mobile web (aidr.today at 390px) is the design reference. The app is not a web wrapper (App Store guideline 4.2). It is native SwiftUI on the public JSON API.

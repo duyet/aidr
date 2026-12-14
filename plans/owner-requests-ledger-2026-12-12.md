@@ -1,5 +1,28 @@
 # Owner requests ledger, 2026-12-12
 
+Status (2026-12-14, ecb98a80): PARTIAL. Most asks are on master; open work is the iPhone timeline, explain and length units, plus owner-only secrets and console actions.
+
+Item status (2026-12-14):
+- DONE: Done-since-asked bullets (topic picker, Papers and Models, onboarding, redesign phase 0, push backend): commits on master.
+- DONE: Timeline modes web (U1, U2, U6): 2f6643e5, migration 0091.
+- PARTIAL: Timeline modes iPhone (U0, U3, U4, U5): b8e89e67 and 5b44737a on master; U3 and U4 open (see timeline-modes).
+- DONE: Explain phase 2 W1-W4: aab64354, migration 0092, `worker/explain/step.ts`, `worker/related/step.ts`.
+- OPEN: Explain phase 2 iPhone I1-I4, R1, flag on: no explain Swift files (see ios-explain-phase2).
+- DONE: iOS 0.1.33 modes and plain logo: `version.txt` is 0.1.38.
+- OWNER-ONLY: iOS 0.1.32 review cancelled and newest build submitted: App Store Connect console.
+- OWNER-ONLY: Account sync of reader prefs: feat/ios-prefs-sync (3 unmerged commits) waits on the App Privacy label; its migration takes the next free number at merge time.
+- DONE: iOS perf budget red (#1315): issue closed.
+- DONE: Quality-swarm lanes: deployed in 1462a32f; chore/verify-skills-2026-12 still unmerged (see branch-triage).
+- DONE: Summary lengths P1-P3, reader report table and route: both flags off in `wrangler.toml`.
+- OPEN: Summary lengths W1/W2/E1/I1/I2 and reader report UI: owned by length-ratings-feedback.
+- PARTIAL: Personalization (Fable): 19bbf6ce (web), e03f4d4b (iOS kit); see personalization.
+- PARTIAL: App Store screenshots: 4df37189 and 6cd4f6e3 on master; capture and resubmit are owner-side.
+- DONE: Ports: 919-jev-kind-2 merged (fbc0d213); vi-term-rules-2 merged (fa94aa5f); `videos/promo-ios-launch` is on master.
+- DONE: No-comments rebase: fcabbcbc.
+- OWNER-ONLY: Redesign phase 1 push (ios-improve 005 and 012): backend in `worker/push/`, `PUSH_ENABLED` unset; next is the APNs key.
+- OPEN: Redesign phases 3 and 4: sequenced after phases 1 and 2; both L.
+- OWNER-ONLY: Needs-owner list: `GITHUB_ALERT_TOKEN`, YouTube OAuth re-mint (#635), APNs key and `PUSH_ENABLED`, migration 0091 and privacy label, Small Business Program and Private Cloud Compute entitlement, EEA consent (#704), crawler pick (#1140), older issues #733 #758 #791 #793 #918 #832 #1142 #1143 #1144.
+
 What the owner asked for in sessions from 2026-11-26 to 2026-12-12 that is not yet on master, and where each item stands.
 Checked against origin/master `6c8f665c`.
 

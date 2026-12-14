@@ -1,5 +1,7 @@
 # Architect: extension story display
 
+Status (2026-12-14, ecb98a80): DONE. `apps/extension/js/display-story.js` plus test; commits a686781d and 8ede4007 (newtab renders from the view).
+
 Boundary: `apps/extension/js/newtab.js` (PLAN.md "Boundaries" entry 11).
 
 ## Current shape

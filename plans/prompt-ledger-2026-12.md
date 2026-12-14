@@ -1,5 +1,33 @@
 # Prompt ledger, December 2026
 
+Status (2026-12-14, ecb98a80): PARTIAL. Most prompts are done; open items are iOS (iPad, share extension, on-device AI), small automation jobs and owner-only items.
+
+Item status (2026-12-14):
+- DONE: W01-W06, W08-W10, W12, W14-W17, W19-W26, W28, W29, W32-W39, W42 and I01, I02, I04, I05, I07, I10-I30, I35: evidence in the ledger (spot-checked).
+- SUPERSEDED: W04 and W30, per the ledger.
+- DONE: W07 stacked bar (`DitherCharts.tsx:44-60`), W13 30-day range (`system-queries.ts:190`), W11 ranking explainer constants, W18 email keyword colour (`worker/mail/render.ts`).
+- IN FLIGHT: W27 Cloudflare account move (PR #1090): branch chore/new-cf-account; merge and zone move are owner steps.
+- OWNER-ONLY: W31 Chrome Web Store publish: `manifest.json` is 0.1.30; needs the owner's signed-in Chrome (`aidr-cws-release`).
+- OWNER-ONLY: W40 daily video posts: #635 and the missing `GITHUB_ALERT_TOKEN`.
+- DONE: W41 release pages and film: `releases/v0.1.20.ts` to `v0.1.23.ts`, `videos/releases/v0.1.23*`.
+- OWNER-ONLY: W43 all issues, CI green: open needs-owner issues remain.
+- DONE: I03 push backend: `worker/push/{apns,consume,devices,jobs}.ts`.
+- OWNER-ONLY: I03 switching push on and iOS registration: APNs key and `PUSH_ENABLED`.
+- OWNER-ONLY: I06 sign-in: product decision.
+- OPEN: I08 on-device Foundation Models: folded into ios-explain-phase2.
+- OPEN: I09 share extension: no `AIDRShare` target in `project.yml`.
+- OWNER-ONLY: I12 App Store submission: console action.
+- OPEN: I31 iPad layout: `TARGETED_DEVICE_FAMILY: "1"`, portrait only.
+- DONE: I32-I34 three iOS lanes: ef522bb3 (ios-read-like), 3db54899 (ios-r1-design), 4b31b246 (ios-r1-reliability) are on master.
+- OWNER-ONLY: X01 other repos: not in this repo.
+- DONE: Automation: deploy-lag live-smoke check, `local:lanes` watch and `sweep` subcommand, `local:release` job.
+- OWNER-ONLY: Automation Stop hook `session-end-check.sh`: needs a tracked `.claude/settings.json` (Claude Code config change).
+- OPEN: Automation `local:owner-queue` weekly digest: no job in `.herdr-desk.json`.
+- OPEN: Automation daily `/code-review` step 0 in the issue-loop playbook: no hit in `playbook.md`.
+- OWNER-ONLY: Automation prompt-ledger extractor and monthly job: reads private prompt logs.
+- SUPERSEDED: Automation routing lines in AGENTS.md: chore/no-prose-2026-12 moved rules into checks.
+- DONE: Re-prompt lanes A, B, C, E; lane D OWNER-ONLY (W31); lanes F, G, H, I OPEN (I31, I09, I08, I03 iOS half).
+
 Goal: find every ask the owner typed into Claude Code and opencode for this repo, say which are finished, write a re-prompt for each one that is not, and automate what the owner keeps asking for.
 
 Made read-only on 2026-12-03 (UTC) at master `99cfe89d`. Inputs: 66 Claude Code prompts (2026-11-15 to 12-03) and 97 opencode prompts (2026-09-18 to 09-24). 33 opencode entries are subagent briefs or background-task notices the tool wrote, not the owner. That leaves 130 owner prompts.

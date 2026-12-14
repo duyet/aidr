@@ -1,5 +1,21 @@
 # Pipeline health, 2026-12-12
 
+Status (2026-12-14, ecb98a80): PARTIAL. Healthy at write time; two code fixes shipped; the cluster gate check and the TL;DR chain are open, the rest is owner-only.
+
+Item status (2026-12-14):
+- DONE: Verdict and #1296: issue closed.
+- OWNER-ONLY: Missing `GITHUB_ALERT_TOKEN` (four symptoms): secret; #1027 open, #1319 closed.
+- DONE: Thumbnail dispatch warning: `worker/ingest/dispatch-thumbs.ts:13`, e73f3f9f.
+- DONE: backfill-translate "kept the stored text": `worker/ingest/backfill.ts:59`, 7d982e1b.
+- OWNER-ONLY: Gemma heads translate chain (32% served, 26 s wait): same call as model-prompt-upgrade decision 1.
+- DONE: Cluster chain timeout, glm second id: removed in 6f5c014d.
+- OPEN: Cluster-unrelated gate not verifiable: `agent audit` does not print `stats.clusterGate`.
+- IN FLIGHT: TL;DR is a one-id chain: `fix/tldr-chain` lane.
+- OWNER-ONLY: Translation QA review paused: needs `ANYROUTER_LOCAL_API_KEY`, or keep it off.
+- OWNER-ONLY: techcrunch-ai fails every run: disable it in the catalog (needs a migration) or choose another feed.
+- OWNER-ONLY: #1144 images.ft.com and #1142 Facebook timeout: both needs-owner.
+- DONE: backfill-en-summary, explain drain, stale sources: the doc says no action needed (not re-checked).
+
 Window: `audit --runs 48` returned 30 runs (2026-12-11 16:10 to 12-12 05:40 UTC, about 13.5 h; 28 still have LLM attempt rows), read at 05:45 UTC. Every per-run count below covers that span only. Only the `diagnose` alert history and the `gh run list` counts reach back 48 h or more. Read-only: `verify-aidr doctor`, `verify-aidr pipeline`, `agent audit --runs 48`, `agent diagnose`, `gh` on #1296, #1319, #1027, #1144 and #1142.
 
 ## Verdict

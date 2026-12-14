@@ -1,5 +1,7 @@
 # Cloudflare cost and performance, 2026-12-10
 
+Status (2026-12-14, ecb98a80): IN FLIGHT. CF cost lane (perf/cf-cost); not audited in the 2026-12-14 sweep.
+
 Read-only measurements of production. Every figure is marked **measured** (Cloudflare analytics, D1, the live site) or **estimate**. Windows: 30 days = 2026-11-10 to 12-09, 7 days = 12-03 to 12-09.
 
 ## Short answer

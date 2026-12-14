@@ -1,5 +1,12 @@
 # Architect: admin surface (PLAN.md boundary 3, unit C3)
 
+Status (2026-12-14, ecb98a80): PARTIAL. Steps 1-5 landed (`ADMIN_ROUTES`, `input.ts`, `parseClerkClaims`, `handlers/` split, `admin.$.ts` 62 lines); one cast remains at `src/lib/clerk-auth-fn.ts:43`.
+
+Item status (2026-12-14):
+- DONE: Route table and input layer: `worker/admin/routes.ts:175`, `input.ts`, `handlers/` (13 files), actor resolved at `admin.$.ts:30`.
+- OPEN: Last `ClerkPayload` cast: `clerk-auth-fn.ts:43` `as ClerkPayload`; `parseClerkClaims` is not exported (`clerk.ts:70`).
+- OWNER-ONLY: `pushItems`, `decide*`, `reprocessToday` and mail body casts: honest types would turn today's accepted input into 400s, a product decision.
+
 Goal: one input layer and one route table that REST (`/api/admin/*`) and MCP (`/api/mcp` operator tools) both use, the auth gate applied once, and a real type for Clerk claims. Users and channels see no change: same responses, same messages sent, same DB writes.
 
 ## Current shape

@@ -1,6 +1,20 @@
 # iOS Phase 2: Explain and More on this
 
-Status: spec only, nothing built. Written 2026-12-12 against master `6c8f665c`.
+Status (2026-12-14, ecb98a80): PARTIAL. Server side shipped (W1-W3, W4 mostly); all iPhone units, the review script and the flag flip are open. `EXPLAIN_ENABLED` is off.
+
+Item status (2026-12-14):
+- DONE: W1 schema and types: 73352eb4, migration 0092, `src/lib/explain.ts`, `worker/explain/parse.ts`.
+- DONE: W2 explain step: 1f271b50, wired in `workflow.ts:354`; `algorithm.ts` entry at line 128; flag off.
+- DONE: W3 related step: aba8808e, `worker/related/{match,step}.ts`, `scripts/review/related.ts`.
+- PARTIAL: W4 story/feed JSON and reports: 94229b6c; missing the `explain_feedback` event in `events.ts` and explain/related assertions in `-api-contract.test.ts`.
+- OPEN: I1 AIDRKit types, chain, checks: no Explain*.swift in AIDRKit.
+- OPEN: I2 on-device and fixture providers: `apps/ios/AIDR/Story/Explain/` does not exist.
+- OPEN: I3 Explain on the story page: `StoryExplain.swift`, `AIAnswerCard.swift`, `ExplainJourneyTests.swift` missing.
+- OPEN: I4 More on this on the story page: `StoryMoreOnThis.swift` missing; server already serves `related`.
+- OPEN: R1 review script (`scripts/review/explain.ts`, `aidr-explain-review` skill) is missing.
+- OWNER-ONLY: R1 scoring on an Apple Intelligence iPhone, then `EXPLAIN_ENABLED = "1"`.
+- OPEN: D1 DESIGN.md notes: wait on I1-I4.
+
 Source: the approved iPhone redesign (artifact LfLwR647efiW4rPPsL9rTn, features 3 and 4, "Phase 2"), the owner's
 2026-12-11 note on providers, and the code as it is today.
 

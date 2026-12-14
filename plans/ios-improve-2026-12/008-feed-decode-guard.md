@@ -1,5 +1,7 @@
 # Plan 008: A bad feed response never replaces a good saved edition
 
+Status (2026-12-14, ecb98a80): OPEN. `Models.swift:36-43` `try c.decodeIfPresent` throws on a type mismatch; `ContentClient.download()` has no zero-story guard.
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and

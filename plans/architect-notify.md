@@ -1,5 +1,7 @@
 # Architect: notify delivery result (PLAN.md Boundary 2, unit C4)
 
+Status (2026-12-14, ecb98a80): DONE. `worker/notify/types.ts:38-43` tagged `SendResult`; `telegram.ts:107,115` `FallbackReason`; `scripts/review/post.ts:420` formats the records.
+
 Goal: a send outcome is one tagged value, and a Telegram fallback reason is a record, with every user-visible effect unchanged (HTTP answers, posts sent, `notifications` and `notify_posts` rows, alert text, the `telegram_story_fallback` log line).
 
 ## Current shape

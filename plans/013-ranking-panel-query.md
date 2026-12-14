@@ -1,5 +1,7 @@
 # Plan 013: The ranking panel request keeps lang and ranking as two parameters
 
+Status (2026-12-14, ecb98a80): DONE. `StoryRankingPanel.tsx` and its test keep lang and ranking separate; #409.
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and

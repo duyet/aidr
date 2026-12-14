@@ -1,8 +1,10 @@
 # Paper analyzer redesign
 
-Goal: one dossier per paper built from many sources, a trending rank linked to new models and techniques, paper search, and each paper explained as a swipeable 7-slide deck with click-to-expand terms, flash cards and the authors' own video. It ships on aidr.today and the iPhone app, in English and Vietnamese.
+Status (2026-12-14, ecb98a80): IN FLIGHT. Design and prototype; build units 1 and 3+ in progress (branch feat/paper-deck-unit1); unit 2 trend score is on master (f56a3ddc).
 
-Status: design and a throwaway prototype, written 2026-12-14. Nothing under `apps/` changed. The prototype is in `proto/` next to this file and is not shippable code. Open `proto/index.html` in a browser, no server needed. Its deck is the Universal Brain Model, written by hand from the paper PDF, the repo README, the paperswithcode.co record and the senior author's X post. The five scores on slide 5 were checked against a render of the paper's figure 1.
+Written as: design and a throwaway prototype, written 2026-12-14. Nothing under `apps/` changed. The prototype is in `proto/` next to this file and is not shippable code. Open `proto/index.html` in a browser, no server needed. Its deck is the Universal Brain Model, written by hand from the paper PDF, the repo README, the paperswithcode.co record and the senior author's X post. The five scores on slide 5 were checked against a render of the paper's figure 1.
+
+Goal: one dossier per paper built from many sources, a trending rank linked to new models and techniques, paper search, and each paper explained as a swipeable 7-slide deck with click-to-expand terms, flash cards and the authors' own video. It ships on aidr.today and the iPhone app, in English and Vietnamese.
 
 ## 1. What changes for a reader
 

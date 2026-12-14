@@ -1,6 +1,21 @@
 # Timeline modes, a personal timeline, and notifications that follow
 
-Status: design, 2026-12-12. No app code in this change. Checked against master `6c8f665c`, `origin/feat/ios-fb-modes` `9791a45a`, `origin/ci/topics-1325` `4004effc`, `origin/feat/ios-prefs-sync` `c0513ce1` and `origin/docs/ios-timelines` `a9cf48a8`.
+Status (2026-12-14, ecb98a80): PARTIAL. Web menu, `interests.json` timelines and the push backend shipped; iPhone notification plan, settings and analytics are open.
+
+Item status (2026-12-14):
+- DONE: U0 12-topic table on iPhone: `ReaderInterest.swift` (17 topics), `InterestTableTests.swift`.
+- DONE: U1 timelines in `interests.json`: version 3; `interests.ts:71,77`.
+- DONE: U2 web masthead menu: `header/TimelineMenu.tsx` (2f6643e5, W2 variant).
+- OPEN: U3 iPhone NotifyPlan, NotifyBudget, paper and models kinds: blocked: overlaps unmerged feat/ios-phase0 (keep/discard is an owner call, see branch-triage).
+- OPEN: U4 iPhone settings, launch on Today, route: blocked: overlaps unmerged feat/ios-phase0 (keep/discard is an owner call, see branch-triage).
+- PARTIAL: U5 analytics pair: web has `timeline_menu` placement; no `timeline_switch` event; `notify_toggle` takes 4 kinds.
+- DONE: U6 push backend follows the choice: migration 0091_push_device_topics, `push/jobs.ts`; `PUSH_ENABLED` still off.
+- OPEN: U7 amend plan 005: part of ios-improve 005; needs U3 first.
+- OPEN: U8 likes suggest a topic, U9 scope Feed: marked later; gated on `timeline_switch` data.
+- OWNER-ONLY: iOS prefs-sync dependency: feat/ios-prefs-sync waits on the App Privacy label; its migration takes the next free number at merge time.
+- OWNER-ONLY: Owner choices 1-6: 1 and 2 effectively decided (A, W2 shipped); choice 6 (App Store privacy label after push) is the owner's.
+
+Written as: design, 2026-12-12. No app code in this change. Checked against master `6c8f665c`, `origin/feat/ios-fb-modes` `9791a45a`, `origin/ci/topics-1325` `4004effc`, `origin/feat/ios-prefs-sync` `c0513ce1` and `origin/docs/ios-timelines` `a9cf48a8`.
 
 Owner's words: "research logo as hidden dropdown to switch timeline between AIDR, paper of the day and model release only timeline for the one want to focus on these topics also. support customize timeline based on personal like, notification also need to follow that."
 

@@ -1,5 +1,7 @@
 # Architect: subscribe() input
 
+Status (2026-12-14, ecb98a80): DONE. Commit 61d243b4; `parseSubscribeBody` at `subscribe/handlers.ts:134`, `subscribe(env, input, {ip, schedule})` at `:157`.
+
 ## Current shape
 `subscribe(env, email, lang, timezone, source, ip, digestSize, mailFormat, mailFont, frequency, weeklyDay, schedule)`
 in `apps/web/worker/subscribe/handlers.ts`: 12 positional arguments, 10 of them `unknown`.

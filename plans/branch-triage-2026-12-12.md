@@ -1,5 +1,20 @@
 # Branch and worktree triage, 2026-12-12
 
+Status (2026-12-14, ecb98a80): OWNER-ONLY. Remaining actions are branch deletion, keep-or-discard of dirty worktrees and merge decisions; several triage rows are stale (see items).
+
+Item status (2026-12-14):
+- OWNER-ONLY: chore/new-cf-account: 4f6af511 unmerged; `wrangler.toml:2` is still 7df185a1; needs a deploy decision.
+- SUPERSEDED: desk/local-issue-loop--topics-ios: role presets are on master (`ReaderRole`, #1334 5b44737a); deleting the branch is owner-only.
+- SUPERSEDED: feat/919-jev-kind: `apps/web/scripts/kind-eval.ts` is on master via fbc0d213 (feat/919-jev-kind-2).
+- OWNER-ONLY: feat/importance-anchors and r2, r3 variants: ranking prompt change reverted by #831; pick one or drop; an `algorithm.ts` entry if shipped.
+- OWNER-ONLY: feat/ios-prefs-sync: unmerged, conflicts in 12+ iOS files; waits on the App Privacy label decision; its migration takes the next free number at merge time.
+- OWNER-ONLY: feat/telegram-video-media and perf/issue-141-preview-baseline: 285 commits on pre-rewrite history; mine or abandon.
+- DONE: feat/video-ios-launch: 0 commits ahead of origin/master; `videos/promo-ios-launch` is on master; the plan's "clean merge" is stale. Deleting the branch is owner-only.
+- SUPERSEDED: fix/vi-term-rules: master merged fix/vi-term-rules-2 (fa94aa5f) and 4c7714fd, b9eb620a; "needs rework" is stale.
+- OWNER-ONLY: Class A (about 181 merged local branches), Class B and backup/* branches: deletion is owner-only.
+- OWNER-ONLY: Dirty worktrees (ios-papers-models, ios-phase0 x2, ios-story-tabs x2, ios-fb-modes): keep or discard; feat/ios-phase0 is unmerged (129 files) and overlaps iOS items 001, 007, 009, 010.
+- OWNER-ONLY: renovate and release-please branches: an agent never merges release-please; renovate/all-non-major still on origin.
+
 Reference points: classification ran against origin/master 5b44737a (merge-tree and apply checks). The lead pushed up to fe8a8866 while this ran; the C merge facts below were re-run against fe8a8866. Migrations on master: 0001 to 0094 (0093_story_summaries and 0094_reader_reports have landed).
 
 Skipped as instructed: lanes (chore/no-comments-2026-12, chore/no-prose-2026-12, quality/content-audit, feat/summary-lengths, feat/reader-reports, fix/edition-pictures, fix/release-notes-plain), release-please--* (4), renovate/* (2).

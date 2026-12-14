@@ -1,5 +1,7 @@
 # Plan 010: UI journeys run against the bundled fixture, and a retried test is visible
 
+Status (2026-12-14, ecb98a80): OPEN. blocked: overlaps unmerged feat/ios-phase0 (keep/discard is an owner call, see branch-triage). `ios.yml:439` still runs `test-retries.py ... || true`; no fixture-or-live switch in `AppDriver.swift`.
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and

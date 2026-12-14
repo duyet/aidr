@@ -1,5 +1,7 @@
 # Plan 025: Channel copy follows source_lang, not diacritics
 
+Status (2026-12-14, ecb98a80): DONE. `notify/index.ts:261,282` and `day-card-pick.ts` read `source_lang`; #421.
+
 > **Executor instructions**: Follow this plan step by step. Run every verification command and confirm the expected result before moving on. If a STOP condition hits, stop and report. Do not update `plans/README.md`.
 >
 > **Drift check (run first)**: `git diff --stat 5beb7a0..HEAD -- apps/web/worker/notify/index.ts apps/web/src/lib/day-card-pick.ts`

@@ -1,5 +1,7 @@
 # Model release history: sources checked (2026-12-13)
 
+Status (2026-12-14, ecb98a80): DONE. Epoch AI chosen (39ae07b0, migration 0101); live `/api/models?before=2021-06-01` returns Epoch rows with the CC BY credit. A backfill rerun is owner-run and only needed after a future `lines.ts` edit.
+
 Goal: backfill a few years of model releases so the Model releases timeline
 (web /models, iOS Models) is a real history, not a 14-day window.
 

@@ -1,5 +1,7 @@
 # Plan 013: The calendar spinner clears when the reader changes month mid-load
 
+Status (2026-12-14, ecb98a80): OPEN. `ArchiveModels.swift:130` sets `pending = 1`; `:144` clears it only `if target == month`.
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and

@@ -1,5 +1,7 @@
 # Plan 011: A signed-in reader's likes on the iPhone are votes on aidr.today, set idempotently through a REST route
 
+Status (2026-12-14, ecb98a80): OPEN. No vote or like route under `apps/web/src/routes/api`; `StoryLikes.swift` is local only; the Clerk/Account lane has merged, so Part B is unblocked once Part A ships.
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and

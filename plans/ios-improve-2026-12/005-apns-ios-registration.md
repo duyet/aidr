@@ -1,5 +1,7 @@
 # Plan 005: The iPhone app registers for push, keeps its registration current, and stops its own trending banner when the server sends one
 
+Status (2026-12-14, ecb98a80): OPEN. No Swift file registers for remote notifications; only `aps-environment` in entitlements. Needs a TestFlight build, and the probe depends on it.
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and

@@ -1,5 +1,7 @@
 # Plan 012: Edition-ready and weekly-edition alerts arrive as pushes for readers who opted in
 
+Status (2026-12-14, ecb98a80): OWNER-ONLY. Waits on 005 and a recorded 200 from the owner-run APNs probe; `worker/push/jobs.ts` has only `trending` and `refresh`.
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and

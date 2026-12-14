@@ -1,5 +1,7 @@
 # Plan 026: A campaign with failed recipients stays retryable
 
+Status (2026-12-14, ecb98a80): DONE. `mail/campaigns.ts:288` and `:362` keep failed campaigns retryable; #422.
+
 > **Executor instructions**: Follow this plan step by step. Run every verification command and confirm the expected result before moving on. If a STOP condition hits, stop and report. Do not update `plans/README.md`.
 >
 > **Drift check (run first)**: `git diff --stat 5beb7a0..HEAD -- apps/web/worker/mail/campaigns.ts apps/web/worker/__tests__/mail.test.ts`

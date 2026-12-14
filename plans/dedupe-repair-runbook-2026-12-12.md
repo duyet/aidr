@@ -1,5 +1,16 @@
 # Dedupe repair runbook, 2026-12-12
 
+Status (2026-12-14, ecb98a80): OWNER-ONLY. Code, fixtures and tests are on master; what is left is remote D1 applies and held calls for the owner.
+
+Item status (2026-12-14):
+- DONE: Code: `worker/dangling-merges.ts`, `unmerge-793` and `unmerge-797` decisions, `unmerge-decisions-fixtures.test.ts`, `dangling-merges.test.ts`.
+- DONE: #728 share cards (issue closed, unmerge applied 12-10) and #797 model check (issue closed).
+- OWNER-ONLY: #733 two held calls: rows 5a000d84 and d6956205 need keep-or-merge (issue open).
+- OWNER-ONLY: Step 2 (#793/#791): `unmerge --dangling scripts/fixtures/unmerge-793/decisions.json`, then `--apply`; Time Travel bookmark first; remote D1 write.
+- OWNER-ONLY: Step 3 (#758): `backfill-tags --apply` after step 2's undo window; fresh dry run first.
+- OWNER-ONLY: The 126 rows left after step 2: optional hand labelling; leaving them hidden is safe.
+- DONE: Do not apply unmerge-790 and unmerge-749: deliberate no-ops (issues closed).
+
 Issues: #728, #733, #758, #791, #793, #797 (duyet/aidr). Every number below was measured read-only on 2026-12-12 against production D1 `aidr` from `origin/master` `fbb42e14`. Nothing here was applied by this branch: no D1 write, no deploy, no model call.
 
 ## Where each issue stands

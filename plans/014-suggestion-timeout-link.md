@@ -1,5 +1,7 @@
 # Plan 014: A suggestion that is still reviewing links to the contributions list
 
+Status (2026-12-14, ecb98a80): DONE. `SuggestForm.tsx:105` links "your contributions"; #410.
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and

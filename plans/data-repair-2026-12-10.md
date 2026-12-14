@@ -1,5 +1,18 @@
 # Data repair plan, 2026-12-10 (read-only first pass)
 
+Status (2026-12-14, ecb98a80): PARTIAL. 728/733 unmerge applied 2026-12-10; the 791/797 guard and fixtures are on master; remote D1 applies and the 790 fixture fix remain.
+
+Item status (2026-12-14):
+- DONE: #728/#733 unmerge-728 and gate-split applied 2026-12-10 13:47 UTC; dry runs are all `noop:already-unmerged`.
+- OWNER-ONLY: #758 `backfill-tags --apply`: remote D1 write; current dry run {tag:14, noMatch:355, recent:9}.
+- DONE: #791 dangling-merge health check: `worker/dangling-merges.ts` (e152c620), wired in `health.ts` and `owner-alerts.ts`.
+- DONE: #797 decisions file: `scripts/fixtures/unmerge-797/decisions.json` (20 entries) and a fixtures test.
+- PARTIAL: #793 labels: 260 `sameAs` labels for 134 stories; about 126 stay unlabelled and hidden; 3 intentional holds need the owner.
+- OWNER-ONLY: #791/#793/#797 `unmerge --dangling` apply: remote D1 write; Time Travel bookmark first.
+- OPEN: unmerge-790 fixture: `scripts/fixtures/unmerge-790/pairs.json:1009` still has `"distinct": true` for eed67d86 (live as 4228cb91); must be fixed before any apply.
+- OWNER-ONLY: unmerge-790 and unmerge-749 apply: held; need fresh approval and hand-read labels.
+- OWNER-ONLY: #728 foreign-media hand check: about 41 leading stories to review by hand.
+
 Issues: #728, #733, #758, #791, #793, #797 (duyet/aidr). The owner approved these repairs. This pass wrote nothing to production: no D1 write, no deploy, no admin mutation, no model call.
 
 ## How the numbers were measured

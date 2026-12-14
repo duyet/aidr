@@ -1,5 +1,7 @@
 # Architect: edge cache and routes (PLAN.md boundary 7)
 
+Status (2026-12-14, ecb98a80): IN FLIGHT. CF cost and caching lane (perf/cf-cost); not audited in the 2026-12-14 sweep.
+
 ## Current shape
 
 1. Search params. `normalizedCacheUrl` (`src/lib/edge-cache.ts`) decides per path whether a route reads only `lang`/`locale`. The decision is `readsOnlyLocaleParams`, a function of two regexes and `locale-routing` helpers, defined inside the cache file. A route that gains `validateSearch` is not seen by it.

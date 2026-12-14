@@ -1,5 +1,7 @@
 # Plan 002: Release builds carry no test hooks and are smoke-tested on CI
 
+Status (2026-12-14, ecb98a80): DONE. `release-smoke` job at `ios.yml:522`; Release binary checks at `ios.yml:360-380`; `DebugHooks.swift`.
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and

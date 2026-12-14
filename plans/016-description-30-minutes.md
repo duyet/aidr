@@ -1,5 +1,7 @@
 # Plan 016: Public copy says the pipeline runs every 30 minutes
 
+Status (2026-12-14, ecb98a80): DONE. `src/lib/site.ts:9` says every 30 minutes; #412.
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and

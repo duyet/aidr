@@ -1,5 +1,7 @@
 # Unit 2 replay: paper trend score
 
+Status (2026-12-14, ecb98a80): IN FLIGHT. Replay of the unit 2 trend score (merged via feat/paper-trend-unit2); the paper-analyzer build continues on feat/paper-deck-unit1.
+
 Read-only replay of worker/papers/trend.ts over the remote D1 catalog: 4041 papers listed in the last 104 days, 340 paper-story clusters (13 with news, blog or social coverage), 4 paper-model links. Fetched 2026-12-14T06:43:43.574Z. Latest listing day 2026-12-14. Nothing was written to D1.
 
 Bias, stated up front. Upvotes are final values, not the values on the sample day, so old days see engagement their papers had not yet earned. The catalog keeps no history of trending rank, so the rank is used on the latest day only. The catalog holds no stars, X likes or PwC methods yet: the absent tables leave them out, and the assumed tables fill them with made-up values (stars = 6 x upvotes for every paper, an X thread with 300 to 2,700 likes for 2 papers in 10, one or two new techniques for 5 in 10, picked by a hash of the paper id). The assumed values follow the coverage in SOURCE-PROBE.md (a repo for most papers, an author thread for 2 of 10, methods for 10 of 10) and are not measured.

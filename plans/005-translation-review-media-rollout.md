@@ -1,6 +1,13 @@
 # 005 — Translation review + migration rollout
 
-Status: **IN PROGRESS** for #158/#143. #160 and #161 remain separate drafts.
+Status (2026-12-14, ecb98a80): PARTIAL. Migrations 0023-0025 landed and `ITEM_BIND_ARITY` is 22, but the reviewer is off (`TRANSLATION_REVIEW_ENABLED = "false"`, `wrangler.toml:358`, since 2026-10-13; still off per pipeline-health).
+
+Item status (2026-12-14):
+- DONE: 0023 translation reviews: `0023_translation_reviews.sql`, `migration-0023.test.ts`, `translation-review*.ts`.
+- DONE: 0024 media manifest: `0024_item_media_manifest.sql`, used in `worker/ingest/write.ts`.
+- DONE: 0025 run identity: `0025_llm_call_run_identity.sql`; `worker/llm-call-log.ts:59` writes `run_id`.
+- OWNER-ONLY: Remote apply and verify: `pnpm run verify:translation-schema`, `wrangler d1 migrations apply aidr --remote`, verify again. Not checked against the remote ledger.
+- OWNER-ONLY: Reviewer enable: needs `ANYROUTER_LOCAL_API_KEY` for a measured probe and a reviewer choice; then flip the flag with an EN and VI `algorithm.ts` entry.
 
 ## Dependency and conflict plan
 

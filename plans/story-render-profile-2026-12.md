@@ -1,5 +1,12 @@
 # Story page render profile, 2026-12-10
 
+Status (2026-12-14, ecb98a80): PARTIAL. Harness and lazy imports shipped (edae871a, 51c2db09, efcf4e82); the quiet-host re-measure is open and the lighter renderer is superseded.
+
+Item status (2026-12-14):
+- DONE: Harness and OG, admin and MCP lazy imports: `og.$id.tsx:88-89`, `admin.$.ts:21-22`, `-route-tree-imports.test.ts`.
+- SUPERSEDED: Lighter story renderer: the plan says do not build it yet; raise the cache HIT share first (cache lane).
+- OPEN: Re-measure on a quiet host (`Intl.Segmenter`, `serveThroughCache` 12 ms): needs two vite builds (not done in sweeps).
+
 Where a story page miss spends Worker CPU, measured in workerd, and whether a lighter story renderer is worth building. The harness is `apps/web/scripts/story-render-profile.ts`.
 
 ## Method

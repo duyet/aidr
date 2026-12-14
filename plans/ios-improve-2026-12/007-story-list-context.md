@@ -1,5 +1,7 @@
 # Plan 007: A story opened from a Day or Week screen swipes through that screen's list
 
+Status (2026-12-14, ecb98a80): OPEN. blocked: overlaps unmerged feat/ios-phase0 (keep/discard is an owner call, see branch-triage). `DayScreen.swift:54`, `WeekScreen.swift:48`, `TodayView.swift:180-182` still write `storyIDs` passively.
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and

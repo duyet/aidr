@@ -1,5 +1,7 @@
 # Plan 020: Operator docs say the ingest alarm is 30 minutes and name Facebook
 
+Status (2026-12-14, ecb98a80): DONE. `wrangler.toml:32` says "Ingest every 30 minutes"; #416.
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and

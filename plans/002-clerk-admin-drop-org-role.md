@@ -1,5 +1,7 @@
 # Plan 002: Grant Clerk admin only via allowlist / publicMetadata
 
+Status (2026-12-14, ecb98a80): DONE. `worker/admin/clerk.ts:66` reads `publicMetadata.role`; `:179` reads the `NEWS_ADMIN_USER_IDS` allowlist.
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and

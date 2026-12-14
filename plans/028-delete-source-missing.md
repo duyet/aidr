@@ -1,5 +1,7 @@
 # Plan 028: deleteSource reports a missing id
 
+Status (2026-12-14, ecb98a80): DONE. `worker/submissions.ts:176` checks `changes === 0`; #424.
+
 > **Executor instructions**: Follow this plan step by step. Run every verification command and confirm the expected result before moving on. If a STOP condition hits, stop and report. Do not update `plans/README.md`.
 >
 > **Drift check (run first)**: `git diff --stat 5beb7a0..HEAD -- apps/web/worker/admin/handlers.ts apps/web/worker/__tests__/admin.test.ts`

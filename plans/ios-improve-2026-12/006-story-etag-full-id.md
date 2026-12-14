@@ -1,5 +1,7 @@
 # Plan 006: Story and week responses carry ETags, and the app asks for a story by its full id
 
+Status (2026-12-14, ecb98a80): PARTIAL. Step 1 done (1498b4fd `withEtag` in `story.$id.ts:71`, `week.$week.ts:43`); step 3 open: `ContentClient.swift:101` still sends `id.prefix(8)`, no `cachePolicy`.
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and

@@ -1,5 +1,7 @@
 # Cache at scale: revalidate only when content changes (2026-12-12)
 
+Status (2026-12-14, ecb98a80): IN FLIGHT. CF cost and caching lane (branch perf/cache-revalidate); not audited in the 2026-12-14 sweep.
+
 Goal: aidr.today (website, public API, iOS app, Chrome extension) serves 1,000,000 daily readers with almost every request answered by Cloudflare's edge cache. The Worker and D1 work only when a pipeline run or an editor changes content, and a reader never sees the previous edition after a change.
 
 Branch `perf/cache-revalidate`. Static pre-rendered pages are a separate lane (`feat/static-pages`, `plans/static-pages-2026-12.md`); this plan does not generate static files and leaves story, day and week pages to it.
