@@ -59,7 +59,7 @@ export function PaperOfDayCard({ lang }: { lang: Lang }) {
         src={paper.thumbnail_url}
         title={paper.title}
         paperId={paper.paper_id}
-        className="sm:order-last sm:self-start"
+        className="w-full sm:order-last sm:self-start"
       />
     </a>
   );

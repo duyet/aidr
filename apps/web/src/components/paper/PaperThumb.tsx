@@ -27,7 +27,7 @@ export function PaperThumb({
     const el = img.current;
     if (el?.complete && el.naturalWidth === 0) setFailed(true);
   }, [src]);
-  const frame = `relative aspect-video w-full overflow-hidden rounded-lg border border-border ${className}`;
+  const frame = `relative aspect-video overflow-hidden rounded-lg border border-border ${className}`;
   if (!src || failed) {
     const color = paperTileColor(paperId);
     return (

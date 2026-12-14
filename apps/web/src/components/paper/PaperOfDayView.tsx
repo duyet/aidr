@@ -120,7 +120,7 @@ export function PaperOfDayView({
           src={paper.thumbnail_url}
           title={paper.title}
           paperId={paper.paper_id}
-          className="sm:order-last"
+          className="w-full sm:order-last"
         />
       </header>
       {explainer ? (
