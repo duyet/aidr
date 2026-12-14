@@ -16,7 +16,7 @@ let row: {
 } | null;
 let fetched: string[];
 let transforms: Array<Record<string, unknown>>;
-let objects: Map<string, Uint8Array>;
+let objects: Map<string, { body: Uint8Array; type: string }>;
 let misses: Set<string>;
 let sourceOk: boolean;
 let transformFails: boolean;
@@ -26,10 +26,21 @@ const db = {
 } as unknown as D1Database;
 
 const bucket = {
-  get: async (key: string) =>
-    objects.has(key) ? { body: objects.get(key) as Uint8Array } : null,
-  put: async (key: string, value: Uint8Array) => {
-    objects.set(key, value);
+  get: async (key: string) => {
+    const hit = objects.get(key);
+    return hit
+      ? { body: hit.body, httpMetadata: { contentType: hit.type } }
+      : null;
+  },
+  put: async (
+    key: string,
+    value: Uint8Array,
+    opts?: { httpMetadata?: { contentType?: string } }
+  ) => {
+    objects.set(key, {
+      body: value,
+      type: opts?.httpMetadata?.contentType ?? "image/webp",
+    });
     return {};
   },
 } as unknown as R2Bucket;
@@ -61,16 +72,20 @@ const cache = {
   },
 } as unknown as Cache;
 
-const env = () => ({
+const env = (withImages = true) => ({
   db,
   bucket,
-  images,
+  images: withImages ? images : undefined,
   cache,
   background: async (work: Promise<unknown>) => {
     await work;
   },
   origin: "https://aidr.today",
 });
+
+const PNG = new Uint8Array([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4,
+]);
 
 beforeEach(() => {
   row = { thumbnail_url: FIGURE, thumbnail_source: "figure" };
@@ -125,6 +140,28 @@ describe("servePaperThumb", () => {
     row = { thumbnail_url: HF_CARD, thumbnail_source: "hf" };
     await servePaperThumb(env(), "2508.02739");
     expect(transforms[1]).toMatchObject({ fit: "cover" });
+  });
+
+  it("serves the fetched raster when Cloudflare Images throws or is missing", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        fetched.push(String(input));
+        return new Response(PNG, {
+          headers: { "content-type": "image/png" },
+        });
+      })
+    );
+    transformFails = true;
+    const thrown = await servePaperThumb(env(), "2508.02739");
+    expect(thrown.status).toBe(200);
+    expect(thrown.headers.get("content-type")).toBe("image/png");
+    expect(thrown.headers.get("location")).toBeNull();
+    expect(new Uint8Array(await thrown.arrayBuffer())).toEqual(PNG);
+    objects.clear();
+    const missing = await servePaperThumb(env(false), "2508.02739");
+    expect(missing.status).toBe(200);
+    expect(missing.headers.get("content-type")).toBe("image/png");
   });
 
   it("answers 404, never a redirect to the publisher, when the source cannot be fetched or drawn", async () => {

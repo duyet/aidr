@@ -3965,8 +3965,11 @@ draws a sparkline from 3 or more days.
   path, `/api/paper-thumb/<id>?v=<hash>`, never the source address. The route
   reads the source from `papers.thumbnail_url`, allows three hosts (arxiv.org
   `/html/`, cdn-thumbnails.huggingface.co, opengraph.githubassets.com),
-  renders 640x360 WebP into `OG_CACHE` (`paper-thumb/v1/<sha256>.webp`) and
-  answers 404, never a redirect, so a reader's browser never calls the
+  renders 640x360 WebP into `OG_CACHE` (`paper-thumb/v1/<sha256>.webp`).
+  The Images binding is best effort: when it is missing or throws (its free
+  unique-transformation quota is spent), the fetched raster is stored and
+  served as itself. A source that cannot be fetched, or bytes that are not a
+  raster, answers 404, never a redirect, so a reader's browser never calls the
   publisher. A paper with no picture gets a tile from the clients: the title's
   initials on a topic-palette color picked by hashing the paper id (papers have
   no topic of their own). `scripts/paper-thumbnails.ts` measures coverage over
