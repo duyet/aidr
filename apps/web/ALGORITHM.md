@@ -4558,14 +4558,14 @@ when a luna rate limit at 07:07 UTC failed the TL;DR and the paper step together
 ("rate limit cooldown", and the 429 skip is model-wide). In the local bench on
 the 6 TL;DR cases (3 runs for gpt-6-luna, 2 for gpt-5.6-luna and Haiku, 1 for the rest):
 
-| model | valid cases | p50 / p95 | quality | bullets past the length check | list price per 1M |
-| ----- | ----------- | --------- | ------- | ------------------------------ | ----------------- |
-| `openai/gpt-6-luna` | 6 of 6, every run | 15-21s / 34-102s | 0.74, 0.74, 0.66 | 16-28% | $0.05 in, $0.25 out |
-| `openai/gpt-5.6-luna` | 6 of 6, both runs | 15-31s / 35-80s | 0.82, 0.74 | 7-8% | $0.10 in, $0.60 out |
-| `minimax/minimax-m3.1-flash` | 6 of 6 | 15s / 62s | 0.77 | 12% | $0.15 in, $0.60 out |
-| `anthropic/claude-sonnet-5-5` | 6 of 6 | 20s / 58s | 0.75 | 32% | $2.20 in, $11 out |
-| `anthropic/claude-haiku-5-5` | 1 of 6, then 0 of 6 | | | | $0.10 in, $0.50 out |
-| `deepseek/deepseek-v4-flash`, `qwen/qwen4-35b-a3b`, `qwen/qwen3.7-plus`, `qwen/qwen3.8-flash`, `google/gemini-3.5-flash-lite` | 0 of 6 | 403, 502 or timeout | | | |
+| model                                                                                                                         | valid cases         | p50 / p95           | quality          | bullets past the length check | list price per 1M   |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------- | ---------------- | ----------------------------- | ------------------- |
+| `openai/gpt-6-luna`                                                                                                           | 6 of 6, every run   | 15-21s / 34-102s    | 0.74, 0.74, 0.66 | 16-28%                        | $0.05 in, $0.25 out |
+| `openai/gpt-5.6-luna`                                                                                                         | 6 of 6, both runs   | 15-31s / 35-80s     | 0.82, 0.74       | 7-8%                          | $0.10 in, $0.60 out |
+| `minimax/minimax-m3.1-flash`                                                                                                  | 6 of 6              | 15s / 62s           | 0.77             | 12%                           | $0.15 in, $0.60 out |
+| `anthropic/claude-sonnet-5-5`                                                                                                 | 6 of 6              | 20s / 58s           | 0.75             | 32%                           | $2.20 in, $11 out   |
+| `anthropic/claude-haiku-5-5`                                                                                                  | 1 of 6, then 0 of 6 |                     |                  |                               | $0.10 in, $0.50 out |
+| `deepseek/deepseek-v4-flash`, `qwen/qwen4-35b-a3b`, `qwen/qwen3.7-plus`, `qwen/qwen3.8-flash`, `google/gemini-3.5-flash-lite` | 0 of 6              | 403, 502 or timeout |                  |                               |                     |
 
 Quality is the bench's blend of the bilingual check, the digest checks per
 bullet and a blind judge, and it swings by about 0.08 between runs of one
