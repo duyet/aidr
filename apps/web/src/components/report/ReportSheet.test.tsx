@@ -27,7 +27,10 @@ const settle = () =>
   });
 
 function reply(status: number) {
-  const fetchMock = vi.fn(async () => new Response(null, { status }));
+  const fetchMock = vi.fn(
+    async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      new Response(null, { status })
+  );
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
