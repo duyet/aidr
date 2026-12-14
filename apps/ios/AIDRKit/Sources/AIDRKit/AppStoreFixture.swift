@@ -105,6 +105,7 @@ public struct AppStoreFixture: Sendable {
     let priceOutPerM: Double?
     /// The id AnyRouter lists the model under; the page is served as `anyrouter_url`.
     let anyrouterId: String?
+    let announcementUrl: String?
     let benchmarks: [Benchmark]?
   }
 
@@ -407,24 +408,43 @@ public struct AppStoreFixture: Sendable {
 
   /// A fixture page holds at most this many releases, so the first page has older history to load.
   static let modelsPageSize = 4
+  /// How many models state a context window: past the floor the sheet needs to offer the Context filter.
+  static let knownContext = 24
 
   private func models(lang: Lang, query: [URLQueryItem], now: Date) -> [String: Any] {
     func value(_ name: String) -> String? { query.first { $0.name == name }?.value }
     let today = ArchiveCalendar.today(now)
-    let filter = value("filter").flatMap(ModelReleaseFilter.init(rawValue:)) ?? .all
+    func number(_ name: String) -> Double? { value(name).flatMap { Double($0) } }
+    let tier = value("filter") ?? "all"
+    let labs = Set((value("labs") ?? "").split(separator: ",").map(String.init))
+    let weights = value("weights")
+    let (contextMin, contextMax) = (number("ctx_min"), number("ctx_max"))
+    let (paramsMin, paramsMax) = (number("params_min"), number("params_max"))
+    func within(_ n: Double?, _ low: Double?, _ high: Double?) -> Bool {
+      guard low != nil || high != nil else { return true }
+      guard let n else { return false }
+      return n >= (low ?? 0) && n <= (high ?? .infinity)
+    }
+    func kept(_ release: Release) -> Bool {
+      if tier == "flagship", !(release.flagship ?? false) { return false }
+      if tier == "upstream", !(release.upstream ?? true) { return false }
+      if !labs.isEmpty, !labs.contains(release.org) { return false }
+      if let weights, (weights == "open") != (release.kind == "open-weight") { return false }
+      return release.models.contains { model in
+        within(model.contextTokens, contextMin, contextMax) && within(model.params.map { $0 / 1e9 }, paramsMin, paramsMax)
+      }
+    }
     let before = value("before")
     let size = min(max(value("limit").flatMap { Int($0) } ?? Self.modelsPageSize, 1), Self.modelsPageSize)
     let matching: [(date: String, release: Release)] = content.models.sorted { $0.daysAgo < $1.daysAgo }.compactMap { release in
       guard let date = ArchiveCalendar.addDays(today, -release.daysAgo), before.map({ date < $0 }) ?? true else { return nil }
-      let kept: Bool
-      switch filter {
-      case .all: kept = true
-      case .upstream: kept = release.upstream ?? true
-      case .flagship: kept = release.flagship ?? false
-      }
-      guard kept else { return nil }
+      guard kept(release) else { return nil }
       return (date: date, release: release)
     }
+    let labFacets: [[String: Any]] = Dictionary(grouping: content.models, by: \.org).map { org, releases in
+      ["key": org, "name": org, "count": releases.count] as [String: Any]
+    }.sorted { ($0["name"] as? String ?? "") < ($1["name"] as? String ?? "") }
+    let facets: Any = before == nil ? ["labs": labFacets, "context": ["known": Self.knownContext]] as [String: Any] : NSNull()
     var count = min(size, matching.count)
     while count < matching.count, matching[count].date == matching[count - 1].date { count += 1 }
     let releases: [[String: Any]] = matching.prefix(count).compactMap { date, release in
@@ -440,7 +460,7 @@ public struct AppStoreFixture: Sendable {
           "price_out_per_m": Self.orNull(model.priceOutPerM), "task": NSNull(),
           "weights_url": Self.orNull(open ? "https://labwire.news/models/\(slug)" : nil),
           "api_url": Self.orNull(open ? nil : "https://labwire.news/api-models/\(slug)"),
-          "source_url": NSNull(),
+          "source_url": NSNull(), "announcement_url": Self.orNull(model.announcementUrl),
           "anyrouter_url": Self.orNull(model.anyrouterId.map { "https://anyrouter.dev/model/\($0)" }),
           "benchmarks": (model.benchmarks ?? []).map { ["dataset": $0.dataset, "metric": $0.metric, "value": $0.value] as [String: Any] },
         ] as [String: Any]
@@ -459,8 +479,8 @@ public struct AppStoreFixture: Sendable {
     }
     let nextBefore: Any = count < matching.count ? matching[count - 1].date : NSNull()
     return [
-      "lang": lang.rawValue, "days": NSNull(), "before": Self.orNull(before), "filter": filter.rawValue,
-      "next_before": nextBefore,
+      "lang": lang.rawValue, "days": NSNull(), "before": Self.orNull(before), "next_before": nextBefore,
+      "facets": facets,
       "credit": [
         "name": "Labwire History", "url": "https://labwire.news/history", "license": "CC BY 4.0",
         "license_url": "https://labwire.news/license",

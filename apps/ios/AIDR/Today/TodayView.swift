@@ -80,7 +80,9 @@ struct TodayView: View {
           iconOnly: TodayBarLayout.topicIsIconOnly(containerWidth: barWidth))
       }
     }
-    ToolbarItem(placement: .topBarTrailing) { SettingsButton(lang: lang) }
+    if timeline != .models {
+      ToolbarItem(placement: .topBarTrailing) { SettingsButton(lang: lang) }
+    }
   }
 
   private var todaysPaper: PaperOfDay? {

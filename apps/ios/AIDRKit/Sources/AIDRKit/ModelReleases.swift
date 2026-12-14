@@ -1,21 +1,5 @@
 import Foundation
 
-/// Which releases the timeline lists: the server filters, so a page is never empty while older matches exist.
-public enum ModelReleaseFilter: String, CaseIterable, Sendable, Identifiable {
-  case all, upstream, flagship
-
-  public var id: String { rawValue }
-
-  /// English in both languages: model terms stay untranslated on the Models timeline (owner, 2026-12-13).
-  public var label: String {
-    switch self {
-    case .all: "All"
-    case .upstream: "Upstream"
-    case .flagship: "Flagship"
-    }
-  }
-}
-
 /// Who the history comes from, as the server credits it.
 public struct ModelCredit: Decodable, Sendable, Equatable {
   public var name: String
@@ -37,14 +21,19 @@ public struct ModelReleasesPage: Decodable, Sendable, Equatable {
   public var nextBefore: String?
   public var credit: ModelCredit?
   public var releases: [ModelRelease]
+  /// What the filter sheet offers. Only the first page carries it, and an older server none.
+  public var facets: ModelFacets?
 
-  enum CodingKeys: String, CodingKey { case days, nextBefore, credit, releases }
+  enum CodingKeys: String, CodingKey { case days, nextBefore, credit, releases, facets }
 
-  public init(days: Int? = nil, nextBefore: String? = nil, credit: ModelCredit? = nil, releases: [ModelRelease]) {
+  public init(
+    days: Int? = nil, nextBefore: String? = nil, credit: ModelCredit? = nil, releases: [ModelRelease], facets: ModelFacets? = nil
+  ) {
     self.days = days
     self.nextBefore = nextBefore
     self.credit = credit
     self.releases = releases
+    self.facets = facets
   }
 
   public init(from decoder: Decoder) throws {
@@ -53,6 +42,7 @@ public struct ModelReleasesPage: Decodable, Sendable, Equatable {
     nextBefore = (try? c.decodeIfPresent(String.self, forKey: .nextBefore)).flatMap { $0.isEmpty ? nil : $0 }
     credit = try? c.decodeIfPresent(ModelCredit.self, forKey: .credit)
     releases = try c.decodeLossy(ModelRelease.self, forKey: .releases)
+    facets = try? c.decodeIfPresent(ModelFacets.self, forKey: .facets)
   }
 
   /// This page followed by an older one: a release already listed is not listed twice, and the cursor moves on.
@@ -259,13 +249,15 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
   public var anyrouterUrl: String?
   /// The lab's announcement or paper, when the history source links one.
   public var sourceUrl: String?
+  /// The lab's own release post, when the server found one.
+  public var announcementUrl: String?
   /// Empty when the card states none.
   public var benchmarks: [ModelBenchmark]
 
   public var id: String { key }
 
   enum CodingKeys: String, CodingKey {
-    case key, name, license, params, contextTokens, priceInPerM, priceOutPerM, weightsUrl, apiUrl, anyrouterUrl, sourceUrl, benchmarks
+    case key, name, license, params, contextTokens, priceInPerM, priceOutPerM, weightsUrl, apiUrl, anyrouterUrl, sourceUrl, announcementUrl, benchmarks
   }
 
   public init(from decoder: Decoder) throws {
@@ -281,6 +273,7 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
     apiUrl = try? c.decodeIfPresent(String.self, forKey: .apiUrl)
     anyrouterUrl = try? c.decodeIfPresent(String.self, forKey: .anyrouterUrl)
     sourceUrl = try? c.decodeIfPresent(String.self, forKey: .sourceUrl)
+    announcementUrl = try? c.decodeIfPresent(String.self, forKey: .announcementUrl)
     benchmarks = (try? c.decodeLossy(ModelBenchmark.self, forKey: .benchmarks)) ?? []
   }
 
@@ -306,6 +299,7 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
   public var apiURL: URL? { PaperOfDay.webURL(apiUrl) }
   public var anyrouterURL: URL? { PaperOfDay.webURL(anyrouterUrl) }
   public var sourceURL: URL? { PaperOfDay.webURL(sourceUrl) }
+  public var announcementURL: URL? { PaperOfDay.webURL(announcementUrl) }
 
   public func specs(_ lang: Lang) -> [String] {
     let vi = lang == .vi

@@ -42,16 +42,16 @@ extension ContentClient {
     try await value(.papers, force: force)
   }
 
-  public func cachedModelReleases(_ lang: Lang, filter: ModelReleaseFilter = .all) -> Loaded<ModelReleasesPage>? {
+  public func cachedModelReleases(_ lang: Lang, filter: ModelFilter = .unfiltered) -> Loaded<ModelReleasesPage>? {
     cachedValue(.models(lang, filter))
   }
 
-  public func modelReleases(_ lang: Lang, filter: ModelReleaseFilter = .all, force: Bool = false) async throws -> Loaded<ModelReleasesPage> {
+  public func modelReleases(_ lang: Lang, filter: ModelFilter = .unfiltered, force: Bool = false) async throws -> Loaded<ModelReleasesPage> {
     try await value(.models(lang, filter), force: force)
   }
 
   /// An older page. Not saved: the saved copy of a filter is its newest page only.
-  public func olderModelReleases(_ lang: Lang, filter: ModelReleaseFilter, before: String) async throws -> ModelReleasesPage {
+  public func olderModelReleases(_ lang: Lang, filter: ModelFilter, before: String) async throws -> ModelReleasesPage {
     let (body, response) = try await api.send(Self.modelsRequest(api, lang, filter: filter, before: before))
     let status = (response as? HTTPURLResponse)?.statusCode ?? 0
     guard (200..<300).contains(status) else { throw APIError.http(status: status) }

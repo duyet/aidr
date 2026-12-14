@@ -8,12 +8,12 @@ public enum ContentKey: Hashable, Sendable {
   case week(String)
   case month(String)
   case papers
-  case models(Lang, ModelReleaseFilter = .all)
+  case models(Lang, ModelFilter = .unfiltered)
 
   enum Kind: String, CaseIterable {
     case feed, story, day, week, month, papers, models
 
-    var isEvictable: Bool { self == .story || self == .day }
+    var isEvictable: Bool { self == .story || self == .day || self == .models }
   }
 
   var kind: Kind {
@@ -36,7 +36,7 @@ public enum ContentKey: Hashable, Sendable {
     case .week(let week): return Self.safe(week)
     case .month(let month): return Self.safe(month)
     case .papers: return "papers"
-    case .models(let lang, let filter): return filter == .all ? lang.rawValue : "\(lang.rawValue)-\(filter.rawValue)"
+    case .models(let lang, let filter): return filter.cacheName.map { "\(lang.rawValue)-\($0)" } ?? lang.rawValue
     }
   }
 

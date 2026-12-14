@@ -169,9 +169,9 @@ struct ModelReleasesTests {
 
   static let credit = #"{"name":"Epoch AI","url":"https://epoch.ai/data/ai-models","license":"CC BY 4.0","license_url":"https://creativecommons.org/licenses/by/4.0/"}"#
 
-  static func paged(_ releases: [String], next: String?, filter: String = "all") -> String {
+  static func paged(_ releases: [String], next: String?) -> String {
     let cursor = next.map { #""\#($0)""# } ?? "null"
-    return #"{"lang":"en","days":null,"before":null,"filter":"\#(filter)","next_before":\#(cursor),"credit":\#(credit),"releases":[\#(releases.joined(separator: ","))]}"#
+    return #"{"lang":"en","days":null,"before":null,"next_before":\#(cursor),"credit":\#(credit),"releases":[\#(releases.joined(separator: ","))]}"#
   }
 
   /// A response from before the history carries none of the new fields: no more pages, no credit, an
@@ -184,7 +184,7 @@ struct ModelReleasesTests {
     #expect(before.models.allSatisfy { $0.sourceURL == nil })
 
     let flagged = #"{"id":"r","family":"F","org":"o","date":"2026-12-10","kind":"api","upstream":false,"flagship":true,"models":[{"key":"a","name":"a","source_url":"https://lab.test/post"},{"key":"b","name":"b","source_url":null}],"stories":[]}"#
-    let page = try Self.page(Self.paged([flagged], next: "2026-12-10", filter: "flagship"))
+    let page = try Self.page(Self.paged([flagged], next: "2026-12-10"))
     #expect(page.nextBefore == "2026-12-10")
     let release = try #require(page.releases.first)
     #expect(!release.upstream && release.flagship)
@@ -233,9 +233,115 @@ struct ModelReleasesTests {
     #expect(try Self.page(Self.paged([], next: nil)).historySubtitle(.en) == nil, "nothing loaded, no subtitle")
   }
 
-  @Test func theFilterNamesItselfInEachLanguage() {
-    #expect(ModelReleaseFilter.allCases.map { $0.label } == ["All", "Upstream", "Flagship"])
-    #expect(ModelReleaseFilter(rawValue: "flagship") == .flagship && ModelReleaseFilter(rawValue: "x") == nil)
+  // MARK: The Models filter
+
+  private static func items(_ filter: ModelFilter) -> [String] {
+    filter.queryItems.map { "\($0.name)=\($0.value ?? "")" }
+  }
+
+  @Test func noFilterAsksForNothingAndCountsNothing() {
+    let none = ModelFilter.unfiltered
+    #expect(none.isDefault && none.activeCount == 0 && none.queryItems.isEmpty)
+    #expect(none.cacheName == nil, "the default page keeps the plain per-language file")
+  }
+
+  @Test func everyControlIsOneNamedParameterInAFixedOrder() {
+    var filter = ModelFilter()
+    filter.tier = .upstream
+    filter.labs = ["qwen", "fernlab"]
+    filter.weights = .open
+    filter.context = .k200
+    filter.size = .medium
+    #expect(
+      Self.items(filter) == [
+        "filter=upstream", "labs=fernlab,qwen", "weights=open", "ctx_min=200000", "params_min=10", "params_max=100",
+      ], "labs are sorted so one choice is one URL, and a range sends both its ends")
+    #expect(filter.activeCount == 5, "the labs count as one control, however many are picked")
+    #expect(!filter.isDefault)
+  }
+
+  @Test func flagshipAndUpstreamAreOneChoiceAndAllSendsNothing() {
+    var filter = ModelFilter()
+    filter.tier = .flagship
+    #expect(Self.items(filter) == ["filter=flagship"])
+    filter.tier = .all
+    #expect(filter.isDefault && filter.queryItems.isEmpty)
+    #expect(ModelFilter.Tier.allCases.map(\.label) == ["All", "Upstream", "Flagship"])
+  }
+
+  @Test func eachPresetSendsItsOwnBounds() {
+    func items(_ edit: (inout ModelFilter) -> Void) -> [String] {
+      var filter = ModelFilter()
+      edit(&filter)
+      return Self.items(filter)
+    }
+    #expect(items { $0.context = .k128 } == ["ctx_min=128000"])
+    #expect(items { $0.context = .m1 } == ["ctx_min=1000000"])
+    #expect(items { $0.weights = .closed } == ["weights=closed"])
+    #expect(items { $0.size = .small } == ["params_max=10"], "under 10B has no lower end")
+    #expect(items { $0.size = .large } == ["params_min=100"], "over 100B has no upper end")
+    #expect(ModelFilter.Context.allCases.map(\.label) == ["Any", "≥128K", "≥200K", "≥1M"])
+    #expect(ModelFilter.Size.allCases.map(\.label) == ["Any", "<10B", "10–100B", ">100B"])
+  }
+
+  @Test func theChoiceSurvivesALaunchAndAnOldValueIsNoFilter() {
+    var filter = ModelFilter()
+    filter.tier = .flagship
+    filter.labs = ["fernlab"]
+    filter.size = .large
+    #expect(ModelFilter(stored: filter.stored) == filter)
+    #expect(ModelFilter(stored: ModelFilter.unfiltered.stored).isDefault)
+    #expect(ModelFilter(stored: "flagship").isDefault, "the old tab's value from before the filter sheet")
+    #expect(ModelFilter(stored: "").isDefault)
+  }
+
+  @Test func eachChoiceKeepsItsOwnSavedPageUnderASafeName() throws {
+    var flagship = ModelFilter()
+    flagship.tier = .flagship
+    var open = ModelFilter()
+    open.weights = .open
+    let names = try [flagship, open].map { try #require($0.cacheName) }
+    #expect(names[0] != names[1])
+    #expect(flagship.cacheName == names[0], "the same choice names the same file")
+    #expect(names.allSatisfy { $0.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) } })
+  }
+
+  @Test func aLabPickedEarlierStaysInTheListSoItCanBeCleared() {
+    let facets = [ModelLab(key: "fernlab", name: "FernLab", count: 3)]
+    var filter = ModelFilter().toggling(lab: "fernlab").toggling(lab: "gone")
+    #expect(filter.labs == ["fernlab", "gone"])
+    #expect(filter.labChoices(facets).map(\.key) == ["fernlab", "gone"])
+    filter = filter.toggling(lab: "gone")
+    #expect(filter.labChoices(facets) == facets)
+    #expect(filter.toggling(lab: "fernlab").labs.isEmpty, "a second tap clears it")
+  }
+
+  @Test func aPageReadsItsFacetsAndTheProductionResponseHasNone() throws {
+    let body = #","facets":{"labs":[{"key":"fernlab","name":"FernLab","count":4},{"key":"bare"},{"name":"no key"}],"weights":{"open":3,"closed":1},"context":{"known":1388,"min":1,"max":2}}"#
+    let page = try Self.page(String(Self.paged([], next: nil).dropLast()) + body + "}")
+    let facets = try #require(page.facets)
+    #expect(facets.labs.map(\.key) == ["fernlab", "bare"], "a lab with no key is dropped, one with no name uses its key")
+    #expect(facets.labs.map(\.count) == [4, 0])
+    #expect(facets.labs.map(\.name) == ["FernLab", "bare"])
+    #expect(facets.contextKnown == 1388 && facets.offersContext)
+    let old = try APIClient.decode(ModelReleasesPage.self, from: Fixtures.data("models"))
+    #expect(old.facets == nil, "no facets: the Labs section is left out, the screen still works")
+    let later = try Self.page(String(Self.paged([], next: nil).dropLast()) + #","facets":null}"#)
+    #expect(later.facets == nil, "an older page sends null")
+  }
+
+  @Test func theContextFilterIsOfferedOnlyWhenEnoughModelsStateOne() {
+    #expect(!ModelFacets(contextKnown: 1).offersContext, "1 of 1388 on production: the filter would hide nearly everything")
+    #expect(!ModelFacets(contextKnown: ModelFacets.minKnownContext - 1).offersContext)
+    #expect(ModelFacets(contextKnown: ModelFacets.minKnownContext).offersContext)
+  }
+
+  @Test func anAnnouncementLinkComesOnlyFromAWebAddress() throws {
+    let stated = #","announcement_url":"https://lab.test/blog/fern-3""#
+    #expect(try Self.models(Self.model("a", extra: stated)).first?.announcementURL?.host() == "lab.test")
+    #expect(try Self.models(Self.model("b", extra: #","announcement_url":null"#)).first?.announcementURL == nil)
+    #expect(try Self.models(Self.model("c", extra: #","announcement_url":"javascript:alert(1)""#)).first?.announcementURL == nil)
+    #expect(try Self.models(Self.model("d")).first?.announcementURL == nil)
   }
 
   @Test func anUnknownKindLosesOnlyThatRelease() throws {
