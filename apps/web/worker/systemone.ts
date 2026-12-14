@@ -131,8 +131,8 @@ export interface SystemOneAnswer {
 
 interface SystemOneResponse {
   model: string;
-  answers: Record<string, SystemOneAnswer>;
-  usage: { input_tokens: number; output_tokens: number; cost: number };
+  answers: unknown;
+  usage?: { input_tokens?: number; output_tokens?: number; cost?: number };
   anyrouter_metadata?: {
     model?: string;
     requestId?: string;
@@ -143,6 +143,8 @@ interface SystemOneResponse {
 interface SystemOneResult {
   answers: Record<string, SystemOneAnswer>;
   inputTokens: number;
+  /** AnyRouter's charge for the call, in USD; null when the response has none. */
+  costUsd?: number | null;
   upstreamModel: string;
   upstreamProvider: string;
 }
@@ -150,6 +152,65 @@ interface SystemOneResult {
 export function servedByJev(result: SystemOneResult): boolean {
   if (!/^(?:jev\b|typesafe\/jev\b)/i.test(result.upstreamModel)) return false;
   return !result.upstreamProvider || /typesafe/i.test(result.upstreamProvider);
+}
+
+function finiteNumber(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value)
+    ? value
+    : undefined;
+}
+
+function parseProbabilities(
+  value: unknown
+): SystemOneAnswer["probabilities"] | undefined {
+  if (Array.isArray(value)) {
+    return value.every((p) => finiteNumber(p) !== undefined)
+      ? (value as number[])
+      : undefined;
+  }
+  if (!value || typeof value !== "object") return undefined;
+  const entries = Object.entries(value);
+  return entries.every(([, p]) => finiteNumber(p) !== undefined)
+    ? (Object.fromEntries(entries) as Record<string, number>)
+    : undefined;
+}
+
+/**
+ * Parses the `answers` map at the boundary: an entry that is not an object
+ * with a known `type` is dropped, and a field of the wrong shape is cut from
+ * its entry. A dropped entry reads as a missing answer, so the caller's
+ * decoder returns null and the item falls to the next hop. Returns null when
+ * nothing usable is left.
+ *
+ * Drex Max returns `score` as the expected level index (a float) and keys
+ * `probabilities` by index ("0".."N-1"), not by legend label; both pass.
+ */
+export function parseSystemOneAnswers(
+  raw: unknown
+): Record<string, SystemOneAnswer> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const answers: Record<string, SystemOneAnswer> = {};
+  for (const [id, entry] of Object.entries(raw)) {
+    if (!entry || typeof entry !== "object") continue;
+    const e = entry as Record<string, unknown>;
+    if (e.type !== "noul" && e.type !== "choice" && e.type !== "score")
+      continue;
+    const answer: SystemOneAnswer = { type: e.type };
+    const noul = finiteNumber(e.noul);
+    if (noul !== undefined) answer.noul = noul;
+    if (typeof e.choice === "string") answer.choice = e.choice;
+    const score = finiteNumber(e.score);
+    if (score !== undefined) answer.score = score;
+    else if (typeof e.score === "string") answer.score = e.score;
+    if (Array.isArray(e.legend) && e.legend.every((l) => typeof l === "string"))
+      answer.legend = e.legend as string[];
+    const probabilities = parseProbabilities(e.probabilities);
+    if (probabilities) answer.probabilities = probabilities;
+    const confidence = finiteNumber(e.confidence);
+    if (confidence !== undefined) answer.confidence = confidence;
+    answers[id] = answer;
+  }
+  return Object.keys(answers).length > 0 ? answers : null;
 }
 
 function clamp01(n: number): number {
@@ -265,11 +326,16 @@ export async function callSystemOne(
     console.error("jev systemone bad JSON:", message);
     return fail(`jev systemone bad JSON: ${message}`);
   }
-  if (!data || typeof data !== "object" || !data.answers) {
+  const answers =
+    data && typeof data === "object"
+      ? parseSystemOneAnswers(data.answers)
+      : null;
+  if (!answers) {
     console.error("jev systemone response missing answers");
     return fail("jev systemone response missing answers");
   }
-  const inputTokens = data.usage?.input_tokens ?? 0;
+  const inputTokens = finiteNumber(data.usage?.input_tokens) ?? 0;
+  const costUsd = finiteNumber(data.usage?.cost) ?? null;
   const upstreamModel = typeof data.model === "string" ? data.model : "";
   const upstreamProvider = data.anyrouter_metadata?.upstream?.provider ?? "";
   logLlmCall({
@@ -286,6 +352,7 @@ export async function callSystemOne(
     promptChars,
     responseSnippet: null,
     callId,
+    costUsd,
     route:
       upstreamModel && upstreamModel !== model
         ? [model, upstreamModel]
@@ -294,8 +361,9 @@ export async function callSystemOne(
     requestId: data.anyrouter_metadata?.requestId ?? null,
   });
   return {
-    answers: data.answers,
+    answers,
     inputTokens,
+    costUsd,
     upstreamModel,
     upstreamProvider,
   };
