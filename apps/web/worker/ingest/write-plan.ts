@@ -12,6 +12,7 @@ import {
 } from "../media.js";
 import { rankScore, rankSignals, storyCategory } from "../ranking.js";
 import type { FetchedItem } from "../sources/types.js";
+import { ruleKind } from "../tag-facets.js";
 import { MAX_MERGED_TOPICS, unionTopics } from "../topics.js";
 import { RELEVANCE_THRESHOLD } from "./context.js";
 import type { ItemScore } from "./score.js";
@@ -140,6 +141,11 @@ export function planNewItemWrite(input: {
     ]),
     voteNet,
     category: storyCategory(score?.category),
+    kind: ruleKind({
+      title: item.title,
+      sourceId,
+      category: score?.category ?? null,
+    }),
   });
 
   return {

@@ -1841,6 +1841,53 @@ Batches of 5.
   `scripts/fixtures/quality-bench/`; keep a change only if it does not
   lower the composite.
 
+### 4b. Content tags (typed facets)
+
+Every story also carries typed tags in `item_tags` (migration 0106; plan:
+`plans/content-tags-2026-12.md`). `items.tags` stays the free label list
+above, as the compatibility list, until its readers move.
+
+- One closed vocabulary per facet (`src/lib/tag-facets.ts`): entity (labs,
+  companies, model families, products, people; ids are the `items.tags`
+  slugs), kind (release, research, funding, policy, benchmark, open-source,
+  tutorial, opinion, incident, people), modality (text, image, video, audio,
+  code, agents, robotics), topic (the `interests.json` ids), audience
+  (builder, researcher, business) and region (12). Aliases fold spellings;
+  `normalizeFacetValue` returns null for anything else. English and
+  Vietnamese labels are separate and never fall back to each other.
+- `deriveFacets` (`worker/tag-facets.ts`) is pure, cheapest source first:
+  registry (headline matched against `ENTITY_PATTERNS`; every model-release
+  lab maps to a lab entity; a model adds its owner), rule (kind from headline,
+  then source, then category; modality, audience, region and topic), then the
+  scorer. Jev gets three more choice questions in the same request
+  (`content_kind`, `modality`, `audience`); the chat rubric returns the same
+  three fields. A Jev answer is kept at its probability when it is 0.5 or
+  more, a chat answer at 0.6. A scorer kind is used only when no rule names
+  one. No new model call.
+- Ingest `write-d1` and rescore write the rows in the same batch as the item
+  (`itemTagStatements`): rows the story lost are deleted, unchanged rows are
+  not rewritten, so a rerun changes 0 rows. `day` is the UTC ingest day.
+  Writers of `items.tags` that do not write `item_tags` yet: the merge into
+  an existing canonical, the admin item edit, the tag backfill and unmerge.
+  `scripts/content-tags-backfill.ts` (dry run by default; `--apply` is an
+  owner step) repairs them and fills old rows.
+- Ranking reads only rule kinds (`RANK_KIND_COLUMN`): `FACET_KIND_WEIGHTS`
+  opinion 0.9, tutorial 0.95, benchmark 1.05, others 1. Only kinds the
+  category cannot see are weighted, so nothing doubles `STORY_KIND_WEIGHTS`.
+  Replay (`rank-replay` `base+K4+T3`, 14 days to 2026-12-14): 0 of 10
+  top-10 positions changed at the noon edition on every day; breaking reach
+  87% to 86%; duplicate slots, staleness and TL;DR overlap unchanged. Not
+  shipped: incident 1.1 (`T1`, breaking reach 85%) and entity heat (`T2`,
+  duplicate slots 0.62 to 0.65, five-vote reach 0.95 to 0.93). Scorer kinds
+  stay out of ranking until `kind-eval` measures them at 85% precision (#919).
+- Precision by hand on the last 14 days: entity 35/35, modality 24/25,
+  region 20/20, rule kind 34/40. Coverage of 1915 published stories from
+  rules and registries alone: entity 59.9%, kind 56.7%, modality 21.3%,
+  audience 60.2%, region 16.8%, topic 100%.
+- `GET /api/tags?days=7&lang=` returns published-story counts per facet value
+  and `trending`: entity and kind values whose last 24 hours beat their 7-day
+  daily mean (`tagVelocity`, both sides plus one, at least 3 stories).
+
 ### 5. Merge (LLM + title similarity)
 
 One clustering call, plus a

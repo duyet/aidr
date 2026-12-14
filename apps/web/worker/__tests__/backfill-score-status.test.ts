@@ -4,6 +4,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
+import { ITEM_TAGS_SQL } from "./item-tags-schema.js";
 
 const itemLlmTries = readFileSync(
   path.resolve(
@@ -50,6 +51,7 @@ const { backfillScores } = await import("../ingest/backfill-score.js");
 
 function harness(statuses: Record<string, string>) {
   const sqlite = new DatabaseSync(":memory:");
+  sqlite.exec(ITEM_TAGS_SQL);
   sqlite.exec(`CREATE TABLE items (
     id TEXT PRIMARY KEY, status TEXT, llm_relevance REAL, llm_importance REAL,
     llm_quality REAL, category TEXT, tags TEXT, rank_score REAL)`);

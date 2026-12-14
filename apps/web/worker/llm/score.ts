@@ -1,3 +1,9 @@
+import {
+  AUDIENCES,
+  KINDS,
+  MODALITIES,
+  normalizeFacetValue,
+} from "../../src/lib/tag-facets.js";
 import { isProviderFailure } from "../bugsink.js";
 import { chunk } from "../chunk.js";
 import { mapWithConcurrency } from "../concurrency.js";
@@ -10,14 +16,18 @@ import {
   reviewScoredItemsWithJevPanel,
 } from "../jev-panel/score-review.js";
 import {
+  AUDIENCE_DEFINITIONS,
   callSystemOne,
   decisionModelId,
   isSystemOneConfigured,
   jevModelId,
   jevScoreQuestions,
+  KIND_DEFINITIONS,
+  MODALITY_DEFINITIONS,
   scoreJudgmentFromJev,
   servedByJev,
 } from "../systemone.js";
+import type { ScorerFacet, ScorerFacets } from "../tag-facets.js";
 import type { Env } from "../types.js";
 import { callAnyrouter } from "./call.js";
 import {
@@ -43,12 +53,21 @@ export interface ScoreInput {
 
 export function scoreBatchPrompt(batch: ScoreInput[]): string {
   return `You are scoring AI/tech news items for relevance, importance, and source-backed quality.
-For each item, return relevance (0-1, is this genuinely AI/tech news), importance (1-10), quality (0-10), category (exactly one from the list below), and tags — 3 to 6 topic labels per item.
+For each item, return relevance (0-1, is this genuinely AI/tech news), importance (1-10), quality (0-10), category (exactly one from the list below), tags — 3 to 6 topic labels per item — and kind, modality and audience (each exactly one value from its list below).
 In scope, even when the name is new and not in the tag list: a model release, a new kind of model (language, world, video, speech, open weights, mixture-of-experts), and a new AI lab. An unfamiliar name is not a reason to lower relevance.
 
 Categories (pick the most specific one that fits):
 ${CATEGORIES.map((name) => `- ${name}: ${CATEGORY_DEFINITIONS[name]}.`).join("\n")}
 ${CATEGORY_RULE}
+
+Kind (what kind of story):
+${KINDS.map((name) => `- ${name}: ${KIND_DEFINITIONS[name]}.`).join("\n")}
+
+Modality (which kind of AI it is mainly about; "none" when it is not about one):
+${(["none", ...MODALITIES] as const).map((name) => `- ${name}: ${MODALITY_DEFINITIONS[name]}.`).join("\n")}
+
+Audience (who it is mainly for):
+${(["none", ...AUDIENCES] as const).map((name) => `- ${name}: ${AUDIENCE_DEFINITIONS[name]}.`).join("\n")}
 
 Importance rubric (use the whole scale; most items are not 7+):
 ${IMPORTANCE_BANDS.map((band) => `- ${band.range}: ${band.meaning}.`).join("\n")}
@@ -75,7 +94,7 @@ ${fenceUntrusted(
   batch.map(({ i, title, summary, source }) => ({ i, title, summary, source }))
 )}
 
-Respond with strict JSON only: {"results":[{"i":0,"relevance":0.9,"importance":7,"quality":8,"category":"Models","tags":["anthropic","claude","multi-agent","open-source"]}]}`;
+Respond with strict JSON only: {"results":[{"i":0,"relevance":0.9,"importance":7,"quality":8,"category":"Models","tags":["anthropic","claude","multi-agent","open-source"],"kind":"release","modality":"text","audience":"builder"}]}`;
 }
 
 export interface ScoreResult {
@@ -85,8 +104,49 @@ export interface ScoreResult {
   quality: number;
   category: string;
   tags: string[];
+  /** Kind, modality and audience, kept only when they name a closed value. */
+  facets?: ScorerFacets;
   tokens: number;
   jevReview?: JevScoreReviewOutcome;
+}
+
+/** The chat rubric gives no probability; its answers are stored at this. */
+export const CHAT_FACET_CONFIDENCE = 0.6;
+
+function scorerFacet(
+  facet: "kind" | "modality" | "audience",
+  raw: unknown
+): ScorerFacet | undefined {
+  const answer =
+    typeof raw === "string"
+      ? { value: raw, p: CHAT_FACET_CONFIDENCE }
+      : raw && typeof raw === "object"
+        ? (raw as { value?: unknown; p?: unknown })
+        : null;
+  if (!answer || typeof answer.value !== "string") return undefined;
+  const value = normalizeFacetValue(facet, answer.value);
+  const p =
+    typeof answer.p === "number" && Number.isFinite(answer.p) ? answer.p : 0;
+  return value ? { value, p: clamp(p, 0, 1) } : undefined;
+}
+
+function facetsField(facets: ScorerFacets): { facets?: ScorerFacets } {
+  return Object.keys(facets).length > 0 ? { facets } : {};
+}
+
+export function sanitizeScorerFacets(
+  entry: Record<string, unknown>
+): ScorerFacets {
+  const source =
+    entry.facets && typeof entry.facets === "object"
+      ? (entry.facets as Record<string, unknown>)
+      : entry;
+  const facets: ScorerFacets = {};
+  for (const facet of ["kind", "modality", "audience"] as const) {
+    const answer = scorerFacet(facet, source[facet]);
+    if (answer) facets[facet] = answer;
+  }
+  return facets;
 }
 
 const CATEGORY_BY_LOWER = new Map<string, string>(
@@ -157,6 +217,7 @@ export function sanitizeScoreResults(
       quality: clamp(quality, 0, 10),
       category,
       tags,
+      ...facetsField(sanitizeScorerFacets(e)),
       tokens: tokensPerItem,
     });
   }
