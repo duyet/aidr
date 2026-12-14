@@ -171,8 +171,11 @@ describe("live AnyRouter model chains", () => {
     ]);
   });
 
-  it("runs TL;DR on luna alone after Laguna went dead", () => {
-    expect(idsOf("ANYROUTER_TLDR_MODEL")).toEqual(["openai/gpt-5.6-luna"]);
+  it("keeps TL;DR off a single provider, so one rate limit cannot empty it", () => {
+    const ids = idsOf("ANYROUTER_TLDR_MODEL");
+    expect(ids[0]).toBe("openai/gpt-6-luna");
+    expect(ids.length).toBeGreaterThanOrEqual(3);
+    expect(ids.some((id) => !id.startsWith("openai/"))).toBe(true);
   });
 
   it("configures a separate explicit VI→EN generator", () => {
