@@ -81,7 +81,7 @@ function seed() {
 const put = (
   env: Record<string, unknown>,
   body: unknown,
-  headers = SIGNED_IN
+  headers: Record<string, string> = SIGNED_IN
 ) =>
   handlers.PUT({
     request: new Request("https://aidr.today/api/votes", {
@@ -92,7 +92,11 @@ const put = (
     context: { env },
   });
 
-const get = (env: Record<string, unknown>, ids: string, headers = SIGNED_IN) =>
+const get = (
+  env: Record<string, unknown>,
+  ids: string,
+  headers: Record<string, string> = SIGNED_IN
+) =>
   handlers.GET({
     request: new Request(`https://aidr.today/api/votes?ids=${ids}`, {
       headers,
