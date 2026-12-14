@@ -2782,8 +2782,8 @@ release, scores in a table per category with source badge and as-of date,
 its place among the leaders of its first leaderboard benchmark
 (`getModelDetail` in `src/lib/model-detail.ts`, which reads the listing's
 own query) and the stories that cover it. The model page is edge-cached by
-locale like a story page (`MODEL_SSR_PATH`). Then
-`/models/compare?ids=a,b,c,d` (aligned
+locale like a story page (`MODEL_SSR_PATH`). Two more pages read the
+scores: `/models/compare?ids=a,b,c,d` (aligned
 table, best in bold, a bar chart) and `/models/benchmarks/<id>` (ranked
 bar chart, leaderboard table, score-against-cost chart). Charts are plain
 SVG, one fixed colour per lab (`src/lib/lab-colors.ts`), with a table

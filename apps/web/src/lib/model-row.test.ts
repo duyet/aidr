@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { benchmarkCatalog } from "./model-benchmarks";
 import type { ModelRelease, ModelReleaseModel } from "./model-releases";
-import { leadModel, releaseFacts } from "./model-row";
+import { formatTask, leadModel, releaseFacts } from "./model-row";
 
 const defs = benchmarkCatalog().benchmark_defs;
 
@@ -93,9 +93,12 @@ describe("listing row", () => {
     ).toEqual(["2.1B tham số"]);
   });
 
-  it("never shows a pipeline arrow as a task", () => {
+  it("reads a pipeline task as words, never a raw arrow", () => {
+    expect(formatTask("text+image+file->text")).toBe(
+      "text, image, file → text"
+    );
     expect(
       releaseFacts(release([model({ task: "text+image->text" })]), defs, "en")
-    ).toEqual([]);
+    ).toEqual(["text, image → text"]);
   });
 });

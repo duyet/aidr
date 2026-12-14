@@ -18,6 +18,13 @@ import type { Lang } from "./types";
 
 export const ROW_FACTS_MAX = 3;
 
+/** A source's task as a reader reads it: `text+image->text` is `text, image → text`, `text-to-audio` is `text to audio`. */
+export function formatTask(task: string): string {
+  return task.includes("->")
+    ? task.replace(/\+/g, ", ").replace("->", " → ")
+    : task.replace(/-/g, " ");
+}
+
 /** The model a row opens: a scored one first, then the one named like the family. */
 export function leadModel(release: ModelRelease): ModelReleaseModel {
   const named = (m: ModelReleaseModel) => m.name === release.family;
@@ -60,7 +67,7 @@ export function releaseFacts(
       m.context_tokens === null ? [] : [m.context_tokens]
     )
   );
-  const task = models.find((m) => m.task && !m.task.includes("->"))?.task;
+  const task = models.find((m) => m.task)?.task;
   const facts = [
     topScore(models, defs),
     params.length === 0
@@ -75,7 +82,7 @@ export function releaseFacts(
     release.models.length > 1
       ? `${release.models.length} model${vi ? "" : "s"}`
       : null,
-    task ? task.replace(/-/g, " ") : null,
+    task ? formatTask(task) : null,
   ];
   return facts.filter((f): f is string => f !== null).slice(0, ROW_FACTS_MAX);
 }

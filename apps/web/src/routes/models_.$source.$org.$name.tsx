@@ -23,6 +23,7 @@ import {
   usd,
 } from "../lib/model-releases";
 import { fetchModelDetail } from "../lib/model-releases-fn";
+import { formatTask } from "../lib/model-row";
 import { EYEBROW, PAGE_TITLE, SECTION_TITLE } from "../lib/page-style";
 import { localizedPageHead } from "../lib/seo";
 import { thumbRouteUrl } from "../lib/tldr-images";
@@ -127,7 +128,9 @@ function facts({ model, release }: ModelDetail, lang: Lang): Fact[] {
     model.license
       ? { label: vi ? "Giấy phép" : "License", value: model.license }
       : null,
-    model.task ? { label: vi ? "Tác vụ" : "Task", value: model.task } : null,
+    model.task
+      ? { label: vi ? "Tác vụ" : "Task", value: formatTask(model.task) }
+      : null,
   ];
   return out.filter((f): f is Fact => f !== null);
 }
@@ -222,9 +225,7 @@ function ModelPage() {
               {formatAsOf(release.date, lang)}
             </time>
             {release.flagship ? (
-              <span className={FLAGSHIP_PILL}>
-                {vi ? "Chủ lực" : "Flagship"}
-              </span>
+              <span className={FLAGSHIP_PILL}>Flagship</span>
             ) : null}
             <span className={PILL}>
               {model.kind === "open-weight"

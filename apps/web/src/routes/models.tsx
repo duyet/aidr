@@ -186,7 +186,7 @@ function ReleaseRow({
             {release.org}
           </span>
           {release.flagship && showFlagship ? (
-            <span className={FLAGSHIP_PILL}>{vi ? "Chủ lực" : "Flagship"}</span>
+            <span className={FLAGSHIP_PILL}>Flagship</span>
           ) : null}
           <span className={PILL}>
             {release.kind === "open-weight"
@@ -222,10 +222,11 @@ function ReleaseRow({
   );
 }
 
-const FILTER_LABELS: Record<ModelReleaseFilter, { en: string; vi: string }> = {
-  all: { en: "All", vi: "Tất cả" },
-  upstream: { en: "Upstream", vi: "Gốc" },
-  flagship: { en: "Flagship", vi: "Chủ lực" },
+/** English in both languages: model terms stay untranslated on the Models listing, as in the app (owner, 2026-12-13). */
+const FILTER_LABELS: Record<ModelReleaseFilter, string> = {
+  all: "All",
+  upstream: "Upstream",
+  flagship: "Flagship",
 };
 
 function readStoredFilter(): ModelReleaseFilter {
@@ -270,7 +271,7 @@ function FilterControl({
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          {FILTER_LABELS[filter][lang]}
+          {FILTER_LABELS[filter]}
         </button>
       ))}
     </fieldset>
@@ -291,20 +292,17 @@ const CONTEXT_LABELS: Record<ModelContextBand, string> = {
 
 function ContextControl({
   active,
-  lang,
   onSelect,
 }: {
   active: ModelContextBand | undefined;
-  lang: Lang;
   onSelect: (band: ModelContextBand | undefined) => void;
 }) {
-  const vi = lang === "vi";
   return (
     <fieldset
-      aria-label={vi ? "Cửa sổ ngữ cảnh" : "Context window"}
+      aria-label="Context window"
       className="mt-3 flex flex-wrap items-center gap-2"
     >
-      <span className={EYEBROW}>{vi ? "Ngữ cảnh" : "Context"}</span>
+      <span className={EYEBROW}>Context</span>
       <span className="inline-flex rounded-full border border-border bg-card p-0.5">
         {CONTEXT_OPTIONS.map((band) => (
           <button
@@ -318,7 +316,7 @@ function ContextControl({
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            {band ? CONTEXT_LABELS[band] : vi ? "Mọi mức" : "Any"}
+            {band ? CONTEXT_LABELS[band] : "Any"}
           </button>
         ))}
       </span>
@@ -501,7 +499,7 @@ function ModelsPage() {
       </p>
       <FilterControl active={filter} lang={lang} onSelect={selectFilter} />
       {offerContext ? (
-        <ContextControl active={ctx} lang={lang} onSelect={selectContext} />
+        <ContextControl active={ctx} onSelect={selectContext} />
       ) : null}
       <nav
         aria-label={vi ? "Bảng xếp hạng benchmark" : "Benchmark leaderboards"}
