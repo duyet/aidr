@@ -14,14 +14,16 @@ struct QuietCapsule: View {
 
 struct QuietButtonStyle: ButtonStyle {
   var circle = false
+  /// A tighter pill for a row of them: less padding, a shorter minimum height.
+  var compact = false
 
   @Environment(\.isEnabled) private var isEnabled
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .foregroundStyle(Palette.foreground)
-      .padding(.horizontal, circle ? 0 : Spacing.md)
-      .frame(minWidth: QuietCapsule.height, minHeight: QuietCapsule.height)
+      .padding(.horizontal, circle ? 0 : (compact ? Spacing.sm : Spacing.md))
+      .frame(minWidth: compact ? 0 : QuietCapsule.height, minHeight: compact ? 30 : QuietCapsule.height)
       .background {
         if circle {
           Circle().fill(Palette.foreground.opacity(0.06))
