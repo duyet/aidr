@@ -150,6 +150,11 @@ struct AnalyticsClientTests {
       + [Lang.en, Lang.vi].map { AnalyticsEvent.languageSwitch(to: $0) }
       + AnalyticsEvent.NotifyKind.allCases.flatMap { kind in [true, false].map { AnalyticsEvent.notifyToggle(kind, on: $0) } }
       + AnalyticsEvent.SignInStep.allCases.map(AnalyticsEvent.signIn)
+      + AnalyticsEvent.ExplainKind.allCases.flatMap { kind in
+        AnalyticsEvent.ExplainProvenance.allCases.flatMap { provenance in
+          [true, false].map { AnalyticsEvent.explainFeedback(kind, provenance, helpful: $0) }
+        }
+      }
     for event in all {
       let allowed = try #require(AnalyticsVocabulary.events[event.name], "\(event.name) is not in the vocabulary")
       #expect(Set(event.params.keys) == Set(allowed.keys))

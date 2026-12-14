@@ -10,6 +10,8 @@ public struct AnalyticsEvent: Equatable, Sendable {
   public enum LikeDirection: String, CaseIterable, Sendable { case up, down, clear }
   public enum NotifyKind: String, CaseIterable, Sendable { case daily, instant, trending, weekly }
   public enum SignInStep: String, CaseIterable, Sendable { case start, done }
+  public enum ExplainKind: String, CaseIterable, Sendable { case simple, why, terms }
+  public enum ExplainProvenance: String, CaseIterable, Sendable { case prepared, onDevice = "on_device" }
 
   public static func appOpen(_ launch: Launch) -> Self { .init(name: "app_open", params: ["surface": launch.rawValue]) }
   public static func storyOpen(_ surface: Surface) -> Self { .init(name: "story_open", params: ["surface": surface.rawValue]) }
@@ -22,6 +24,9 @@ public struct AnalyticsEvent: Equatable, Sendable {
     .init(name: "notify_toggle", params: ["kind": kind.rawValue, "on": on ? "on" : "off"])
   }
   public static func signIn(_ step: SignInStep) -> Self { .init(name: "signin", params: ["step": step.rawValue]) }
+  public static func explainFeedback(_ kind: ExplainKind, _ provenance: ExplainProvenance, helpful: Bool) -> Self {
+    .init(name: "explain_feedback", params: ["kind": kind.rawValue, "provenance": provenance.rawValue, "helpful": helpful ? "yes" : "no"])
+  }
 }
 
 public enum AnalyticsVocabulary {
@@ -35,5 +40,6 @@ public enum AnalyticsVocabulary {
     "language_switch": ["to": ["en", "vi"]],
     "notify_toggle": ["kind": ["daily", "instant", "trending", "weekly"], "on": ["on", "off"]],
     "signin": ["step": ["start", "done"]],
+    "explain_feedback": ["kind": ["simple", "why", "terms"], "provenance": ["prepared", "on_device"], "helpful": ["yes", "no"]],
   ]
 }

@@ -57,6 +57,7 @@ The iPhone app has no analytics SDK and talks to no third party. It posts a batc
 | `language_switch` | `to`: `vi`, `en` | Which language do app readers switch to? |
 | `notify_toggle` | `kind`: `daily`, `instant`, `trending`, `weekly`<br>`on`: `on`, `off` | Which notification kinds do readers turn on or off? |
 | `signin` | `step`: `start`, `done` | How many readers start sign-in in the app, and finish it? |
+| `explain_feedback` | `kind`: `simple`, `why`, `terms`<br>`provenance`: `prepared`, `on_device`<br>`helpful`: `yes`, `no` | Do readers find the prepared and on-device explain answers helpful? |
 
 ## Vendor automatic events
 

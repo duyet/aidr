@@ -473,6 +473,17 @@ export const IOS_EVENTS = {
     question: "How many readers start sign-in in the app, and finish it?",
     params: { step: oneOf(["start", "done"]) },
   },
+  explain_feedback: {
+    sender: "ios",
+    sinks: ["posthog"],
+    question:
+      "Do readers find the prepared and on-device explain answers helpful?",
+    params: {
+      kind: oneOf(["simple", "why", "terms"]),
+      provenance: oneOf(["prepared", "on_device"]),
+      helpful: oneOf(["yes", "no"]),
+    },
+  },
 } as const satisfies Record<string, EventSpec>;
 
 type Events = typeof EVENTS;
