@@ -6,6 +6,7 @@ import { recordStep } from "../run-stats.js";
 import { safeStep } from "../workflow-step.js";
 import type { IngestContext } from "./context.js";
 import type { FetchedSource } from "./fetch.js";
+import { collectModelBenchmarks } from "./model-benchmarks.js";
 
 export async function collectModelReleases(
   ctx: IngestContext,
@@ -49,5 +50,6 @@ export async function collectModelReleases(
     { steps }
   );
   recordStep(steps, "model-announcements", `${announcements} found`);
+  await collectModelBenchmarks(ctx);
   return written;
 }

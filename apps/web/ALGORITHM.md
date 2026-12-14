@@ -2630,7 +2630,7 @@ object to the item they already emit, so the feed costs no fetch.
 | `context_tokens`                    | none                                                                      | `context_length`                            |
 | `price_in_per_m`, `price_out_per_m` | none                                                                      | `pricing.prompt`, `pricing.completion` x 1M |
 | `task`                              | `pipeline_tag`                                                            | `architecture.modality`                     |
-| `benchmarks`                        | `cardData["model-index"]` results (dataset, metric, number), first 12     | none                                        |
+| `benchmarks`                        | `cardData["model-index"]` results, only registry benchmarks (see Benchmarks) | none                                    |
 
 `expand[]` on the Hugging Face list API replaces the default field set, so
 `HF_MODEL_EXPAND` names every field the two HF adapters read, `likes`,
@@ -2671,12 +2671,70 @@ not in "Qwen 4.5"). Candidates are the published stories from a day before
 the window to seven days after it, one indexed read of at most 2000 titles.
 These stories add no importance, so the order of releases does not move.
 
-**Benchmarks.** Only what a model's own Hugging Face card states in
-`model-index` (migration 0098, JSON on the row). No leaderboard is fetched
-and no number is read out of a story, so most models have none. The app's
-release screen leaves out a spec or a section a model never published
-(Compare still reads "not published"). A later run with results replaces the
-stored ones; a run without keeps them.
+**Benchmarks.** Scores live in one D1 table, `model_benchmarks`
+(migration 0105): one row per `(release_id, benchmark, source)` with
+`value`, `as_of` (the day it was measured, from the data, never the fetch
+day), `url`, `source_model` (the name the source used) and `cost` (USD per
+task, where the source states one). `BENCHMARKS` in
+`worker/model-benchmarks/registry.ts` is the only list of benchmarks: id,
+label, unit (`pct`, `elo`, `minutes`, `index`, `score`), direction,
+category and each source's key. Three sources, each its own row, never
+merged into one number:
+
+- `card`: the `model-index` of a Hugging Face card, mapped to the registry
+  by dataset name. A percent value must be 0 to 100; a value in (0, 1] is
+  dropped as ambiguous. A dataset outside the registry is not stored.
+- `epoch`: Epoch AI's benchmark hub, `https://epoch.ai/data/benchmark_data.zip`
+  (CC BY 4.0, credit "Epoch AI, epoch.ai/benchmarks"), one request, unzipped
+  in the Worker (`fflate`), only the registry's CSV files read. Epoch names a
+  model by `model_group` in `model_metadata.csv`; a settings variant
+  (`_max`, `_high`) is the same model, so the best row of a group counts.
+- `aa`: Artificial Analysis, only when the optional `AA_API_KEY` Worker
+  secret is set (header `x-api-key`, `/api/v2/language/models/free`); no
+  request and no write when it is empty. Never scraped from HTML. The
+  response shape follows AA's public API docs and has not been run against
+  a real key. LMArena is not read.
+
+The `model-benchmarks` ingest step (`worker/ingest/model-benchmarks.ts`)
+runs at the end of `collectModelReleases`. Epoch is downloaded at most once
+every 23 hours (`benchmark_sync.fetched_at`), so the first run after a
+deploy backfills every stored model from the full zip and the next ones
+only check the clock. Every source row is kept in `benchmark_source_rows`
+(source model, org, value, as_of, url, matched or not), so a model added
+later is matched from D1 with no refetch and the unmatched ones can be
+audited (`WHERE matches = 0`). Only changed rows are written: a second run
+with the same zip writes 0 rows, and a failed download keeps what is
+stored. The step records `N written` and "M models matched, K source models
+unmatched" in the run steps.
+
+Matching is `modelIdentity(org, name)` (lab id plus the name squashed to
+letters and digits), exact only. A dated snapshot (`Gemini 1.5 Pro (Sept
+2024)`) or a model D1 has no row for stays unmatched on purpose. One source
+row can match several stored rows (the listing and its history rows). Measured on
+2026-12-14 against the real zip and the 1388 production models: 14
+benchmarks, 1553 source rows, 443 source models, 294 matched (66.4%); 294 of
+1388 stored models (21.2%) have an Epoch score, 143 of 204 flagship models (70%).
+
+`GET /api/models` rows carry `scores`. The old `benchmarks` field
+(`{dataset, metric, value}`, at most 12) stays for the shipped iOS app,
+which decodes it; `legacyBenchmarks()` derives it from `scores` in one place
+(one entry per benchmark from the first of epoch, aa, card; `metric` is the
+source name). The iOS lane moves to `scores` and then deletes it. The
+app's release screen leaves out a spec or a section a model never
+published (Compare still reads "not published").
+
+The web shows them on `/models` (a table per model, grouped by category,
+with source badge and as-of date), `/models/compare?ids=a,b,c,d` (aligned
+table, best in bold, a bar chart) and `/models/benchmarks/<id>` (ranked
+bar chart, leaderboard table, score-against-cost chart). Charts are plain
+SVG, one fixed colour per lab (`src/lib/lab-colors.ts`), with a table
+fallback. The frontier is `paretoFrontier` in
+`worker/model-benchmarks/chart.ts`: sort by cost, keep a model only when
+its score beats every cheaper one; equal cost and score are all kept.
+The cost axis is `cost_per_task` where a source states it (ARC-AGI-2 today)
+or the listed price per 1M tokens (input and output blended 3:1). Prices
+are stored for very few models in production, so the price view is
+sparse until more are filled in.
 
 **AnyRouter page.** `anyrouter_id` (migration 0102) is the id AnyRouter's
 public catalog (`GET https://anyrouter.dev/api/v1/models`) lists a model
@@ -2753,6 +2811,21 @@ public (`max-age=300`), an invalid one is a 400. ETag supported. Body:
   lang: "en" | "vi";
   days: number | null; // null for a history page
   before: string | null;
+  benchmark_defs: {
+    id: string;
+    label: string; // English in both languages
+    unit: "pct" | "elo" | "minutes" | "index" | "score";
+    higher_is_better: boolean;
+    category: "reasoning" | "coding" | "agentic" | "math" | "knowledge" | "multimodal";
+    leaderboard: boolean; // Epoch feeds it, so a leaderboard page exists
+  }
+  []; // the registry, so a client never hard-codes a benchmark
+  benchmark_sources: Record<"card" | "epoch" | "aa", {
+    name: string;
+    url: string | null;
+    license: string | null;
+    license_url: string | null;
+  }>; // show name (and license, when set) next to a score
   filter: "all" | "upstream" | "flagship";
   criteria: {
     // the filters applied, invalid values dropped
@@ -2804,12 +2877,22 @@ public (`max-age=300`), an invalid one is a 400. ETag supported. Body:
       api_url: string | null;
       source_url: string | null; // the announcement or paper, from the history
       announcement_url: string | null; // the lab's own release post, null when none was found
+      scores: {
+        benchmark: string; // BenchmarkDefinition.id
+        source: "card" | "epoch" | "aa";
+        value: number;
+        as_of: string; // YYYY-MM-DD, the day it was measured
+        url: string | null;
+        cost: number | null; // USD per task, when the source states it
+      }
+      []; // [] when no source has one; best source first per benchmark
       benchmarks: {
+        // legacy, derived from scores, for shipped iOS builds; use scores
         dataset: string;
         metric: string;
         value: number;
       }
-      []; // [] when the card states none
+      [];
     }
     [];
     stories: {
@@ -2828,6 +2911,35 @@ public (`max-age=300`), an invalid one is a 400. ETag supported. Body:
 Every spec may be null. A story `id` opens with `GET /api/story/<id>`.
 Paging back: pass `next_before` as `before`; null means no older history. Errors are the shared
 bilingual JSON (`database_unavailable` 503, `query_failed` 500).
+
+**Benchmark endpoints.** All read D1 only, return the `benchmark_defs` and
+`benchmark_sources` above, are public (`max-age=300`) with an ETag, and
+use the same errors plus `400 unknown_benchmark` and, for compare,
+`400 ids_required` (fewer than two keys). `lab_colors` maps a lab id to
+`{light, dark}` hex; each model carries `lab` (the key) and `lab_name`.
+
+```ts
+type ChartModel = { key: string; name: string; org: string; lab: string; lab_name: string; logo: string | null };
+
+// GET /api/models/compare?ids=<key>,<key>[,<key>,<key>]  (4 at most, order kept)
+{ models: ChartModel[]; lab_colors; benchmark_defs; benchmark_sources;
+  rows: { benchmark: string; source: "card" | "epoch" | "aa";
+          // one cell per model in models order, null when it has none
+          cells: ({ value: number; as_of: string; url: string | null; best: boolean } | null)[] }[] }
+// a row compares one source only; best is set when two or more cells have a value, ties all marked
+
+// GET /api/models/leaderboard?benchmark=<id>[&source=epoch|aa|card][&limit=25]  (limit 1..100)
+{ benchmark: BenchmarkDefinition; source; sources: { source; count: number }[]; total: number;
+  lab_colors; benchmark_defs; benchmark_sources;
+  entries: { rank: number; model: ChartModel; value: number; as_of: string; url: string | null }[] } // ties share a rank
+
+// GET /api/models/pareto?benchmark=<id>[&source=][&x=cost_per_task|price_per_m]
+{ benchmark: BenchmarkDefinition; source; x_kind: "cost_per_task" | "price_per_m"; x_kinds: string[];
+  lab_colors; benchmark_defs; benchmark_sources;
+  attractive: { x_max: number; y_min: number } | null; // medians; null under 4 points
+  points: { model: ChartModel; x: number; y: number; as_of: string; url: string | null; frontier: boolean }[] } // cheapest first
+```
+
 
 **History and paging (migration 0101).** The timeline reaches back to
 2020 with Epoch AI's "AI models" dataset (`all_ai_models.csv`,

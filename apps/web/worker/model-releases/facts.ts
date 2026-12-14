@@ -6,6 +6,7 @@
  * `model_releases` (ALGORITHM.md, "Model releases").
  */
 import { normalizeArxivId } from "../../src/lib/paper.js";
+import { benchmarkOfCardDataset } from "../model-benchmarks/registry.js";
 
 export interface ModelReleaseFacts {
   /** `hf:<org>/<repo>` lowercased when the weights are on Hugging Face
@@ -30,7 +31,7 @@ export interface ModelReleaseFacts {
   /** Hugging Face `pipeline_tag` or OpenRouter `architecture.modality`. */
   task: string | null;
   paperIds: string[];
-  benchmarks: ModelBenchmark[];
+  benchmarks: CardResult[];
   /** The lab's announcement or paper, from a history source; null from the
    *  listing APIs, whose own pages are `weightsUrl` and `apiUrl`. */
   sourceUrl: string | null;
@@ -44,16 +45,12 @@ export interface ModelReleaseFacts {
   notable: boolean;
 }
 
-/** One result a model card states: `{ "SWE-bench Verified", "resolved", 71.2 }`. */
-export interface ModelBenchmark {
-  dataset: string;
-  metric: string;
+/** One result a model card states for a benchmark in the registry
+ *  (`{ "gpqa_diamond", 71.2 }`); results for other datasets are not kept. */
+export interface CardResult {
+  benchmark: string;
   value: number;
 }
-
-/** A card can list hundreds of results (MTEB); a phone screen compares a dozen. */
-export const MODEL_BENCHMARK_LIMIT = 12;
-const BENCHMARK_LABEL_MAX = 60;
 
 export type ModelKind = "open-weight" | "api";
 
@@ -112,49 +109,32 @@ function finite(value: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-export function hfBenchmarks(card: Record<string, unknown>): ModelBenchmark[] {
-  const out: ModelBenchmark[] = [];
-  const seen = new Set<string>();
+/**
+ * A card's `model-index` results for the benchmarks in the registry. The
+ * first metric a card lists for a benchmark wins. A percentage must lie in
+ * 0-100, and one above 0 and up to 1 is left out: a card does not say
+ * whether it is a fraction or a percentage, and nothing here guesses.
+ */
+export function hfBenchmarks(card: Record<string, unknown>): CardResult[] {
+  const out = new Map<string, CardResult>();
   for (const entry of list(card["model-index"])) {
     for (const result of list(entry.results)) {
       const set = rec(result.dataset);
-      const dataset = (str(set.name) || str(set.type)).slice(
-        0,
-        BENCHMARK_LABEL_MAX
-      );
-      if (!dataset) continue;
+      const def =
+        benchmarkOfCardDataset(str(set.name)) ??
+        benchmarkOfCardDataset(str(set.type));
+      if (!def || out.has(def.id)) continue;
       for (const m of list(result.metrics)) {
-        const metric = (str(m.name) || str(m.type)).slice(
-          0,
-          BENCHMARK_LABEL_MAX
-        );
         const value = finite(m.value);
-        const id = `${dataset}\n${metric}`.toLowerCase();
-        if (!metric || value === null || seen.has(id)) continue;
-        seen.add(id);
-        out.push({ dataset, metric, value });
-        if (out.length === MODEL_BENCHMARK_LIMIT) return out;
+        if (value === null || value < 0) continue;
+        if (def.unit === "pct" && (value > 100 || (value > 0 && value <= 1)))
+          continue;
+        out.set(def.id, { benchmark: def.id, value });
+        break;
       }
     }
   }
-  return out;
-}
-
-export function parseBenchmarks(raw: string | null): ModelBenchmark[] {
-  if (!raw) return [];
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return [];
-  }
-  return list(parsed).flatMap((b) => {
-    const dataset = str(b.dataset);
-    const metric = str(b.metric);
-    return dataset && metric && typeof b.value === "number"
-      ? [{ dataset, metric, value: b.value }]
-      : [];
-  });
+  return [...out.values()];
 }
 
 export function hfReleaseKey(hfId: string): string {

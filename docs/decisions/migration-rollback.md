@@ -1050,6 +1050,19 @@ manual `DELETE` or `UPDATE`):
   `ALTER TABLE papers DROP COLUMN dossier_at;`. Later sweeps rebuild the rows
   from the public sources.
 
+## 0105_model_benchmarks.sql
+
+- Change: adds `model_benchmarks` (one score per model, benchmark and source:
+  `card`, `epoch`, `aa`), `benchmark_source_rows` (every row a leaderboard
+  source gave, matched or not) and `benchmark_sync` (last download per source).
+  The model-benchmarks ingest step fills the tables; `/api/models`,
+  `/api/models/compare`, `/api/models/leaderboard` and `/api/models/pareto`
+  read them (ALGORITHM.md §8b, "Benchmarks"). `model_releases.benchmarks`
+  (migration 0099) stays so the Worker running during the deploy keeps working;
+  nothing reads it after this deploy, and a later migration drops it.
+- Risk: additive. An older Worker ignores the new tables.
+- Rollback: roll the Worker back, then
+  `DROP TABLE IF EXISTS model_benchmarks; DROP TABLE IF EXISTS benchmark_source_rows; DROP TABLE IF EXISTS benchmark_sync;`
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel
