@@ -111,6 +111,20 @@ describe("story page", () => {
     expect(html).toContain('id="sources"');
   });
 
+  it("keeps chips and the + N more toggle in one wrapping row", () => {
+    const html = render(item, "en");
+    expect(html).toMatch(/<section[^>]*id="sources"[^>]*class="flex flex-wrap/);
+    expect(html).toContain('<ul class="contents">');
+  });
+
+  it("puts the thumbnail beside the title row, not below the byline", () => {
+    const html = render(
+      { ...item, image_url: "https://example.com/a.jpg" },
+      "en"
+    );
+    expect(html).toContain("min-[900px]:row-start-1");
+  });
+
   it("offers the source as the primary action, with copy and share as links", () => {
     const html = render(item, "vi");
     expect(html).toMatch(

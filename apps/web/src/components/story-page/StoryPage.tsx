@@ -108,7 +108,7 @@ export function StoryPage({
       <article
         ref={rootRef}
         style={topicStyle(item.category)}
-        className="relative mx-auto grid max-w-[1040px] grid-cols-1 gap-x-10 px-1 pt-7 pb-10 min-[900px]:grid-cols-[minmax(0,680px)_300px] min-[900px]:justify-center max-[699px]:pt-4"
+        className="relative mx-auto grid max-w-[1040px] grid-cols-1 gap-x-10 px-1 pt-7 pb-10 min-[900px]:grid-cols-[minmax(0,680px)_300px] min-[900px]:grid-rows-[auto_1fr_auto] min-[900px]:justify-center max-[699px]:pt-4"
         data-testid="story-page"
       >
         {selectionButton && (
@@ -211,7 +211,7 @@ export function StoryPage({
         <StoryMedia
           item={item}
           lang={lang}
-          className="mt-4 min-[900px]:col-start-2 min-[900px]:row-start-2 min-[900px]:mt-0.5 min-[900px]:self-start"
+          className="mt-4 min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-1 min-[900px]:mt-[30px] min-[900px]:self-start"
         />
 
         {summaries.length > 0 && (
