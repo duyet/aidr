@@ -125,14 +125,14 @@ describe("parsers on real responses", () => {
 
   it("cuts badges and html from a README and the front matter from a model card", () => {
     const readme = parseReadme(
-      fixture("readme-2612.11222.md"),
+      fixture("readme-2612.11222.txt"),
       "naver-ai/seoul-drive-model",
       58
     );
     expect(readme?.readme).toMatch(/Seoul Drive Model/);
     expect(readme?.readme).not.toMatch(/img\.shields\.io|<div|<sup>|&nbsp;/);
     const card = parseModelCard(
-      fixture("model-card-vidu-s3.md"),
+      fixture("model-card-vidu-s3.txt"),
       "GensPI/Vidu-S3"
     );
     expect(card?.text.startsWith("# Vidu S3")).toBe(true);
@@ -154,7 +154,7 @@ describe("parsers on real responses", () => {
 });
 
 describe("full text", () => {
-  const html = fixture("arxiv-html-2612.11222.html");
+  const html = fixture("arxiv-html-2612.11222.txt");
 
   it("keeps the sections of arXiv HTML, so the deck step can read them again", () => {
     const text = arxivFullText(html);
@@ -387,13 +387,13 @@ describe("one paper's sweep", () => {
         return text(fixture("hf-paper-2612.05429.json"));
       if (url.startsWith("https://paperswithcode.co/api/v1/papers/"))
         return text(fixture("pwc-paper-2612.05429.json"));
-      if (url === HTML_URL) return text(fixture("arxiv-html-2612.11222.html"));
+      if (url === HTML_URL) return text(fixture("arxiv-html-2612.11222.txt"));
       if (url.startsWith("https://raw.githubusercontent.com/"))
-        return text(fixture("readme-2612.11222.md"));
+        return text(fixture("readme-2612.11222.txt"));
       if (url.startsWith("https://api.fxtwitter.com/2/thread/"))
         return text(fixture("fx-thread-ubm.json"));
       if (url.endsWith("/raw/main/README.md"))
-        return text(fixture("model-card-vidu-s3.md"));
+        return text(fixture("model-card-vidu-s3.txt"));
       throw new Error(`unexpected ${url}`);
     };
   }
@@ -426,8 +426,8 @@ describe("one paper's sweep", () => {
     expect(d.rows.find((r) => r.kind === "model-card")?.url).toBe(
       "https://huggingface.co/GensPI/Vidu-S3"
     );
-    const body = arxivFullText(fixture("arxiv-html-2612.11222.html"))
-      .sections[0].text;
+    const body = arxivFullText(fixture("arxiv-html-2612.11222.txt")).sections[0]
+      .text;
     expect(JSON.stringify(d.rows)).not.toContain(body.slice(0, 60));
   });
 
@@ -448,7 +448,7 @@ describe("one paper's sweep", () => {
       if (url === FIRECRAWL_SCRAPE_URL) {
         const target = JSON.parse(String(init?.body)).url as string;
         return okMarkdown(
-          target === PDF_URL ? pdf : fixture("readme-2612.11222.md")
+          target === PDF_URL ? pdf : fixture("readme-2612.11222.txt")
         );
       }
       return everything()(url);

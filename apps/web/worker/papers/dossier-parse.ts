@@ -132,7 +132,7 @@ export function parsePwcPaper(body: unknown): Facts<"pwc"> | null {
     kind: "pwc",
     pwcId,
     title: title.replace(/\s+/g, " "),
-    authors: strings(b.authors).slice(0, 40),
+    authors: strings(b.authors),
     tldr: orNull(asString(b.tldr)),
     abstract: orNull(asString(b.abstract)),
     tasks: refs(b.tasks, "task"),

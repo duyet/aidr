@@ -69,11 +69,11 @@ function stub() {
       if (url.startsWith("https://paperswithcode.co/api/v1/papers/"))
         return new Response(fixture("pwc-paper-2612.05429.json"));
       if (url.startsWith("https://arxiv.org/html/"))
-        return new Response(fixture("arxiv-html-2612.11222.html"));
+        return new Response(fixture("arxiv-html-2612.11222.txt"));
       if (url.startsWith("https://raw.githubusercontent.com/"))
-        return new Response(fixture("readme-2612.11222.md"));
+        return new Response(fixture("readme-2612.11222.txt"));
       if (url.endsWith("/raw/main/README.md"))
-        return new Response(fixture("model-card-vidu-s3.md"));
+        return new Response(fixture("model-card-vidu-s3.txt"));
       return new Response("not found", { status: 404 });
     })
   );

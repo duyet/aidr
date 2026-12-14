@@ -1037,14 +1037,16 @@ manual `DELETE` or `UPDATE`):
 
 - Change: adds the `paper_sources` table (one row per paper, source kind and
   url, the `facts` of one public source as JSON) and the columns
-  `papers.dossier_at` and `papers.dossier_due`. The `paper-dossier` ingest
+  `papers.dossier_at` and `papers.dossier_due`, and the index
+  `idx_papers_listed` on `papers(listed_on DESC, upvotes DESC)` for the
+  14-day trend window. The `paper-dossier` ingest
   step fills them (ALGORITHM.md §10e, "Paper dossier").
 - Risk: additive; an old Worker ignores the table and the columns. The new
   Worker reads and writes them, so it must deploy after this file; the deploy
   applies migrations first. The table is empty until the first ingest run after
   the deploy, and that run sweeps at most 3 papers.
 - Rollback: roll the Worker back, then `DROP TABLE paper_sources;`, `DROP INDEX
-  idx_papers_dossier_due;`, `ALTER TABLE papers DROP COLUMN dossier_due;` and
+  idx_papers_dossier_due;`, `DROP INDEX idx_papers_listed;`, `ALTER TABLE papers DROP COLUMN dossier_due;` and
   `ALTER TABLE papers DROP COLUMN dossier_at;`. Later sweeps rebuild the rows
   from the public sources.
 

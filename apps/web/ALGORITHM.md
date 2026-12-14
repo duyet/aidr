@@ -3520,7 +3520,8 @@ is called, and `hf-papers` and `arxiv-research` keep their caps.
 `worker/papers/` (`dossier.ts`, `dossier-parse.ts`, `read-source.ts`,
 `trend-load.ts`), step `paper-dossier` (right after `papers`), table
 `paper_sources` and the columns `papers.dossier_at` and `papers.dossier_due`
-(0104). Types: `src/lib/paper-source.ts`. Unit 3 of
+and the index `idx_papers_listed` (0104; the 14-day window was a full scan of
+about 4,100 rows four times a run). Types: `src/lib/paper-source.ts`. Unit 3 of
 [`plans/paper-analyzer-2026-12/DESIGN.md`](../../plans/paper-analyzer-2026-12/DESIGN.md).
 It gathers what several public sources say about a paper, once, so the deck
 step reads D1 and not the web. A data step: no ranking, no prompt and no model
