@@ -34,6 +34,7 @@ import type { Env } from "./types.js";
 
 export const PAPER_RETRY_MS = 6 * 60 * 60 * 1000;
 const PAPER_BACKFILL_DAYS = 2;
+export const PAPER_FALLBACK_DAYS = 4;
 export const PAPER_MIN_ABSTRACT = 300;
 const PAPER_ABSTRACT_MAX = 4000;
 const PAPER_TIMEOUT_MS = 150_000;
@@ -425,16 +426,32 @@ async function buildPaper(
   date: string,
   picked: { itemIds: ReadonlySet<string>; paperIds: ReadonlySet<string> }
 ): Promise<{ build: PaperBuild | null; tokens: number; reason: string }> {
-  const candidates = await loadPaperCandidates(env, date);
-  if (candidates.length === 0) {
-    return { build: null, tokens: 0, reason: "no paper stories in the window" };
+  let found: {
+    pick: PaperPick;
+    listed: Map<string, HfListedPaper>;
+  } | null = null;
+  let sawCandidates = false;
+  for (let back = 0; back <= PAPER_FALLBACK_DAYS && !found; back++) {
+    const windowDate = shiftPaperDate(date, -back);
+    const candidates = await loadPaperCandidates(env, windowDate);
+    if (candidates.length === 0) continue;
+    sawCandidates = true;
+    if (!pickPaper(candidates, new Map(), picked)) continue;
+    const listed = await fetchHfDailyPapers(paperListDate(windowDate));
+    const upvotes = new Map([...listed].map(([id, p]) => [id, p.upvotes]));
+    const pick = pickPaper(candidates, upvotes, picked);
+    if (pick) found = { pick, listed };
   }
-  const listed = await fetchHfDailyPapers(paperListDate(date));
-  const upvotes = new Map([...listed].map(([id, p]) => [id, p.upvotes]));
-  const pick = pickPaper(candidates, upvotes, picked);
-  if (!pick) {
-    return { build: null, tokens: 0, reason: "every paper was already picked" };
+  if (!found) {
+    return {
+      build: null,
+      tokens: 0,
+      reason: sawCandidates
+        ? "every paper in reach was already picked"
+        : "no paper stories in the window or the days before it",
+    };
   }
+  const { pick, listed } = found;
   const { candidate } = pick;
   const hf = candidate.paperId ? listed.get(candidate.paperId) : undefined;
   const abstract =

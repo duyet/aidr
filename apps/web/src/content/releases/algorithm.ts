@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-14",
+    text: {
+      en: "The paper of the day no longer stops over the weekend. Hugging Face and arXiv publish nothing on Saturday and Sunday, so those days had no paper. When the day before has no paper left to pick, the pick now looks back one day at a time, up to four days, and takes the best paper not yet picked from the newest day that has one, scored with that day's Hugging Face upvotes. It never takes a paper from a later day, so a Sunday cannot use Monday's batch, and a paper is still never picked twice. The date on the page stays the date of the pick. The score is unchanged.",
+      vi: "Bài báo của ngày không còn dừng lại vào cuối tuần. Hugging Face và arXiv không đăng gì vào thứ Bảy và Chủ nhật, nên những ngày đó từng không có bài báo. Khi ngày hôm trước không còn bài nào để chọn, hệ thống giờ lùi từng ngày, tối đa bốn ngày, và lấy bài tốt nhất chưa được chọn từ ngày gần nhất còn bài, chấm theo lượt upvote trên Hugging Face của chính ngày đó. Hệ thống không bao giờ lấy bài từ ngày sau, nên Chủ nhật không thể dùng loạt bài của thứ Hai, và một bài vẫn không bao giờ được chọn hai lần. Ngày hiển thị trên trang vẫn là ngày của lượt chọn. Cách chấm điểm không đổi.",
+    },
+  },
+  {
     date: "2026-12-13",
     text: {
       en: "Model releases now link a model's AnyRouter page when AnyRouter lists it. Each ingest run reads AnyRouter's public model list once and matches a model by its OpenRouter id, exactly or in lowercase, never by similar names. A model AnyRouter does not list shows no link, and a failed read keeps the links already stored. The app's model screen also leaves out specs and benchmarks a model never published. The order of releases does not change.",

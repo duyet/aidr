@@ -3329,9 +3329,14 @@ chunk-by-chunk PNG validation.
   ICT) on D (`PAPER_BUILD_DELAY_MS`). It reads the papers published in the
   UTC day before D: one Hugging Face Daily Papers list (dated D-1, with a
   full day of upvotes) and one arXiv announcement. The step looks at D and
-  D-1, oldest first, so a failed morning is still built. A date with no
-  paper story (most weekends: HF lists nothing and arXiv does not announce)
-  gets no row; the pages show the newest pick with its own date.
+  D-1, oldest first, so a failed morning is still built. When a date's
+  window has no paper it has not yet used (most weekends: HF lists nothing
+  and arXiv does not announce), the step looks back one window at a time, up
+  to 4 windows (`PAPER_FALLBACK_DAYS`), and picks from the newest window that
+  still has an unpicked paper, with the Hugging Face list of that window's day.
+  It never looks forward: D never takes a paper from a window after its own.
+  The row keeps date D; a date gets no row only when 5 windows hold nothing
+  unpicked.
 - **Gate (cheap).** One `SELECT` of the two dates' flags. A row with both
   explainers → skip. A row with an explainer still NULL → retry at most
   every 6h (`PAPER_RETRY_MS`). At most one LLM call per run.
