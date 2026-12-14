@@ -6,7 +6,7 @@ import {
   shapeHomepageFeed,
   withGridSummaries,
 } from "./homepage-feed";
-import type { FeedItem, FeedResponse, Lang } from "./types";
+import type { CollapsedFeedItem, FeedItem, FeedResponse, Lang } from "./types";
 
 export const fetchFeed = createServerFn({ method: "GET" })
   .validator((input: { q?: string; days?: number; lang?: Lang }) => input)
@@ -34,7 +34,7 @@ export const fetchFeed = createServerFn({ method: "GET" })
     }
   });
 
-export function stripItemDetail(item: FeedItem): FeedItem {
+export function stripItemDetail(item: FeedItem): CollapsedFeedItem {
   return {
     ...item,
     summary: null,

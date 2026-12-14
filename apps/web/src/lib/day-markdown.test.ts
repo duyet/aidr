@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DayArchive } from "./feed-queries";
-import type { FeedItem } from "./types";
+import type { FullFeedItem } from "./types";
 
 const getDayArchive =
   vi.fn<(db: unknown, date: string) => Promise<DayArchive>>();
@@ -19,7 +19,7 @@ const {
 const NOW = Date.parse("2026-10-03T03:00:00Z");
 const DB = {} as D1Database;
 
-function item(id: string, overrides: Partial<FeedItem> = {}): FeedItem {
+function item(id: string, overrides: Partial<FullFeedItem> = {}): FullFeedItem {
   return {
     id,
     url: `https://example.com/${id}`,

@@ -8,7 +8,7 @@ import {
   STORY_MARKDOWN_MAX_RESPONSE_BYTES,
   STORY_MARKDOWN_SUMMARY_MAX_CHARS,
 } from "./story-markdown";
-import type { FeedItem, ItemSource } from "./types";
+import type { FeedItem, FullFeedItem, ItemSource } from "./types";
 
 const FAKE_JWT = [
   "ey" + "JhbGciOiJIUzI1NiJ9",
@@ -16,7 +16,7 @@ const FAKE_JWT = [
   "signature",
 ].join(".");
 
-function story(overrides: Partial<FeedItem> = {}): FeedItem {
+function story(overrides: Partial<FullFeedItem> = {}): FullFeedItem {
   return {
     id: "abcdef1234567890",
     url: "https://example.com/story",

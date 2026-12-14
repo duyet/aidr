@@ -14,9 +14,9 @@ import {
 } from "./rss";
 import { SITE_URL } from "./site";
 import { escapeXml } from "./sitemap";
-import type { FeedItem, FeedResponse, Lang } from "./types";
+import type { FeedItem, FeedResponse, FullFeedItem, Lang } from "./types";
 
-function item(overrides: Partial<FeedItem> = {}): FeedItem {
+function item(overrides: Partial<FullFeedItem> = {}): FullFeedItem {
   return {
     id: "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890",
     url: "https://news.ycombinator.com/item?id=1",

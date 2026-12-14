@@ -21,7 +21,7 @@ import {
   storyOgCard,
   storyOgImageFromBytes,
 } from "./story-og";
-import type { FeedItem, Lang } from "./types";
+import type { FeedItem, FullFeedItem, Lang } from "./types";
 
 const LONG_TITLE =
   "OpenAI's newest agentic reasoning system reportedly breached a national " +
@@ -30,7 +30,7 @@ const LONG_TITLE =
   "credential isolation, and what developers are actually agreeing to when they " +
   "delegate production credentials to an autonomous model loop.";
 
-function item(overrides: Partial<FeedItem> = {}): FeedItem {
+function item(overrides: Partial<FullFeedItem> = {}): FullFeedItem {
   return {
     id: "64bff098e4eaf80fb050055b1bf9c3ad946a2376ae19b9e5adb8cdd8c94e4125",
     url: "https://huggingnews.com/cybersecurity/openai-agent-breaches",

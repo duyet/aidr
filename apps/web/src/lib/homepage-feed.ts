@@ -69,10 +69,16 @@ export function withGridSummaries(
   const first = feed.days[0];
   if (!first || detailed.length === 0) return feed;
   const byId = new Map(detailed.map((item) => [item.id, item]));
-  const items = first.items.map((item) => {
+  const items = first.items.map((item): FeedItem => {
     const full = byId.get(item.id);
+    // A collapsed row with its summaries filled in keeps its lazyDetail flag
+    // (sources are still to fetch), so it is neither shape.
     return full
-      ? { ...item, summary: full.summary, summary_vi: full.summary_vi }
+      ? ({
+          ...item,
+          summary: full.summary,
+          summary_vi: full.summary_vi,
+        } as FeedItem)
       : item;
   });
   return { ...feed, days: [{ ...first, items }, ...feed.days.slice(1)] };

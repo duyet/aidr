@@ -4,7 +4,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_PREFS, type Prefs, PrefsContext } from "../../lib/prefs";
-import type { FeedItem, FeedResponse } from "../../lib/types";
+import type { FeedItem, FeedResponse, FullFeedItem } from "../../lib/types";
 import { StoryDialog } from "../StoryDialog";
 
 vi.mock("../SuggestTranslation", () => ({
@@ -25,7 +25,10 @@ vi.mock("../../lib/feed-cache", () => ({
   fetchFeedOnce: () => Promise.resolve(feedCache.cached),
 }));
 
-function story(id: string, overrides: Partial<FeedItem> = {}): FeedItem {
+function story(
+  id: string,
+  overrides: Partial<FullFeedItem> = {}
+): FullFeedItem {
   return {
     id,
     url: `https://example.com/${id}`,

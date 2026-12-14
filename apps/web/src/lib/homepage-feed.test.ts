@@ -8,9 +8,9 @@ import {
   shapeHomepageFeed,
   withGridSummaries,
 } from "./homepage-feed";
-import type { DayGroup, FeedItem, FeedResponse } from "./types";
+import type { DayGroup, FeedResponse, FullFeedItem } from "./types";
 
-function item(id: string, extra: Partial<FeedItem> = {}): FeedItem {
+function item(id: string, extra: Partial<FullFeedItem> = {}): FullFeedItem {
   return {
     id,
     url: "https://example.com/story",

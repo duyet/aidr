@@ -329,11 +329,26 @@ describe("the day video", () => {
 describe("summaries on a lean payload", () => {
   const lean = (d: DayGroup): DayGroup => ({
     ...d,
-    items: d.items.map((i) => ({ ...i, lazyDetail: true })),
+    items: d.items.map(
+      (i): FeedItem => ({
+        ...i,
+        summary: null,
+        summary_vi: null,
+        sources: [],
+        lazyDetail: true,
+      })
+    ),
   });
   const full: DayGroup = {
     ...today,
-    items: today.items.map((i) => ({ ...i, summary: `About ${i.title}` })),
+    items: today.items.map(
+      (i): FeedItem => ({
+        ...i,
+        summary: `About ${i.title}`,
+        sources: [],
+        lazyDetail: undefined,
+      })
+    ),
   };
   const leanFeed = () => feedOf([lean(today)], false);
 

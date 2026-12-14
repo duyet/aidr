@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { matchFilterTarget, matchStories } from "./search-match";
-import type { FeedItem } from "./types";
+import type { FullFeedItem } from "./types";
 
-function item(overrides: Partial<FeedItem>): FeedItem {
+function item(overrides: Partial<FullFeedItem>): FullFeedItem {
   return {
     id: "id",
     url: "https://example.com",

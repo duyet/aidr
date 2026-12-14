@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { weekStoryHeadline } from "../components/WeeklyPaper";
-import type { FeedItem } from "./types";
+import type { FullFeedItem } from "./types";
 import {
   handleWeekMarkdownRequest,
   isWeekMarkdownPath,
@@ -9,7 +9,7 @@ import {
 import { isWeekEmptyIn, type WeekEdition } from "./week-model";
 import { weekApiBody } from "./week-queries";
 
-function item(over: Partial<FeedItem>): FeedItem {
+function item(over: Partial<FullFeedItem>): FullFeedItem {
   return {
     id: "abcdef0123456789",
     url: "https://example.com/a",

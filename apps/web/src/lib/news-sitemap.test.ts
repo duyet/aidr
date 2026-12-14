@@ -10,9 +10,9 @@ import {
   w3cPublicationDate,
 } from "./news-sitemap";
 import { SITE_NAME, SITE_URL } from "./site";
-import type { FeedItem } from "./types";
+import type { FullFeedItem } from "./types";
 
-function item(overrides: Partial<FeedItem> = {}): FeedItem {
+function item(overrides: Partial<FullFeedItem> = {}): FullFeedItem {
   return {
     id: "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890",
     url: "https://news.ycombinator.com/item?id=1",

@@ -12,9 +12,9 @@ import {
   validateDayCardPng,
 } from "./og-cache";
 import { storyOgObjectKey, storyOgStaticKey } from "./story-og";
-import type { FeedItem } from "./types";
+import type { FullFeedItem } from "./types";
 
-function item(overrides: Partial<FeedItem> = {}): FeedItem {
+function item(overrides: Partial<FullFeedItem> = {}): FullFeedItem {
   return {
     id: "abcdef12deadbeef",
     url: "https://publisher.example.com/story",

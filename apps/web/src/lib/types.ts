@@ -21,13 +21,11 @@ export interface ContentLogEntry {
   created_at: number;
 }
 
-export interface FeedItem {
+interface FeedItemBase {
   id: string;
   url: string;
   title: string;
   title_vi: string | null;
-  summary: string | null;
-  summary_vi: string | null;
   category: string | null;
   published_at: number;
   points: number;
@@ -36,7 +34,6 @@ export interface FeedItem {
   source_id: string;
   source_lang: Lang;
   tags: string[];
-  sources: ItemSource[];
   llm_tokens: number;
   image_url: string | null;
   media_manifest?: MediaManifest;
@@ -49,9 +46,25 @@ export interface FeedItem {
   summary_medium_vi?: string | null;
   summary_lengths_v?: number | null;
   vote_net?: number;
-  lazyDetail?: boolean;
   og_card_urls?: Partial<Record<Lang, string>>;
 }
+
+export interface FullFeedItem extends FeedItemBase {
+  summary: string | null;
+  summary_vi: string | null;
+  sources: ItemSource[];
+  lazyDetail?: undefined;
+}
+
+/** A row with its detail dropped; `lazyDetail` says the full row has some to fetch. */
+export interface CollapsedFeedItem extends FeedItemBase {
+  summary: null;
+  summary_vi: null;
+  sources: [];
+  lazyDetail: boolean;
+}
+
+export type FeedItem = FullFeedItem | CollapsedFeedItem;
 
 export interface TldrBullet {
   text: string;

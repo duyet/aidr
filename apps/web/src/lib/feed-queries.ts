@@ -26,7 +26,14 @@ import { parseStoredBullets } from "./tldr-bullets";
 import { resolveTldrForDisplay } from "./tldr-fallback";
 import { tldrImageMap } from "./tldr-image-lookup";
 import { withTldrImages } from "./tldr-images";
-import type { DayGroup, FeedItem, FeedResponse, Lang } from "./types";
+import type {
+  CollapsedFeedItem,
+  DayGroup,
+  FeedItem,
+  FeedResponse,
+  FullFeedItem,
+  Lang,
+} from "./types";
 
 export const FEED_RESPONSE_MAX_BYTES = 1_000_000;
 const FEED_TITLE_MAX = 512;
@@ -124,6 +131,9 @@ export function itemSelectSql({
     .replace("{lengthJoins}", lengths ? LENGTH_JOINS : "");
 }
 
+function toFeedItem(row: ItemRow, detail?: true): FullFeedItem;
+function toFeedItem(row: ItemRow, detail: false): CollapsedFeedItem;
+function toFeedItem(row: ItemRow, detail: boolean): FeedItem;
 function toFeedItem(row: ItemRow, detail = true): FeedItem {
   let tags: string[] = [];
   try {
@@ -138,7 +148,7 @@ function toFeedItem(row: ItemRow, detail = true): FeedItem {
   } = row;
   const media = publicStoryMedia(rawManifest, row.image_url, row.url);
   const articleUrl = canonicalizeMediaUrl(row.url);
-  return {
+  const full: FullFeedItem = {
     ...item,
     url:
       articleUrl && articleUrl.length <= FEED_URL_MAX_LENGTH ? articleUrl : "",
@@ -149,9 +159,14 @@ function toFeedItem(row: ItemRow, detail = true): FeedItem {
     image_url: media.image_url,
     ...(media.media_manifest ? { media_manifest: media.media_manifest } : {}),
     vote_net: typeof row.vote_net === "number" ? row.vote_net : 0,
-    ...(detail
-      ? {}
-      : { summary: null, summary_vi: null, lazyDetail: hasDetail === 1 }),
+  };
+  if (detail) return full;
+  return {
+    ...full,
+    summary: null,
+    summary_vi: null,
+    sources: [],
+    lazyDetail: hasDetail === 1,
   };
 }
 
@@ -210,7 +225,10 @@ function attachSourcesAndTopics(
   for (const row of (batched[FEED_BATCH.sources]?.results ??
     []) as SourceRow[]) {
     const sourceUrl = canonicalizeMediaUrl(row.url);
-    byId.get(row.item_id)?.sources.push({
+    const target = byId.get(row.item_id);
+    // Only full rows carry sources; collapsed rows never get a sources query.
+    if (!target || target.lazyDetail !== undefined) continue;
+    target.sources.push({
       kind: row.kind,
       author: row.author,
       posted_at: row.posted_at,
@@ -281,11 +299,23 @@ function cloneFeedResponse(feed: FeedResponse): FeedResponse {
       : null,
     days: feed.days.map((day) => ({
       ...day,
-      items: day.items.map((item) => ({
-        ...item,
-        tags: [...item.tags],
-        sources: item.sources.map((source) => ({ ...source })),
-      })),
+      items: day.items.map(
+        (item): FeedItem =>
+          item.lazyDetail === undefined
+            ? {
+                ...item,
+                tags: [...item.tags],
+                sources: item.sources.map((source) => ({ ...source })),
+              }
+            : {
+                ...item,
+                tags: [...item.tags],
+                summary: null,
+                summary_vi: null,
+                sources: [],
+                lazyDetail: item.lazyDetail,
+              }
+      ),
       categoryCounts: { ...day.categoryCounts },
     })),
     categories: feed.categories.map((category) => ({ ...category })),

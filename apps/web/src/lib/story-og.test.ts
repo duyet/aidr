@@ -30,7 +30,7 @@ import {
   storyOgLanguage,
   storyOgObjectKey,
 } from "./story-og";
-import type { FeedItem } from "./types";
+import type { FullFeedItem } from "./types";
 
 const FIXTURE_DIR = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -39,7 +39,7 @@ const FIXTURE_DIR = resolve(
 
 const PNG_BYTES = pngBytes(8, 8);
 
-function item(overrides: Partial<FeedItem> = {}): FeedItem {
+function item(overrides: Partial<FullFeedItem> = {}): FullFeedItem {
   return {
     id: "abcdef12deadbeef",
     url: "https://publisher.example.com/story?token=do-not-render",
@@ -602,7 +602,7 @@ describe("story OG copy and renderer", () => {
 
   it("keys on every drawn field", async () => {
     const base = await storyOgObjectKey(item(), "en");
-    const changes: Partial<FeedItem>[] = [
+    const changes: Partial<FullFeedItem>[] = [
       { title: "Another headline" },
       { url: "https://other-publisher.example.org/a" },
       { published_at: item().published_at + 86_400 },

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SITE_NAME } from "../../src/lib/site.js";
-import type { FeedItem } from "../../src/lib/types.js";
+import type { FullFeedItem } from "../../src/lib/types.js";
 import {
   checkIvDimensions,
   evaluateIvFieldGate,
@@ -22,7 +22,7 @@ import {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const item = (over: Partial<FeedItem> = {}): FeedItem => ({
+const item = (over: Partial<FullFeedItem> = {}): FullFeedItem => ({
   id: "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890",
   url: "https://example.com/story",
   title: "OpenAI ships GPT-6",

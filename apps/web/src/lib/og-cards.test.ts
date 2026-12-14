@@ -11,9 +11,9 @@ import {
 import { storyCardUrl } from "./seo";
 import { SITE_OG_HOME_IMAGE_URL, STORY_OG_CARD_WINDOW_SEC } from "./site";
 import { storyOgHash } from "./story-og";
-import type { FeedItem } from "./types";
+import type { FullFeedItem } from "./types";
 
-function item(overrides: Partial<FeedItem> = {}): FeedItem {
+function item(overrides: Partial<FullFeedItem> = {}): FullFeedItem {
   return {
     id: "a".repeat(64),
     url: "https://publisher.example.com/story",

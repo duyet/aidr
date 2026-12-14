@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { FeedItem, Lang } from "../lib/types";
+import type { FullFeedItem, Lang } from "../lib/types";
 import { buildOpenWeekEdition, loadWeekEdition } from "../lib/week-open";
 import { Route } from "./week.$week";
 
@@ -8,9 +8,9 @@ const NOW = Date.parse("2026-11-11T05:00:00Z");
 const item = (
   id: string,
   importance: number,
-  extra: Partial<FeedItem> = {}
-): FeedItem & { llm_importance: number } => ({
-  ...({} as FeedItem),
+  extra: Partial<FullFeedItem> = {}
+): FullFeedItem & { llm_importance: number } => ({
+  ...({} as FullFeedItem),
   llm_importance: importance,
   id,
   url: `https://example.com/${id}`,
