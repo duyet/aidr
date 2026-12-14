@@ -44,9 +44,7 @@ import { Route as ApiReadRouteImport } from './routes/api/read'
 import { Route as ApiReportRouteImport } from './routes/api/report'
 import { Route as ApiSubscribeRouteImport } from './routes/api/subscribe'
 import { Route as ApiSystemRouteImport } from './routes/api/system'
-import { Route as ApiTagLogosRouteImport } from './routes/api/tag-logos'
 import { Route as ApiTagsRouteImport } from './routes/api/tags'
-import { Route as ApiVotesRouteImport } from './routes/api/votes'
 import { Route as ContributeIndexRouteImport } from './routes/contribute.index'
 import { Route as ContributeNewRouteImport } from './routes/contribute.new'
 import { Route as DateDateRouteImport } from './routes/date.$date'
@@ -65,8 +63,8 @@ import { Route as ApiModelsCompareRouteImport } from './routes/api/models.compar
 import { Route as ApiModelsLeaderboardRouteImport } from './routes/api/models.leaderboard'
 import { Route as ApiModelsParetoRouteImport } from './routes/api/models.pareto'
 import { Route as ApiOgIdRouteImport } from './routes/api/og.$id'
-import { Route as ApiPaperThumbIdRouteImport } from './routes/api/paper-thumb.$id'
 import { Route as ApiPapersDateRouteImport } from './routes/api/papers.$date'
+import { Route as ApiMePrefsRouteImport } from './routes/api/me.prefs'
 import { Route as ApiPushDevicesRouteImport } from './routes/api/push.devices'
 import { Route as ApiStoryIdRouteImport } from './routes/api/story.$id'
 import { Route as ApiSubscribeConfirmRouteImport } from './routes/api/subscribe.confirm'
@@ -269,19 +267,9 @@ const ApiSystemRoute = ApiSystemRouteImport.update({
   path: '/api/system',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiTagLogosRoute = ApiTagLogosRouteImport.update({
-  id: '/api/tag-logos',
-  path: '/api/tag-logos',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiTagsRoute = ApiTagsRouteImport.update({
   id: '/api/tags',
   path: '/api/tags',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiVotesRoute = ApiVotesRouteImport.update({
-  id: '/api/votes',
-  path: '/api/votes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContributeIndexRoute = ContributeIndexRouteImport.update({
@@ -374,15 +362,15 @@ const ApiOgIdRoute = ApiOgIdRouteImport.update({
   path: '/api/og/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPaperThumbIdRoute = ApiPaperThumbIdRouteImport.update({
-  id: '/api/paper-thumb/$id',
-  path: '/api/paper-thumb/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiPapersDateRoute = ApiPapersDateRouteImport.update({
   id: '/$date',
   path: '/$date',
   getParentRoute: () => ApiPapersRoute,
+} as any)
+const ApiMePrefsRoute = ApiMePrefsRouteImport.update({
+  id: '/api/me/prefs',
+  path: '/api/me/prefs',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPushDevicesRoute = ApiPushDevicesRouteImport.update({
   id: '/api/push/devices',
@@ -554,9 +542,7 @@ export interface FileRoutesByFullPath {
   '/api/report': typeof ApiReportRoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
-  '/api/tag-logos': typeof ApiTagLogosRoute
   '/api/tags': typeof ApiTagsRoute
-  '/api/votes': typeof ApiVotesRoute
   '/contribute/new': typeof ContributeNewRoute
   '/date/$date': typeof DateDateRoute
   '/models/compare': typeof ModelsCompareRoute
@@ -575,8 +561,8 @@ export interface FileRoutesByFullPath {
   '/api/models/leaderboard': typeof ApiModelsLeaderboardRoute
   '/api/models/pareto': typeof ApiModelsParetoRoute
   '/api/og/$id': typeof ApiOgIdRoute
-  '/api/paper-thumb/$id': typeof ApiPaperThumbIdRoute
   '/api/papers/$date': typeof ApiPapersDateRoute
+  '/api/me/prefs': typeof ApiMePrefsRoute
   '/api/push/devices': typeof ApiPushDevicesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
@@ -640,9 +626,7 @@ export interface FileRoutesByTo {
   '/api/report': typeof ApiReportRoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
-  '/api/tag-logos': typeof ApiTagLogosRoute
   '/api/tags': typeof ApiTagsRoute
-  '/api/votes': typeof ApiVotesRoute
   '/contribute/new': typeof ContributeNewRoute
   '/date/$date': typeof DateDateRoute
   '/models/compare': typeof ModelsCompareRoute
@@ -661,8 +645,8 @@ export interface FileRoutesByTo {
   '/api/models/leaderboard': typeof ApiModelsLeaderboardRoute
   '/api/models/pareto': typeof ApiModelsParetoRoute
   '/api/og/$id': typeof ApiOgIdRoute
-  '/api/paper-thumb/$id': typeof ApiPaperThumbIdRoute
   '/api/papers/$date': typeof ApiPapersDateRoute
+  '/api/me/prefs': typeof ApiMePrefsRoute
   '/api/push/devices': typeof ApiPushDevicesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
@@ -727,9 +711,7 @@ export interface FileRoutesById {
   '/api/report': typeof ApiReportRoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
-  '/api/tag-logos': typeof ApiTagLogosRoute
   '/api/tags': typeof ApiTagsRoute
-  '/api/votes': typeof ApiVotesRoute
   '/contribute/new': typeof ContributeNewRoute
   '/date/$date': typeof DateDateRoute
   '/models_/compare': typeof ModelsCompareRoute
@@ -748,8 +730,8 @@ export interface FileRoutesById {
   '/api/models/leaderboard': typeof ApiModelsLeaderboardRoute
   '/api/models/pareto': typeof ApiModelsParetoRoute
   '/api/og/$id': typeof ApiOgIdRoute
-  '/api/paper-thumb/$id': typeof ApiPaperThumbIdRoute
   '/api/papers/$date': typeof ApiPapersDateRoute
+  '/api/me/prefs': typeof ApiMePrefsRoute
   '/api/push/devices': typeof ApiPushDevicesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
@@ -815,9 +797,7 @@ export interface FileRouteTypes {
     | '/api/report'
     | '/api/subscribe'
     | '/api/system'
-    | '/api/tag-logos'
     | '/api/tags'
-    | '/api/votes'
     | '/contribute/new'
     | '/date/$date'
     | '/models/compare'
@@ -836,8 +816,8 @@ export interface FileRouteTypes {
     | '/api/models/leaderboard'
     | '/api/models/pareto'
     | '/api/og/$id'
-    | '/api/paper-thumb/$id'
     | '/api/papers/$date'
+    | '/api/me/prefs'
     | '/api/push/devices'
     | '/api/story/$id'
     | '/api/subscribe/confirm'
@@ -901,9 +881,7 @@ export interface FileRouteTypes {
     | '/api/report'
     | '/api/subscribe'
     | '/api/system'
-    | '/api/tag-logos'
     | '/api/tags'
-    | '/api/votes'
     | '/contribute/new'
     | '/date/$date'
     | '/models/compare'
@@ -922,8 +900,8 @@ export interface FileRouteTypes {
     | '/api/models/leaderboard'
     | '/api/models/pareto'
     | '/api/og/$id'
-    | '/api/paper-thumb/$id'
     | '/api/papers/$date'
+    | '/api/me/prefs'
     | '/api/push/devices'
     | '/api/story/$id'
     | '/api/subscribe/confirm'
@@ -987,9 +965,7 @@ export interface FileRouteTypes {
     | '/api/report'
     | '/api/subscribe'
     | '/api/system'
-    | '/api/tag-logos'
     | '/api/tags'
-    | '/api/votes'
     | '/contribute/new'
     | '/date/$date'
     | '/models_/compare'
@@ -1008,8 +984,8 @@ export interface FileRouteTypes {
     | '/api/models/leaderboard'
     | '/api/models/pareto'
     | '/api/og/$id'
-    | '/api/paper-thumb/$id'
     | '/api/papers/$date'
+    | '/api/me/prefs'
     | '/api/push/devices'
     | '/api/story/$id'
     | '/api/subscribe/confirm'
@@ -1074,9 +1050,7 @@ export interface RootRouteChildren {
   ApiReportRoute: typeof ApiReportRoute
   ApiSubscribeRoute: typeof ApiSubscribeRouteWithChildren
   ApiSystemRoute: typeof ApiSystemRouteWithChildren
-  ApiTagLogosRoute: typeof ApiTagLogosRoute
   ApiTagsRoute: typeof ApiTagsRoute
-  ApiVotesRoute: typeof ApiVotesRoute
   ContributeNewRoute: typeof ContributeNewRoute
   DateDateRoute: typeof DateDateRoute
   ModelsCompareRoute: typeof ModelsCompareRoute
@@ -1091,7 +1065,7 @@ export interface RootRouteChildren {
   ApiAdminSplatRoute: typeof ApiAdminSplatRoute
   ApiInternalYoutubeTokenRoute: typeof ApiInternalYoutubeTokenRoute
   ApiOgIdRoute: typeof ApiOgIdRoute
-  ApiPaperThumbIdRoute: typeof ApiPaperThumbIdRoute
+  ApiMePrefsRoute: typeof ApiMePrefsRoute
   ApiPushDevicesRoute: typeof ApiPushDevicesRoute
   ApiStoryIdRoute: typeof ApiStoryIdRoute
   ApiThumbIdRoute: typeof ApiThumbIdRoute
@@ -1351,25 +1325,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSystemRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/tag-logos': {
-      id: '/api/tag-logos'
-      path: '/api/tag-logos'
-      fullPath: '/api/tag-logos'
-      preLoaderRoute: typeof ApiTagLogosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/tags': {
       id: '/api/tags'
       path: '/api/tags'
       fullPath: '/api/tags'
       preLoaderRoute: typeof ApiTagsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/votes': {
-      id: '/api/votes'
-      path: '/api/votes'
-      fullPath: '/api/votes'
-      preLoaderRoute: typeof ApiVotesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contribute/': {
@@ -1498,19 +1458,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOgIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/paper-thumb/$id': {
-      id: '/api/paper-thumb/$id'
-      path: '/api/paper-thumb/$id'
-      fullPath: '/api/paper-thumb/$id'
-      preLoaderRoute: typeof ApiPaperThumbIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/papers/$date': {
       id: '/api/papers/$date'
       path: '/$date'
       fullPath: '/api/papers/$date'
       preLoaderRoute: typeof ApiPapersDateRouteImport
       parentRoute: typeof ApiPapersRoute
+    }
+    '/api/me/prefs': {
+      id: '/api/me/prefs'
+      path: '/api/me/prefs'
+      fullPath: '/api/me/prefs'
+      preLoaderRoute: typeof ApiMePrefsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/push/devices': {
       id: '/api/push/devices'
@@ -1824,9 +1784,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiReportRoute: ApiReportRoute,
   ApiSubscribeRoute: ApiSubscribeRouteWithChildren,
   ApiSystemRoute: ApiSystemRouteWithChildren,
-  ApiTagLogosRoute: ApiTagLogosRoute,
   ApiTagsRoute: ApiTagsRoute,
-  ApiVotesRoute: ApiVotesRoute,
   ContributeNewRoute: ContributeNewRoute,
   DateDateRoute: DateDateRoute,
   ModelsCompareRoute: ModelsCompareRoute,
@@ -1841,7 +1799,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminSplatRoute: ApiAdminSplatRoute,
   ApiInternalYoutubeTokenRoute: ApiInternalYoutubeTokenRoute,
   ApiOgIdRoute: ApiOgIdRoute,
-  ApiPaperThumbIdRoute: ApiPaperThumbIdRoute,
+  ApiMePrefsRoute: ApiMePrefsRoute,
   ApiPushDevicesRoute: ApiPushDevicesRoute,
   ApiStoryIdRoute: ApiStoryIdRoute,
   ApiThumbIdRoute: ApiThumbIdRoute,

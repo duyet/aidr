@@ -15,6 +15,9 @@ export interface Env {
   EVENTS_LIMITER?: RateLimit;
   PUSH_LIMITER?: RateLimit;
   VOTE_LIMITER?: RateLimit;
+  /** Per-IP cap on `GET/PUT /api/me/prefs` (`[[ratelimits]]`). Optional so
+   *  node tests can omit it. */
+  PREFS_LIMITER?: RateLimit;
   /** APNs fan-out queue (`worker/push/`). Unbound until the operator creates
    *  `aidr-push` and uncomments it in wrangler.toml. */
   PUSH_QUEUE?: Queue<PushMessage>;

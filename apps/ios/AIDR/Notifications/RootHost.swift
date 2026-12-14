@@ -1,4 +1,5 @@
 import AIDRKit
+import ClerkKit
 import SwiftUI
 
 struct RootHost: View {
@@ -33,6 +34,13 @@ struct RootHost: View {
         }
       }
       .task { await BackgroundRefresh.foreground() }
+      .onChange(of: Clerk.shared.user?.id, initial: true) { _, id in
+        if let id {
+          PrefsSync.shared.signedIn(id)
+        } else {
+          PrefsSync.shared.signedOut()
+        }
+      }
       .onChange(of: scenePhase, initial: true) { _, phase in
         if phase == .active { AnalyticsClient.shared.opened() }
       }
@@ -49,7 +57,9 @@ struct RootHost: View {
       #endif
       .onChange(of: scenePhase) { _, phase in
         switch phase {
-        case .active: Task { await BackgroundRefresh.foreground() }
+        case .active:
+          Task { await BackgroundRefresh.foreground() }
+          PrefsSync.shared.foreground()
         case .background:
           BackgroundRefresh.schedule()
           Task { await AnalyticsClient.shared.flush() }
