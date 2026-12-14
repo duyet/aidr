@@ -1078,6 +1078,23 @@ manual `DELETE` or `UPDATE`):
 - Rollback: roll the Worker back, then `DROP TABLE IF EXISTS item_tags;`.
   The backfill script rebuilds every row from `items`.
 
+## 0107_paper_thumbnails.sql
+
+- Change: adds `papers.thumbnail_url`, `thumbnail_source` ('figure', 'hf' or
+  'repo') and `thumbnail_at`. The `paper-dossier` step writes them (a paper's
+  first arXiv figure, else its Hugging Face card, else its repo's social
+  preview); `/api/papers`, `/api/papers/:date` and `/api/paper-thumb/:id`
+  read them (ALGORITHM.md §10e, "Paper thumbnails").
+- Risk: additive. An older Worker ignores the columns. The new Worker selects
+  them, so it must deploy after this file; the deploy applies migrations first.
+  Papers swept before the deploy have no picture until the step reaches them
+  or `scripts/paper-thumbnails.ts --sql` is applied (owner step); until then
+  the clients draw the title-initials tile.
+- Rollback: roll the Worker back, then
+  `ALTER TABLE papers DROP COLUMN thumbnail_at; ALTER TABLE papers DROP COLUMN thumbnail_source; ALTER TABLE papers DROP COLUMN thumbnail_url;`.
+  The step and the script rebuild the values. Objects the proxy wrote to
+  `OG_CACHE` under `paper-thumb/` are harmless and can stay.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel
