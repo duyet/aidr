@@ -8,6 +8,7 @@ import { CategoryLabel } from "../CategoryLabel";
 import { fmtTime } from "./lib";
 import { MediaGallery } from "./MediaGallery";
 import { StoryRankingPanel } from "./StoryRankingPanel";
+import { TagLogo } from "../TagLogo";
 import { StoryVotes } from "./StoryVotes";
 import {
   formatStoryScore,
@@ -216,6 +217,7 @@ export function StoryMetaAside({
                   key={tag}
                   className="rounded-full bg-muted px-2.5 py-0.5 text-xs"
                 >
+                  <TagLogo tag={tag} />
                   <span
                     className="topic-colored"
                     style={

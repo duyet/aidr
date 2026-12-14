@@ -44,6 +44,7 @@ import { Route as ApiReadRouteImport } from './routes/api/read'
 import { Route as ApiReportRouteImport } from './routes/api/report'
 import { Route as ApiSubscribeRouteImport } from './routes/api/subscribe'
 import { Route as ApiSystemRouteImport } from './routes/api/system'
+import { Route as ApiTagLogosRouteImport } from './routes/api/tag-logos'
 import { Route as ApiTagsRouteImport } from './routes/api/tags'
 import { Route as ApiVotesRouteImport } from './routes/api/votes'
 import { Route as ContributeIndexRouteImport } from './routes/contribute.index'
@@ -265,6 +266,11 @@ const ApiSubscribeRoute = ApiSubscribeRouteImport.update({
 const ApiSystemRoute = ApiSystemRouteImport.update({
   id: '/api/system',
   path: '/api/system',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTagLogosRoute = ApiTagLogosRouteImport.update({
+  id: '/api/tag-logos',
+  path: '/api/tag-logos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTagsRoute = ApiTagsRouteImport.update({
@@ -542,6 +548,7 @@ export interface FileRoutesByFullPath {
   '/api/report': typeof ApiReportRoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
+  '/api/tag-logos': typeof ApiTagLogosRoute
   '/api/tags': typeof ApiTagsRoute
   '/api/votes': typeof ApiVotesRoute
   '/contribute/new': typeof ContributeNewRoute
@@ -626,6 +633,7 @@ export interface FileRoutesByTo {
   '/api/report': typeof ApiReportRoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
+  '/api/tag-logos': typeof ApiTagLogosRoute
   '/api/tags': typeof ApiTagsRoute
   '/api/votes': typeof ApiVotesRoute
   '/contribute/new': typeof ContributeNewRoute
@@ -711,6 +719,7 @@ export interface FileRoutesById {
   '/api/report': typeof ApiReportRoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
+  '/api/tag-logos': typeof ApiTagLogosRoute
   '/api/tags': typeof ApiTagsRoute
   '/api/votes': typeof ApiVotesRoute
   '/contribute/new': typeof ContributeNewRoute
@@ -797,6 +806,7 @@ export interface FileRouteTypes {
     | '/api/report'
     | '/api/subscribe'
     | '/api/system'
+    | '/api/tag-logos'
     | '/api/tags'
     | '/api/votes'
     | '/contribute/new'
@@ -881,6 +891,7 @@ export interface FileRouteTypes {
     | '/api/report'
     | '/api/subscribe'
     | '/api/system'
+    | '/api/tag-logos'
     | '/api/tags'
     | '/api/votes'
     | '/contribute/new'
@@ -965,6 +976,7 @@ export interface FileRouteTypes {
     | '/api/report'
     | '/api/subscribe'
     | '/api/system'
+    | '/api/tag-logos'
     | '/api/tags'
     | '/api/votes'
     | '/contribute/new'
@@ -1050,6 +1062,7 @@ export interface RootRouteChildren {
   ApiReportRoute: typeof ApiReportRoute
   ApiSubscribeRoute: typeof ApiSubscribeRouteWithChildren
   ApiSystemRoute: typeof ApiSystemRouteWithChildren
+  ApiTagLogosRoute: typeof ApiTagLogosRoute
   ApiTagsRoute: typeof ApiTagsRoute
   ApiVotesRoute: typeof ApiVotesRoute
   ContributeNewRoute: typeof ContributeNewRoute
@@ -1323,6 +1336,13 @@ declare module '@tanstack/react-router' {
       path: '/api/system'
       fullPath: '/api/system'
       preLoaderRoute: typeof ApiSystemRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/tag-logos': {
+      id: '/api/tag-logos'
+      path: '/api/tag-logos'
+      fullPath: '/api/tag-logos'
+      preLoaderRoute: typeof ApiTagLogosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/tags': {
@@ -1784,6 +1804,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiReportRoute: ApiReportRoute,
   ApiSubscribeRoute: ApiSubscribeRouteWithChildren,
   ApiSystemRoute: ApiSystemRouteWithChildren,
+  ApiTagLogosRoute: ApiTagLogosRoute,
   ApiTagsRoute: ApiTagsRoute,
   ApiVotesRoute: ApiVotesRoute,
   ContributeNewRoute: ContributeNewRoute,
