@@ -159,6 +159,26 @@ const capsLine = (scale: number) =>
     .map(([k, v]) => `${k} ${Math.round(v * scale)}`)
     .join(", ");
 
+/** Length targets 15% under each cap. Alone they did not stop overshoot (unit1-results.md, run 2); the retry that quotes the long text does. */
+const targetsLine = (scale: number) =>
+  (
+    [
+      "kicker",
+      "title",
+      "lede",
+      "idea",
+      "takeaway",
+      "caption",
+      "short",
+      "inPaper",
+    ] as const
+  )
+    .map((k) => {
+      const chars = Math.round(DECK_CAPS[k] * scale * 0.85);
+      return `${k} about ${chars} characters (${Math.max(2, Math.floor(chars / 7))} words)`;
+    })
+    .join(", ");
+
 const VISUAL_GUIDE = `Five visual kinds. Every slide has exactly one. Pick the kind that shows that slide's point:
 - compare: two boxes side by side, before and after, or baseline and method.
   {"kind":"compare","caption":"...","left":{"label":"Before","text":"...","big":"5 silos","tone":"bad"},"right":{"label":"This paper","text":"...","big":"1 model","tone":"good"}}
@@ -198,9 +218,11 @@ Glossary: ${DECK_TERMS.min} to ${DECK_TERMS.max} terms a reader may not know. Ea
 - "short": what it is, in general (the back of a flash card).
 - "inPaper": how this paper uses it.
 - "visual": a small diagram of the same five kinds, or null.
-- "marks": the exact phrases, copied letter for letter from a slide's lede, idea or takeaway, that should open this term. Every term must appear in at least one lede, idea or takeaway.
+- "marks": short noun phrases of 1 to 4 words, never a sentence, copied letter for letter from a slide's lede, idea or takeaway, that should open this term. Write each term itself, exactly as in "term", into at least one lede, idea or takeaway.
 
-Hard caps in characters, counted after trimming: ${capsLine(1)}. label covers labels of boxes, sides and nodes; detail covers flow details; sideText the text of a compare side; rowText rows and footers; legend the grid legend labels. A field over its cap rejects the whole deck, so write short.
+Length. Write to these targets: ${targetsLine(1)}. Hard caps in characters, counted after trimming: ${capsLine(1)}. label covers labels of boxes, sides and nodes; detail covers flow details; sideText the text of a compare side; rowText rows and footers; legend the grid legend labels. One field over its cap rejects the whole deck, so stay at the targets.
+
+Every row, compare side and footer has a "tone": plain, accent, good or bad.
 
 Rules:
 - Never write a number, percentage, size, count or date the sources do not state, and copy each number as written. Bar values too. If unsure, leave the number out.
@@ -256,21 +278,92 @@ export function rawDeck(deck: Deck): unknown {
   };
 }
 
+/** Keys whose values are identifiers or layout, never prose. */
+const IDENT_KEYS = new Set([
+  "section",
+  "kind",
+  "tone",
+  "state",
+  "id",
+  "cells",
+  "marks",
+]);
+
+/** Every translatable string of a raw deck by its path, such as "slides.2.visual.rows.0.text". */
+export function deckStrings(
+  node: unknown,
+  path = "",
+  out: Record<string, string> = {}
+): Record<string, string> {
+  const at = (key: string | number) => (path ? `${path}.${key}` : String(key));
+  if (typeof node === "string") {
+    if (path) out[path] = node;
+  } else if (Array.isArray(node)) {
+    node.forEach((v, i) => {
+      deckStrings(v, at(i), out);
+    });
+  } else if (node && typeof node === "object") {
+    for (const [k, v] of Object.entries(node))
+      if (!IDENT_KEYS.has(k)) deckStrings(v, at(k), out);
+  }
+  return out;
+}
+
+/**
+ * The English deck with its strings swapped for the translation. The
+ * skeleton (sections, kinds, tones, values, cells, ids) is copied from the
+ * English deck, so the Vietnamese one cannot drift from it.
+ */
+export function translatedRawDeck(
+  en: Deck,
+  answer: unknown
+): { raw: unknown; missing: string[] } {
+  const raw = structuredClone(rawDeck(en)) as {
+    glossary: { id: string; marks: string[] }[];
+  };
+  const a = (answer && typeof answer === "object" ? answer : {}) as {
+    strings?: Record<string, unknown>;
+    marks?: Record<string, unknown>;
+  };
+  const missing: string[] = [];
+  for (const path of Object.keys(deckStrings(raw))) {
+    const text = a.strings?.[path];
+    if (typeof text !== "string" || !text.trim()) {
+      missing.push(path);
+      continue;
+    }
+    const keys = path.split(".");
+    let node = raw as unknown as Record<string, unknown>;
+    for (const k of keys.slice(0, -1))
+      node = node[k] as Record<string, unknown>;
+    node[keys[keys.length - 1]] = text;
+  }
+  for (const term of raw.glossary) {
+    const marks = a.marks?.[term.id];
+    term.marks = Array.isArray(marks)
+      ? marks.filter((m): m is string => typeof m === "string")
+      : [];
+  }
+  return { raw, missing };
+}
+
 export function vietnameseDeckPrompt(input: DeckInput, en: Deck): string {
-  return `Rewrite this English paper deck in Vietnamese for Vietnamese engineers, following the house style above. Say each point the way a Vietnamese tech writer would, never word by word. Keep the house English terms (foundation model, token, benchmark, embedding and the others the style names) and every model, dataset, benchmark and method name as written.
+  const raw = rawDeck(en) as { glossary: { id: string; term: string }[] };
+  return `Translate this English paper deck into Vietnamese for Vietnamese engineers, following the house style above. Say each point the way a Vietnamese tech writer would, never word by word. Keep the house English terms (foundation model, token, benchmark, embedding and the others the style names) and every model, dataset, benchmark and method name as written.
 
-Keep the skeleton exactly: the same slides in the same order, the same "section" and takeaway "kind", the same visual kind on each slide with the same number of stages, nodes, rows, bars and legend entries, the same bar values and max, the same grid cols and cells, and the same glossary ids in the same order. Translate every other string, captions and visual labels included. "marks" become the exact Vietnamese phrases, copied letter for letter from a Vietnamese lede, idea or takeaway, that should open each term.
+"strings" below maps each place in the deck to its English text; the last part of a key names the field. Return every key once, with its Vietnamese text, and no other key. Labels and tags stay short.
 
-Numbers follow Vietnamese press style ("55,4%", "2,5 tỷ USD") and state only what the English deck states.
+Then "marks": for each term id, 1 to 4 word phrases copied letter for letter from your Vietnamese lede, idea or takeaway strings (keys ending in .lede, .idea or .takeaway.text) that should open that term. Write each term, in Vietnamese or as the kept English name, into at least one of those strings. Term ids: ${raw.glossary.map((g) => `${g.id} (${g.term})`).join(", ")}.
 
-Hard caps in characters: ${capsLine(VI_CAP_SCALE)}. A field over its cap rejects the whole deck.
+Numbers follow Vietnamese press style ("55,4%", "2,5 tỷ USD") and state only what the English text states.
+
+Length. Write to these targets: ${targetsLine(VI_CAP_SCALE)}. Hard caps in characters: ${capsLine(VI_CAP_SCALE)}. One field over its cap rejects the whole deck.
 
 ${fenceUntrusted("paper", { title: input.title, abstract: input.abstract })}
 
-English deck:
-${JSON.stringify(rawDeck(en))}
+${JSON.stringify({ strings: deckStrings(raw) })}
 
-Respond with strict JSON only, in the same shape as the English deck.`;
+Respond with strict JSON only: {"strings":{"slides.0.kicker":"..."},"marks":{"term-id":["..."]}}`;
 }
 
 type Text = { title: string; summary: string };
@@ -346,7 +439,7 @@ Your previous answer was rejected:
 Previous answer:
 ${content}
 
-Return the whole corrected deck as strict JSON.`,
+Fix only what the reasons name and keep every other field exactly as it was. Rewrite each quoted text that is over its cap to well under the cap, dropping a clause rather than a fact. For a term whose marks are not found, write the term exactly into a lede, idea or takeaway, or drop it from the glossary while at least 6 terms remain. Return the whole corrected deck as strict JSON.`,
     },
   ];
 }
@@ -427,7 +520,15 @@ export async function writeVietnameseDeck(
     { role: "system", content: system },
     { role: "user", content: vietnameseDeckPrompt(input, en) },
   ];
-  return attemptLoop(env, messages, (raw) => {
+  return attemptLoop(env, messages, (answer) => {
+    const { raw, missing } = translatedRawDeck(en, answer);
+    if (missing.length)
+      return {
+        ok: false,
+        reasons: [
+          `strings missing or empty: ${missing.slice(0, 20).join(", ")}`,
+        ],
+      };
     const parsed = parseDeck(raw, "vi", evidence, en);
     if (!parsed.ok) return parsed;
     const issues = vietnameseDraftIssues(en, parsed.deck, rules);

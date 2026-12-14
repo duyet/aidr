@@ -32,6 +32,8 @@ import {
 import path from "node:path";
 import {
   type Deck,
+  deckTexts,
+  numberValues,
   type RichText,
   richPlain,
   untracedNumbers,
@@ -422,6 +424,19 @@ function sum(xs: (number | null)[]): number {
   return xs.reduce<number>((t, x) => t + (x ?? 0), 0);
 }
 
+const CAP_RE = /is (\d+) chars, cap (\d+)/;
+
+/** True when an attempt failed only on caps, each by at most 10%. */
+function withinLooserCaps(a: DeckRun["attempts"][number]): boolean {
+  return (
+    a.reasons.length > 0 &&
+    a.reasons.every((r) => {
+      const m = CAP_RE.exec(r);
+      return m !== null && Number(m[1]) <= Number(m[2]) * 1.1;
+    })
+  );
+}
+
 function numberReasons(reasons: string[]): number {
   return reasons.filter((r) => r.endsWith("which the sources do not")).length;
 }
@@ -458,7 +473,16 @@ function report(): void {
           .join(" / ")
           .replace(/\|/g, "/")
           .slice(0, 160);
-    return `| ${r.paper} | ${r.input} | ${r.lang} | ${verdict} | ${sum(a.map((x) => x.promptTokens))} | ${sum(a.map((x) => x.completionTokens))} | ${(sum(a.map((x) => x.ms)) / 1000).toFixed(0)} | ${untraced} | ${r.fullTextOnlyNumbers.length} | ${r.copiedSpans.length} | ${why} |`;
+    const shape = r.deck
+      ? `${r.deck.slides.length}${r.deck.slides.some((s) => s.section === "limits") ? " + limits" : ""}`
+      : "-";
+    const claims = r.deck
+      ? deckTexts(r.deck).reduce(
+          (n, t) => n + numberValues(t.text, r.lang).length,
+          0
+        )
+      : "-";
+    return `| ${r.paper} | ${r.input} | ${r.lang} | ${verdict} | ${shape} | ${claims} | ${sum(a.map((x) => x.promptTokens))} | ${sum(a.map((x) => x.completionTokens))} | ${(sum(a.map((x) => x.ms)) / 1000).toFixed(0)} | ${untraced} | ${r.fullTextOnlyNumbers.length} | ${r.copiedSpans.length} | ${why} |`;
   };
   const tally = (input: InputKind, lang: Lang) => {
     const cells = rows.filter((r) => r.input === input && r.lang === lang);
@@ -469,12 +493,14 @@ function report(): void {
       rows.some((r) => r.paper === paper && r.lang === lang && r.ok)
     ).length;
   const md = [
-    "| paper | input | lang | parseDeck | tokens in | tokens out | seconds | untraced numbers per attempt | numbers only in full text | 10-word spans copied from full text | first reject reasons |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    "| paper | input | lang | parseDeck | slides | numbers on deck | tokens in | tokens out | seconds | untraced numbers per attempt | numbers only in full text | 10-word spans copied from full text | first reject reasons |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ...rows.map(line),
     "",
     `Pass within 2 attempts: EN A ${tally("A", "en")}, EN B ${tally("B", "en")}, VI A ${tally("A", "vi")}, VI B ${tally("B", "vi")}.`,
     `Papers with a passing deck for at least one input: EN ${either("en")}/10, VI ${either("vi")}/10.`,
+    `Attempts lost to the provider (timeout, 5xx): ${rows.flatMap((r) => r.attempts).filter((x) => x.error).length}. Rejected attempts whose only problem was a cap: ${rows.flatMap((r) => r.attempts).filter((x) => x.reasons.length > 0 && x.reasons.every((y) => CAP_RE.test(y))).length}.`,
+    `Hypothetical, not the bar: English cells that would pass with every cap 10% higher: ${rows.filter((r) => r.lang === "en" && (r.ok || r.attempts.some(withinLooserCaps))).length}/${rows.filter((r) => r.lang === "en").length}.`,
   ].join("\n");
   const mdFile = arg("md");
   if (mdFile) writeFileSync(mdFile, `${md}\n`);
@@ -553,13 +579,16 @@ function render(): void {
         return deck ? [[lang, protoDeck(deck, win.PAPER.decks[lang].ui)]] : [];
       })
     );
-    if (!decks.en) throw new Error(`${cell}: no English deck to render`);
+    if (!decks.en || !decks.vi)
+      throw new Error(`${cell}: needs an English and a Vietnamese deck`);
     const target = path.join(dest, `${paper}-${input}`);
     cpSync(proto, target, { recursive: true });
     const app = readFileSync(path.join(target, "app.js"), "utf8");
     writeFileSync(
       path.join(target, "app.js"),
-      app.replaceAll("U.use + ", "(s.useLabel || U.use) + ")
+      app
+        .replaceAll("U.use + ", "(s.useLabel || U.use) + ")
+        .replaceAll("[a-z-]+", "[a-z0-9-]+")
     );
     const title = runs.length ? loadTitle(paper) : paper;
     const ubm = paper === "ubm";
@@ -581,7 +610,7 @@ function render(): void {
       id: paper,
       title,
       short: title.split(":")[0].slice(0, 40),
-      decks: { en: decks.en, vi: decks.vi ?? decks.en },
+      decks,
     };
     writeFileSync(
       path.join(target, "deck.js"),

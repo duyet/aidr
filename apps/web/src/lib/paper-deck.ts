@@ -164,7 +164,7 @@ class Reader {
     if (!text) return this.fail(`${where} empty`);
     if (text.length > this.caps[cap])
       return this.fail(
-        `${where} is ${text.length} chars, cap ${this.caps[cap]}`
+        `${where} is ${text.length} chars, cap ${this.caps[cap]}: cut at least ${text.length - this.caps[cap]} chars from "${text}"`
       );
     return text;
   }
@@ -175,6 +175,7 @@ class Reader {
   }
 
   tone(value: unknown, where: string): Tone | null {
+    if (value === undefined) return this.fail(`${where} tone missing`);
     return typeof value === "string" && TONES.has(value)
       ? (value as Tone)
       : this.fail(`${where} tone must be plain, accent, good or bad`);
