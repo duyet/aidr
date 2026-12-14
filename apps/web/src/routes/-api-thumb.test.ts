@@ -298,7 +298,9 @@ describe("api/thumb/$id", () => {
       const res = await call(OWNED);
       expect(res.status).toBe(302);
       expect(res.headers.get("location")).toBe(OWNED);
-      expect(res.headers.get("cache-control")).toBe("public, max-age=300");
+      expect(res.headers.get("cache-control")).toBe(
+        "public, max-age=300, s-maxage=21600"
+      );
     }
     expect(fetched).toEqual([OWNED]);
     const u = encodeURIComponent(OWNED);
@@ -306,6 +308,20 @@ describe("api/thumb/$id", () => {
       `https://aidr.today/api/thumb/v${THUMB_RENDER_VERSION}/${ID}?u=${u}`
     );
     expect(miss?.headers.get("cache-control")).toContain("s-maxage=21600");
+  });
+
+  it("tells the zone cache to keep a failed resize for as long as the Worker remembers it, and a failed fetch for only the browser's 5 minutes", async () => {
+    transformFails = true;
+    const first = await call(OWNED);
+    const again = await call(OWNED);
+    for (const res of [first, again]) {
+      expect(res.headers.get("cache-control")).toMatch(/s-maxage=21600/);
+    }
+    cached.clear();
+    publisherAnswers(() => new Response("forbidden", { status: 403 }));
+    for (const res of [await call(OWNED), await call(OWNED)]) {
+      expect(res.headers.get("cache-control")).toBe("public, max-age=300");
+    }
   });
 
   it("sends the browser to the publisher URL when the publisher answers 3xx, without following it", async () => {

@@ -1,5 +1,21 @@
 export const CLERK_PROXY_PATH = "/__clerk";
 
+const PINNED_CLERK_ASSET_PATH =
+  /^\/__clerk\/npm\/@clerk\/[a-z0-9-]+@\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?\/[^/]/i;
+
+/**
+ * A Clerk script the proxy serves from npm at an exact version, such as
+ * `/__clerk/npm/@clerk/ui@1.47.2/dist/ui.browser.js`. The bytes of one
+ * version never change, so every reader may share one copy. A floating
+ * `@6` or `@1` names whatever is newest and does not match.
+ */
+export function isPinnedClerkAsset(pathname: string): boolean {
+  return PINNED_CLERK_ASSET_PATH.test(pathname);
+}
+
+export const PINNED_CLERK_ASSET_CACHE_CONTROL =
+  "public, max-age=31536000, immutable";
+
 function isLoopbackHostname(hostname: string): boolean {
   if (hostname === "localhost" || hostname === "[::1]" || hostname === "::1") {
     return true;

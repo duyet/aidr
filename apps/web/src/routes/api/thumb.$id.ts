@@ -109,7 +109,12 @@ export const Route = createFileRoute("/api/thumb/$id")({
           wanted
         );
         const missed = await cache?.match(missKey).catch(() => undefined);
-        if (missed) return publisherRedirect(wanted, FALLBACK_CACHE_CONTROL);
+        if (missed) {
+          return publisherRedirect(
+            wanted,
+            missed.headers.get("Cache-Control") ?? FALLBACK_CACHE_CONTROL
+          );
+        }
 
         const background = async (work: Promise<unknown>) => {
           const safe = work.catch(() => undefined);
@@ -122,16 +127,16 @@ export const Route = createFileRoute("/api/thumb/$id")({
           if (bucket) await background(putStoryThumb(bucket, key, rendered));
           return thumbResponse(new Uint8Array(rendered));
         }
+        const missControl =
+          rendered === "resize-failed"
+            ? RESIZE_FAILED_CACHE_CONTROL
+            : FALLBACK_CACHE_CONTROL;
         if (cache) {
-          const miss = publisherRedirect(
-            wanted,
-            rendered === "resize-failed"
-              ? RESIZE_FAILED_CACHE_CONTROL
-              : FALLBACK_CACHE_CONTROL
+          await background(
+            cache.put(missKey, publisherRedirect(wanted, missControl))
           );
-          await background(cache.put(missKey, miss));
         }
-        return publisherRedirect(wanted, FALLBACK_CACHE_CONTROL);
+        return publisherRedirect(wanted, missControl);
       },
     },
   },

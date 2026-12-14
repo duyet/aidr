@@ -1,3 +1,4 @@
+import { isPinnedClerkAsset } from "./clerk-proxy-config";
 import { parseDataTab } from "./data-tab";
 import { isLang } from "./lang";
 import { isServerFnRequest } from "./server-fn-request";
@@ -83,6 +84,12 @@ const PRIVATE_POLICY: RouteIndexabilityPolicy = {
   robots: NOINDEX_NOFOLLOW_ROBOTS,
   referrerPolicy: NO_REFERRER_POLICY,
   cacheControl: PRIVATE_CACHE_CONTROL,
+};
+
+const PINNED_CLERK_ASSET_POLICY: RouteIndexabilityPolicy = {
+  kind: "private",
+  robots: NOINDEX_NOFOLLOW_ROBOTS,
+  referrerPolicy: NO_REFERRER_POLICY,
 };
 
 const API_POLICY: RouteIndexabilityPolicy = {
@@ -328,6 +335,10 @@ function classifyRoute({
   if (!decodedPath) return PRIVATE_POLICY;
   const pathname = decodedPath.toLowerCase();
 
+  if (!isUnsafeMethod(method) && isPinnedClerkAsset(pathname)) {
+    return PINNED_CLERK_ASSET_POLICY;
+  }
+
   if (
     pathname === "/mail" ||
     isPathOrChild(pathname, "/sign-in") ||
@@ -384,6 +395,9 @@ export function routeIndexability(
   input: RouteIndexabilityInput
 ): RouteIndexabilityPolicy {
   const policy = classifyRoute(input);
+  if (policy === PINNED_CLERK_ASSET_POLICY) {
+    return isErrorStatus(input.status) ? PRIVATE_POLICY : policy;
+  }
   if (!isErrorStatus(input.status) || policy.kind === "private") return policy;
   return ERROR_POLICY;
 }
