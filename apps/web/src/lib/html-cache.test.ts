@@ -37,6 +37,7 @@ const HTML_POLICY_FILES: Record<string, string> = {
 const NON_HTML_FILES = new Set([
   "src/lib/agent-discovery.ts",
   "src/lib/changelog/feed-path.ts",
+  "src/lib/clerk-proxy-config.ts",
   "src/lib/day-og-render.ts",
   "src/lib/feed-freshness.ts",
   "src/lib/lang.ts",
