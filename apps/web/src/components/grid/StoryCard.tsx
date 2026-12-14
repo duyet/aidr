@@ -65,7 +65,7 @@ export function StoryCard({
                   ? title.lang
                   : undefined
             }
-            className="after:absolute after:inset-0 after:z-[1] after:rounded-[14px] group-hover:underline group-hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="after:absolute after:inset-0 after:z-[1] after:rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <KeywordText
               text={title.text}

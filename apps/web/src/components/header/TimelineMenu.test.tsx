@@ -64,11 +64,11 @@ afterEach(() => {
   vi.mocked(track).mockClear();
 });
 
-function renderMenu(lang: Lang, path: string, showMode = false) {
+function renderMenu(lang: Lang, path: string) {
   route.path = path;
   render(
     <LangContext.Provider value={lang}>
-      <TimelineMenu showMode={showMode} />
+      <TimelineMenu />
     </LangContext.Provider>
   );
   return screen.getByRole("button", { name: /timeline/i });
@@ -111,18 +111,18 @@ describe("TimelineMenu", () => {
     expect(current.map((a) => a.textContent)).toEqual([name]);
   });
 
-  it("names the timeline beside the logo outside the news timeline", () => {
-    renderMenu("en", "/models", true);
-    expect(screen.getByText(/Models/).textContent).toContain("Models");
-  });
-
-  it("shows no mode word on the home page or when asked not to", () => {
-    renderMenu("en", "/", true);
-    expect(screen.queryByText(/·/)).toBeNull();
-    cleanup();
-    renderMenu("en", "/papers", false);
-    expect(screen.queryByText(/·/)).toBeNull();
-  });
+  it.each([
+    ["en", "/", "AI;DR"],
+    ["en", "/papers", "Paper of the day"],
+    ["vi", "/models", "Bản phát hành model"],
+  ] as const)(
+    "puts the current timeline label inside the trigger (%s %s)",
+    (lang, path, label) => {
+      const trigger = renderMenu(lang, path);
+      expect(trigger.textContent).toContain(label);
+      expect(trigger.getAttribute("aria-label")).toContain(label);
+    }
+  );
 
   it("tracks the click and closes the panel", async () => {
     const { trigger, dialog } = await open("en", "/");

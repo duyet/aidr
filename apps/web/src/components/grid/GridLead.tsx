@@ -42,7 +42,7 @@ export function GridLead({ item, lang }: { item: FeedItem; lang: Lang }) {
                   ? title.lang
                   : undefined
             }
-            className="after:absolute after:inset-0 after:z-[1] after:rounded-2xl group-hover:underline group-hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="after:absolute after:inset-0 after:z-[1] after:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <KeywordText
               text={title.text}
