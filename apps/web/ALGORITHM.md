@@ -3607,8 +3607,10 @@ call, so no model var.
   and T on C as `follow_up` when T shares enough evidence. An old story gains
   its follow-ups without being read again. At most 8 rows per story (the
   lowest score goes first).
-- **Store.** Upsert rows (replay-safe), prune each touched story to 8, then
-  insert the targets into `story_related_checked`, last, so a story with no
+- **Store.** Read the stored rows of each touched story, keep its best 8 over
+  stored and new (score, then related id), write only a new or changed row that
+  makes the 8 and delete only a stored row that falls out (replay-safe, and no
+  row is written just to be pruned in the same batch), then insert the targets into `story_related_checked`, last, so a story with no
   match is read once and a story marked checked has all its rows.
 - **Read.** `GET /api/story/:id` sends `related`: the best 4 rows whose
   `related_id` is still published, best score first, each with the story's
