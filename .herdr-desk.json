@@ -102,6 +102,18 @@
       "schedule": "30 2 * * *"
     },
     {
+      "id": "local:owner-queue",
+      "label": "Owner queue",
+      "agentName": "owner-queue-desk",
+      "playbook": ".agents/skills/aidr-issue-loop/owner-queue.md",
+      "agent": {
+        "ladder": ["claude"],
+        "permission": "yolo"
+      },
+      "maxChildren": 1,
+      "schedule": "0 1 * * 1"
+    },
+    {
       "id": "local:issue-loop",
       "label": "Issue loop",
       "agentName": "issue-loop-desk",

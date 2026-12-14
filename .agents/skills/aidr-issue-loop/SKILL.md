@@ -55,7 +55,7 @@ Write `changes.md` in the run folder as you go. Wrap every network or long comma
 
 ## Lanes and releases
 
-`lanes`, `store-shots` and `release` are separate herdr-desk jobs that reuse this script. Their steps are in `lanes.md`, `store-shots.md` and `release.md` next to this file. They start in dry run and merge nothing until the owner flips them in `.herdr-desk.json`. The release job has one merge path, `writer().mergeIosRelease`, and it throws for every PR except the iOS release-please PR.
+`lanes`, `store-shots`, `release` and `owner-queue` are separate herdr-desk jobs that reuse this script. Their steps are in `lanes.md`, `store-shots.md`, `release.md` and `owner-queue.md` next to this file. `owner-queue` runs weekly and only sends the list of `needs-owner` issues. They start in dry run and merge nothing until the owner flips them in `.herdr-desk.json`. The release job has one merge path, `writer().mergeIosRelease`, and it throws for every PR except the iOS release-please PR.
 
 ## Never
 
