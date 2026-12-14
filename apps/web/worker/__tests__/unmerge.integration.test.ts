@@ -99,8 +99,8 @@ const RECENT_L = id(0xb1);
 const slug = "anjney-midha-launches-4-b300-gpu-nodes-2f269c2e";
 const HUG_URL = `https://huggingnews.com/ai/${slug}`;
 const MB_URL = `https://marketbrief.now/ai/${slug}`;
-const HUG_IMG = `https://huggingnews.com/og/${slug}.png?v=1`;
-const MB_IMG = `https://marketbrief.now/og/${slug}.png?v=2`;
+const HUG_IMG = `https://news-a.example/og/${slug}.png?v=1`;
+const MB_IMG = `https://news-b.example/og/${slug}.png?v=2`;
 const LOSER_TITLE = "Anjney Midha Launches $4 B300 GPU Nodes for Gov and Edu";
 
 function migratedDb(): DatabaseSync {
@@ -193,8 +193,8 @@ const CROC = id(0xc3);
 const CROC_TWIN = id(0xa3);
 const WRONG = id(0xa4);
 const crocSlug = "singapore-charges-man-for-ai-crocodile-image-96a9f0c1";
-const CROC_CARD = `https://marketbrief.now/og/${crocSlug}.png?v=1`;
-const TWIN_CARD = `https://huggingnews.com/og/${crocSlug}.png?v=2`;
+const CROC_CARD = `https://news-b.example/og/${crocSlug}.png?v=1`;
+const TWIN_CARD = `https://news-a.example/og/${crocSlug}.png?v=2`;
 const WRONG_PHOTO =
   "https://techcrunch.com/wp-content/uploads/2026/09/openai-getty.jpg";
 

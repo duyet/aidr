@@ -1256,7 +1256,8 @@ generic RSS (`openai`, `google-ai`, `hf-blog` feeds), Anthropic Newsroom
 HTML (`/news` listing — no official RSS), xAI News via sitemap
 (`https://x.ai/sitemap.xml` `/news/<slug>` locs + `/news` listing titles),
 MarketBrief AI hub via `/{topic}/__data.json` (default topic `ai`;
-war/politics stay out). Extra RSS: `deepmind`, `aws-ml`, `google-dev`,
+war/politics stay out; + per-story detail for body and its key-source
+tweets, stored in `item_sources` like HuggingNews). Extra RSS: `deepmind`, `aws-ml`, `google-dev`,
 plus lab/vendor blogs and newsletters added in migration 0044 (`mistral`,
 `nvidia-blog`, `nvidia-dev`, `microsoft-research`, `apple-ml`,
 `together-ai`, `github-ai`, `latent-space`, `interconnects`, `import-ai`,
@@ -1599,7 +1600,11 @@ images rather than a broken-src fallback.
   after an imgur image. A video without a poster gives no picture, so it
   does not count, and the best fallback image stays after it. When the best
   tier is the card tier, only the first (highest-ranked) card stays, since
-  aggregator cards for one story are near-identical. The rule
+  aggregator cards for one story are near-identical. MarketBrief and
+  HuggingNews story cards (`marketbrief.now/og/…`, `huggingnews.com/og/…`)
+  are not even a fallback: `isGenericImageUrl` drops them, so those stories
+  take the upstream tweet image from the feed, else the source tweet's
+  `og:image` (`findItemMedia`), else no image. The rule
   applies to merged cluster manifests too. Techmeme and HN posts link imgur
   screen captures that carry the capturing desktop's window bars and
   tooltips. A `Screenshot-…` file name is not a signal: publishers

@@ -15,6 +15,18 @@ const fixture = JSON.parse(
     "utf-8"
   )
 );
+const detailFixture = JSON.parse(
+  readFileSync(
+    path.join(dirname, "../sources/__fixtures__/marketbrief-story-detail.json"),
+    "utf-8"
+  )
+);
+const liveStories = JSON.parse(
+  readFileSync(
+    path.join(dirname, "../sources/__fixtures__/marketbrief-stories.json"),
+    "utf-8"
+  )
+) as Record<string, unknown>[];
 
 describe("parseMarketBriefPayload", () => {
   it("keeps live AI stories and drops superseded ones", () => {
@@ -97,5 +109,74 @@ describe("marketBriefAdapter", () => {
     );
     const old = await marketBriefAdapter.fetchItems({}, 1_800_000_000);
     expect(old).toHaveLength(0);
+  });
+
+  it("stores the story's key source tweets instead of its own page", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo) => {
+        const url = String(input);
+        if (url.includes("/ai/nous-portal")) {
+          return new Response(JSON.stringify(detailFixture), { status: 200 });
+        }
+        return new Response(JSON.stringify(fixture), { status: 200 });
+      })
+    );
+
+    const [item] = await marketBriefAdapter.fetchItems({}, 0);
+    expect(item?.url).toBe(
+      "https://marketbrief.now/ai/nous-portal-adds-chatgpt-image-25-abc"
+    );
+    expect(item?.sources).toEqual([
+      {
+        kind: "source",
+        author: "@ft",
+        postedAt: 1_797_171_951,
+        quote:
+          "US-China AI dialogue stalled ahead of Xi-Trump meeting in Miami",
+        url: "https://x.com/FT/status/2132119814344712550",
+      },
+      {
+        kind: "support",
+        author: "@techmeme",
+        postedAt: 1_797_183_052,
+        quote:
+          "Beijing questions their value after the US gave it no notice of new remote chip access rules",
+        url: "https://x.com/Techmeme/status/2132166376702005369",
+      },
+    ]);
+  });
+
+  it("leaves sources unset when the detail page fails, so stored tweets are kept", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo) =>
+        String(input).includes("/ai/nous-portal")
+          ? new Response("nope", { status: 503 })
+          : new Response(JSON.stringify(fixture), { status: 200 })
+      )
+    );
+
+    const [item] = await marketBriefAdapter.fetchItems({}, 0);
+    expect(item?.sources).toBeUndefined();
+  });
+});
+
+describe("storyToItem on live feed stories", () => {
+  it("takes the upstream tweet image the feed carries", () => {
+    const item = storyToItem(liveStories[0]);
+    const want =
+      "https://static.marketbrief.now/story-media/2132245710976475461/-gklkMMz6ojHDqSK-large.jpg";
+    expect(item?.imageUrl).toBe(want);
+    expect(item?.media).toEqual([{ type: "image", url: want }]);
+  });
+
+  it("sets no image when the feed has none, so the marketbrief card never comes from the feed", () => {
+    const item = storyToItem(liveStories[1]);
+    expect(item?.url).toBe(
+      "https://marketbrief.now/geopolitics/us-china-ai-talks-stall-ahead-of-g20-over-surprise-us-chip-rules-e7eef6d1"
+    );
+    expect(item?.imageUrl).toBeUndefined();
+    expect(item?.media).toBeUndefined();
   });
 });

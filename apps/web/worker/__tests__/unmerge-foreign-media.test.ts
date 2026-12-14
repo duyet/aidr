@@ -29,7 +29,7 @@ const canonical = row("c1", {
   title:
     "Study: Claude, ChatGPT Offer Different Shopping Prices Based on Wealth",
   media_manifest: manifest(
-    "https://huggingnews.com/og/anjney-midha-gpu-nodes.png"
+    "https://news-a.example/og/anjney-midha-gpu-nodes.png"
   ),
 });
 const foreign = row("m1", {

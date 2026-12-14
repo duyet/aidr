@@ -407,7 +407,7 @@ describe("planUnmerge", () => {
     const own =
       "https://vcdn1-vnexpress.vnecdn.net/2026/10/01/gemini-argon.png?w=1200";
     const grokCard =
-      "https://huggingnews.com/og/grok-47-launches-in-general-apps-eb1f6886.png?v=1c9yll4";
+      "https://news-a.example/og/grok-47-launches-in-general-apps-eb1f6886.png?v=1c9yll4";
     const grokPhoto =
       "https://static.huggingnews.com/story-media/2105725672089854306/HTkJvM5X0AArlmT-large.jpg";
     const portrait =
@@ -459,7 +459,7 @@ describe("planUnmerge", () => {
   });
 
   it("keeps an asset a remaining member also carries in its raw manifest", () => {
-    const card = "https://huggingnews.com/og/shared-story-aa11bb22.png?v=1";
+    const card = "https://news-a.example/og/shared-story-aa11bb22.png?v=1";
     const photo = "https://example.test/real-photo.jpg";
     const withCard = {
       ...canonical,
@@ -482,7 +482,7 @@ describe("planUnmerge", () => {
 
   it("keeps a restored lead's own image over its twin's picture (production 0af325cb)", () => {
     const slug = "ai-agents-probed-white-house-df053323";
-    const ownCard = `https://marketbrief.now/og/${slug}.png?v=l1q564`;
+    const ownCard = `https://news-b.example/og/${slug}.png?v=l1q564`;
     const twinPhoto =
       "https://pbs.twimg.com/card_img/2105460326389161984/PeEQR7Oq?format=webp&name=medium";
     const lead = item(
@@ -506,7 +506,7 @@ describe("planUnmerge", () => {
         image_url: twinPhoto,
         media_manifest: rawManifest(
           twinPhoto,
-          `https://huggingnews.com/og/${slug}.png?v=jifxl8`
+          `https://news-a.example/og/${slug}.png?v=jifxl8`
         ),
       }
     );
