@@ -147,7 +147,7 @@ describe("marketBriefAdapter", () => {
     ]);
   });
 
-  it("keeps its own page as the source when the detail page has no tweets", async () => {
+  it("leaves sources unset when the detail page fails, so stored tweets are kept", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo) =>
@@ -158,13 +158,7 @@ describe("marketBriefAdapter", () => {
     );
 
     const [item] = await marketBriefAdapter.fetchItems({}, 0);
-    expect(item?.sources).toEqual([
-      {
-        kind: "source",
-        url: "https://marketbrief.now/ai/nous-portal-adds-chatgpt-image-25-abc",
-        postedAt: 1_700_000_000,
-      },
-    ]);
+    expect(item?.sources).toBeUndefined();
   });
 });
 

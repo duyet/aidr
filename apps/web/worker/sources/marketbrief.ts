@@ -100,13 +100,6 @@ export function storyToItem(
     comments: typeof comments === "number" ? comments : 0,
     imageUrl: image,
     ...(image ? { media: [{ type: "image" as const, url: image }] } : {}),
-    sources: [
-      {
-        kind: "source",
-        url,
-        postedAt: toEpochSeconds(publishedMs),
-      },
-    ],
   };
 }
 
