@@ -37,6 +37,7 @@ import {
   cachedLocaleResponse,
   cachedSsrResponse,
 } from "./lib/edge-cache";
+import { STORY_SSR_PATH } from "./lib/edge-cache-routes";
 import {
   isEditionDocumentPath,
   isEditionPath,
@@ -127,6 +128,7 @@ import {
   handleStoryMarkdownRequest,
   isStoryMarkdownPath,
 } from "./lib/story-markdown";
+import { withStoryRender } from "./lib/story-render";
 import { recordRequestUsage } from "./lib/usage";
 import {
   handleWeekMarkdownRequest,
@@ -470,8 +472,8 @@ const worker = {
       });
     }
 
-    const renderSsr = async (target: Request) =>
-      withSsrLocaleResponse(
+    const renderSsr = async (target: Request) => {
+      const response = withSsrLocaleResponse(
         target,
         await withRouteIndexabilityHeaders(
           target,
@@ -489,6 +491,10 @@ const worker = {
           )
         )
       );
+      return STORY_SSR_PATH.test(new URL(target.url).pathname)
+        ? withStoryRender(response)
+        : response;
+    };
     const bareLocale = bareLocalizedCacheLang(request);
     const globalCache = globalHtmlCache(env);
     const staticStory = await fetchStaticStory(request, env);

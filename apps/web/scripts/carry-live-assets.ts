@@ -44,13 +44,15 @@ function parseBase(argv: string[]): string {
 
 const manifestPath = join(clientRoot, STATIC_MANIFEST_PATH);
 
-function staticPages(): StaticPageEntry[] {
-  if (!existsSync(manifestPath)) return [];
-  return parseStaticManifest(JSON.parse(readFileSync(manifestPath, "utf8")))
-    .pages;
+function staticManifest() {
+  if (!existsSync(manifestPath)) return { render: null, pages: [] };
+  return parseStaticManifest(JSON.parse(readFileSync(manifestPath, "utf8")));
 }
 
-function dropPagesMissingAssets(pages: StaticPageEntry[]): number {
+function dropPagesMissingAssets(
+  pages: StaticPageEntry[],
+  render: string
+): number {
   const { ship, missing } = pagesWithAssets(pages, (asset) =>
     existsSync(join(clientRoot, asset))
   );
@@ -58,13 +60,13 @@ function dropPagesMissingAssets(pages: StaticPageEntry[]): number {
   for (const page of missing) {
     rmSync(join(clientRoot, staticStoryFile(page)), { force: true });
   }
-  writeFileSync(manifestPath, serializeStaticManifest(ship));
+  writeFileSync(manifestPath, serializeStaticManifest(ship, render));
   return missing.length;
 }
 
 async function main() {
   const base = parseBase(process.argv.slice(2));
-  const pages = staticPages();
+  const { render, pages } = staticManifest();
   const pinned = pinnedAssets(pages);
   const result = await carryLiveAssets({
     base,
@@ -87,7 +89,7 @@ async function main() {
   console.log(
     `Carried ${result.carried}/${result.attempted} earlier asset(s) from ${base}, ${pinned.length} pinned by static pages; history lists ${result.history.built.length} built and ${Object.keys(result.history.retired).length} retired`
   );
-  const unpinned = dropPagesMissingAssets(pages);
+  const unpinned = render ? dropPagesMissingAssets(pages, render) : 0;
   if (unpinned > 0) {
     console.log(
       `${process.env.GITHUB_ACTIONS === "true" ? "::warning::" : "WARNING "}${unpinned} static page(s) dropped: a chunk they load was not carried`

@@ -71,6 +71,13 @@ describe("static story pages", () => {
     expect(await res.text()).not.toContain("static en");
   });
 
+  it("stamps a story render with the story page code that made it, and no other page", async () => {
+    const story = await get("/abcdef12?lang=vi");
+    expect(story.headers.get("x-aidr-story-render")).toBe("test-render");
+    const about = await get("/about?lang=vi");
+    expect(about.headers.has("x-aidr-story-render")).toBe(false);
+  });
+
   it("renders a bare story, which takes its language from the cookie", async () => {
     const render = vi.mocked(handler.fetch);
     render.mockClear();

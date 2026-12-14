@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { purgeStoryHtml } from "./global-html-cache";
 import {
+  type CapturedPage,
   captureProblem,
   carryProblem,
   fetchStaticStory,
@@ -12,6 +13,7 @@ import {
   pinnedAssets,
   planStaticPages,
   type StaticPageEntry,
+  type StaticStory,
   serializeStaticManifest,
   sha256Hex,
   staticOffKey,
@@ -21,6 +23,10 @@ import {
 } from "./static-pages";
 
 const NOW = Date.parse("2026-12-12T08:00:00Z");
+const RENDER = "a1b2c3d4e5f6";
+
+const capture = (story: StaticStory, page: Omit<CapturedPage, "render">) =>
+  captureProblem(story, { render: RENDER, ...page }, RENDER);
 
 function page(lang: "en" | "vi", id = "abcdef12", extra = ""): string {
   return `<!DOCTYPE html><html lang="${lang}"><head><link rel="canonical" href="https://aidr.today/${id}?lang=${lang}"/>${extra}</head><body></body></html>`;
@@ -136,7 +142,7 @@ describe("captureProblem", () => {
 
   it("accepts a page whose header, document and canonical name the language", () => {
     expect(
-      captureProblem(story, {
+      capture(story, {
         status: 200,
         contentLanguage: "en",
         html: page("en"),
@@ -146,14 +152,14 @@ describe("captureProblem", () => {
 
   it("refuses a Vietnamese page for the English file", () => {
     expect(
-      captureProblem(story, {
+      capture(story, {
         status: 200,
         contentLanguage: "vi",
         html: page("vi"),
       })
     ).toMatch(/Content-Language/);
     expect(
-      captureProblem(story, {
+      capture(story, {
         status: 200,
         contentLanguage: "en",
         html: page("vi"),
@@ -161,19 +167,30 @@ describe("captureProblem", () => {
     ).toMatch(/html lang/);
   });
 
+  it("refuses a page the live site rendered with other story page code", () => {
+    const html = page("en");
+    const ok = { status: 200, contentLanguage: "en", html };
+    expect(
+      captureProblem(story, { ...ok, render: "000000000000" }, RENDER)
+    ).toMatch(/rendered by story page code 000000000000, not this build's/);
+    expect(captureProblem(story, { ...ok, render: null }, RENDER)).toMatch(
+      /\(unknown\)/
+    );
+  });
+
   it("refuses redirects, errors and another story's canonical", () => {
     expect(
-      captureProblem(story, { status: 307, contentLanguage: "en", html: "" })
+      capture(story, { status: 307, contentLanguage: "en", html: "" })
     ).toBe("HTTP 307");
     expect(
-      captureProblem(story, {
+      capture(story, {
         status: 404,
         contentLanguage: "en",
         html: page("en"),
       })
     ).toBe("HTTP 404");
     expect(
-      captureProblem(story, {
+      capture(story, {
         status: 200,
         contentLanguage: "en",
         html: page("en", "12345678"),
@@ -270,7 +287,7 @@ describe("carryProblem", () => {
 
   it("captures nothing that holds an edge insertion", () => {
     expect(
-      captureProblem(
+      capture(
         { id: "abcdef12", lang: "en" },
         { status: 200, contentLanguage: "en", html: oldFile }
       )
@@ -318,6 +335,8 @@ describe("planStaticPages", () => {
 
   it("keeps unchanged pages, drops changed or removed ones, captures settled new ones", () => {
     const plan = planStaticPages({
+      liveRender: RENDER,
+      render: RENDER,
       live: [
         entry({ id: "aaaaaaa1" }),
         entry({ id: "aaaaaaa2" }),
@@ -349,6 +368,8 @@ describe("planStaticPages", () => {
       listed("ddddddd3", "2026-11-20"),
     ];
     const run = planStaticPages({
+      liveRender: RENDER,
+      render: RENDER,
       live: [],
       sitemap,
       nowMs: NOW,
@@ -357,6 +378,8 @@ describe("planStaticPages", () => {
     });
     expect(run.capture.map((s) => s.id)).toEqual(["ddddddd2", "ddddddd3"]);
     const full = planStaticPages({
+      liveRender: RENDER,
+      render: RENDER,
       live: [entry({ id: "ddddddd9", lastmod: "2026-11-01" })],
       sitemap: [...sitemap, listed("ddddddd9", "2026-11-01")],
       nowMs: NOW,
@@ -367,6 +390,56 @@ describe("planStaticPages", () => {
   });
 });
 
+describe("pages rendered by older story page code", () => {
+  const OLDER = "000000000000";
+  const live = Array.from({ length: 100 }, (_, i) =>
+    entry({ id: `b${String(i).padStart(7, "0")}` })
+  );
+  const sitemap = live.map((p) => ({
+    id: p.id,
+    lang: p.lang,
+    lastmod: p.lastmod,
+  }));
+  const plan = (liveRender: string | null, listed = sitemap) =>
+    planStaticPages({
+      live,
+      liveRender,
+      render: RENDER,
+      sitemap: listed,
+      nowMs: NOW,
+      maxCaptures: 40,
+      maxPages: 1000,
+    });
+
+  it("are not carried, though the sitemap lists them unchanged", () => {
+    const stale = plan(OLDER);
+    expect(stale.keep).toEqual([]);
+    expect(stale.stale).toBe(100);
+    expect(plan(RENDER).keep).toHaveLength(100);
+    expect(plan(RENDER).stale).toBe(0);
+  });
+
+  it("count a manifest that did not record its render version as older", () => {
+    expect(plan(null).keep).toEqual([]);
+  });
+
+  it("are dropped whole, not held back by the sitemap's 5% drop guard", () => {
+    const stale = plan(OLDER);
+    expect(stale.held).toBeUndefined();
+    expect(stale.dropped).toBe(0);
+  });
+
+  it("are captured again, up to the run's budget", () => {
+    expect(plan(OLDER).capture).toHaveLength(40);
+  });
+
+  it("stay dropped when the sitemap is unreadable", () => {
+    const stale = plan(OLDER, null as never);
+    expect(stale.keep).toEqual([]);
+    expect(stale.capture).toEqual([]);
+  });
+});
+
 describe("a sitemap that cannot be trusted", () => {
   const live = Array.from({ length: 100 }, (_, i) =>
     entry({ id: `a${String(i).padStart(7, "0")}` })
@@ -374,6 +447,8 @@ describe("a sitemap that cannot be trusted", () => {
 
   it("keeps every live page when the sitemap is unreadable", () => {
     const plan = planStaticPages({
+      liveRender: RENDER,
+      render: RENDER,
       live,
       sitemap: null,
       nowMs: NOW,
@@ -387,6 +462,8 @@ describe("a sitemap that cannot be trusted", () => {
 
   it("keeps every live page when the sitemap would drop too many", () => {
     const plan = planStaticPages({
+      liveRender: RENDER,
+      render: RENDER,
       live,
       sitemap: [],
       nowMs: NOW,
@@ -435,9 +512,21 @@ describe("static manifest", () => {
       entry({ id: "12345678", assets: ["assets/a.css"] }),
     ];
     expect(
-      parseStaticManifest(JSON.parse(serializeStaticManifest(pages))).pages
+      parseStaticManifest(JSON.parse(serializeStaticManifest(pages, RENDER)))
+        .pages
     ).toEqual(pages);
     expect(pinnedAssets(pages)).toEqual(["assets/a.css", "assets/b.js"]);
+  });
+
+  it("records the render version, and reads a version 2 manifest as having none", () => {
+    const pages = [entry()];
+    const written = JSON.parse(serializeStaticManifest(pages, RENDER));
+    expect(written.version).toBe(3);
+    expect(parseStaticManifest(written).render).toBe(RENDER);
+    const { render: _, ...rest } = written;
+    const v2 = { ...rest, version: 2 };
+    expect(parseStaticManifest(v2)).toEqual({ render: null, pages });
+    expect(() => parseStaticManifest(rest)).toThrow(/render/);
   });
 
   it("stays under the Workers 25 MiB asset limit at production scale", () => {
@@ -452,7 +541,7 @@ describe("static manifest", () => {
         assets: lists[i % lists.length],
       })
     );
-    const json = serializeStaticManifest(pages);
+    const json = serializeStaticManifest(pages, RENDER);
     expect(new TextEncoder().encode(json).length).toBeLessThan(
       25 * 1024 * 1024
     );
@@ -479,7 +568,7 @@ describe("static manifest", () => {
       entry({ sha256: "nothex" }),
     ]) {
       expect(() =>
-        parseStaticManifest(JSON.parse(serializeStaticManifest([bad])))
+        parseStaticManifest(JSON.parse(serializeStaticManifest([bad], RENDER)))
       ).toThrow(/malformed/);
     }
     expect(() => parseStaticManifest({ pages: [] })).toThrow();

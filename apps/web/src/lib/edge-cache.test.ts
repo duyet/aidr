@@ -115,6 +115,19 @@ describe("edgeCacheKey", () => {
     );
   });
 
+  it("keys a story page by the story page code that renders it, and no other page", () => {
+    const key = (url: string) =>
+      new URL(edgeCacheKey(get(url))?.url ?? "").searchParams;
+    expect(key("https://aidr.today/74c9e10c?lang=en")?.get("__v")).toBe(
+      "3.test-render"
+    );
+    expect(key("https://aidr.today/?lang=en")?.get("__v")).toBe("3");
+    expect(key("https://aidr.today/about?lang=en")?.get("__v")).toBe("3");
+    expect(key("https://aidr.today/date/2026-10-12?lang=en")?.get("__v")).toBe(
+      "3"
+    );
+  });
+
   it("keys day and week archives like story pages, not their Markdown twins", () => {
     expect(
       edgeCacheKey(get("https://aidr.today/date/2026-10-12?lang=en"))?.url
@@ -1158,6 +1171,24 @@ describe("global R2 tier", () => {
     expect(story.headers.get(EDGE_CACHE_HEADER)).toBe("R2");
     expect(otherTag.headers.get(EDGE_CACHE_HEADER)).toBe("R2");
     expect(render).not.toHaveBeenCalled();
+  });
+
+  it("never serves a settled story that older story page code rendered", async () => {
+    const { ctx, pending } = setup();
+    const { tier, objects } = kvTier();
+    const url = "https://aidr.today/74c9e10c?lang=en";
+    await cachedSsrResponse(get(url), ctx, settledPage, tier);
+    await Promise.all(pending);
+    expect(objects.size).toBe(1);
+    for (const [name, object] of [...objects]) {
+      objects.delete(name);
+      objects.set(name.replace("test-render", "older-render"), object);
+    }
+    store.clear();
+    const render = vi.fn(v2);
+    const res = await cachedSsrResponse(get(url), ctx, render, tier);
+    expect(res.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
+    expect(render).toHaveBeenCalledOnce();
   });
 
   it("writes a story to R2 only once settled, and marks it settled", async () => {

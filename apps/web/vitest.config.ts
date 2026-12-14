@@ -2,6 +2,9 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  define: {
+    "import.meta.env.VITE_AIDR_STORY_RENDER": JSON.stringify("test-render"),
+  },
   resolve: {
     alias: {
       "cloudflare:workflows": fileURLToPath(
