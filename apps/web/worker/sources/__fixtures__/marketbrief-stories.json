@@ -1,0 +1,111 @@
+[
+  {
+    "authorCount": 19,
+    "eventTimeApprox": "2026-12-11T04:12:18.500Z",
+    "image": {
+      "credit": {
+        "handle": "mtsmkts",
+        "tweetUrl": "https://x.com/MTSmkts/status/2132245710976475461"
+      },
+      "height": 383,
+      "mediaType": "video",
+      "url": "https://static.marketbrief.now/story-media/2132245710976475461/-gklkMMz6ojHDqSK",
+      "videoUrl": "https://video.twimg.com/amplify_video/2132240773894582272/vid/avc1/1920x1080/VsATpPYQOulKrPh0.mp4?tag=16",
+      "width": 680
+    },
+    "isFreshStory": false,
+    "isSuperseded": false,
+    "isUpdateStory": false,
+    "publishedAt": 1797218726561,
+    "revisionWriterModel": "gemma4-31b-it-lora-v15-step1100",
+    "routingTopicKeys": ["ai"],
+    "slug": "anthropic-ceo-dario-amodei-admits-we-dont-know-how-advanced-ai-models-wo-5348d6f1",
+    "storyId": "m577ckxanx6wjytsy9wgqysxhh8m3gv1",
+    "storyScore": 0.4363881986442551,
+    "supersedesStoryId": "m57b30htcz59ftwq52vkrv46pn8kxxz3",
+    "tickers": [
+      {
+        "hubKey": "anthropic",
+        "kind": "equity",
+        "name": "Anthropic",
+        "role": "subject",
+        "ticker": "ANT"
+      },
+      {
+        "hubKey": "meta",
+        "kind": "equity",
+        "name": "Meta Platforms, Inc. Class A Common Stock",
+        "role": "related",
+        "ticker": "META"
+      },
+      {
+        "hubKey": "nvda",
+        "kind": "equity",
+        "name": "Nvidia Corp",
+        "role": "related",
+        "ticker": "NVDA"
+      },
+      {
+        "hubKey": "msft",
+        "kind": "equity",
+        "name": "Microsoft Corp",
+        "role": "related",
+        "ticker": "MSFT"
+      }
+    ],
+    "title": "Anthropic CEO Dario Amodei Admits 'We Don't Know How' Advanced AI Models Work",
+    "topicTags": [
+      {
+        "name": "AI",
+        "slug": "ai"
+      },
+      {
+        "name": "AI Regulation",
+        "slug": "ai-governance"
+      },
+      {
+        "name": "AI Legal",
+        "slug": "ai-legal-safety"
+      }
+    ],
+    "tweetCount": 24
+  },
+  {
+    "authorCount": 9,
+    "eventTimeApprox": "2026-12-13T15:20:30.500Z",
+    "isFreshStory": false,
+    "isSuperseded": false,
+    "isUpdateStory": false,
+    "publishedAt": 1797222978039,
+    "revisionWriterModel": "gemma4-31b-it-lora-v15-step1100",
+    "routingTopicKeys": ["geopolitics", "tech", "ai"],
+    "slug": "us-china-ai-talks-stall-ahead-of-g20-over-surprise-us-chip-rules-e7eef6d1",
+    "storyId": "m57enqkjtqs23dmyhxhmjd1bn98m2erg",
+    "storyScore": 0.1764839846799542,
+    "supersedesStoryId": "m571tv2sh5nzaae86zp7b8211h8m1gdr",
+    "title": "US-China AI Talks Stall Ahead of G20 Over Surprise US Chip Rules",
+    "topicTags": [
+      {
+        "name": "AI",
+        "slug": "ai"
+      },
+      {
+        "name": "AI Regulation",
+        "slug": "ai-governance"
+      },
+      {
+        "name": "AI Policy",
+        "slug": "ai-policy-regulation"
+      },
+      {
+        "name": "Politics",
+        "slug": "politics"
+      },
+      {
+        "name": "US Foreign Policy",
+        "slug": "us-foreign-policy"
+      }
+    ],
+    "tweetCount": 12
+  }
+]

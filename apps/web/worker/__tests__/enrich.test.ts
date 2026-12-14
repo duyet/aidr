@@ -196,6 +196,49 @@ describe("enrichMissingContent", () => {
     vi.restoreAllMocks();
   });
 
+  describe("aggregator stories", () => {
+    const storyUrl =
+      "https://marketbrief.now/geopolitics/us-china-ai-talks-stall-ahead-of-g20-over-surprise-us-chip-rules-e7eef6d1";
+    const tweetUrl = "https://x.com/FT/status/2132119814344712550";
+    const card =
+      "https://marketbrief.now/og/us-china-ai-talks-stall-ahead-of-g20-over-surprise-us-chip-rules-e7eef6d1.png?v=rv196l";
+    const upstream =
+      "https://pbs.twimg.com/card_img/2132116301094998016/XTc4ySQ3?format=jpg&name=medium";
+    const pages = (tweetHtml: string) =>
+      vi.fn(async (input: RequestInfo | URL) =>
+        htmlResponse(
+          String(input) === tweetUrl
+            ? tweetHtml
+            : `<meta property="og:image" content="${card}">`
+        )
+      );
+    const story = () =>
+      makeItem({
+        url: storyUrl,
+        summary: "A finished summary.",
+        sources: [{ kind: "source", author: "@ft", url: tweetUrl }],
+      });
+
+    it("takes the image from the source tweet, not the marketbrief card", async () => {
+      vi.stubGlobal(
+        "fetch",
+        pages(`<meta property="og:image" content="${upstream}">`)
+      );
+      const item = story();
+      await enrichMissingContent([item]);
+      expect(item.imageUrl).toContain(
+        "pbs.twimg.com/card_img/2132116301094998016/XTc4ySQ3"
+      );
+    });
+
+    it("keeps no image rather than the marketbrief card", async () => {
+      vi.stubGlobal("fetch", pages("<title>x</title>"));
+      const item = story();
+      await enrichMissingContent([item]);
+      expect(item.imageUrl).toBeUndefined();
+    });
+  });
+
   it("fills in summary and imageUrl for an item missing both", async () => {
     vi.stubGlobal(
       "fetch",

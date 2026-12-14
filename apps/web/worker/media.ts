@@ -120,6 +120,7 @@ const RESIZE_QUERY_KEYS = new Set([
 ]);
 
 const BLOCKED_IMAGE_URLS = new Set(["https://huggingnews.com/og-image.png"]);
+const AGGREGATOR_CARD_HOSTS = new Set(["huggingnews.com", "marketbrief.now"]);
 
 const ENTITY_NAMES: Record<string, string> = {
   amp: "&",
@@ -464,6 +465,12 @@ export function isGenericImageUrl(url: string): boolean {
     pathname = parsed.pathname.toLowerCase();
     hostname = parsed.hostname.toLowerCase();
   } catch {
+    return true;
+  }
+  if (
+    AGGREGATOR_CARD_HOSTS.has(hostname.replace(/^www\./, "")) &&
+    pathname.startsWith("/og/")
+  ) {
     return true;
   }
   if (

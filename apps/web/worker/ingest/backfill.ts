@@ -87,7 +87,7 @@ async function backfillContentRow(
   };
   let sources: FetchedItemSource[] = [];
 
-  if (row.source_id === "huggingnews") {
+  if (row.source_id === "huggingnews" || row.source_id === "marketbrief") {
     const detail = await fetchStoryDetailByUrl(huggingNewsDetailUrl(row.url));
     fetched = { summary: detail.summary };
     sources = detail.sources;

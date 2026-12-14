@@ -17,6 +17,12 @@ const detailFixture = JSON.parse(
     "utf-8"
   )
 );
+const imageFeedFixture = JSON.parse(
+  readFileSync(
+    path.join(dirname, "../sources/__fixtures__/huggingnews-feed-image.json"),
+    "utf-8"
+  )
+);
 const DETAIL_SLUG =
   "alibaba-launches-open-weight-qwen-38-27b-to-bring-frontier-ai-to-smartph-f5c2c0ce";
 
@@ -277,5 +283,32 @@ describe("huggingNewsAdapter", () => {
 
     await huggingNewsAdapter.fetchItems({}, 0);
     expect(detailFetchCount).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("huggingNewsAdapter feed images", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("takes the upstream tweet image from the feed story", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL) =>
+        String(input).endsWith("/__data.json") &&
+        String(input) !== "https://huggingnews.com/__data.json"
+          ? new Response("nope", { status: 404 })
+          : new Response(JSON.stringify(imageFeedFixture))
+      )
+    );
+
+    const [item] = await huggingNewsAdapter.fetchItems({}, 0);
+    const want =
+      "https://static.marketbrief.now/story-media/2131144638987743609/HZNYqq6XsAIv3sK-large.jpg";
+    expect(item?.url).toBe(
+      "https://huggingnews.com/cybersecurity/maryland-first-state-to-declare-emergency-after-ai-attacks-hit-17-unempl-e6004f7c"
+    );
+    expect(item?.imageUrl).toBe(want);
+    expect(item?.media).toEqual([{ type: "image", url: want }]);
   });
 });

@@ -1,4 +1,5 @@
 import { fetchWithSafeRedirects } from "../enrich.js";
+import { withStoryMediaSuffix } from "../media.js";
 import { toEpochSeconds } from "../time.js";
 import { fetchSourceJson } from "./http.js";
 import { SourceFetchError } from "./rss.js";
@@ -51,6 +52,34 @@ function toEpochMs(value: unknown): number | null {
     if (!Number.isNaN(parsed)) return parsed;
   }
   return null;
+}
+
+function withMediaSuffix(url: string): string {
+  try {
+    const parsed = new URL(url);
+    withStoryMediaSuffix(parsed);
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
+export function storyImageUrl(value: unknown): string | undefined {
+  if (typeof value === "string" && /^https?:\/\//i.test(value)) {
+    return withMediaSuffix(value);
+  }
+  if (value && typeof value === "object") {
+    const url = pick(value as Record<string, unknown>, [
+      "url",
+      "src",
+      "small",
+      "href",
+    ]);
+    if (typeof url === "string" && /^https?:\/\//i.test(url)) {
+      return withMediaSuffix(url);
+    }
+  }
+  return undefined;
 }
 
 function findDayGroupsNode(data: unknown[]): unknown[] | null {
@@ -115,6 +144,7 @@ function storyToRawStory(story: Record<string, unknown>): RawStory | null {
   const externalId = pick(story, ["storyId", "id"]);
   const rank = pick(story, ["rank"]);
   const storyScore = pick(story, ["storyScore"]);
+  const image = storyImageUrl(pick(story, ["image", "imageUrl", "thumbnail"]));
   const priority =
     typeof rank === "number"
       ? rank
@@ -130,6 +160,8 @@ function storyToRawStory(story: Record<string, unknown>): RawStory | null {
       publishedAt: toEpochSeconds(publishedAtMs),
       points: typeof points === "number" ? Math.round(points) : 0,
       comments: typeof comments === "number" ? comments : 0,
+      imageUrl: image,
+      ...(image ? { media: [{ type: "image" as const, url: image }] } : {}),
     },
     slug: typeof slug === "string" ? slug : "",
     topicSlug,

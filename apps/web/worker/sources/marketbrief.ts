@@ -1,13 +1,16 @@
-import { withStoryMediaSuffix } from "../media.js";
 import { toEpochSeconds } from "../time.js";
-import { fetchStoryDetailByUrl, resolve } from "./huggingnews.js";
+import {
+  fetchStoryDetailByUrl,
+  resolve,
+  storyImageUrl,
+} from "./huggingnews.js";
 import { SourceFetchError } from "./rss.js";
 import type { FetchedItem, SourceAdapter } from "./types.js";
 
 const ORIGIN = "https://marketbrief.now";
 const DEFAULT_TOPICS = ["ai"];
 const MAX_SUMMARY_CHARS = 1200;
-const MAX_DETAIL_FETCHES = 12;
+const MAX_DETAIL_FETCHES = 20;
 const DETAIL_BATCH_SIZE = 4;
 
 function summaryLooksCut(summary: string | undefined): boolean {
@@ -15,17 +18,16 @@ function summaryLooksCut(summary: string | undefined): boolean {
   return /(?:\.\.\.|…)\s*$/.test(summary.trim());
 }
 
-async function fillCutSummaries(items: FetchedItem[]): Promise<void> {
-  const need = items
-    .filter((item) => summaryLooksCut(item.summary))
-    .slice(0, MAX_DETAIL_FETCHES);
+async function fillFromDetail(items: FetchedItem[]): Promise<void> {
+  const need = items.slice(0, MAX_DETAIL_FETCHES);
   for (let i = 0; i < need.length; i += DETAIL_BATCH_SIZE) {
     const batch = need.slice(i, i + DETAIL_BATCH_SIZE);
     await Promise.all(
       batch.map(async (item) => {
         const detail = await fetchStoryDetailByUrl(`${item.url}/__data.json`);
+        if (detail.sources.length > 0) item.sources = detail.sources;
         const body = detail.summary?.trim();
-        if (!body) return;
+        if (!body || !summaryLooksCut(item.summary)) return;
         if (!item.summary || body.length > item.summary.length) {
           item.summary = body.slice(0, MAX_SUMMARY_CHARS);
         }
@@ -61,34 +63,6 @@ function topicList(config: Record<string, unknown>): string[] {
   return DEFAULT_TOPICS;
 }
 
-function withMediaSuffix(url: string): string {
-  try {
-    const parsed = new URL(url);
-    withStoryMediaSuffix(parsed);
-    return parsed.toString();
-  } catch {
-    return url;
-  }
-}
-
-function imageUrl(value: unknown): string | undefined {
-  if (typeof value === "string" && /^https?:\/\//i.test(value)) {
-    return withMediaSuffix(value);
-  }
-  if (value && typeof value === "object") {
-    const url = pick(value as Record<string, unknown>, [
-      "url",
-      "src",
-      "small",
-      "href",
-    ]);
-    if (typeof url === "string" && /^https?:\/\//i.test(url)) {
-      return withMediaSuffix(url);
-    }
-  }
-  return undefined;
-}
-
 export function storyToItem(
   story: Record<string, unknown>
 ): FetchedItem | null {
@@ -112,7 +86,7 @@ export function storyToItem(
   const authors = pick(story, ["authorCount", "points"]);
   const summaryRaw = pick(story, ["summary", "dek", "lede"]);
   const externalId = pick(story, ["storyId", "id"]);
-  const image = imageUrl(pick(story, ["image", "imageUrl", "thumbnail"]));
+  const image = storyImageUrl(pick(story, ["image", "imageUrl", "thumbnail"]));
   return {
     externalId: typeof externalId === "string" ? externalId : undefined,
     url,
@@ -186,7 +160,7 @@ export const marketBriefAdapter: SourceAdapter = {
         items.push(item);
       }
     }
-    await fillCutSummaries(items);
+    await fillFromDetail(items);
     return items;
   },
 };

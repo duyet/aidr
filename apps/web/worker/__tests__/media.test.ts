@@ -402,8 +402,8 @@ describe("stored media manifests", () => {
 });
 
 describe("generated share cards", () => {
-  const marketbrief = "https://marketbrief.now/og/prime-agent-rust.png";
-  const huggingnews = "https://huggingnews.com/og/story.png";
+  const marketbrief = "https://news-b.example/og/prime-agent-rust.png";
+  const huggingnews = "https://news-a.example/og/story.png";
   const original = "https://primeintellect.ai/images/prime-agent-rust.jpg";
 
   it("drops aggregator cards when the cluster has a real image", () => {
@@ -805,6 +805,44 @@ describe("isGenericImageUrl avatars", () => {
     expect(
       isGenericImageUrl("https://pbs.twimg.com/card_img/123/abc?format=jpg")
     ).toBe(false);
+  });
+});
+
+describe("aggregator share cards", () => {
+  const marketbriefCard =
+    "https://marketbrief.now/og/us-china-ai-talks-stall-ahead-of-g20-over-surprise-us-chip-rules-e7eef6d1.png?v=rv196l";
+  const huggingnewsCard =
+    "https://huggingnews.com/og/trump-signs-stopgap-spending-bill-through-march-19-gaining-control-of-us-93bcdbdf.png?v=1jesgdl";
+  const upstream =
+    "https://pbs.twimg.com/card_img/2132116301094998016/XTc4ySQ3?format=jpg&name=medium";
+
+  it("treats the marketbrief and huggingnews story cards as generic", () => {
+    expect(isGenericImageUrl(marketbriefCard)).toBe(true);
+    expect(isGenericImageUrl(huggingnewsCard)).toBe(true);
+    expect(
+      isGenericImageUrl(
+        "https://static.marketbrief.now/story-media/2131144638987743609/HZNYqq6XsAIv3sK-large.jpg"
+      )
+    ).toBe(false);
+  });
+
+  it("leaves no thumbnail when the card is the only image", () => {
+    for (const card of [marketbriefCard, huggingnewsCard]) {
+      expect(buildMediaManifest([{ type: "image", url: card }]).assets).toEqual(
+        []
+      );
+      expect(primaryThumbnailUrl(undefined, card)).toBeNull();
+    }
+  });
+
+  it("picks the upstream article image over the card", () => {
+    const manifest = buildMediaManifest([
+      { type: "image", url: marketbriefCard, priority: 20 },
+      { type: "image", url: upstream, priority: 10 },
+    ]);
+    expect(primaryThumbnailUrl(manifest)).toContain(
+      "pbs.twimg.com/card_img/2132116301094998016/XTc4ySQ3"
+    );
   });
 });
 
