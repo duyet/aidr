@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en" data-skin="newspaper">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A. Front page · AI;DR papers</title>
+<style>
+@font-face { font-family: "Inter Variable"; src: url("../assets/inter-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Newsreader Variable"; src: url("../assets/newsreader-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-display: block; }
+@font-face { font-family: "Playfair Display"; src: url("../assets/playfair-display-latin.woff2") format("woff2"); font-weight: 400 900; font-display: block; }
+/* Tokens copied from packages/ui/tokens.css (light). */
+:root {
+  --background: #ffffff; --foreground: #1f1e1d; --body: #3d3d3a; --card: #ffffff;
+  --muted: #f5f5f3; --muted-foreground: #64635d; --border: #1f1e1d1a; --input: #1f1e1d33;
+  --accent: #8f4300; --primary: #1f1e1d; --primary-foreground: #ffffff;
+  --signal: #f5c518; --signal-ink: #0a0a0a; --brand-soft: #fdf6d8; --kw-num: #8f4300; --kw-entity: #1d4ed8;
+  --heat-1: #fbeeb4; --heat-2: #f8dc6a; --heat-3: #f5c518; --heat-4: #c99a06;
+  --good-bg: #e8f4eb; --good-ink: #14532d; --bad-bg: #fbeceb; --bad-ink: #7f1d1d;
+  --radius: 10px;
+  --sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Geist Mono", "JetBrains Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+  --serif: "Newsreader Variable", "Newsreader", Georgia, serif;
+  --display: "Playfair Display", Georgia, serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--background); color: var(--foreground); -webkit-font-smoothing: antialiased; }
+body { font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
+.pill { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 600; background: var(--signal); color: var(--signal-ink); white-space: nowrap; }
+.pill.quiet { background: var(--muted); color: var(--foreground); font-weight: 500; }
+.chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px; font-size: 12px; color: var(--body); white-space: nowrap; background: var(--card); }
+.term { text-decoration: underline; text-decoration-color: var(--signal); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+/* site header, matches aidr.today */
+.site { display: flex; align-items: center; gap: 22px; padding: 14px 24px; max-width: 1180px; margin: 0 auto; font-size: 13.5px; }
+.logo { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 16px; letter-spacing: -.01em; }
+.logo i { width: 22px; height: 22px; border-radius: 6px; background: var(--signal); color: var(--signal-ink); display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 14px; }
+.site nav { display: flex; gap: 18px; color: var(--muted-foreground); }
+.site nav .on { color: var(--foreground); font-weight: 600; }
+.site .sp { flex: 1; }
+.site .search { border-radius: 999px; background: var(--muted); padding: 5px 14px; color: var(--muted-foreground); }
+.site .lang { display: flex; border-radius: 999px; background: var(--muted); padding: 2px; font-size: 12px; }
+.site .lang span { padding: 3px 9px; border-radius: 999px; color: var(--muted-foreground); } .site .lang .on { background: var(--background); color: var(--foreground); font-weight: 600; }
+.proto-note { font-size: 12px; color: var(--muted-foreground); text-align: center; padding: 28px 16px 40px; }
+@media (max-width: 760px) { .site nav, .site .search { display: none; } .site { padding: 12px 16px; } }
+
+/* The five deck visuals (DESIGN.md section 3), drawn as boxes. */
+.vz { font-size: 13px; line-height: 1.4; }
+.vz-cap { font-size: 12px; color: var(--muted-foreground); margin-top: 8px; }
+.vz-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vz-side { border-radius: 8px; padding: 12px; background: var(--card); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+.vz-side .lab { font-size: 11.5px; font-weight: 600; color: var(--muted-foreground); }
+.vz-side .big { font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+.vz-side.good { background: var(--good-bg); border-color: transparent; } .vz-side.good .big { color: var(--good-ink); }
+.vz-side.bad { background: var(--bad-bg); border-color: transparent; } .vz-side.bad .big { color: var(--bad-ink); }
+.vz-side.accent { background: var(--brand-soft); border-color: transparent; }
+.vz-flow { display: flex; align-items: stretch; gap: 0; }
+.vz-stage { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.vz-node { border-radius: 8px; padding: 9px 10px; background: var(--card); border: 1px solid var(--border); flex: 1; }
+.vz-node b { display: block; font-size: 12.5px; font-weight: 650; }
+.vz-node span { display: block; font-size: 11.5px; color: var(--muted-foreground); margin-top: 2px; }
+.vz-node.accent { background: var(--brand-soft); border-color: #e8cf6a; }
+.vz-node.good { background: var(--good-bg); border-color: transparent; } .vz-node.bad { background: var(--bad-bg); border-color: transparent; }
+.vz-arrow { width: 18px; flex: none; display: grid; place-items: center; color: var(--muted-foreground); font-size: 13px; }
+.vz-rows { display: flex; flex-direction: column; gap: 6px; }
+.vz-row { display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: baseline; padding: 8px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); }
+.vz-row .tag { font-size: 11.5px; font-weight: 650; }
+.vz-row.good { background: var(--good-bg); border-color: transparent; } .vz-row.bad { background: var(--bad-bg); border-color: transparent; } .vz-row.accent { background: var(--brand-soft); border-color: transparent; }
+.vz-foot { font-size: 12px; font-weight: 600; padding: 6px 10px; }
+.vz-bars { display: flex; flex-direction: column; gap: 8px; }
+.vz-bar { display: grid; grid-template-columns: minmax(0, 150px) 1fr auto; gap: 10px; align-items: center; }
+.vz-bar .l { font-size: 12px; color: var(--body); }
+.vz-bar .t { height: 12px; background: var(--muted); border-radius: 0 4px 4px 0; position: relative; }
+.vz-bar .f { position: absolute; inset: 0 auto 0 0; background: #b9b6ad; border-radius: 0 4px 4px 0; }
+.vz-bar.hi .f { background: var(--heat-4); }
+.vz-bar .v { font-family: var(--mono); font-size: 12px; font-weight: 600; min-width: 46px; text-align: right; }
+.vz-bar .n { grid-column: 2 / 4; font-size: 11px; color: var(--muted-foreground); margin-top: -5px; }
+.vz-grid { display: grid; gap: 4px; }
+.vz-cell { aspect-ratio: 1; border-radius: 4px; background: var(--muted); border: 1px solid var(--border); }
+.vz-cell.on { background: #d9d6cc; border-color: transparent; } .vz-cell.hot { background: var(--signal); border-color: transparent; }
+.vz-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 11.5px; color: var(--muted-foreground); }
+.vz-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.vz.mini { font-size: 11px; font-family: var(--sans); } .vz.mini .vz-node span, .vz.mini .vz-side > span:last-child:not(.big):not(.lab), .vz.mini .vz-row span:not(.tag), .vz.mini .vz-foot { display: none; }
+.vz.mini .vz-arrow { width: 12px; font-size: 11px; } .vz-flow.col { flex-direction: column; } .vz-flow.col .vz-arrow { width: auto; height: 12px; line-height: 12px; } .vz.mini .vz-node b { overflow-wrap: anywhere; hyphens: auto; } .vz.mini .vz-side { padding: 8px; } .vz.mini .vz-rows { gap: 4px; }
+.vz.mini .vz-side .big { font-size: 14px; } .vz.mini .vz-node { padding: 6px 7px; } .vz.mini .vz-node b { font-size: 11px; }
+.vz.mini .vz-row { grid-template-columns: 1fr; padding: 5px 8px; } .vz.mini .vz-bar { grid-template-columns: minmax(0,90px) 1fr auto; } .vz.mini .vz-bar .n { display:none } .vz.mini .vz-bar .l { font-size: 10.5px; }
+
+
+html[data-skin="newspaper"] { --background: #f4efe4; --card: #f4efe4; --foreground: #141210; --body: #2b2620; --muted: #e9e2d3; --muted-foreground: #4a453d; --border: #14121033; --accent: #8b1a1a; --brand-soft: #efe3bd; }
+body { font-family: var(--serif); font-size: 17px; }
+.site { font-family: var(--sans); }
+.paper { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+.mast { text-align: center; padding-top: 8px; }
+.rule3 { border-top: 3px solid var(--foreground); border-bottom: 1px solid var(--foreground); height: 6px; }
+.np-masthead { font-family: var(--display); font-weight: 900; font-size: 68px; line-height: 1; letter-spacing: -.01em; padding: 18px 0 14px; }
+.dateline { display: flex; justify-content: space-between; border-top: 1px solid var(--foreground); border-bottom: 3px double var(--foreground); padding: 7px 2px; font-family: var(--sans); font-size: 12px; font-variant: small-caps; letter-spacing: .06em; color: var(--muted-foreground); }
+.front > * { min-width: 0; }
+.front { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 36px; padding: 26px 0 30px; border-bottom: 1px solid var(--foreground); }
+.kick { font-family: var(--sans); font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.hero h1 { font-family: var(--display); font-weight: 800; font-size: 46px; line-height: 1.06; letter-spacing: -.015em; margin: 8px 0 12px; text-wrap: balance; }
+.dek { font-size: 21px; line-height: 1.4; color: var(--body); font-style: italic; text-wrap: pretty; }
+.by { font-family: var(--sans); font-size: 13px; color: var(--muted-foreground); margin: 12px 0 20px; } .by a { text-decoration: underline; text-underline-offset: 3px; }
+.fig { border-top: 1px solid var(--foreground); border-bottom: 1px solid var(--border); padding: 16px 0; font-family: var(--sans); }
+.fig .vz-side { background: #fbf8f1; } .fig .vz-side .big { font-size: 26px; }
+.cols { column-count: 2; column-gap: 28px; column-rule: 1px solid var(--border); margin-top: 18px; text-align: justify; hyphens: auto; line-height: 1.55; }
+.cols p { margin-bottom: 12px; break-inside: avoid-column; } 
+.rail { border-left: 1px solid var(--border); padding-left: 26px; }
+.rail h2, .deck h2, .earlier h2 { font-family: var(--display); font-variant: small-caps; letter-spacing: .05em; font-size: 20px; border-bottom: 2px solid var(--foreground); padding-bottom: 4px; margin-bottom: 10px; }
+.trend { list-style: none; } .trend li { display: grid; grid-template-columns: 30px 1fr; gap: 6px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.trend .rk { font-family: var(--display); font-weight: 800; font-size: 24px; line-height: 1; color: var(--accent); }
+.trend a { font-weight: 600; line-height: 1.3; display: block; font-size: 15.5px; }
+.trend .why, .trend .org { display: block; font-family: var(--sans); font-size: 12px; color: var(--muted-foreground); margin-top: 3px; } .trend .org { font-variant: small-caps; letter-spacing: .04em; margin-top: 1px; }
+.models { list-style: none; font-family: var(--sans); font-size: 13px; margin-bottom: 10px; } .models li { padding: 7px 0; border-bottom: 1px solid var(--border); } .models b { font-weight: 600; } .models span:last-child { display: block; color: var(--muted-foreground); font-size: 12px; }
+.rail h2 + .trend + h2 { margin-top: 22px; }
+.deck { padding: 22px 0 0; margin-top: 8px; }
+.strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 0; }
+.slide { padding: 2px 16px 4px; border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; font-family: var(--sans); } .slide:nth-child(3n+1) { border-left: 0; padding-left: 0; }
+.sn { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); } .sn .num { color: var(--muted-foreground); font-weight: 500; }
+.slide h4 { font-family: var(--display); font-size: 18px; line-height: 1.15; font-weight: 700; }
+.sv .vz-side, .sv .vz-node, .sv .vz-row { background: #fbf8f1; }
+.idea { font-size: 13px; line-height: 1.45; color: var(--body); }
+.earlier { padding: 26px 0 10px; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); } .three article { padding: 0 22px; border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 9px; } .three article:first-child { border-left: 0; padding-left: 0; }
+.three .date { font-family: var(--sans); font-size: 11.5px; font-variant: small-caps; letter-spacing: .06em; color: var(--muted-foreground); }
+.three h3 { font-family: var(--display); font-size: 22px; line-height: 1.15; font-weight: 700; } .three p { font-size: 15px; line-height: 1.5; color: var(--body); }
+.more { font-family: var(--sans); font-size: 13px; font-weight: 600; color: var(--accent); }
+.proto-note { font-family: var(--sans); }
+@media (max-width: 900px) {
+  .paper { padding: 0 16px; } .np-masthead { font-size: 44px; } .dateline span:nth-child(2) { display: none; }
+  .front { grid-template-columns: minmax(0, 1fr); } .rail { border-left: 0; padding-left: 0; }
+  .hero h1 { font-size: 32px; } .dek { font-size: 18px; } .cols { column-count: 1; }
+  .fig .vz-compare { grid-template-columns: 1fr; }
+  .strip { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 78%; overflow-x: auto; } .slide:nth-child(3n+1) { border-left: 1px solid var(--border); padding-left: 16px; } .slide:first-child { border-left: 0; padding-left: 0; } .three { grid-template-columns: 1fr; gap: 22px; } .three article { border-left: 0; padding: 0 0 18px; border-bottom: 1px solid var(--border); }
+}
+</style>
+</head>
+<body>
+<header class="site"><a class="logo" href="#"><i>;</i>AI;DR</a><nav><a href="#">Today</a><a href="#">Weeks</a><a href="#">Calendar</a><a href="#">Models</a><a href="#" class="on">Papers</a></nav><span class="sp"></span><span class="search">Search papers</span><span class="lang"><span>VI</span><span class="on">EN</span></span></header><main class="paper"><div class="mast"><div class="rule3"></div><h1 class="np-masthead">The Papers</h1><div class="dateline"><span>Monday, December 14, 2026</span><span>Research desk of AI;DR</span><span>612 papers in the 14-day window</span></div></div><div class="front"><section class="hero"><div class="kick">Paper of the day</div><h1>3D Coding: Foundations, Representations, Methods, Benchmarks, and Applications</h1><p class="dek">The paper organizes 3D coding research and proposes a protocol to test whether generated programs preserve design intent after edits.</p><p class="by">Junwei He, Hongbo Ma, Qinfeng Xiao and 26 more · Halley-Lab · <a href="#">arXiv 2612.17181</a> · 140 upvotes</p><figure class="fig"><div class="vz vz-k-compare"><div class="vz-compare"><div class="vz-side"><span class="lab">Generated assets</span><span class="big">Looks right</span><span>Meshes and splats can look convincing but lack explicit structure for editing.</span></div><div class="vz-side good"><span class="lab">3D coding</span><span class="big">Rules exposed</span><span>Executable programs describe how geometry, appearance, or behavior is made.</span></div></div><p class="vz-cap">Programs expose construction rules that static-looking 3D assets may not show.</p></div></figure><div class="cols"><p><b>Looks right can break.</b> Two assets can look alike in a resting view yet behave differently when edited or simulated. A static mesh may lack the relationships needed to preserve <span class="term" title="design-intent">design intent</span>.</p><p><b>A shared map of the field.</b> The authors unify <span class="term" title="3d-coding">3D coding</span> through a taxonomy of executable representations and related methods. It connects generation, reconstruction, editing, learning, agents, and evaluation.</p><p><b>Test intent after edits.</b> The authors propose a <span class="term" title="counterfactual-protocol">counterfactual protocol</span> for checking whether programs <span class="term" title="design-intent">keep design intent</span> after edits. It distinguishes observed fidelity from behavior under specified changes.</p></div><section class="deck"><h2>Read it in 6 slides</h2><div class="strip"><article class="slide"><div class="sn"><span class="num">1/6</span> Big picture</div><h4>Make 3D content executable</h4><div class="sv"><div class="vz vz-k-compare mini"><div class="vz-compare"><div class="vz-side"><span class="lab">Generated assets</span><span class="big">Looks right</span><span>Meshes and splats can look convincing but lack explicit structure for editing.</span></div><div class="vz-side good"><span class="lab">3D coding</span><span class="big">Rules exposed</span><span>Executable programs describe how geometry, appearance, or behavior is made.</span></div></div></div></div><p class="idea"><span class="term" title="3d-coding">3D coding</span> makes construction rules part of the content, so edits and interactions can be represented.</p></article><article class="slide"><div class="sn"><span class="num">2/6</span> Problem</div><h4>Looks right can break</h4><div class="sv"><div class="vz vz-k-compare mini"><div class="vz-compare"><div class="vz-side bad"><span class="lab">Static output</span><span class="big">Looks similar</span><span>A resting view can hide missing relationships and dependencies.</span></div><div class="vz-side accent"><span class="lab">Edited asset</span><span class="big">Behavior differs</span><span>Resizing or actuating can reveal structural problems.</span></div></div></div></div><p class="idea">A rendered match does not establish that the underlying design relationships are correct.</p></article><article class="slide"><div class="sn"><span class="num">3/6</span> Method</div><h4>A shared map of the field</h4><div class="sv"><div class="vz vz-k-flow mini"><div class="vz-flow col"><div class="vz-stage"><div class="vz-node"><b>Represent</b><span>Describe geometry, appearance, or behavior.</span></div></div><div class="vz-arrow" aria-hidden="true">&darr;</div><div class="vz-stage"><div class="vz-node accent"><b>Generate or edit</b><span>Learn or optimize executable programs.</span></div></div><div class="vz-arrow" aria-hidden="true">&darr;</div><div class="vz-stage"><div class="vz-node"><b>Execute</b><span>A host system produces or updates content.</span></div></div><div class="vz-arrow" aria-hidden="true">&darr;</div><div class="vz-stage"><div class="vz-node"><b>Evaluate</b><span>Test outputs and behavior under changes.</span></div></div></div></div></div><p class="idea">The taxonomy treats executable descriptions as the central object, rather than rendered outputs alone.</p></article><article class="slide"><div class="sn"><span class="num">4/6</span> The trick</div><h4>Test intent after edits</h4><div class="sv"><div class="vz vz-k-grid mini"><div class="vz-grid" style="grid-template-columns:repeat(4,minmax(0,22px))"><span class="vz-cell on"></span><span class="vz-cell on"></span><span class="vz-cell off"></span><span class="vz-cell on"></span><span class="vz-cell on"></span><span class="vz-cell hot"></span><span class="vz-cell off"></span><span class="vz-cell on"></span></div></div></div><p class="idea">Evaluate both the requested edit and whether untouched properties remain intact.</p></article><article class="slide"><div class="sn"><span class="num">5/6</span> Result</div><h4>A broad, uneven landscape</h4><div class="sv"><div class="vz vz-k-rows mini"><div class="vz-rows"><div class="vz-row"><span class="tag">Datasets</span><span>The authors catalog 50 datasets.</span></div><div class="vz-row accent"><span class="tag">Benchmarks</span><span>The authors catalog 71 benchmarks.</span></div><div class="vz-row bad"><span class="tag">Comparison</span><span>Execution filtering and extra target cues can affect reported scores.</span></div><div class="vz-row bad"><span class="tag">Comparison</span><span>Shared templates and geometric normalization can also affect scores.</span></div><div class="vz-foot">Reported scores may reflect different evaluation conditions.</div></div></div></div><p class="idea">Benchmark counts alone do not make results comparable; evaluation conditions matter.</p></article><article class="slide"><div class="sn"><span class="num">6/6</span> Limits</div><h4>Running is not being right</h4><div class="sv"><div class="vz vz-k-rows mini"><div class="vz-rows"><div class="vz-row bad"><span class="tag">Execution</span><span>Runnable code is not necessarily correct geometry.</span></div><div class="vz-row bad"><span class="tag">Visual feedback</span><span>A front view can hide a depth offset.</span></div><div class="vz-row accent"><span class="tag">Repair</span><span>Reliable fixes may need targeted probes or kernel queries.</span></div><div class="vz-foot">The authors identify evaluation and model capabilities as open challenges.</div></div></div></div><p class="idea">Execution and visual inspection alone do not verify geometry or preserve dependencies.</p></article></div></section></section><aside class="rail"><h2>Trending this fortnight</h2><ol class="trend"><li><span class="rk">1</span><div><a href="#">Vidu S3: Real-Time Interaction, Editing, and Code-Driven Gaming</a><span class="why">209 upvotes · in 1 AI;DR story</span><span class="org">Tsinghua University</span></div></li><li><span class="rk">2</span><div><a href="#">Qwen-SVG: Unified Vision-Language-Audio Generation via Pure Code Representation</a><span class="why">72 upvotes · #1 on Hugging Face trending</span><span class="org">Qwen</span></div></li><li><span class="rk">3</span><div><a href="#">3D Coding: Foundations, Representations, Methods, Benchmarks, and Applications</a><span class="why">138 upvotes · #25 on Hugging Face trending</span><span class="org">Halley-Lab</span></div></li><li><span class="rk">4</span><div><a href="#">Lento 1.0: Unlocking Real-time Generalist Robot-Use Agents via Minimal-Complete Interfaces</a><span class="why">43 upvotes</span><span class="org">RLinf</span></div></li><li><span class="rk">5</span><div><a href="#">Code as Pixels: Language Model Programs for Better Image Diffusion</a><span class="why">41 upvotes · #14 on Hugging Face trending</span><span class="org">USC Physical Superintelligence (PSI) Lab</span></div></li><li><span class="rk">6</span><div><a href="#">Coding2Anything</a><span class="why">194 upvotes</span><span class="org">OpenDCAI</span></div></li><li><span class="rk">7</span><div><a href="#">Armil: Verifiable Recursive Self-Improvement of AI Infrastructure</a><span class="why">in 1 AI;DR story · 13 upvotes</span><span class="org">INTOSYN AI Labs</span></div></li><li><span class="rk">8</span><div><a href="#">PyRUA-Coder 1.0: Towards a Real-Time Open-World Robot-Use Agent</a><span class="why">98 upvotes</span><span class="org">DAGroup-PKU</span></div></li><li><span class="rk">9</span><div><a href="#">Object Anchor:Scaling Instance-Centric Generative Video Rendering</a><span class="why">95 upvotes</span><span class="org">GenuX</span></div></li><li><span class="rk">10</span><div><a href="#">Understanding and Harnessing Latent Knowledge in Large Foundation Models</a><span class="why">90 upvotes</span><span class="org">National University of Singapore</span></div></li></ol><h2>Models with a paper</h2><ul class="models"><li><b>GensPI/Vidu-S3</b><span>Vidu S3</span></li><li><b>GenuX-Tech/object-anchor</b><span>Object Anchor</span></li><li><b>TaobaoTmall-AlgorithmProducts/WearAct-480p</b><span>WearAct</span></li><li><b>TencentARC/WorldRender</b><span>WorldRender</span></li><li><b>RLinf/Lento-1.0</b><span>Lento 1.0</span></li></ul></aside></div><section class="earlier"><h2>Earlier picks</h2><div class="three"><article><div class="date">Sunday, December 13, 2026</div><h3>PyRUA-Coder 1.0: Towards a Real-Time Open-World Robot-Use Agent</h3><div class="sv"><div class="vz vz-k-flow mini"><div class="vz-flow col"><div class="vz-stage"><div class="vz-node"><b>Observe</b><span>Camera feeds and robot state enter the agent.</span></div></div><div class="vz-arrow" aria-hidden="true">&darr;</div><div class="vz-stage"><div class="vz-node accent"><b>Code as Action</b><span>Python expresses motions, checks, loops, and geometry.</span></div></div><div class="vz-arrow" aria-hidden="true">&darr;</div><div class="vz-stage"><div class="vz-node"><b>Execute</b><span>One Robot API runs the cell on an embodiment.</span></div></div><div class="vz-arrow" aria-hidden="true">&darr;</div><div class="vz-stage"><div class="vz-node good"><b>Transfer</b><span>The same policy runs zero-shot on unseen robots.</span></div></div></div></div></div><p>The paper shows that code plus residual context can support real-time, open-world robot use with lower token use and strong zero-shot transfer.</p><a class="more" href="#">7 slides &rarr;</a></article><article><div class="date">Saturday, December 12, 2026</div><h3>Understanding and Harnessing Latent Knowledge in Large Foundation Models</h3><div class="sv"><div class="vz vz-k-flow mini"><div class="vz-flow"><div class="vz-stage"><div class="vz-node"><b>Learn</b><span>Information and regularities enter through prior learning.</span></div></div><div class="vz-arrow" aria-hidden="true">&rarr;</div><div class="vz-stage"><div class="vz-node accent"><b>Access</b><span>Task and access conditions shape what can be expressed.</span></div></div><div class="vz-arrow" aria-hidden="true">&rarr;</div><div class="vz-stage"><div class="vz-node"><b>Use</b><span>The model may or may not use it to answer.</span></div></div></div></div></div><p>The paper defines latent knowledge in large foundation models and reviews how to detect, access, validate, and reuse it.</p><a class="more" href="#">6 slides &rarr;</a></article><article><div class="date">Friday, December 11, 2026</div><h3>CausalViT: A Native Causal Vision Encoder at Million-Token Scale</h3><div class="sv"><div class="vz vz-k-flow mini"><div class="vz-flow"><div class="vz-stage"><div class="vz-node"><b>Image or video</b><span>Frames become visual tokens.</span></div></div><div class="vz-arrow" aria-hidden="true">&rarr;</div><div class="vz-stage"><div class="vz-node accent"><b>CausalViT</b><span>Builds spatial and temporal features.</span></div></div><div class="vz-arrow" aria-hidden="true">&rarr;</div><div class="vz-stage"><div class="vz-node"><b>Language model</b><span>Uses the visual features for multimodal tasks.</span></div></div></div></div></div><p>The authors introduce CausalViT, a causal vision encoder that handles millions of visual tokens with constant history memory and strong image and video performance.</p><a class="more" href="#">5 slides &rarr;</a></article></div></section></main><p class="proto-note">Prototype A. Real data from 2026-12-14: the live pick, its generated deck, the unit 2 trend replay and Papers with Code model links.</p>
+</body>
+</html>
