@@ -3751,7 +3751,7 @@ call, so it adds no `algorithm.ts` entry.
   <paper>=<status id>` attaches a thread, `--pwc <paper>=<id>` names a paper with
   no arXiv id).
 - **Thumbnails.** `papers.thumbnail_url`, `thumbnail_source` (`figure`, `hf`
-  or `repo`) and `thumbnail_at` (0107). Best source first: the first real
+  or `repo`) and `thumbnail_at` (0108). Best source first: the first real
   figure of the arXiv HTML page (`worker/papers/thumbnail.ts`, read from the
   `fulltext` fetch the dossier already makes, no extra request); then the Hugging
   Face social card, kept only when one HEAD says 200 (one subrequest from the

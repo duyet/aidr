@@ -1078,7 +1078,7 @@ manual `DELETE` or `UPDATE`):
 - Rollback: roll the Worker back, then `DROP TABLE IF EXISTS item_tags;`.
   The backfill script rebuilds every row from `items`.
 
-## 0107_paper_thumbnails.sql
+## 0108_paper_thumbnails.sql
 
 - Change: adds `papers.thumbnail_url`, `thumbnail_source` ('figure', 'hf' or
   'repo') and `thumbnail_at`. The `paper-dossier` step writes them (a paper's
