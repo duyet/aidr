@@ -14,12 +14,8 @@ struct PaperCard: View {
         opener?.open(.paper(date: paper.date))
       } label: {
         HStack(spacing: Spacing.md) {
-          Image(systemName: "doc.text.magnifyingglass")
-            .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(Palette.signalInk)
-            .frame(width: 40, height: 40)
-            .background(Palette.signal, in: RoundedRectangle(cornerRadius: Radius.picture, style: .continuous))
-            .accessibilityHidden(true)
+          PaperThumbView(spec: paper.thumb, radius: Radius.mark * 2)
+            .frame(width: 72)
           VStack(alignment: .leading, spacing: 2) {
             Text(lang.pick("Paper trong ngày", "Paper of the day"))
               .font(.inter(12.5, .semibold, relativeTo: .caption))

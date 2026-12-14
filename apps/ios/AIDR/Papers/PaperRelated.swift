@@ -70,7 +70,7 @@ struct PaperCatalogList: View {
       PaperSectionTitle(text: title)
       ForEach(Array(papers.enumerated()), id: \.element.id) { index, paper in
         NavigationLink(value: Route.paperListing(paper)) {
-          PaperRow(title: paper.title, detail: Self.detail(paper, lang: lang), symbol: nil)
+          PaperRow(title: paper.title, detail: Self.detail(paper, lang: lang), symbol: nil, thumb: paper.thumb)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -105,6 +105,9 @@ struct PaperListingScreen: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.sm) {
+        PaperThumbView(spec: paper.thumb, maxPixel: ImagePipeline.card)
+          .frame(maxWidth: .infinity)
+          .padding(.bottom, Spacing.xs)
         HStack(spacing: Spacing.sm) {
           Text(paper.shortDate(lang))
           if paper.upvotes > 0 {
@@ -193,11 +196,11 @@ private struct PaperMoreList: View {
     switch item {
     case .listing(let paper):
       NavigationLink(value: Route.paperListing(paper)) {
-        PaperRow(title: paper.title, detail: PaperCatalogList.detail(paper, lang: lang), symbol: nil)
+        PaperRow(title: paper.title, detail: PaperCatalogList.detail(paper, lang: lang), symbol: nil, thumb: item.thumb)
       }
     case .pick(let paper):
       NavigationLink(value: Route.paper(date: paper.date)) {
-        PaperRow(title: paper.title(lang), detail: paper.shortDate(lang), symbol: nil)
+        PaperRow(title: paper.title(lang), detail: paper.shortDate(lang), symbol: nil, thumb: item.thumb)
       }
     }
   }
@@ -220,9 +223,10 @@ private struct PaperRow: View {
   let title: String
   let detail: String?
   let symbol: String?
+  var thumb: PaperThumbSpec?
 
   var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
+    HStack(alignment: thumb == nil ? .firstTextBaseline : .center, spacing: Spacing.md) {
       if let symbol {
         Image(systemName: symbol)
           .font(.system(size: 13, weight: .medium))
@@ -242,6 +246,10 @@ private struct PaperRow: View {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
+      if let thumb {
+        PaperThumbView(spec: thumb)
+          .frame(width: 72)
+      }
       Image(systemName: "chevron.right")
         .font(.system(size: 12, weight: .semibold))
         .foregroundStyle(Palette.mutedForeground)

@@ -111,6 +111,9 @@ private struct PaperHeader: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
+      PaperThumbView(spec: paper.thumb, maxPixel: ImagePipeline.card)
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, Spacing.xs)
       HStack(spacing: Spacing.sm) {
         Text(TodayFormat.dayTitle(paper.date, lang: lang) ?? paper.date)
         Text("Preprint")
@@ -232,7 +235,7 @@ private struct PaperArchive: View {
           .padding(.bottom, Spacing.xs)
         ForEach(Array(papers.enumerated()), id: \.element.id) { index, paper in
           NavigationLink(value: Route.paper(date: paper.date)) {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
+            HStack(alignment: .center, spacing: Spacing.md) {
               Text(paper.shortDate(lang))
                 .font(.mono(12, weight: .medium))
                 .foregroundStyle(Palette.mutedForeground)
@@ -242,6 +245,8 @@ private struct PaperArchive: View {
                 .foregroundStyle(Palette.foreground)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
+              PaperThumbView(spec: paper.thumb)
+                .frame(width: 72)
               Image(systemName: "chevron.right")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Palette.mutedForeground)

@@ -122,6 +122,9 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
   public var titleVi: String?
   public var authors: [String]
   public var paperUrl: String
+  /// The paper's picture: a path on the server's proxy. Nil when it has none
+  /// and from an older server; the screens draw a tile then.
+  public var thumbnailUrl: String?
   public var explainerEn: PaperExplainer?
   public var explainerVi: PaperExplainer?
   /// Published AI;DR stories that link or name the paper; empty on older servers.
@@ -132,7 +135,7 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
   public var id: String { date }
 
   enum CodingKeys: String, CodingKey {
-    case date, itemId, paperId, title, titleVi, authors, paperUrl, explainerEn, explainerVi, relatedNews, models
+    case date, itemId, paperId, title, titleVi, authors, paperUrl, thumbnailUrl, explainerEn, explainerVi, relatedNews, models
   }
 
   public init(from decoder: Decoder) throws {
@@ -144,6 +147,7 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
     titleVi = try c.decodeIfPresent(String.self, forKey: .titleVi).flatMap { $0.isEmpty ? nil : $0 }
     authors = (try? c.decodeIfPresent([String].self, forKey: .authors)) ?? []
     paperUrl = try c.decode(String.self, forKey: .paperUrl)
+    thumbnailUrl = try? c.decodeIfPresent(String.self, forKey: .thumbnailUrl)
     explainerEn = try? c.decodeIfPresent(PaperExplainer.self, forKey: .explainerEn)
     explainerVi = try? c.decodeIfPresent(PaperExplainer.self, forKey: .explainerVi)
     relatedNews = (try? c.decodeLossy(PaperStory.self, forKey: .relatedNews)) ?? []
@@ -184,6 +188,8 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
   }
 
   public var paperURL: URL? { Self.webURL(paperUrl) }
+
+  public var thumbnailURL: URL? { PaperThumbnail.url(thumbnailUrl) }
 
   public func shareURL(_ lang: Lang) -> URL? {
     URL(string: "https://aidr.today/papers/\(date)?lang=\(lang.rawValue)")
@@ -238,13 +244,15 @@ public struct PaperListing: Decodable, Sendable, Hashable, Identifiable {
   /// "hf-daily", "hf-trending", "arxiv".
   public var sources: [String]
   public var paperUrl: String
+  /// The paper's picture: a path on the server's proxy, or nil.
+  public var thumbnailUrl: String?
   public var relatedNews: [PaperStory]
   public var models: [PaperModel]
 
   public var id: String { paperId }
 
   enum CodingKeys: String, CodingKey {
-    case paperId, title, authors, listedOn, upvotes, sources, paperUrl, relatedNews, models
+    case paperId, title, authors, listedOn, upvotes, sources, paperUrl, thumbnailUrl, relatedNews, models
   }
 
   public init(from decoder: Decoder) throws {
@@ -256,11 +264,14 @@ public struct PaperListing: Decodable, Sendable, Hashable, Identifiable {
     upvotes = (try? c.decodeIfPresent(Int.self, forKey: .upvotes)) ?? 0
     sources = (try? c.decodeIfPresent([String].self, forKey: .sources)) ?? []
     paperUrl = try c.decode(String.self, forKey: .paperUrl)
+    thumbnailUrl = try? c.decodeIfPresent(String.self, forKey: .thumbnailUrl)
     relatedNews = (try? c.decodeLossy(PaperStory.self, forKey: .relatedNews)) ?? []
     models = (try? c.decodeLossy(PaperModel.self, forKey: .models)) ?? []
   }
 
   public var paperURL: URL? { PaperOfDay.webURL(paperUrl) }
+
+  public var thumbnailURL: URL? { PaperThumbnail.url(thumbnailUrl) }
 
   public func authorLine(_ lang: Lang, shown: Int = 3) -> String? {
     PaperOfDay.authorLine(authors, lang, shown: shown)
