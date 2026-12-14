@@ -1,6 +1,6 @@
 # Timeline modes, a personal timeline, and notifications that follow
 
-Status (2026-12-14, ecb98a80): PARTIAL. Web menu, `interests.json` timelines and the push backend shipped; iPhone notification plan, settings and analytics are open.
+Status (2026-12-14, chore/plans-sweep): PARTIAL. Web menu, `interests.json` timelines, the push backend and the analytics pair shipped (U5 on this branch, sweep); iPhone notification plan and settings (U3, U4) are open behind feat/ios-phase0.
 
 Item status (2026-12-14):
 - DONE: U0 12-topic table on iPhone: `ReaderInterest.swift` (17 topics), `InterestTableTests.swift`.
@@ -8,7 +8,7 @@ Item status (2026-12-14):
 - DONE: U2 web masthead menu: `header/TimelineMenu.tsx` (2f6643e5, W2 variant).
 - OPEN: U3 iPhone NotifyPlan, NotifyBudget, paper and models kinds: blocked: overlaps unmerged feat/ios-phase0 (keep/discard is an owner call, see branch-triage).
 - OPEN: U4 iPhone settings, launch on Today, route: blocked: overlaps unmerged feat/ios-phase0 (keep/discard is an owner call, see branch-triage).
-- PARTIAL: U5 analytics pair: web has `timeline_menu` placement; no `timeline_switch` event; `notify_toggle` takes 4 kinds.
+- DONE: U5 analytics pair: 2ba4394a (sweep) adds `timeline_switch` and the paper and models notify kinds on the web and iOS lists, and the `TimelineMenu` track call.
 - DONE: U6 push backend follows the choice: migration 0091_push_device_topics, `push/jobs.ts`; `PUSH_ENABLED` still off.
 - OPEN: U7 amend plan 005: part of ios-improve 005; needs U3 first.
 - OPEN: U8 likes suggest a topic, U9 scope Feed: marked later; gated on `timeline_switch` data.

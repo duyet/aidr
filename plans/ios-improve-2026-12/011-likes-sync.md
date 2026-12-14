@@ -1,6 +1,6 @@
 # Plan 011: A signed-in reader's likes on the iPhone are votes on aidr.today, set idempotently through a REST route
 
-Status (2026-12-14, ecb98a80): OPEN. No vote or like route under `apps/web/src/routes/api`; `StoryLikes.swift` is local only; the Clerk/Account lane has merged, so Part B is unblocked once Part A ships.
+Status (2026-12-14, chore/plans-sweep): PARTIAL. Part A shipped: 9936c580 adds an idempotent PUT and GET `/api/votes`. Part B (iOS `LikeSync`) is open; `StoryLikes.swift` is still local only.
 
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the

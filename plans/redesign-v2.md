@@ -1,11 +1,10 @@
 # Redesign v2
 
-Status (2026-12-14, ecb98a80): PARTIAL. Waves 0-2 shipped in cf510082 (layout, accent, infinite days, TabBar, PhoneMenu, StoryEndCard); phases 3 and 4 are not built.
+Status (2026-12-14, chore/plans-sweep): DONE. Waves 0-2 shipped in cf510082 (layout, accent, infinite days, TabBar, PhoneMenu, StoryEndCard). "Phases 3 and 4" belong to the iOS redesign, not this web plan. Decision 1 (Vietnamese category names) stays an owner decision.
 
 Item status (2026-12-14):
 - DONE: Waves 0-2: cf510082; `prefs.ts` (`layout`, `accent`, `infiniteDays`, `feedDays`), `header/LayoutSwitch.tsx`, `prefs/Customize.tsx`, `StoryEndCard`.
 - OWNER-ONLY: Decision 1 Vietnamese category names in the UI: "the owner decides later"; names stay English.
-- OPEN: Phases 3 and 4 (Ask and search, habit surfaces): sequenced after phases 1 and 2; both L.
 
 Approved by the owner on 2026-11-16. Reference prototype: `plans/redesign-v2/reference.html` (open it in a browser; also at https://anyrouter.dev/a/LcBwCXK3Mi98Fewf, private). It has a tab per page and the layout, language, mode, accent and customize controls are live. The prototype is throwaway. This file is the spec.
 

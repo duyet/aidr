@@ -1,6 +1,6 @@
 # Prompt ledger, December 2026
 
-Status (2026-12-14, ecb98a80): PARTIAL. Most prompts are done; open items are iOS (iPad, share extension, on-device AI), small automation jobs and owner-only items.
+Status (2026-12-14, chore/plans-sweep): PARTIAL. Most prompts are done; open items are iOS (iPad, share extension, on-device AI) and owner-only items; the owner-queue job and the daily code-review step landed on this branch (sweep).
 
 Item status (2026-12-14):
 - DONE: W01-W06, W08-W10, W12, W14-W17, W19-W26, W28, W29, W32-W39, W42 and I01, I02, I04, I05, I07, I10-I30, I35: evidence in the ledger (spot-checked).
@@ -22,8 +22,8 @@ Item status (2026-12-14):
 - OWNER-ONLY: X01 other repos: not in this repo.
 - DONE: Automation: deploy-lag live-smoke check, `local:lanes` watch and `sweep` subcommand, `local:release` job.
 - OWNER-ONLY: Automation Stop hook `session-end-check.sh`: needs a tracked `.claude/settings.json` (Claude Code config change).
-- OPEN: Automation `local:owner-queue` weekly digest: no job in `.herdr-desk.json`.
-- OPEN: Automation daily `/code-review` step 0 in the issue-loop playbook: no hit in `playbook.md`.
+- DONE: Automation `local:owner-queue` weekly digest job (373113d4, sweep).
+- DONE: Automation daily `/code-review` step 0 in the issue-loop playbook (6231ae0d, sweep).
 - OWNER-ONLY: Automation prompt-ledger extractor and monthly job: reads private prompt logs.
 - SUPERSEDED: Automation routing lines in AGENTS.md: chore/no-prose-2026-12 moved rules into checks.
 - DONE: Re-prompt lanes A, B, C, E; lane D OWNER-ONLY (W31); lanes F, G, H, I OPEN (I31, I09, I08, I03 iOS half).

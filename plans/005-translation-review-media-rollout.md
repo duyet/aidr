@@ -1,6 +1,6 @@
 # 005 — Translation review + migration rollout
 
-Status (2026-12-14, ecb98a80): PARTIAL. Migrations 0023-0025 landed and `ITEM_BIND_ARITY` is 22, but the reviewer is off (`TRANSLATION_REVIEW_ENABLED = "false"`, `wrangler.toml:358`, since 2026-10-13; still off per pipeline-health).
+Status (2026-12-14, chore/plans-sweep): OWNER-ONLY. All code landed (migrations 0023-0025, `ITEM_BIND_ARITY` 22); the reviewer is off (`TRANSLATION_REVIEW_ENABLED = "false"`, `wrangler.toml:358`) and enabling it and the remote apply and verify are owner steps.
 
 Item status (2026-12-14):
 - DONE: 0023 translation reviews: `0023_translation_reviews.sql`, `migration-0023.test.ts`, `translation-review*.ts`.

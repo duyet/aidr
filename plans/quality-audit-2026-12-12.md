@@ -1,6 +1,6 @@
 # Content quality audit, 2026-12-12
 
-Status (2026-12-14, ecb98a80): PARTIAL. Five findings fixed (TL;DR grounding, byline summaries, Techmeme strips, paper explainer, Comfy repacks); the rest are prompt, ranking or product calls.
+Status (2026-12-14, chore/plans-sweep): PARTIAL. Seven findings fixed (adds the empty English summary F2 and the English copy of Vietnamese-source stories F8, on this branch, sweep); the rest are prompt, ranking or product calls.
 
 Item status (2026-12-14):
 - DONE: F1 TL;DR closer grounding, VI bullet length, review voice and length: 43f4e89b, `worker/tldr-grounding.ts`.
@@ -8,12 +8,12 @@ Item status (2026-12-14):
 - DONE: F3 Techmeme lead credit strip: 90f79c3f, `stripLeadingCredit`.
 - DONE: F6 Techmeme "(Outlet)" title strip; F9 VI paper explainer rejects English "abstract"; F10 `-Comfy` repacks.
 - OPEN: F1 prompt change (allow one sentence, ban "signals" frames): prompt change; blocked on a bench key.
-- OPEN: F2 EN card shows the raw tagline for an empty `summary_en`: `worker/en-summary.ts:13-17` still falls back.
+- DONE: F2 empty English summary: 1a2903c8 (sweep), a story marked as having no text shows no English summary.
 - OPEN: F4 VI title over 80: second repair or cap 90.
 - OPEN: F5 VI noun-stack examples in `VI_STYLE`: prompt change; blocked on a bench key.
 - OPEN: F6 EN title length: `EN_TITLE_MAX_CHARS` unused (`summary-budget.ts:12`); a product call.
 - OPEN: F7 cluster cap on Telegram highlights, cross-aggregator same-story check: touches clustering and ranking.
-- OPEN: F8 Vietnamese-source stories shown to English readers: `feed-queries.ts` joins only the `vi` translation.
+- DONE: F8 English copy of Vietnamese-source stories: 0bdd0426 (sweep) serves the stored English translation.
 - OPEN: F9 pick quality and "result" restating the abstract: prompt or ranking judgement.
 - IN FLIGHT: F10 model-release list gaps: `feat/model-benchmarks` and the Epoch history lane.
 - OWNER-ONLY: `clean-stored-titles.ts` run and `agent tldr-regenerate` for the 12-12 digest: remote D1 writes.

@@ -1,17 +1,17 @@
 # iOS Phase 2: Explain and More on this
 
-Status (2026-12-14, ecb98a80): PARTIAL. Server side shipped (W1-W3, W4 mostly); all iPhone units, the review script and the flag flip are open. `EXPLAIN_ENABLED` is off.
+Status (2026-12-14, chore/plans-sweep): PARTIAL. Server side shipped (W1-W4) and the review script is on this branch (sweep); all iPhone units (I1-I4) are open; scoring on device and the flag flip are owner-only. `EXPLAIN_ENABLED` is off.
 
 Item status (2026-12-14):
 - DONE: W1 schema and types: 73352eb4, migration 0092, `src/lib/explain.ts`, `worker/explain/parse.ts`.
 - DONE: W2 explain step: 1f271b50, wired in `workflow.ts:354`; `algorithm.ts` entry at line 128; flag off.
 - DONE: W3 related step: aba8808e, `worker/related/{match,step}.ts`, `scripts/review/related.ts`.
-- PARTIAL: W4 story/feed JSON and reports: 94229b6c; missing the `explain_feedback` event in `events.ts` and explain/related assertions in `-api-contract.test.ts`.
+- DONE: W4 story/feed JSON and reports: 94229b6c; `explain_feedback` event 75fcede4 (sweep); the explain and related assertions are in `-api-explain-contract.test.ts`.
 - OPEN: I1 AIDRKit types, chain, checks: no Explain*.swift in AIDRKit.
 - OPEN: I2 on-device and fixture providers: `apps/ios/AIDR/Story/Explain/` does not exist.
 - OPEN: I3 Explain on the story page: `StoryExplain.swift`, `AIAnswerCard.swift`, `ExplainJourneyTests.swift` missing.
 - OPEN: I4 More on this on the story page: `StoryMoreOnThis.swift` missing; server already serves `related`.
-- OPEN: R1 review script (`scripts/review/explain.ts`, `aidr-explain-review` skill) is missing.
+- DONE: R1 review script and `.agents/skills/aidr-explain-review`: 521ad1fe (sweep).
 - OWNER-ONLY: R1 scoring on an Apple Intelligence iPhone, then `EXPLAIN_ENABLED = "1"`.
 - OPEN: D1 DESIGN.md notes: wait on I1-I4.
 

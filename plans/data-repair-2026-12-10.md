@@ -1,6 +1,6 @@
 # Data repair plan, 2026-12-10 (read-only first pass)
 
-Status (2026-12-14, ecb98a80): PARTIAL. 728/733 unmerge applied 2026-12-10; the 791/797 guard and fixtures are on master; remote D1 applies and the 790 fixture fix remain.
+Status (2026-12-14, chore/plans-sweep): PARTIAL. 728/733 unmerge applied 2026-12-10; the 791/797 guard and fixtures are on master; the unmerge-790 fixture is fixed on this branch (9f814efd, sweep); remote D1 applies stay owner-only.
 
 Item status (2026-12-14):
 - DONE: #728/#733 unmerge-728 and gate-split applied 2026-12-10 13:47 UTC; dry runs are all `noop:already-unmerged`.
@@ -9,7 +9,7 @@ Item status (2026-12-14):
 - DONE: #797 decisions file: `scripts/fixtures/unmerge-797/decisions.json` (20 entries) and a fixtures test.
 - PARTIAL: #793 labels: 260 `sameAs` labels for 134 stories; about 126 stay unlabelled and hidden; 3 intentional holds need the owner.
 - OWNER-ONLY: #791/#793/#797 `unmerge --dangling` apply: remote D1 write; Time Travel bookmark first.
-- OPEN: unmerge-790 fixture: `scripts/fixtures/unmerge-790/pairs.json:1009` still has `"distinct": true` for eed67d86 (live as 4228cb91); must be fixed before any apply.
+- DONE: unmerge-790 fixture: the eed67d86 pair now points at its live story 4228cb91 (9f814efd, sweep). The 790 apply stays OWNER-ONLY (next item).
 - OWNER-ONLY: unmerge-790 and unmerge-749 apply: held; need fresh approval and hand-read labels.
 - OWNER-ONLY: #728 foreign-media hand check: about 41 leading stories to review by hand.
 

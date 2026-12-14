@@ -1,22 +1,22 @@
 # Reader length, summary versions, ratings, and one report flow
 
-Status (2026-12-14, ecb98a80): PARTIAL. Server P1-P4 shipped (shared length rule, summary-lengths step, API versions, reader reports); repairs, judge, intake and every client unit are open; `SUMMARY_LENGTHS_ENABLED` is off.
+Status (2026-12-14, chore/plans-sweep): PARTIAL. Server P1-P5 shipped (repairs from reports and the issue-loop intake are on this branch, sweep); web, extension and the iOS kit are done except the analytics events and the MediaReporter swap; I2 waits on feat/ios-phase0; the judge and the flag are owner-only. `SUMMARY_LENGTHS_ENABLED` is off.
 
 Item status (2026-12-14):
 - DONE: P1 shared length rule: 244fc75a, `src/lib/summary-length.ts`, fixtures.
 - DONE: P2 summary-lengths step: e089bd69, migration 0093, `worker/summary-lengths/`, ALGORITHM 9c, EN+VI `algorithm.ts` entry; flag off (`wrangler.toml:422`).
 - DONE: P3 API sends versions: `routes/api/feed.ts`, `story.$id.ts`, contract tests.
 - DONE: P4 reader reports table and route: c3ed5317, migration 0094, `worker/reader-reports.ts`, admin `reports` route.
-- OPEN: P5 repairs from reports: no `summary-lengths/repair.ts`, no `POST /api/admin/summaries/regenerate`.
+- DONE: P5 repairs from reports: b568f284 (sweep), with an EN and VI `algorithm.ts` entry.
 - OWNER-ONLY: P6 offline judge (`scripts/summary-eval.ts`): needs `NEWS_ADMIN_TOKEN` against production; not built.
-- OPEN: P7 issue-loop intake: `issue-loop.mjs` has no reader-report intake.
-- OPEN: W1 web length pref: no `summaryLength` in `prefs.ts`.
-- OPEN: W2 report sheet, Useful? pair, events: no `ReportSheet.tsx`, no `summary_length_set` or `summary_rate`.
-- OPEN: E1 extension: no `summaryLength` in `settings.js`.
-- OPEN: I1 iOS kit: no `summaryLength` in `ReaderPrefs.swift`; `MediaReport.swift` is still the old reporter.
+- DONE: P7 issue-loop intake of reader reports: 53d38733 (sweep).
+- DONE: W1 web length pref: beb50293 (sweep).
+- DONE: W2 report sheet, Useful? pair and rating events: c58889c9 (sweep), without the free-text field, which waits on owner decision 4.
+- DONE: E1 extension length setting and Report link: 2d73d631 (sweep).
+- PARTIAL: I1 iOS kit: 201fac8a (sweep) adds the types, the pick and the v2 report body; the analytics events and the `MediaReporter` swap wait on feat/ios-phase0 (`StoryDetail.swift` and `StoryScreen.swift` are in its diff).
 - OPEN: I2 iOS app: blocked: overlaps unmerged feat/ios-phase0 (keep/discard is an owner call, see branch-triage). Needs I1.
 - OWNER-ONLY: Turn on `SUMMARY_LENGTHS_ENABLED`: after 2 days of rows and a P6 pass; needs a `/changelog` entry and the aidr-release flow.
-- OWNER-ONLY: Owner decisions 4-9: free-text feedback and privacy text, `NEWS_ADMIN_TOKEN` as a GitHub secret, hide threshold, dropping old report tables, default length.
+- OWNER-ONLY: Owner decisions 4-9: approve the reader-report free-text field and its privacy text (decision 4), then `NEWS_ADMIN_TOKEN` as a GitHub secret, hide threshold, dropping old report tables, default length.
 
 Written as: design, 2026-12-12. No app code in this change. Checked against master `edb9020c`, `origin/feat/ios-fb-modes` and `origin/feat/ios-prefs-sync`.
 

@@ -1,6 +1,6 @@
 # Pipeline health, 2026-12-12
 
-Status (2026-12-14, ecb98a80): PARTIAL. Healthy at write time; two code fixes shipped; the cluster gate check and the TL;DR chain are open, the rest is owner-only.
+Status (2026-12-14, chore/plans-sweep): PARTIAL. Healthy at write time; code fixes shipped, the cluster gate is now verifiable (008c1557, sweep); the TL;DR chain is in flight, the rest is owner-only.
 
 Item status (2026-12-14):
 - DONE: Verdict and #1296: issue closed.
@@ -9,7 +9,7 @@ Item status (2026-12-14):
 - DONE: backfill-translate "kept the stored text": `worker/ingest/backfill.ts:59`, 7d982e1b.
 - OWNER-ONLY: Gemma heads translate chain (32% served, 26 s wait): same call as model-prompt-upgrade decision 1.
 - DONE: Cluster chain timeout, glm second id: removed in 6f5c014d.
-- OPEN: Cluster-unrelated gate not verifiable: `agent audit` does not print `stats.clusterGate`.
+- DONE: Cluster-unrelated gate verifiable: `agent audit` prints `clusterGate` (008c1557, sweep).
 - IN FLIGHT: TL;DR is a one-id chain: `fix/tldr-chain` lane.
 - OWNER-ONLY: Translation QA review paused: needs `ANYROUTER_LOCAL_API_KEY`, or keep it off.
 - OWNER-ONLY: techcrunch-ai fails every run: disable it in the catalog (needs a migration) or choose another feed.

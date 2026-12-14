@@ -1,6 +1,6 @@
 # Personalization: more topics, an interview, and a feed that learns
 
-Status (2026-12-14, ecb98a80): PARTIAL. Web and iOS learning shipped (P1, T1, L1, W1, W2, I1, I2); taste events, the topic re-measure and two web signals are open.
+Status (2026-12-14, chore/plans-sweep): PARTIAL. Web and iOS learning shipped (P1, T1, L1, W1, W2, I1, I2); the taste events are defined but nothing calls them yet (sweep); the topic re-measure and two web signals are open.
 
 Item status (2026-12-14):
 - DONE: P1 theme tags: d19b6da2 (merged da675d04); `score.ts:68`; `algorithm.ts` entry at line 93.
@@ -10,7 +10,7 @@ Item status (2026-12-14):
 - DONE: W2 web interview: 4c0e9547, `components/topics/TasteTest.tsx`.
 - DONE: I1 iOS taste kit: e03f4d4b, `Taste.swift`, `TasteCopy.swift`.
 - DONE: I2 iOS interview: c5801b3b, `TasteTest.swift`, `LearnedTaste.swift`, `TasteJourneyTests.swift`.
-- OPEN: A1 two enum-only taste events: none in `events.ts`; same PR as other `events.ts` edits.
+- PARTIAL: A1 two enum-only taste events: `interview` and `taste_signal` are defined on both lists (18cf1f16, sweep); no call site sends them yet.
 - OPEN: X1 re-measure waiting topics: due about 2026-12-27; re-run `scripts/topic-coverage.ts`.
 - OPEN: Web 15-second read signal and bundle/CSS budget check: listed "not built"; the budget check needs a build.
 - OWNER-ONLY: Decision 2: retire or keep the `news` and `marketing` topics.
