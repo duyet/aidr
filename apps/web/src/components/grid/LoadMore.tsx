@@ -1,5 +1,6 @@
 import { ChevronDown, LoaderCircle } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { track } from "../../lib/analytics/track";
 import {
   type ClerkModule,
   hasClerkSessionCookie,
@@ -36,11 +37,20 @@ function SignedAccess({
   return <>{children(!isLoaded ? "pending" : isSignedIn ? "in" : "out")}</>;
 }
 
-function SignInPrompt({ lang }: { lang: Lang }) {
+export function SignInPrompt({
+  lang,
+  from,
+}: {
+  lang: Lang;
+  from: "grid" | "list";
+}) {
   const { preloadClerk } = useClerkModule();
   const ref = useRef<HTMLDivElement>(null);
   const back = `${window.location.pathname}${window.location.search}`;
-  useEffect(() => ref.current?.focus(), []);
+  useEffect(() => {
+    ref.current?.focus();
+    track("older_days_gated", { from });
+  }, [from]);
   return (
     <section
       ref={ref}
@@ -143,7 +153,9 @@ export function LoadMore({
           inline
         />
       </button>
-      {prompting && access === "out" && <SignInPrompt lang={lang} />}
+      {prompting && access === "out" && (
+        <SignInPrompt lang={lang} from="grid" />
+      )}
     </div>
   );
 }

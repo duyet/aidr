@@ -287,5 +287,13 @@ export const release: Release = {
       },
       commit: "8e16ff34",
     },
+    {
+      kind: "feature",
+      scope: "web",
+      text: {
+        en: "Earlier days on the home page need a free account in every layout, not only the card grid. Signed out, the Older days button asks you to sign in. Today stays open to everyone.",
+        vi: "Các ngày trước trên trang chủ cần tài khoản miễn phí ở mọi kiểu hiển thị, không chỉ lưới thẻ. Khi chưa đăng nhập, nút Ngày cũ hơn sẽ mời bạn đăng nhập. Hôm nay vẫn mở cho mọi người.",
+      },
+    },
   ],
 };

@@ -17,6 +17,7 @@ To add an event, add a row with the product question it answers, call `track()`,
 | `rss_subscribe` | browser | ga4, posthog | `target`: `copy`, `feedly`, `inoreader`, `newsblur`, `feed`<br>`lang`: `vi`, `en` | `apps/web/src/components/subscribe/RssChannel.tsx` | On the RSS tab, which feed language gets copied or opened, and in which reader? |
 | `mcp_install` | browser | ga4, posthog | `target`: `cursor`, `vscode`, `vscode-insiders`, `lmstudio`, `claude-ai`, `claude-code` | `apps/web/src/components/mcp/McpInstallButtons.tsx` | Which MCP client do readers add the AI;DR server to, by deeplink or by copying the URL or command? |
 | `topic_filter` | browser | ga4, posthog | `tag`: feed label<br>`from`: `nav`, `trending`, `search` | `apps/web/src/components/CategoryNav.tsx`<br>`apps/web/src/components/SearchBox.tsx`<br>`apps/web/src/components/TrendingChips.tsx` | Which topics do readers filter by, and from where? |
+| `older_days_gated` | browser | ga4, posthog | `from`: `grid`, `list` | `apps/web/src/components/grid/LoadMore.tsx` | How often does a signed-out reader reach for older days and get the sign-in prompt, in the grid or the list? |
 | `search` | browser | ga4, posthog | `query_len`: integer ≥ 0 | `apps/web/src/components/SearchBox.tsx` | Do readers run a full search? |
 | `tldr_toggle` | browser | ga4, posthog | `view`: `image`, `rows2`, `rows3` | `apps/web/src/components/TldrSection.tsx` | Do readers prefer the image, 2-row or 3-row TL;DR? |
 | `calendar_open` | browser | ga4, posthog | `placement`: `popover`, `sheet` | `apps/web/src/components/header/CalendarButton.tsx` | Do readers browse past editions? |
@@ -82,7 +83,7 @@ GA4 reports a param only after it is registered as a custom dimension, and regis
 | --- | --- | --- | --- |
 | `channel` | Event | `extension`, `telegram`, `email`, `facebook`, `youtube`, `rss`, `share`, `other` | `channel_landing`, `channel_click` |
 | `edge_cache` | Event | `HIT`, `STALE`, `R2`, `MISS`, `none` | `web_vitals` |
-| `from` | Event | `nav`, `trending`, `search` | `topic_filter` |
+| `from` | Event | `nav`, `trending`, `search`, `grid`, `list` | `topic_filter`, `older_days_gated` |
 | `lang` | Event | `vi`, `en` | `channel_click`, `rss_subscribe`, `lang_change` |
 | `media` | Event | `thumb`, `image`, `video` | `media_open` |
 | `metric_name` | Event | `LCP`, `CLS`, `INP`, `FCP`, `TTFB` | `web_vitals` |
