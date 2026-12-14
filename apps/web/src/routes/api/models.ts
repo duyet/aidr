@@ -10,6 +10,7 @@ import {
 import { localeCacheControl } from "../../lib/locale-url";
 import {
   getModelReleases,
+  parseModelReleaseCriteria,
   parseModelReleaseFilter,
 } from "../../lib/model-releases";
 
@@ -51,6 +52,7 @@ export const Route = createFileRoute("/api/models")({
             days,
             before,
             filter: parseModelReleaseFilter(url.searchParams.get("filter")),
+            criteria: parseModelReleaseCriteria(url.searchParams),
             limit: Number.isFinite(limit) ? limit : undefined,
           });
           const policy = localeCacheControl(url.search, MODELS_CACHE_CONTROL);

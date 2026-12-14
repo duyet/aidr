@@ -4,6 +4,7 @@ import { readSession } from "./db";
 import {
   getModelReleases,
   type ModelReleaseFilter,
+  NO_CRITERIA,
   type ModelReleasesResponse,
   parseModelReleaseFilter,
 } from "./model-releases";
@@ -34,6 +35,8 @@ export const fetchModelReleases = createServerFn({ method: "GET" })
         days: null,
         before: before ?? null,
         filter,
+        criteria: NO_CRITERIA,
+        facets: null,
         next_before: null,
         credit: MODEL_HISTORY_CREDIT,
         releases: [],

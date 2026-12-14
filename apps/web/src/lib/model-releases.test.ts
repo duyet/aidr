@@ -10,10 +10,12 @@ import {
   MODEL_RELEASES_PAGE_ROW_LIMIT,
   MODEL_RELEASES_SQL,
   type ModelRelease,
+  NO_CRITERIA,
   type ModelReleaseRow,
   type ModelReleasesResponse,
   modelNamePattern,
   pageByDay,
+  parseModelReleaseCriteria,
   storyNamesModel,
 } from "./model-releases";
 import { buildModelsRssXml, MODELS_RSS_ITEM_LIMIT } from "./model-releases-rss";
@@ -37,6 +39,7 @@ function database() {
   raw.exec(migration("0100_hf_org_avatars.sql"));
   raw.exec(migration("0101_model_release_history.sql"));
   raw.exec(migration("0102_model_anyrouter.sql"));
+  raw.exec(migration("0103_model_announcement.sql"));
   const statement = (sql: string, args: never[] = []) => ({
     bind: (...next: never[]) => statement(sql, next),
     all: async () => ({ results: raw.prepare(sql).all(...args) }),
@@ -360,6 +363,7 @@ function row(over: Partial<ModelReleaseRow>): ModelReleaseRow {
     task: null,
     benchmarks: null,
     source_url: null,
+    announcement_url: null,
     anyrouter_id: null,
     open_weights: null,
     base_model: null,
@@ -531,6 +535,8 @@ describe("buildModelsRssXml", () => {
     days: 14,
     before: null,
     filter: "all",
+    criteria: NO_CRITERIA,
+    facets: null,
     next_before: null,
     credit: MODEL_HISTORY_CREDIT,
     releases: groupModelReleases(
@@ -702,6 +708,177 @@ describe("getModelReleases history pages", () => {
     expect(windowed.days).toBe(14);
     expect(windowed.next_before).toBeNull();
     expect(windowed.releases).toHaveLength(1);
+  });
+});
+
+describe("model release filters", () => {
+  const page = (db: never, opts: Record<string, unknown> = {}) =>
+    getModelReleases(db, { lang: "en", nowMs: NOW_SEC * 1000, ...opts });
+  const crit = (query: string) =>
+    parseModelReleaseCriteria(new URLSearchParams(query));
+  const keys = (r: ModelReleasesResponse) =>
+    r.releases.flatMap((x) => x.models.map((m) => m.key)).sort();
+
+  function catalog() {
+    const { raw, db } = database();
+    const add = (key: string, org: string, set = "") => {
+      release(raw, key, { org, released_at: NOW_SEC - HOUR - keyOrder++ });
+      if (set) flag(raw, key, set);
+    };
+    let keyOrder = 0;
+    add(
+      "gpt",
+      "OpenAI",
+      "params = NULL, context_tokens = 200000, flagship = 1"
+    );
+    add("opus", "Anthropic", "context_tokens = 1000000, flagship = 1");
+    add(
+      "gemma",
+      "Google DeepMind, Google Research",
+      "weights_url = 'https://huggingface.co/google/gemma', params = 27000000000, context_tokens = 131072"
+    );
+    add("gemini", "google", "open_weights = 0, context_tokens = 1048576");
+    add(
+      "qwen-small",
+      "Qwen",
+      "weights_url = 'https://huggingface.co/Qwen/s', params = 7000000000, context_tokens = 32768"
+    );
+    add(
+      "qwen-ft",
+      "acme-labs",
+      "weights_url = 'https://huggingface.co/acme/ft', params = 8000000000, base_model = 'Qwen/s'"
+    );
+    add("hist-open", "Meta AI", "open_weights = 1, params = 70000000000");
+    return { raw, db };
+  }
+
+  it("parses the query and drops what it cannot read", () => {
+    expect(
+      crit(
+        "labs=OpenAI, google ,bad key!,&weights=open&ctx_min=8000&params_max=7.5"
+      )
+    ).toEqual({
+      labs: ["openai", "google"],
+      weights: "open",
+      ctx_min: 8000,
+      ctx_max: null,
+      params_min: null,
+      params_max: 7.5,
+    });
+    expect(crit("weights=free&ctx_min=-3&params_min=abc&params_max=")).toEqual(
+      NO_CRITERIA
+    );
+  });
+
+  it("filters by lab, joining the organization spellings of one lab and several labs", async () => {
+    const { db } = catalog();
+    const google = await page(db, { criteria: crit("labs=google") });
+    expect(keys(google)).toEqual(["gemini", "gemma"]);
+    const two = await page(db, { criteria: crit("labs=google,openai") });
+    expect(keys(two)).toEqual(["gemini", "gemma", "gpt"]);
+    expect(keys(await page(db, { criteria: crit("labs=nobody") }))).toEqual([]);
+  });
+
+  it("filters weights as the kind a reader sees", async () => {
+    const { db } = catalog();
+    const open = await page(db, { criteria: crit("weights=open") });
+    expect(keys(open)).toEqual(["gemma", "hist-open", "qwen-ft", "qwen-small"]);
+    expect(open.releases.every((r) => r.kind === "open-weight")).toBe(true);
+    const closed = await page(db, { criteria: crit("weights=closed") });
+    expect(keys(closed)).toEqual(["gemini", "gpt", "opus"]);
+    expect(closed.releases.every((r) => r.kind === "api")).toBe(true);
+  });
+
+  it("leaves out a model that does not state the spec when a range is set", async () => {
+    const { db } = catalog();
+    expect(keys(await page(db, { criteria: crit("params_min=0") }))).toEqual([
+      "gemma",
+      "hist-open",
+      "qwen-ft",
+      "qwen-small",
+    ]);
+    expect(
+      keys(await page(db, { criteria: crit("params_min=7&params_max=27") }))
+    ).toEqual(["gemma", "qwen-ft", "qwen-small"]);
+    expect(
+      keys(await page(db, { criteria: crit("ctx_min=131072&ctx_max=1000000") }))
+    ).toEqual(["gemma", "gpt", "opus"]);
+    expect(keys(await page(db, { criteria: crit("ctx_max=40000") }))).toEqual([
+      "qwen-small",
+    ]);
+  });
+
+  it("combines with filter and with each other", async () => {
+    const { db } = catalog();
+    const flagshipOpen = await page(db, {
+      filter: "flagship",
+      criteria: crit("ctx_min=500000"),
+    });
+    expect(keys(flagshipOpen)).toEqual(["opus"]);
+    const upstreamOpen = await page(db, {
+      filter: "upstream",
+      criteria: crit("weights=open&params_max=10"),
+    });
+    expect(keys(upstreamOpen)).toEqual(["qwen-small"]);
+    const applied = await page(db, {
+      criteria: crit("labs=google&weights=open"),
+    });
+    expect(applied.criteria).toMatchObject({
+      labs: ["google"],
+      weights: "open",
+    });
+    expect(keys(applied)).toEqual(["gemma"]);
+  });
+
+  it("pages by day through a filter without a gap or a repeat", async () => {
+    const { raw, db } = database();
+    history(raw, [3, 0, 4, 2, 0, 5, 1, 3], (i) => ({
+      org: i % 2 === 0 ? "Lab A" : "Lab B",
+      weights_url: i % 3 !== 0 ? "https://huggingface.co/x/y" : null,
+    }));
+    const criteria = crit("labs=laba&weights=open");
+    const expected = (
+      raw
+        .prepare(
+          "SELECT key FROM model_releases WHERE org = 'Lab A' AND weights_url IS NOT NULL ORDER BY key"
+        )
+        .all() as { key: string }[]
+    ).map((r) => r.key);
+    expect(expected.length).toBeGreaterThan(5);
+    const seen: string[] = [];
+    let before: string | undefined;
+    let pages = 0;
+    do {
+      const res = await page(db, { criteria, limit: 2, before });
+      expect(res.releases.length).toBeGreaterThan(0);
+      seen.push(...res.releases.flatMap((r) => r.models.map((m) => m.key)));
+      before = res.next_before ?? undefined;
+      pages++;
+    } while (before && pages < 20);
+    expect(pages).toBeGreaterThan(1);
+    expect(before).toBeUndefined();
+    expect([...seen].sort()).toEqual(expected);
+    expect(new Set(seen).size).toBe(seen.length);
+  });
+
+  it("sends facets on the first page only", async () => {
+    const { db } = catalog();
+    const first = await page(db, { criteria: crit("weights=closed") });
+    expect(first.facets).toEqual({
+      labs: [
+        { key: "google", name: "Google", count: 2 },
+        { key: "acmelabs", name: "acme-labs", count: 1 },
+        { key: "anthropic", name: "Anthropic", count: 1 },
+        { key: "meta", name: "Meta", count: 1 },
+        { key: "openai", name: "OpenAI", count: 1 },
+        { key: "qwen", name: "Qwen", count: 1 },
+      ],
+      weights: { open: 4, closed: 3 },
+      params: { known: 4, min: 7, max: 70 },
+      context: { known: 5, min: 32768, max: 1048576 },
+    });
+    expect((await page(db, { before: "2026-12-11" })).facets).toBeNull();
+    expect((await page(db, { days: 14 })).facets).toBeNull();
   });
 });
 
