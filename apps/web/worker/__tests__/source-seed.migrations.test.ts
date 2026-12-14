@@ -7,6 +7,7 @@ import { HN_POPULAR_SOURCE } from "../sources/catalog.js";
 import {
   ensureVendorBlogSources,
   resetVendorBlogSeedCache,
+  VENDOR_BLOG_SEED_SQL,
 } from "../sources/seed.js";
 
 const migrationsDir = path.resolve(
@@ -63,7 +64,27 @@ afterEach(() => {
   sqlite.close();
 });
 
+const seedChanges = async () =>
+  (
+    (await db.prepare(VENDOR_BLOG_SEED_SQL.trim()).run()) as unknown as {
+      meta: { changes: number };
+    }
+  ).meta.changes;
+
 describe("ensureVendorBlogSources over the real migrations", () => {
+  it("writes no row when every source already matches the catalog", async () => {
+    await seedChanges();
+    expect(await seedChanges()).toBe(0);
+  });
+
+  it("rewrites only the row that drifted", async () => {
+    await seedChanges();
+    sqlite
+      .prepare("UPDATE sources SET config = ? WHERE id = 'hn'")
+      .run(HN_0017_CONFIG);
+    expect(await seedChanges()).toBe(1);
+  });
+
   it("restores the catalog HN config over a reverted 0017 row (#871, #881 floor)", async () => {
     sqlite
       .prepare("UPDATE sources SET config = ? WHERE id = 'hn'")
