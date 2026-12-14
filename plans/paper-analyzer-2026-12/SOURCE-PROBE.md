@@ -1,6 +1,6 @@
 # Paper source probe, 2026-12-14 (10 papers: 9 arXiv + Universal Brain Model)
 
-Raw data is in raw/ and samples/ next to this file.
+Raw responses and samples were saved in the session scratchpad (temporary) and are not in the repo; this file holds the findings.
 
 ## Coverage
 | Source | Coverage | Notes |
