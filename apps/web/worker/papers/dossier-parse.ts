@@ -290,6 +290,8 @@ export function parseFxThread(
 export interface FullText {
   sections: { heading: string; text: string }[];
   captions: string[];
+  /** The paper's first real figure (an absolute arXiv URL), when the page has one. */
+  figure?: string | null;
 }
 
 const ENTITIES: Record<string, string> = {

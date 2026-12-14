@@ -54,6 +54,7 @@ const MIGRATIONS = [
   "0098_papers.sql",
   "0099_model_release_benchmarks.sql",
   "0101_model_release_history.sql",
+  "0108_paper_thumbnails.sql",
 ];
 const fixture = (name: string) =>
   readFileSync(path.join(ROOT, "worker/sources/__fixtures__", name), "utf8");
@@ -426,5 +427,91 @@ describe("paper catalog in D1", () => {
     const catalog = await loadPaperCatalog(db, now);
     expect(catalog.trending).toEqual([]);
     expect(catalog.recent).toEqual([]);
+  });
+
+  describe("thumbnail_url", () => {
+    const FIGURE = "https://arxiv.org/html/2612.17246v1/overview.png";
+    const setThumb = (id: string, url: string | null, source = "figure") =>
+      db
+        .prepare(
+          "UPDATE papers SET thumbnail_url = ?, thumbnail_source = ? WHERE paper_id = ?"
+        )
+        .bind(url, source, id)
+        .run();
+
+    it("gives a catalog listing the proxy path of its stored picture, never the publisher's address", async () => {
+      const now = Date.parse("2026-12-12T10:00:00Z");
+      const hour = Math.floor(now / 3_600_000) * 3600;
+      await upsertPapers(
+        db,
+        hfPaperFacts(
+          [
+            daily("2612.15631", "2026-12-11", 56),
+            daily("2612.15632", "2026-12-11", 40),
+            daily("2612.15633", "2026-12-11", 30),
+          ],
+          hour
+        ),
+        1
+      );
+      await setThumb("2612.15631", FIGURE);
+      await setThumb("2612.15632", "https://evil.example/x.png");
+      const { trending } = await loadPaperCatalog(db, now);
+      const by = new Map(trending.map((p) => [p.paper_id, p.thumbnail_url]));
+      expect(by.get("2612.15631")).toMatch(
+        /^\/api\/paper-thumb\/2612\.15631\?v=[0-9a-f]{8}$/
+      );
+      expect(by.get("2612.15631")).not.toContain("arxiv.org");
+      expect(by.get("2612.15632")).toBeNull();
+      expect(by.get("2612.15633")).toBeNull();
+    });
+
+    it("changes the version when a better source replaces the picture", async () => {
+      const now = Date.parse("2026-12-12T10:00:00Z");
+      await upsertPapers(
+        db,
+        hfPaperFacts(
+          [daily("2612.15631", "2026-12-11", 56)],
+          Math.floor(now / 3_600_000) * 3600
+        ),
+        1
+      );
+      const hfCard =
+        "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.15631.png";
+      await setThumb("2612.15631", hfCard, "hf");
+      const before = (await loadPaperCatalog(db, now)).trending[0]
+        .thumbnail_url;
+      await setThumb("2612.15631", FIGURE.replace("17246", "15631"));
+      const after = (await loadPaperCatalog(db, now)).trending[0].thumbnail_url;
+      expect(before).not.toBe(after);
+    });
+
+    it("gives the paper of the day the picture of its papers row, and null when it has no row", async () => {
+      await upsertPapers(
+        db,
+        hfPaperFacts([daily("2612.17246", "2026-12-11", 86)], 3600),
+        1
+      );
+      await setThumb("2612.17246", FIGURE);
+      const pick = (date: string, id: string | null) =>
+        db
+          .prepare(
+            `INSERT INTO paper_of_day (date, item_id, paper_id, title, paper_url, abstract, created_at, updated_at)
+             VALUES (?, 'i-' || ?, ?, 't', 'https://arxiv.org/abs/x', 'x', 1, 1)`
+          )
+          .bind(date, date, id)
+          .run();
+      await pick("2026-12-12", "2612.17246");
+      await pick("2026-12-11", null);
+      await pick("2026-12-10", "2612.99999");
+      const byDate = new Map(
+        (await listPapers(db, 5)).map((p) => [p.date, p.thumbnail_url])
+      );
+      expect(byDate.get("2026-12-12")).toMatch(
+        /^\/api\/paper-thumb\/2612\.17246\?v=/
+      );
+      expect(byDate.get("2026-12-11")).toBeNull();
+      expect(byDate.get("2026-12-10")).toBeNull();
+    });
   });
 });

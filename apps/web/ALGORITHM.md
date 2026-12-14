@@ -3890,6 +3890,31 @@ call, so it adds no `algorithm.ts` entry.
   subrequests and seconds, and the rows a second run writes (`--x
   <paper>=<status id>` attaches a thread, `--pwc <paper>=<id>` names a paper with
   no arXiv id).
+- **Thumbnails.** `papers.thumbnail_url`, `thumbnail_source` (`figure`, `hf`
+  or `repo`) and `thumbnail_at` (0108). Best source first: the first real
+  figure of the arXiv HTML page (`worker/papers/thumbnail.ts`, read from the
+  `fulltext` fetch the dossier already makes, no extra request); then the Hugging
+  Face social card, kept only when one HEAD says 200 (one subrequest from the
+  dossier budget); then the repo's GitHub og image; else NULL. The figure is the
+  first raster image inside `<article class="ltx_document">` that is not a
+  logo, icon or badge by name, is at least 100 px on its short side and at most
+  4:1; an image with no size hints counts only inside a captioned
+  `ltx_figure`. A rank guard in the UPDATE (`figure` < `hf` < `repo`) means a
+  worse source never replaces a better one. Catch-up step `paper-thumbnails`
+  (`thumbnail-sweep.ts`, right after `paper-dossier`): 3 papers per run, first
+  try for papers listed in the last 30 days, then a retry every 6 hours for 3
+  days while the source is not a figure; it exists because the dossier pool
+  covers only the top 8 papers by trend. The APIs return a root-relative proxy
+  path, `/api/paper-thumb/<id>?v=<hash>`, never the source address. The route
+  reads the source from `papers.thumbnail_url`, allows three hosts (arxiv.org
+  `/html/`, cdn-thumbnails.huggingface.co, opengraph.githubassets.com),
+  renders 640x360 WebP into `OG_CACHE` (`paper-thumb/v1/<sha256>.webp`) and
+  answers 404, never a redirect, so a reader's browser never calls the
+  publisher. A paper with no picture gets a tile from the clients: the title's
+  initials on a topic-palette color picked by hashing the paper id (papers have
+  no topic of their own). `scripts/paper-thumbnails.ts` measures coverage over
+  recent papers and writes rank-guarded UPDATE statements with `--sql`; it never
+  writes D1, the remote apply is the owner's.
 - **Not here yet.** `papers` is still keyed by arXiv id, so a paper with no
   arXiv id has no dossier in the step (the script handles one by hand); the
   rebuild of `papers` is unit 5. No `mergeDossier`, no `arxiv` listing kind, no

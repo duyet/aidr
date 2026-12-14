@@ -420,6 +420,27 @@
   }
 }
 
+/* The tile that stands in for a paper with no picture (PaperThumb): its
+   initials on a quiet wash of the paper's palette hue, same fallback rule as
+   .topic-colored for engines without color-mix. */
+.paper-tile {
+  background-color: var(--muted);
+  color: var(--foreground);
+  container-type: inline-size;
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  .paper-tile {
+    background-color: color-mix(in srgb, var(--tc-light) 14%, var(--card));
+    color: color-mix(in srgb, var(--tc-light) 80%, var(--foreground));
+  }
+
+  .dark .paper-tile {
+    background-color: color-mix(in srgb, var(--tc-dark) 20%, var(--card));
+    color: color-mix(in srgb, var(--tc-dark) 85%, var(--foreground));
+  }
+}
+
 /* Category text uses the palette hue as an accent, but mixes it with the
    current semantic foreground so it stays AA on muted, reader-tinted, and
    gray reader surfaces. The base rule is a high-contrast fallback for

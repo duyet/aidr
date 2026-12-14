@@ -104,6 +104,8 @@ export interface PaperOfDay {
   title_vi: string | null;
   authors: string[];
   paper_url: string;
+  /** The picture: a path on this site's proxy, or null when the client draws a tile. */
+  thumbnail_url: string | null;
   signals: PaperSignals;
   explainer_en: PaperExplainer | null;
   explainer_vi: PaperExplainer | null;
@@ -142,6 +144,8 @@ export interface PaperListing {
   upvotes: number;
   sources: PaperListingSource[];
   paper_url: string;
+  /** The picture: a path on this site's proxy, or null when the client draws a tile. */
+  thumbnail_url: string | null;
   related_news: PaperStory[];
   models: PaperModel[];
 }
