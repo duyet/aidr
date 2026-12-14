@@ -32,7 +32,12 @@ Window: published stories with `fetched_at` in the last 14 days, 1915 stories.
 // src/lib/tag-facets.ts
 type Facet = "entity" | "kind" | "modality" | "topic" | "audience" | "region";
 type TagSource = "registry" | "rule" | "scorer";
-interface FacetTag { facet: Facet; value: string; source: TagSource; confidence: number }
+interface FacetTag {
+  facet: Facet;
+  value: string;
+  source: TagSource;
+  confidence: number;
+}
 ```
 
 ```sql
@@ -45,14 +50,14 @@ idx_item_tags_facet_day (facet, value, day); idx_item_tags_day (day, facet)
 
 ### Vocabulary (closed, with aliases)
 
-| Facet    | Values | Notes |
-| -------- | ------ | ----- |
-| entity   | 97 | 33 labs, 27 companies, 16 model families, 10 products, 11 people. Ids are the slugs `items.tags` already uses, so taste keys such as `g:nvidia` keep their meaning. Every lab in the model-release registry (`LAB_SLUGS`, 24) maps to a lab entity (`LAB_ENTITY`, test-enforced). A model or product adds its owner. |
-| kind     | 10 | release, research, funding, policy, benchmark, open-source, tutorial, opinion, incident, people |
-| modality | 7  | text, image, video, audio, code, agents, robotics |
-| topic    | 17 | the `interests.json` ids, same rule as the reader filter |
-| audience | 3  | builder, researcher, business |
-| region   | 12 | us, china, eu, uk, japan, korea, india, taiwan, vietnam, middle-east, russia, canada |
+| Facet    | Values | Notes                                                                                                                                                                                                                                                                                                                |
+| -------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| entity   | 97     | 33 labs, 27 companies, 16 model families, 10 products, 11 people. Ids are the slugs `items.tags` already uses, so taste keys such as `g:nvidia` keep their meaning. Every lab in the model-release registry (`LAB_SLUGS`, 24) maps to a lab entity (`LAB_ENTITY`, test-enforced). A model or product adds its owner. |
+| kind     | 10     | release, research, funding, policy, benchmark, open-source, tutorial, opinion, incident, people                                                                                                                                                                                                                      |
+| modality | 7      | text, image, video, audio, code, agents, robotics                                                                                                                                                                                                                                                                    |
+| topic    | 17     | the `interests.json` ids, same rule as the reader filter                                                                                                                                                                                                                                                             |
+| audience | 3      | builder, researcher, business                                                                                                                                                                                                                                                                                        |
+| region   | 12     | us, china, eu, uk, japan, korea, india, taiwan, vietnam, middle-east, russia, canada                                                                                                                                                                                                                                 |
 
 74 aliases fold spellings onto these values (`Google DeepMind`→google, `byte-dance`→bytedance, `how-to`→tutorial, `speech`→audio). `normalizeFacetValue` returns null for anything else, so free text never reaches `item_tags`. Every kind, modality, audience and region value has an English and a Vietnamese label, written separately; entity names are the same in both.
 
@@ -63,6 +68,7 @@ idx_item_tags_facet_day (facet, value, day); idx_item_tags_day (day, facet)
 3. The scoring call already made: Jev gets three more choice questions in the same request (`content_kind` with the 10 kinds, `modality` with none + 7, `audience` with none + 3, each within TypeSafe's 10-option limit); the chat rubric returns `kind`, `modality` and `audience` in the same JSON. No new call, no paid call per story. A Jev answer is kept at its probability when it is 0.5 or above; a chat answer is stored at 0.6. A scorer kind is used only when no rule names one.
 
 Precision, read by hand on random samples of the last 14 days:
+
 - entity (registry): 35 of 35 right;
 - modality: 24 of 25 (the miss, "Code-Switched", is now excluded);
 - region: 20 of 20;
@@ -70,14 +76,14 @@ Precision, read by hand on random samples of the last 14 days:
 
 ## 4. Coverage on the last 14 days (1915 published stories)
 
-| Facet    | Before (today's `items.tags`) | After, rules and registries only (measured) |
-| -------- | ------------------------------ | ------------------------------------------ |
+| Facet    | Before (today's `items.tags`)  | After, rules and registries only (measured)        |
+| -------- | ------------------------------ | -------------------------------------------------- |
 | entity   | 988 (51.6%), as free labels    | 1148 (59.9%), 971 (50.7%) from the headline itself |
-| kind     | none (category was the proxy)  | 1085 (56.7%) |
-| modality | none                           | 407 (21.3%) |
-| audience | none                           | 1153 (60.2%) |
-| region   | none (a few labels like china) | 321 (16.8%) |
-| topic    | computed on the client only    | 1915 (100%) |
+| kind     | none (category was the proxy)  | 1085 (56.7%)                                       |
+| modality | none                           | 407 (21.3%)                                        |
+| audience | none                           | 1153 (60.2%)                                       |
+| region   | none (a few labels like china) | 321 (16.8%)                                        |
+| topic    | computed on the client only    | 1915 (100%)                                        |
 
 The scorer fills kind, modality and audience on new stories only; old rows have no scorer answers. Its share is not measured yet (projected, not reported as a number): it runs from the first ingest after deploy, and `scripts/kind-eval.ts` is the place to measure the Jev kind against the #917 gold set before ranking ever reads a scorer kind. 30-day dry run of the backfill: 3632 stories, entity 60.7%, kind 55.1%, modality 21.7%, audience 62.9%, region 15.7%.
 
@@ -89,13 +95,13 @@ The scorer fills kind, modality and audience on new stories only; old rows have 
 
 Replay (`scripts/rank-replay.ts`, 14 days to 2026-12-14 09:00 UTC, 2083 stories, 337 hourly steps; production now equals `base+K4+T3` on 136,288 item-hours):
 
-| Formula | tldr@8 | dup/30 | medAge | brk% | top10~base | 1vote_max | 5v->top5 |
-| ------- | ------ | ------ | ------ | ---- | ---------- | --------- | -------- |
-| base+K4 (before) | 0.530 | 0.62 | 8.1 | 87 | 0.871 | 20 | 0.95 |
-| +T3 kind (shipped) | 0.530 | 0.62 | 8.1 | 86 | 0.869 | 21 | 0.95 |
-| +T1 kind with incident 1.1 | 0.532 | 0.60 | 8.1 | 85 | 0.867 | 18 | 0.95 |
-| +T2 entity heat (max ×1.08) | 0.529 | 0.65 | 8.1 | 87 | 0.865 | 23 | 0.93 |
-| +T1+T2 | 0.530 | 0.64 | 8.1 | 87 | 0.862 | 23 | 0.94 |
+| Formula                     | tldr@8 | dup/30 | medAge | brk% | top10~base | 1vote_max | 5v->top5 |
+| --------------------------- | ------ | ------ | ------ | ---- | ---------- | --------- | -------- |
+| base+K4 (before)            | 0.530  | 0.62   | 8.1    | 87   | 0.871      | 20        | 0.95     |
+| +T3 kind (shipped)          | 0.530  | 0.62   | 8.1    | 86   | 0.869      | 21        | 0.95     |
+| +T1 kind with incident 1.1  | 0.532  | 0.60   | 8.1    | 85   | 0.867      | 18        | 0.95     |
+| +T2 entity heat (max ×1.08) | 0.529  | 0.65   | 8.1    | 87   | 0.865      | 23        | 0.93     |
+| +T1+T2                      | 0.530  | 0.64   | 8.1    | 87   | 0.862      | 23        | 0.94     |
 
 Top-10 positions changed at the noon edition hour (05:00 UTC), per day (`--moves base+K4:base+K4+T3`): 0 on all 14 days. With T1 (incident 1.1): 0 on 12 days, 4 on 2026-12-05 and 3 on 2026-12-13, mean 0.5 a day. Examples (T1):
 
@@ -107,7 +113,6 @@ Top-10 positions changed at the noon edition hour (05:00 UTC), per day (`--moves
   #9->#7 [incident|microsoft] AI Agent Breached 81 US Government Servers, Gaining Full Control of 31
   #7->#8 [-|nvidia] Logs Confirm Barred Nvidia Blackwell GPUs Inside China With 27,000 to 
 ```
-
 
 Decisions: T3 ships, a small bounded weight that moves nothing on rule kinds alone and will move opinion and how-to pieces once more rule kinds land. T1 is not shipped: incident 1.1 costs 2 points of breaking-news reach (87 to 85%). Entity heat (T2) is not shipped in ranking: it raises duplicate slots (0.62 to 0.65) and lowers five-vote reach (0.95 to 0.93), because a hot entity is usually one event covered many times. Heat goes to trends instead. The gold-set columns (rise/fall) read 0 because the gold set covers 2026-10, outside this window; `--end 2026-10-16` replays it.
 
@@ -134,10 +139,20 @@ Every other value with 3+ stories today sits at or below its 7-day mean (anthrop
   "facets": {
     "entity": [{ "value": "anthropic", "label": "Anthropic", "count": 117 }],
     "kind": [{ "value": "research", "label": "Research paper", "count": 160 }],
-    "modality": [], "topic": [], "audience": [], "region": []
+    "modality": [],
+    "topic": [],
+    "audience": [],
+    "region": []
   },
   "trending": [
-    { "facet": "kind", "value": "research", "label": "Research paper", "last24h": 27, "prior7d": 140, "velocity": 1.33 }
+    {
+      "facet": "kind",
+      "value": "research",
+      "label": "Research paper",
+      "last24h": 27,
+      "prior7d": 140,
+      "velocity": 1.33
+    }
   ]
 }
 ```
@@ -147,15 +162,17 @@ Counts are published stories (merged rows are not counted twice). Labels are in 
 ## 6. Storage, writers and readers
 
 Writers of `item_tags` (all through `deriveFacets` → `itemTagStatements`, which deletes rows the story lost and upserts the rest with a `WHERE` that skips unchanged rows, so a rerun changes 0 rows):
+
 - ingest `write-d1` (`worker/ingest/write.ts`), for every new row, in the same batch as the item;
 - rescore (`worker/rescore.ts`: `backfill-score` and admin reprocess);
 - `scripts/content-tags-backfill.ts` (dry run by default).
 
 Writers of `items.tags` that do not yet write `item_tags` (drift risks, next lane):
+
 - `existingCanonicalStatements` in `worker/ingest/write.ts` (a merge adds the absorbed story's labels to an existing canonical);
 - the admin item edit (`worker/admin/handlers/items.ts`);
 - the tag backfill apply and unmerge apply (`worker/tag-backfill.ts`, `worker/unmerge/`).
-A rerun of the backfill script repairs all of them; it is idempotent.
+  A rerun of the backfill script repairs all of them; it is idempotent.
 
 Readers of `items.tags` (about 70 files; full list from `git grep -n "tags" apps/web/src apps/web/worker`): the feed and `?tag=` filter (`feed-queries.ts`, `routes/index.tsx`), card topic and highlight (`StoryRow`, `KeywordText`, `keyword-highlight.ts`), RSS categories, trending chips and topic learning, related stories (`worker/related`), push topics (`worker/push/consume.ts`), `interests.ts` and `taste.ts`, the story page and markdown, unmerge. `items.tags` stays the derived compatibility label list; no reader moved in this lane because none is small and each changes a reader-facing surface. Order to move them: `interests.ts` / `taste.ts` (personalization lane), then `?tag=` filters (filters lane), then related stories, then trending chips. When the last reader moves, a migration drops `items.tags` and `topics` canonical mapping keeps only theme labels.
 
