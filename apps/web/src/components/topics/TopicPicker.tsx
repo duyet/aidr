@@ -1,5 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import { Toggle as Chip, ToggleGroup } from "@ui-sdk/react/toggle";
+import type { CSSProperties } from "react";
 import {
   cleanInterests,
   INTEREST_IDS,
@@ -9,11 +10,12 @@ import {
 } from "../../lib/interests";
 import { useLang } from "../../lib/lang-context";
 import { usePrefs } from "../../lib/prefs";
+import { interestColor } from "../../lib/topic-color";
 import { Bi } from "../Bi";
 import { Toggle } from "../prefs/controls";
 
 const CHIP =
-  "rounded-full border border-input px-3 py-1.5 text-[12.5px] font-medium leading-tight text-muted-foreground transition-colors hover:text-foreground data-[pressed]:border-foreground data-[pressed]:bg-foreground data-[pressed]:text-background outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "topic-chip inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-medium leading-tight transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card";
 
 export function TopicPicker() {
   const lang = useLang();
@@ -55,7 +57,21 @@ export function TopicPicker() {
         className="flex flex-wrap gap-1.5"
       >
         {INTEREST_IDS.map((id) => (
-          <Chip key={id} value={id} className={CHIP}>
+          <Chip
+            key={id}
+            value={id}
+            className={CHIP}
+            style={
+              {
+                "--tc-light": interestColor(id).light,
+                "--tc-dark": interestColor(id).dark,
+              } as CSSProperties
+            }
+          >
+            <span
+              aria-hidden="true"
+              className="topic-chip-dot size-1.5 shrink-0 rounded-full"
+            />
             {INTEREST_TITLES[id][lang]}
           </Chip>
         ))}

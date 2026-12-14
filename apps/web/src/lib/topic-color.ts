@@ -78,6 +78,32 @@ export function topicColor(tag: string): TopicColor {
   return TOPIC_COLOR_PALETTE[index];
 }
 
+// Colors for the "What do you follow?" picker. An interest that maps to a
+// category reuses that category's color; the rest take a palette hue here.
+const INTEREST_COLOR_BY_ID = new Map<string, TopicColor>([
+  ["papers", categoryColor("research")],
+  ["models", categoryColor("models")],
+  ["agents", categoryColor("agents")],
+  ["products", categoryColor("products")],
+  ["openSource", categoryColor("open source")],
+  ["chips", categoryColor("chips")],
+  ["business", categoryColor("industry")],
+  ["policy", categoryColor("regulation")],
+  ["engineering", TOPIC_COLOR_PALETTE[4]], // teal
+  ["finance", TOPIC_COLOR_PALETTE[3]], // green
+  ["news", TOPIC_COLOR_PALETTE[10]], // pink
+  ["marketing", TOPIC_COLOR_PALETTE[2]], // amber
+  ["safety", TOPIC_COLOR_PALETTE[11]], // rose
+  ["security", TOPIC_COLOR_PALETTE[7]], // indigo
+  ["geopolitics", TOPIC_COLOR_PALETTE[9]], // purple
+  ["energy", TOPIC_COLOR_PALETTE[1]], // orange
+  ["science", TOPIC_COLOR_PALETTE[5]], // cyan
+]);
+
+export function interestColor(id: string): TopicColor {
+  return INTEREST_COLOR_BY_ID.get(id) ?? NEUTRAL_CATEGORY_COLOR;
+}
+
 export function categoryColor(category: string | null | undefined): TopicColor {
   const canonical = category?.trim().toLowerCase();
   return (
