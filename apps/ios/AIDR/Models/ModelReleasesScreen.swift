@@ -9,8 +9,10 @@ struct ModelReleasesScreen: View {
   let asTimeline: Bool
   private let en = Lang.en
   @State private var timeline: ModelTimeline
-  @AppStorage(SettingsKey.modelsFilter) private var filterName = ModelReleaseFilter.all.rawValue
+  @AppStorage(SettingsKey.modelsFilter) private var storedFilter = ""
+  @State private var choosing = false
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(ReaderPrefsStore.self) private var prefsStore
 
   init(lang: Lang, asTimeline: Bool = false) {
     self.lang = lang
@@ -18,14 +20,23 @@ struct ModelReleasesScreen: View {
     _timeline = State(initialValue: ModelTimeline.shared(lang))
   }
 
-  private var filter: ModelReleaseFilter { ModelReleaseFilter(rawValue: filterName) ?? .all }
+  private var filter: ModelFilter { ModelFilter(stored: storedFilter) }
+  private var filterBinding: Binding<ModelFilter> {
+    Binding(get: { ModelFilter(stored: storedFilter) }, set: { storedFilter = $0.stored })
+  }
 
   var body: some View {
     content
       .background(Palette.background)
       .navigationTitle(asTimeline ? "" : "Model releases")
       .navigationBarTitleDisplayMode(.inline)
-      .onChange(of: filterName, initial: true) { timeline.select(filter) }
+      .toolbar { ToolbarItem(placement: .topBarTrailing) { filterButton } }
+      .sheet(isPresented: $choosing) {
+        ModelFilterSheet(filter: filterBinding, facets: timeline.facets, lang: lang)
+          .preferredColorScheme(prefsStore.prefs.appearance.colorScheme)
+          .dynamicTypeSize(prefsStore.prefs.textSize.dynamicTypeRange)
+      }
+      .onChange(of: storedFilter, initial: true) { timeline.select(filter) }
       .task(id: timeline.filter) { await timeline.load() }
       .onChange(of: scenePhase) { _, phase in
         if phase == .active { Task { await timeline.load() } }
@@ -42,7 +53,7 @@ struct ModelReleasesScreen: View {
               .padding(.bottom, Spacing.md)
           }
           header(page)
-          filterBar
+          if !filter.isDefault { activeFilters }
           if page.releases.isEmpty { empty }
           ForEach(page.byMonth) { month in
             Text(month.title(en))
@@ -60,7 +71,7 @@ struct ModelReleasesScreen: View {
                 .padding(.bottom, Spacing.xs)
               ForEach(day.releases) { release in
                 ModelTimelineRow(
-                  release: release, lang: en, showsFlagship: filter != .flagship,
+                  release: release, lang: en, showsFlagship: filter.tier != .flagship,
                   isFirst: release.id == day.releases.first?.id, isLast: release.id == day.releases.last?.id)
               }
             }
@@ -74,13 +85,10 @@ struct ModelReleasesScreen: View {
       }
       .refreshable { await timeline.load(force: true) }
     } else {
-      VStack(spacing: 0) {
-        filterBar.padding(.horizontal, Spacing.lg)
-        if timeline.first.refreshFailed {
-          LoadFailedView(lang: en, isRetrying: timeline.first.isRefreshing) { await timeline.load(force: true) }
-        } else {
-          ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
+      if timeline.first.refreshFailed {
+        LoadFailedView(lang: en, isRetrying: timeline.first.isRefreshing) { await timeline.load(force: true) }
+      } else {
+        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
   }
@@ -102,32 +110,51 @@ struct ModelReleasesScreen: View {
     .accessibilityIdentifier("models-header")
   }
 
-  private var filterBar: some View {
-    HStack(spacing: 2) {
-      ForEach(ModelReleaseFilter.allCases) { option in
-        let selected = option == filter
-        Button { filterName = option.rawValue } label: {
-          Text(option.label)
-            .font(.inter(14, .semibold))
-            .foregroundStyle(selected ? Palette.primaryForeground : Palette.foreground)
-            .padding(.horizontal, Spacing.lg)
-            .padding(.vertical, 7)
-            .background(selected ? Palette.primary : Color.clear, in: Capsule())
-            .contentShape(Capsule())
+  /// The sliders button: opens the Models filter (not the news Customize sheet) and wears the number of filters set.
+  private var filterButton: some View {
+    let count = filter.activeCount
+    return Button { choosing = true } label: {
+      Image(systemName: "slider.horizontal.3")
+        .overlay(alignment: .topTrailing) {
+          if count > 0 {
+            Text(String(count))
+              .font(.system(size: 10, weight: .bold))
+              .foregroundStyle(Palette.signalInk)
+              .frame(minWidth: 14, minHeight: 14)
+              .background(Palette.signal, in: Capsule())
+              .offset(x: 7, y: -5)
+              .accessibilityHidden(true)
+          }
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("models-filter-\(option.rawValue)")
-      }
     }
-    .padding(3)
-    .background(Palette.muted, in: Capsule())
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(.top, Spacing.md)
+    .accessibilityLabel("Filter models")
+    .accessibilityValue(count == 0 ? "" : "\(count) on")
+    .accessibilityIdentifier("models-filter-button")
+  }
+
+  private var activeFilters: some View {
+    let count = filter.activeCount
+    return HStack(spacing: Spacing.sm) {
+      Text("\(count) \(count == 1 ? "filter" : "filters") on")
+        .font(.inter(13, .medium, relativeTo: .footnote))
+        .foregroundStyle(Palette.mutedForeground)
+      Button { storedFilter = ModelFilter.unfiltered.stored } label: {
+        Text("Reset")
+          .font(.inter(13, .semibold, relativeTo: .footnote))
+          .foregroundStyle(Palette.accent)
+          .frame(minWidth: 44, minHeight: 44)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityIdentifier("models-filter-clear")
+    }
+    .padding(.top, Spacing.xs)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("models-filter-summary")
   }
 
   @ViewBuilder private var empty: some View {
-    if filter == .all {
+    if filter.isDefault {
       ContentUnavailableView {
         Label("No new models yet", systemImage: "cube.transparent")
       } description: {
@@ -138,8 +165,11 @@ struct ModelReleasesScreen: View {
     } else {
       ContentUnavailableView {
         Label(
-          "No releases match this filter yet.",
+          "No releases match these filters.",
           systemImage: "line.3.horizontal.decrease.circle")
+      } actions: {
+        Button("Reset") { storedFilter = ModelFilter.unfiltered.stored }
+          .accessibilityIdentifier("models-empty-reset")
       }
       .padding(.top, Spacing.xxl)
       .accessibilityIdentifier("models-empty")
@@ -227,7 +257,7 @@ private struct ModelTimelineRow: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel(
-      ([release.family, release.byline(lang), release.kind.label] + (badged ? [ModelReleaseFilter.flagship.label] : []))
+      ([release.family, release.byline(lang), release.kind.label] + (badged ? [ModelFilter.flagshipLabel] : []))
         .joined(separator: ", "))
     .accessibilityIdentifier("model-release-\(release.id)")
   }
@@ -252,7 +282,7 @@ private struct ModelTimelineRow: View {
 /// "Flagship", small, on the signal wash.
 private struct FlagshipBadge: View {
   var body: some View {
-    Text(ModelReleaseFilter.flagship.label)
+    Text(ModelFilter.flagshipLabel)
       .font(.inter(10.5, .semibold, relativeTo: .caption2))
       .foregroundStyle(Palette.signalWashInk)
       .lineLimit(1)

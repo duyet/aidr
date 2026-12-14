@@ -18,7 +18,10 @@ final class ModelTimeline {
   }
 
   let lang: Lang
-  private(set) var filter: ModelReleaseFilter
+  private(set) var filter: ModelFilter
+  /// What the server said about the history last (it sends it with the first page only), kept while another page loads so
+  /// the sheet's Labs list does not blink out.
+  private(set) var facets: ModelFacets?
   private(set) var first: SavedContentStore<ModelReleasesPage>
   private(set) var isLoadingMore = false
   private(set) var moreFailed = false
@@ -29,7 +32,7 @@ final class ModelTimeline {
   init(lang: Lang, content: ContentClient = .live, defaults: UserDefaults = .standard) {
     self.lang = lang
     self.content = content
-    let saved = defaults.string(forKey: SettingsKey.modelsFilter).flatMap(ModelReleaseFilter.init(rawValue:)) ?? .all
+    let saved = defaults.string(forKey: SettingsKey.modelsFilter).map(ModelFilter.init(stored:)) ?? .unfiltered
     filter = saved
     first = SavedContentStore<ModelReleasesPage>.models(lang, filter: saved, content: content)
   }
@@ -40,7 +43,7 @@ final class ModelTimeline {
     return base.appending(older)
   }
 
-  func select(_ next: ModelReleaseFilter) {
+  func select(_ next: ModelFilter) {
     guard next != filter else { return }
     filter = next
     first = SavedContentStore<ModelReleasesPage>.models(lang, filter: next, content: content)
@@ -50,6 +53,7 @@ final class ModelTimeline {
   func load(force: Bool = false) async {
     if force { reset() }
     await first.load(force: force)
+    if let named = first.value?.facets { facets = named }
   }
 
   func loadMore() async {

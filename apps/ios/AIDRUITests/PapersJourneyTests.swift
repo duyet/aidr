@@ -164,6 +164,7 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertTrue(element(app, "model-release-head").label.contains("fernlab"), "who released it")
     XCTAssertTrue(element(app, "model-specs-hf:fernlab/fern-3-8b").exists, "the specs its listing states")
     // Owner's note, build 544: the page on anyrouter.dev, when AnyRouter lists the model.
+    XCTAssertTrue(element(app, "model-announcement-link").exists, "the lab's own post, when the server found one")
     XCTAssertTrue(element(app, "model-anyrouter-link").exists, "AnyRouter lists Fern-3-8B")
     XCTAssertEqual(element(app, "model-anyrouter-link").label, "AnyRouter")
     let results = element(app, "model-benchmarks-hf:fernlab/fern-3-8b")
@@ -221,7 +222,9 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertFalse(row("Tidecast").label.contains("Flagship"))
     XCTAssertFalse(row("Plover-Lite").exists, "older history waits behind Show more")
 
-    Driver.tap(app, element(app, "models-filter-flagship"))
+    XCTAssertFalse(element(app, "models-filter-all").exists, "the tabs are gone: the sliders button holds the filters")
+    setModelsFilter(app) { self.tapInFilter(app, "models-filter-tier-flagship") }
+    XCTAssertEqual(element(app, "models-filter-button").value as? String, "1 on", "the button counts the filters set")
     XCTAssertTrue(row("Marlin-2").waitForExistence(timeout: 10), "the flagship filter reaches back to an older flagship")
     XCTAssertTrue(row("Fern-3").exists && row("Quill Swift").exists)
     XCTAssertTrue(Driver.poll(timeout: 10) { !row("Tidecast").exists }, "no release that is not a flagship")
@@ -230,8 +233,8 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertFalse(element(app, "models-show-more").exists, "the filter's history fits one page")
     attachShot(app, "papers-models-flagship-en")
 
-    Driver.tap(app, element(app, "models-filter-all"))
-    XCTAssertTrue(row("Tidecast").waitForExistence(timeout: 10), "All brings every release back")
+    Driver.tap(app, element(app, "models-filter-clear"))
+    XCTAssertTrue(row("Tidecast").waitForExistence(timeout: 10), "Reset brings every release back")
     let more = element(app, "models-show-more")
     XCTAssertTrue(Driver.reveal(app, more), "Show more ends the list")
     Driver.tap(app, more)
@@ -240,6 +243,72 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertTrue(row("Marlin-2").exists || Driver.reveal(app, row("Marlin-2")), "and the one before it")
     XCTAssertTrue(Driver.poll(timeout: 10) { !more.exists }, "Show more goes when there is no more history")
     attachShot(app, "papers-models-history-en")
+  }
+
+  @MainActor
+  private func openModels(_ app: XCUIApplication) -> Bool {
+    XCTAssertTrue(Driver.waitForDigest(app), "Today painted")
+    chooseTimeline(app, "models", title: "Model releases")
+    return waitFor(app, "models-header", "Models did not show the releases")
+  }
+
+  /// Opens the Models filter from the sliders button, lets `change` set what it sets, and closes it.
+  @MainActor
+  private func setModelsFilter(_ app: XCUIApplication, _ change: () -> Void) {
+    element(app, "models-filter-button").tap()
+    guard waitFor(app, "models-filter-sheet", "the sliders button did not open the Models filter") else { return }
+    XCTAssertFalse(element(app, "settings-done").exists, "it is the Models filter, not the Settings sheet")
+    change()
+    element(app, "models-filter-done").tap()
+    XCTAssertTrue(Driver.poll(timeout: 10) { !self.element(app, "models-filter-sheet").exists }, "the filter closed")
+  }
+
+  /// A chip in the filter sheet: the sheet opens half high, so a swipe up grows it and scrolls to the chip.
+  @MainActor
+  private func tapInFilter(_ app: XCUIApplication, _ id: String) {
+    let target = element(app, id)
+    XCTAssertTrue(target.waitForExistence(timeout: 10), "\(id) in the Models filter")
+    for _ in 0..<4 where !target.isHittable { element(app, "models-filter-sheet").swipeUp() }
+    target.tap()
+  }
+
+  @MainActor
+  private func modelRow(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+    app.descendants(matching: .any).matching(NSPredicate(
+      format: "identifier BEGINSWITH 'model-release-' AND label CONTAINS %@", name)).firstMatch
+  }
+
+  @MainActor
+  func testTheModelsFilterNarrowsByLabWeightsContextAndSizeOnTheServer() {
+    savedPrefs = true
+    let app = launch()
+    guard openModels(app) else { return }
+    XCTAssertFalse(element(app, "settings-button").exists, "the sliders button on Models is the filter, not Settings")
+    XCTAssertTrue((element(app, "models-filter-button").value as? String ?? "").isEmpty, "no filter, no count")
+
+    setModelsFilter(app) { self.tapInFilter(app, "models-filter-lab-fernlab") }
+    XCTAssertTrue(modelRow(app, "Fern-3").waitForExistence(timeout: 10), "the lab's release")
+    XCTAssertTrue(Driver.poll(timeout: 10) { !self.modelRow(app, "Quill Swift").exists }, "no other lab")
+    XCTAssertEqual(element(app, "models-filter-button").value as? String, "1 on")
+    Driver.tap(app, element(app, "models-filter-clear"))
+    XCTAssertTrue(modelRow(app, "Quill Swift").waitForExistence(timeout: 10), "Reset brings the other labs back")
+
+    setModelsFilter(app) {
+      self.tapInFilter(app, "models-filter-weights-closed")
+      self.tapInFilter(app, "models-filter-context-k200")
+    }
+    XCTAssertTrue(modelRow(app, "Marlin-2").waitForExistence(timeout: 10), "a closed model with 200K reaches back past the first page")
+    XCTAssertTrue(modelRow(app, "Quill Swift").exists)
+    XCTAssertFalse(modelRow(app, "Tidecast").exists, "32K is under 200K")
+    XCTAssertFalse(modelRow(app, "Fern-3").exists, "Fern-3 is open weight")
+    XCTAssertEqual(element(app, "models-filter-button").value as? String, "2 on")
+    attachShot(app, "models-filter-closed-200k-en")
+    Driver.tap(app, element(app, "models-filter-clear"))
+
+    setModelsFilter(app) { self.tapInFilter(app, "models-filter-size-small") }
+    XCTAssertTrue(modelRow(app, "Plover-Lite").waitForExistence(timeout: 10), "under 10B reaches the older small model")
+    XCTAssertTrue(modelRow(app, "Pebble-Vision").exists && modelRow(app, "Fern-3").exists)
+    XCTAssertFalse(modelRow(app, "Quill Swift").exists, "no stated size, so not under 10B")
   }
 
   @MainActor
@@ -262,6 +331,20 @@ final class PapersJourneyTests: XCTestCase {
   }
 
   @MainActor
+  func testTheModelsFilterSheetSpeaksVietnameseButKeepsModelTerms() {
+    savedPrefs = true
+    let app = launch(language: "vi")
+    guard openModels(app) else { return }
+    element(app, "models-filter-button").tap()
+    guard waitFor(app, "models-filter-sheet", "the sliders button did not open the Models filter") else { return }
+    XCTAssertEqual(element(app, "models-filter-reset").label, "Đặt lại")
+    XCTAssertEqual(element(app, "models-filter-done").label, "Xong")
+    XCTAssertTrue(element(app, "models-filter-tier-flagship").label == "Flagship", "a model term stays English")
+    XCTAssertTrue(element(app, "models-filter-weights-open").label == "Open Weight")
+    attachShot(app, "models-filter-sheet-vi")
+  }
+
+  @MainActor
   func testAReleaseHidesWhatItLacksInVietnamese() {
     savedPrefs = true
     let app = launch(language: "vi")
@@ -278,6 +361,7 @@ final class PapersJourneyTests: XCTestCase {
       app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Chưa công bố'")).firstMatch.exists,
       "owner's note, build 544: a spec the listing lacks is left out, not written as Chưa công bố")
     XCTAssertFalse(element(app, "model-anyrouter-link").exists, "AnyRouter does not list Quill Swift")
+    XCTAssertFalse(element(app, "model-announcement-link").exists, "no post found, no link")
     XCTAssertTrue(Driver.reveal(app, element(app, "model-stories-empty")), "no story, said plainly")
     XCTAssertFalse(element(app, "model-benchmarks-empty").exists, "no benchmark, no section")
     XCTAssertFalse(app.staticTexts["Benchmark"].exists, "no benchmark, no heading")

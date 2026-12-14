@@ -301,12 +301,12 @@ struct AppStoreFixtureTests {
     func page(_ query: String) throws -> ModelReleasesPage {
       try APIClient.decode(ModelReleasesPage.self, from: Self.get(fixture, "api/models?lang=en&limit=50\(query)").body)
     }
-    let first = try page("&filter=all")
+    let first = try page("")
     #expect(first.releases.count == 4 && first.byDay.count == 2)
     #expect(first.credit != nil)
     let cursor = try #require(first.nextBefore, "Show more has an older page to load")
     #expect(cursor == first.releases.last?.date)
-    let older = try page("&filter=all&before=\(cursor)")
+    let older = try page("&before=\(cursor)")
     #expect(older.releases.map(\.family) == ["Plover-Lite", "Marlin-2"])
     #expect(older.releases.allSatisfy { $0.date < cursor })
     #expect(older.nextBefore == nil, "the end of the history")
@@ -316,6 +316,15 @@ struct AppStoreFixtureTests {
     let upstream = try page("&filter=upstream")
     #expect(upstream.releases.allSatisfy { $0.upstream })
     #expect(!upstream.releases.contains { $0.family == "Tidecast" || $0.family == "Plover-Lite" })
+    #expect(try page("&labs=fernlab,marlinworks").releases.map(\.family) == ["Fern-3", "Marlin-2"], "several labs, one of them past the first page")
+    #expect(try page("&weights=open").releases.map(\.family) == ["Fern-3", "Pebble-Vision", "Plover-Lite"])
+    #expect(try page("&weights=closed&ctx_min=200000").releases.map(\.family) == ["Quill Swift", "Marlin-2"], "a model with no stated context never passes a context filter")
+    #expect(try page("&params_max=10").releases.map(\.family) == ["Fern-3", "Pebble-Vision", "Plover-Lite"], "no stated size, no match")
+    #expect(try page("&params_min=100").releases.isEmpty)
+    let facets = try #require(first.facets, "the first page carries the facets")
+    #expect(facets.labs.count == 6 && facets.labs.allSatisfy { $0.count == 1 && $0.name == $0.key }, "facets list every lab")
+    #expect(facets.offersContext)
+    #expect(try page("&before=\(cursor)").facets == nil, "an older page carries none")
   }
 
   @Test func namesNoRealCompanyProductOrPerson() throws {

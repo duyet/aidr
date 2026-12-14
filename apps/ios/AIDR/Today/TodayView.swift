@@ -11,6 +11,7 @@ struct TodayView: View {
   @Environment(AppState.self) private var appState
   @State private var path: [Route] = []
   @State private var choosingTopic = false
+  @State private var barWidth: CGFloat = 0
   @State private var papers = SavedContentStore<PapersPage>.papers()
   @AppStorage(SettingsKey.paperCardDismissed) private var dismissedPaper = ""
 
@@ -23,6 +24,7 @@ struct TodayView: View {
         .toolbar { masthead }
         .routeDestinations(lang: lang)
     }
+    .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { barWidth = $0 })
     .sheet(isPresented: $choosingTopic) {
       if let feed = store.feed {
         TopicSheet(store: store, feed: feed, lang: lang) { route in push(route) }
@@ -73,10 +75,14 @@ struct TodayView: View {
     .aidrHiddenSharedBackground()
     if store.feed != nil, timeline == .news {
       ToolbarItem(placement: .topBarTrailing) {
-        TopicMenu(store: store, lang: lang, isPresented: $choosingTopic)
+        TopicMenu(
+          store: store, lang: lang, isPresented: $choosingTopic,
+          iconOnly: TodayBarLayout.topicIsIconOnly(containerWidth: barWidth))
       }
     }
-    ToolbarItem(placement: .topBarTrailing) { SettingsButton(lang: lang) }
+    if timeline != .models {
+      ToolbarItem(placement: .topBarTrailing) { SettingsButton(lang: lang) }
+    }
   }
 
   private var todaysPaper: PaperOfDay? {

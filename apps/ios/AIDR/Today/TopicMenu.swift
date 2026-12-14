@@ -13,6 +13,9 @@ struct TopicMenu: View {
   let store: TodayStore
   let lang: Lang
   @Binding var isPresented: Bool
+  /// A window narrower than the narrowest iPhone (`TodayBarLayout`): the button is the topic's symbol alone, so the
+  /// logo menu keeps its mark and name instead of being squeezed down to a bare chevron.
+  var iconOnly = false
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
 
@@ -33,15 +36,24 @@ struct TopicMenu: View {
       Button {
         isPresented = true
       } label: {
-        HStack(spacing: 4) {
-          Text(heading)
-            .font(Self.barFont(15, .medium, design: ReaderStyle.current.bodyFont.design))
-            .lineLimit(1)
-            .minimumScaleFactor(0.85)
-            .capped(to: Self.nameWidth)
-          Image(systemName: "chevron.down")
-            .font(.system(size: 11, weight: .semibold))
-            .accessibilityHidden(true)
+        Group {
+          if iconOnly {
+            Image(systemName: symbol(filter))
+              .font(.system(size: 17, weight: .medium))
+              .frame(minWidth: 44, minHeight: 44)
+              .accessibilityHidden(true)
+          } else {
+            HStack(spacing: 4) {
+              Text(heading)
+                .font(Self.barFont(15, .medium, design: ReaderStyle.current.bodyFont.design))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .capped(to: Self.nameWidth)
+              Image(systemName: "chevron.down")
+                .font(.system(size: 11, weight: .semibold))
+                .accessibilityHidden(true)
+            }
+          }
         }
         .foregroundStyle(Palette.foreground)
       }

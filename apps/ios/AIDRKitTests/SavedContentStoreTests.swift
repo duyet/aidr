@@ -49,18 +49,30 @@ struct SavedContentStoreTests {
     #expect(papers.query() == "limit=30", "language-neutral, no lang")
     let models = try #require(ContentClient.request(api, .models(.vi)).url)
     #expect(models.path() == "/api/models")
-    #expect(models.query() == "lang=vi&limit=50&filter=all", "no days: that would be the old 14-day window")
-    let flagship = try #require(ContentClient.request(api, .models(.en, .flagship)).url)
-    #expect(flagship.query() == "lang=en&limit=50&filter=flagship")
-    let older = try #require(ContentClient.modelsRequest(api, .vi, filter: .upstream, before: "2026-11-30").url)
-    #expect(older.query() == "lang=vi&limit=50&filter=upstream&before=2026-11-30")
+    #expect(models.query() == "lang=vi&limit=50", "no days: that would be the old 14-day window")
+    var picked = ModelFilter()
+    picked.tier = .flagship
+    picked.labs = ["qwen", "fernlab"]
+    picked.weights = .closed
+    picked.context = .m1
+    let flagship = try #require(ContentClient.request(api, .models(.en, picked)).url)
+    #expect(flagship.query() == "lang=en&limit=50&filter=flagship&labs=fernlab,qwen&weights=closed&ctx_min=1000000")
+    var upstream = ModelFilter()
+    upstream.tier = .upstream
+    upstream.size = .small
+    let older = try #require(ContentClient.modelsRequest(api, .vi, filter: upstream, before: "2026-11-30").url)
+    #expect(older.query() == "lang=vi&limit=50&filter=upstream&params_max=10&before=2026-11-30", "the cursor follows the filter")
   }
 
-  @Test func eachFilterKeepsItsOwnSavedFirstPage() throws {
+  @Test func eachFilterKeepsItsOwnSavedFirstPage() async throws {
     try save("models", as: .models(.vi))
-    let flagship = SavedContentStore<ModelReleasesPage>.models(.vi, filter: .flagship, content: offline())
-    #expect(flagship.value == nil)
-    #expect(ContentKey.models(.vi, .all).fileName == "vi")
-    #expect(ContentKey.models(.vi, .flagship).fileName == "vi-flagship")
+    var picked = ModelFilter()
+    picked.tier = .flagship
+    let flagship = SavedContentStore<ModelReleasesPage>.models(.vi, filter: picked, content: offline())
+    await flagship.load()
+    #expect(flagship.value == nil, "the unfiltered copy is not shown under a filter")
+    #expect(ContentKey.models(.vi).fileName == "vi")
+    let name = try #require(picked.cacheName)
+    #expect(ContentKey.models(.vi, picked).fileName == "vi-\(name)")
   }
 }

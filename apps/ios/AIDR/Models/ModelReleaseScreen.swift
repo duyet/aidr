@@ -94,16 +94,23 @@ struct ModelReleaseScreen: View {
     .accessibilityIdentifier("model-release-head")
   }
 
-  /// Compare first, then the links out: one "Weights", one "API page" and one "AnyRouter" are enough.
+  /// Compare first, then the links out: one "Official post", "Weights", "API page" and "AnyRouter" are enough.
   private func actions(_ release: ModelRelease) -> some View {
     let weights = release.models.lazy.compactMap(\.weightsURL).first
     let api = release.models.lazy.compactMap(\.apiURL).first
     let anyrouter = release.models.lazy.compactMap(\.anyrouterURL).first
+    let announcement = release.models.lazy.compactMap(\.announcementURL).first
     let buttons = Group {
       Button { comparing = true } label: {
         Label(t("So sánh", "Compare"), systemImage: "arrow.left.arrow.right")
       }
       .accessibilityIdentifier("model-compare")
+      if let announcement {
+        Button { web = StoryLink(url: announcement) } label: {
+          Label(t("Bài công bố", "Official post"), systemImage: "arrow.up.right")
+        }
+        .accessibilityIdentifier("model-announcement-link")
+      }
       if let weights {
         Button { web = StoryLink(url: weights) } label: {
           Label(t("Trọng số", "Weights"), systemImage: "arrow.up.right")
