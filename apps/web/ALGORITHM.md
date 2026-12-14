@@ -2845,6 +2845,12 @@ the OpenRouter listing's own upsert is never undone):
    model states its own limit (NASA's BERT reads 514), which is that model's
    input length, not a chat window.
 
+The two catalogs (0.9 MB and 3.4 MB) are fetched only when a row that still
+lacks a window or price has not been looked up in them for a day
+(`catalog_checked_at`, `CATALOG_RECHECK_SEC`). About 1,250 rows stay empty
+for good, so without it every 30-minute run would fetch and parse both; with
+it they cost one fetch a day, and a new model is looked up on the next run.
+
 `context_source` (`anyrouter`, `openrouter`, `hf-config`) says where a filled
 window came from; NULL beside a value means the OpenRouter listing wrote it
 (migration 0107). A price is OpenRouter's listed price: the lab's own for a

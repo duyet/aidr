@@ -41,6 +41,8 @@ const FETCH_TIMEOUT_MS = 15_000;
 export const HF_CONFIGS_PER_RUN = 10;
 /** A repo that stated no window is asked again after this long. */
 export const HF_RECHECK_SEC = 30 * 86400;
+/** A row the catalogs did not fill is looked up again after a day. */
+export const CATALOG_RECHECK_SEC = 86400;
 /** Statements per D1 batch. */
 const UPDATE_BATCH = 100;
 
@@ -73,6 +75,7 @@ interface SpecCandidate extends SpecRow {
   weights_url: string | null;
   released_at: number;
   config_checked_at: number | null;
+  catalog_checked_at: number | null;
 }
 
 /** Epoch's key squashes "Command A+" to `commanda`, the key of "Command A", so
@@ -268,7 +271,7 @@ export async function resolveModelSpecs(
 ): Promise<ModelSpecsResult> {
   const { results } = await db
     .prepare(
-      `SELECT ${SPEC_COLUMNS}, org, name, api_url, anyrouter_id, weights_url, released_at, config_checked_at
+      `SELECT ${SPEC_COLUMNS}, org, name, api_url, anyrouter_id, weights_url, released_at, config_checked_at, catalog_checked_at
 FROM model_releases
 WHERE context_tokens IS NULL OR price_in_per_m IS NULL OR price_out_per_m IS NULL`
     )
@@ -280,6 +283,11 @@ WHERE context_tokens IS NULL OR price_in_per_m IS NULL OR price_out_per_m IS NUL
   };
   if (rows.length === 0) return result;
 
+  const catalogDue = rows.filter(
+    (row) =>
+      row.catalog_checked_at === null ||
+      row.catalog_checked_at < nowSec - CATALOG_RECHECK_SEC
+  );
   const catalogs = [
     {
       name: "openrouter",
@@ -292,7 +300,7 @@ WHERE context_tokens IS NULL OR price_in_per_m IS NULL OR price_out_per_m IS NUL
       specsOf: anyRouterSpecs,
     },
   ] as const;
-  for (const catalog of catalogs) {
+  for (const catalog of catalogDue.length > 0 ? catalogs : []) {
     let entries: Entry[];
     try {
       entries = await catalog.fetch(fetcher);
@@ -305,13 +313,23 @@ WHERE context_tokens IS NULL OR price_in_per_m IS NULL OR price_out_per_m IS NUL
     }
     const { statements, count } = fillFromCatalog(
       db,
-      rows,
+      catalogDue,
       entries,
       catalog.specsOf,
       catalog.name
     );
     await writeAll(db, statements);
     result[catalog.name] = count;
+  }
+  if (catalogDue.length > 0) {
+    await db
+      .prepare(
+        `UPDATE model_releases SET catalog_checked_at = ?1
+WHERE (context_tokens IS NULL OR price_in_per_m IS NULL OR price_out_per_m IS NULL)
+  AND (catalog_checked_at IS NULL OR catalog_checked_at < ?2)`
+      )
+      .bind(nowSec, nowSec - CATALOG_RECHECK_SEC)
+      .run();
   }
 
   const due = rows

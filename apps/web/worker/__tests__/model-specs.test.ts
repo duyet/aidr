@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import {
+  CATALOG_RECHECK_SEC,
   catalogMatcher,
   fetchHfContext,
   HF_CONFIGS_PER_RUN,
@@ -391,6 +392,26 @@ describe("resolveModelSpecs", () => {
     expect(f.calls.filter((u) => u.includes("huggingface")).length).toBe(
       callsBefore + 1
     );
+  });
+
+  it("asks the catalogs at most once a day for models they do not name", async () => {
+    const { db, model } = d1();
+    model("epoch:old/history", "Old", "History");
+    const f = fetcher({
+      [OR_URL]: { body: { data: [or("openai/gpt-6")] } },
+      [AR_URL]: { body: { data: [ar("x/y")] } },
+    });
+    const catalogCalls = () =>
+      f.calls.filter((u) => u === OR_URL || u === AR_URL).length;
+    await resolveModelSpecs(db, NOW, f.fn);
+    expect(catalogCalls()).toBe(2);
+    await resolveModelSpecs(db, NOW + 1800, f.fn);
+    expect(catalogCalls()).toBe(2);
+    model("hf:new/release", "New", "Release");
+    await resolveModelSpecs(db, NOW + 3600, f.fn);
+    expect(catalogCalls()).toBe(4);
+    await resolveModelSpecs(db, NOW + CATALOG_RECHECK_SEC + 1, f.fn);
+    expect(catalogCalls()).toBe(6);
   });
 
   it("makes no request when every stored model has a window and a price", async () => {
