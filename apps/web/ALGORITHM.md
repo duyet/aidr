@@ -3508,7 +3508,8 @@ chunk-by-chunk PNG validation.
   unpicked.
 - **Gate (cheap).** One `SELECT` of the two dates' flags. A row with both
   explainers → skip. A row with an explainer still NULL → retry at most
-  every 6h (`PAPER_RETRY_MS`). At most one LLM call per run.
+  every hour (`PAPER_RETRY_MS`): a rate-limited chain clears in minutes, and a
+  6h wait left a whole day's paper without copy. At most one LLM call per run.
 - **Candidates.** Published stories in the window whose canonical or any
   merged row is a paper: source `hf-papers` or `arxiv-research`, or a link
   to `arxiv.org/abs|pdf|html/<id>` or `huggingface.co/papers/<id>`

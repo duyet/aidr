@@ -252,7 +252,7 @@ describe("paper of the day", () => {
   });
 
   it("waits 6 hours before asking the model again", async () => {
-    const run = await ensurePaperOfDay(env(), BUILD_AT + 3_600_000);
+    const run = await ensurePaperOfDay(env(), BUILD_AT + 1_800_000);
     expect(run.reason).toBe("incomplete, retried recently");
     expect(llm.calls).toBe(0);
   });
