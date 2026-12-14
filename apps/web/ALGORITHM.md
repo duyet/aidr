@@ -4894,6 +4894,9 @@ All calls go through `callAnyrouter` (`worker/llm/call.ts`):
 - Reasoning-model fallback (extracts JSON from `message.reasoning` when
   content is starved).
 - Comma-separated model fallback chains (`ANYROUTER_MODEL`).
+- Key chains: `ANYROUTER_API_KEY` may hold `k1,k2,k3` (see "API key chains"
+  below). Model-major: each model tries the keys in order before the chain
+  moves to the next model.
 - Skips (isolate-wide): a 404 skips an id for 15 min for the task that got
   it, and a 429 skips it for 2 min for every task. A chain whose every id
   is 429-skipped sends nothing for those 2 min. Inside a run
@@ -4902,6 +4905,42 @@ All calls go through `callAnyrouter` (`worker/llm/call.ts`):
   the count.
 - Per-task overrides (`ANYROUTER_TRANSLATE_MODEL` /
   `ANYROUTER_TLDR_MODEL`).
+
+### API key chains
+
+A secret that holds an API key may hold a comma-separated list. `worker/api-keys.ts`
+parses it at the boundary (trim, drop empties, drop duplicates, refuse a key with
+whitespace) and runs one request over the keys (`withApiKeys`, and `fetchWithApiKeys`
+for plain `fetch` callers).
+
+| Secret | Chain | Why |
+| --- | --- | --- |
+| `ANYROUTER_API_KEY` (also `ANYROUTER_LOCAL_API_KEY` for local scripts) | yes | one gateway account per key, any key serves any model |
+| `FIRECRAWL_API_KEY` | yes | search and scrape, no account identity |
+| `AA_API_KEY` | yes | read-only benchmark API |
+| `GITHUB_ALERT_TOKEN` | yes | all tokens must be for the same user and repo access: issues and dispatches are authored by the token's owner |
+| `CF_ANALYTICS_API_TOKEN` | yes | read-only analytics for a fixed account id |
+| `TELEGRAM_BOT_TOKEN`, `FACEBOOK_PAGE_ACCESS_TOKEN`, `THREADS_ACCESS_TOKEN`, `YOUTUBE_*` | no | each names one bot, Page, profile or channel; rotating would post as somebody else |
+| `CLERK_SECRET_KEY` | no | names one Clerk instance (development and production must never mix) |
+| `CLERK_WEBHOOK_SECRET`, `NEWS_UNSUBSCRIBE_SECRET`, `NEWS_ADMIN_TOKEN`, `YOUTUBE_BROKER_SECRET`, `APNS_*` | no | verification or signing secrets, not outbound API keys |
+
+- A key is refused, and the next key is tried, on 401 or 403 (bad or revoked),
+  402 (no credit; the "can only afford N" retry with fewer tokens still runs
+  first) and 429. 5xx and network errors are not about the key: the model
+  chain (or the caller's own retry) handles them and no key is burned. A 400
+  or any other request error fails at once, because another key fails the same.
+- Order is model-major. The chain is ordered by preference, and a bad key is
+  an account problem that every model shares, so spending the next key on the
+  same model keeps the preferred model; key-major would answer from a worse
+  model while a good key sat unused. A 429 reaches the model-level 2 minute
+  skip only when every key was refused.
+- A refused key is remembered in the isolate: 15 min after 401, 402 or 403,
+  2 min after 429. Calls try the other keys first. The memory never blocks: if
+  every key is remembered, all are tried again in order, so a single key
+  behaves as before.
+- Logs say `key#2`, never the key or a prefix. A refused key costs one extra
+  subrequest (a Firecrawl fallback in a paper dossier is not counted in its
+  subrequest budget).
 
 Score tries Jev (`typesafe/jev` via `/systemone`, 30s cap per item) first,
 then this chat chain:

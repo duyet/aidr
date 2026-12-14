@@ -27,7 +27,7 @@ import path from "node:path";
 import { resetUnavailableModels } from "../worker/llm/breaker";
 import { setLlmCallLogger, withLlmCallContext } from "../worker/llm/call-log";
 import type { LlmCallLogEntry } from "../worker/llm/types";
-import { readApiKey, tomlModels } from "./bench-env";
+import { anyrouterFetch, tomlModels } from "./bench-env";
 import { BUILDERS, benchDir } from "./model-bench/build";
 import { CROSS_JUDGE, DEFAULT_JUDGE } from "./model-bench/judge";
 import {
@@ -106,9 +106,7 @@ const round = (n: number | null, d = 3) =>
 async function loadPricing(): Promise<
   Map<string, { prompt: number; completion: number }>
 > {
-  const res = await fetch("https://anyrouter.dev/api/v1/models", {
-    headers: { Authorization: `Bearer ${readApiKey()}` },
-  });
+  const res = await anyrouterFetch("https://anyrouter.dev/api/v1/models", {});
   const body = (await res.json()) as {
     data?: { id: string; pricing?: { prompt?: number; completion?: number } }[];
   };

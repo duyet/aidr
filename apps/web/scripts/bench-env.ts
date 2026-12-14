@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { requireLlmKey } from "../../../videos/daily-news/scripts/local-llm-key.mjs";
+import { fetchWithApiKeys, parseApiKeys } from "../worker/api-keys";
 import { callAnyrouter } from "../worker/llm/call";
 import type { TranslationText } from "../worker/translation-qa";
 import { extractProtectedTerms } from "../worker/translation-terms";
@@ -65,6 +66,26 @@ export function stubDb(rowsFor: (sql: string) => unknown[] = () => []) {
 
 export function readApiKey(): string {
   return requireLlmKey();
+}
+
+/** `fetch` to AnyRouter with the local key chain ("k1,k2"): sets the
+ *  Authorization header per key and moves on when a key is refused. */
+export function anyrouterFetch(
+  url: string,
+  init: RequestInit
+): Promise<Response> {
+  return fetchWithApiKeys(
+    "anyrouter",
+    parseApiKeys(readApiKey(), "ANYROUTER_LOCAL_API_KEY"),
+    (key) =>
+      fetch(url, {
+        ...init,
+        headers: {
+          ...(init.headers as Record<string, string>),
+          authorization: `Bearer ${key}`,
+        },
+      })
+  );
 }
 
 /** Env with the wrangler.toml chains, `overrides` on top, and a stub DB. */

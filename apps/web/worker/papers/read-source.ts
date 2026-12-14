@@ -12,6 +12,7 @@
  * tests and the script count real `fetch` calls.
  */
 import type { Via } from "../../src/lib/paper-source.js";
+import { fetchWithApiKeys, parseApiKeys } from "../api-keys.js";
 import { fetchWithSafeRedirects } from "../enrich.js";
 import { SOURCE_USER_AGENT } from "../sources/http.js";
 
@@ -100,19 +101,25 @@ export async function firecrawlScrape(
   url: string,
   key: string
 ): Promise<string | null> {
-  const res = await fetch(FIRECRAWL_SCRAPE_URL, {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${key}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      url,
-      formats: [{ type: "markdown" }],
-      onlyMainContent: true,
-    }),
-    signal: AbortSignal.timeout(FIRECRAWL_TIMEOUT_MS),
+  const payload = JSON.stringify({
+    url,
+    formats: [{ type: "markdown" }],
+    onlyMainContent: true,
   });
+  const res = await fetchWithApiKeys(
+    "firecrawl",
+    parseApiKeys(key, "FIRECRAWL_API_KEY"),
+    (apiKey) =>
+      fetch(FIRECRAWL_SCRAPE_URL, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${apiKey}`,
+          "content-type": "application/json",
+        },
+        body: payload,
+        signal: AbortSignal.timeout(FIRECRAWL_TIMEOUT_MS),
+      })
+  );
   if (!res.ok) {
     await res.body?.cancel().catch(() => undefined);
     return null;

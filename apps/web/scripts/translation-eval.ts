@@ -73,9 +73,9 @@ import {
 } from "../worker/translation-terms";
 import type { Env } from "../worker/types";
 import {
+  anyrouterFetch,
   benchEnv,
   blindBackTranslate,
-  readApiKey,
   scoreBackTranslation,
   stubDb,
 } from "./bench-env";
@@ -930,23 +930,23 @@ Respond with strict JSON only: {"stories":[{"id":"...","natural":"a|b|tie","fait
 }
 
 async function judgeCall(model: string, user: string): Promise<string> {
-  const res = await fetch("https://anyrouter.dev/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${readApiKey()}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: 8_192,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: JUDGE_SYSTEM },
-        { role: "user", content: user },
-      ],
-    }),
-    signal: AbortSignal.timeout(240_000),
-  });
+  const res = await anyrouterFetch(
+    "https://anyrouter.dev/api/v1/chat/completions",
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        model,
+        max_tokens: 8_192,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: JUDGE_SYSTEM },
+          { role: "user", content: user },
+        ],
+      }),
+      signal: AbortSignal.timeout(240_000),
+    }
+  );
   const body = (await res.json()) as {
     choices?: { message?: { content?: string } }[];
   };

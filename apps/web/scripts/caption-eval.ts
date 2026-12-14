@@ -29,7 +29,7 @@ import {
 } from "../worker/notify/index";
 import { telegramPreviewNotifier } from "../worker/notify/telegram";
 import type { Env } from "../worker/types";
-import { benchEnv, readApiKey, repoRoot, stubDb } from "./bench-env";
+import { anyrouterFetch, benchEnv, repoRoot, stubDb } from "./bench-env";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_FIXTURE = path.join(here, "fixtures/caption-eval.json");
@@ -451,23 +451,23 @@ ${b}
   for (let attempt = 0; attempt < 6; attempt++) {
     if (attempt > 0) await new Promise((r) => setTimeout(r, 15_000 * attempt));
     try {
-      const res = await fetch("https://anyrouter.dev/api/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${readApiKey()}`,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          model,
-          max_tokens: 4096,
-          response_format: { type: "json_object" },
-          messages: [
-            { role: "system", content: JUDGE_SYSTEM },
-            { role: "user", content: user },
-          ],
-        }),
-        signal: AbortSignal.timeout(120_000),
-      });
+      const res = await anyrouterFetch(
+        "https://anyrouter.dev/api/v1/chat/completions",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            model,
+            max_tokens: 4096,
+            response_format: { type: "json_object" },
+            messages: [
+              { role: "system", content: JUDGE_SYSTEM },
+              { role: "user", content: user },
+            ],
+          }),
+          signal: AbortSignal.timeout(120_000),
+        }
+      );
       const body = (await res.json()) as {
         choices?: Array<{ message?: { content?: string } }>;
       };

@@ -16,11 +16,14 @@ export type SourceFailureReason = "fetch_failed" | "parse_failed" | "blocked";
 
 export class SourceFetchError extends Error {
   readonly reason: SourceFailureReason;
+  /** The HTTP status of a refused response, when there was one. */
+  readonly status?: number;
 
-  constructor(reason: SourceFailureReason, message: string) {
+  constructor(reason: SourceFailureReason, message: string, status?: number) {
     super(message);
     this.name = "SourceFetchError";
     this.reason = reason;
+    this.status = status;
   }
 }
 

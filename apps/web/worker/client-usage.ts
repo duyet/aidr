@@ -10,6 +10,7 @@
  */
 
 import type { ClientBucket } from "../src/lib/usage.js";
+import { fetchWithApiKeys, parseApiKeys } from "./api-keys.js";
 import { sanitizeText } from "./telemetry-safe.js";
 import { CF_ACCOUNT_ID } from "./traffic.js";
 import type { Env } from "./types.js";
@@ -98,12 +99,17 @@ export type ClientUsageReport =
 type SqlRow = Record<string, unknown>;
 
 async function runSql(token: string, sql: string): Promise<SqlRow[]> {
-  const response = await fetch(SQL_URL, {
-    method: "POST",
-    headers: { authorization: `Bearer ${token}` },
-    body: sql,
-    signal: AbortSignal.timeout(SQL_TIMEOUT_MS),
-  });
+  const response = await fetchWithApiKeys(
+    "cf-analytics",
+    parseApiKeys(token, "CF_ANALYTICS_API_TOKEN"),
+    (key) =>
+      fetch(SQL_URL, {
+        method: "POST",
+        headers: { authorization: `Bearer ${key}` },
+        body: sql,
+        signal: AbortSignal.timeout(SQL_TIMEOUT_MS),
+      })
+  );
   if (!response.ok) {
     const detail = sanitizeText(await response.text().catch(() => ""), 120);
     throw new Error(`HTTP ${response.status}${detail ? `: ${detail}` : ""}`);

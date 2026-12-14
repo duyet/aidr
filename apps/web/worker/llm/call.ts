@@ -1,3 +1,4 @@
+import { parseApiKeys, withApiKeys } from "../api-keys.js";
 import { modelOutputSnippet, providerErrorSnippet } from "../telemetry-safe.js";
 import type { Env } from "../types.js";
 import {
@@ -53,6 +54,7 @@ export async function callAnyrouter(
   const configured = parseModels(opts.modelSpec || env.ANYROUTER_MODEL);
   if (configured.length === 0)
     throw new Error("anyrouter model is not configured");
+  const keys = parseApiKeys(env.ANYROUTER_API_KEY, "ANYROUTER_API_KEY");
   const callId = newLlmCallId();
   const live = configured.filter(
     (model) => !isUnavailable(task, model) && !isTrippedForRun(task, model)
@@ -97,16 +99,19 @@ export async function callAnyrouter(
     try {
       const result = await raceTimeout(
         (onToken) =>
-          streamCompletion(env, model, messages, {
-            json: opts.json,
-            timeoutMs,
-            signal: abort.signal,
-            maxTokens: opts.maxTokens,
-            strictOutput: opts.strictOutput,
-            maxOutputChars: opts.maxOutputChars,
-            onToken,
-            trace,
-          }),
+          withApiKeys("anyrouter", keys, (apiKey) =>
+            streamCompletion(env, model, messages, {
+              apiKey,
+              json: opts.json,
+              timeoutMs,
+              signal: abort.signal,
+              maxTokens: opts.maxTokens,
+              strictOutput: opts.strictOutput,
+              maxOutputChars: opts.maxOutputChars,
+              onToken,
+              trace,
+            })
+          ),
         timeoutMs,
         `anyrouter model ${model}`,
         abort,

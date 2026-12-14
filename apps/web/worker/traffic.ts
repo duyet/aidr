@@ -1,3 +1,4 @@
+import { fetchWithApiKeys, parseApiKeys } from "./api-keys.js";
 import type { HealthIssue } from "./health.js";
 import { sanitizeText } from "./telemetry-safe.js";
 import type { Env } from "./types.js";
@@ -137,23 +138,29 @@ export async function fetchTraffic(
   const endMs = settledHourEnd(nowMs);
   const span = TRAFFIC_WINDOW_HOURS + TRAFFIC_BASELINE_DAYS * 24;
   try {
-    const response = await fetch(GRAPHQL_URL, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${token}`,
-        "content-type": "application/json",
+    const payload = JSON.stringify({
+      query: QUERY,
+      variables: {
+        account: CF_ACCOUNT_ID,
+        script: TRAFFIC_SCRIPT_NAME,
+        from: new Date(endMs - span * HOUR_MS).toISOString(),
+        to: new Date(endMs).toISOString(),
       },
-      body: JSON.stringify({
-        query: QUERY,
-        variables: {
-          account: CF_ACCOUNT_ID,
-          script: TRAFFIC_SCRIPT_NAME,
-          from: new Date(endMs - span * HOUR_MS).toISOString(),
-          to: new Date(endMs).toISOString(),
-        },
-      }),
-      signal: AbortSignal.timeout(GRAPHQL_TIMEOUT_MS),
     });
+    const response = await fetchWithApiKeys(
+      "cf-analytics",
+      parseApiKeys(token, "CF_ANALYTICS_API_TOKEN"),
+      (key) =>
+        fetch(GRAPHQL_URL, {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${key}`,
+            "content-type": "application/json",
+          },
+          body: payload,
+          signal: AbortSignal.timeout(GRAPHQL_TIMEOUT_MS),
+        })
+    );
     if (!response.ok) {
       return {
         status: "error",
