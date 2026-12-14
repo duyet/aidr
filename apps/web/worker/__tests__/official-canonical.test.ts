@@ -27,6 +27,7 @@ import {
 } from "../ranking.js";
 import { sourceFamily } from "../source-diversity.js";
 import { officialSourceFor } from "../sources/catalog.js";
+import { ITEM_TAGS_SQL } from "./item-tags-schema.js";
 
 const H = 60 * 60;
 const CLEF_AT = Date.parse("2026-10-01T15:34:02Z") / 1000;
@@ -501,6 +502,7 @@ describe("demotedCanonicalStatements", () => {
 describe("demotion against real SQL (Clef rows from D1)", () => {
   it("leaves one published canonical with the whole cluster and one notification", () => {
     const sqlite = new DatabaseSync(":memory:");
+    sqlite.exec(ITEM_TAGS_SQL);
     sqlite.exec(`CREATE TABLE items (id TEXT PRIMARY KEY, source_id TEXT,
       url TEXT, points INTEGER, comments INTEGER, status TEXT,
       duplicate_of TEXT);
@@ -705,6 +707,7 @@ describe("Clef takeover from the stored HN copy (prod rows)", () => {
     expect(plan.demoted).toEqual(new Map([["932a29ca", "c0a0a5f5"]]));
 
     const sqlite = new DatabaseSync(":memory:");
+    sqlite.exec(ITEM_TAGS_SQL);
     sqlite.exec(`CREATE TABLE items (id TEXT PRIMARY KEY, source_id TEXT,
       url TEXT, points INTEGER, comments INTEGER, status TEXT,
       duplicate_of TEXT);
@@ -784,6 +787,7 @@ describe("Clef takeover from the stored HN copy (prod rows)", () => {
       comments: 60,
       sourceCount: 3,
       voteNet: 0,
+      kind: null,
     });
   });
 });

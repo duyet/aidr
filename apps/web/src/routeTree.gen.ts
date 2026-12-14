@@ -44,6 +44,7 @@ import { Route as ApiReadRouteImport } from './routes/api/read'
 import { Route as ApiReportRouteImport } from './routes/api/report'
 import { Route as ApiSubscribeRouteImport } from './routes/api/subscribe'
 import { Route as ApiSystemRouteImport } from './routes/api/system'
+import { Route as ApiTagsRouteImport } from './routes/api/tags'
 import { Route as ContributeIndexRouteImport } from './routes/contribute.index'
 import { Route as ContributeNewRouteImport } from './routes/contribute.new'
 import { Route as DateDateRouteImport } from './routes/date.$date'
@@ -262,6 +263,11 @@ const ApiSubscribeRoute = ApiSubscribeRouteImport.update({
 const ApiSystemRoute = ApiSystemRouteImport.update({
   id: '/api/system',
   path: '/api/system',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTagsRoute = ApiTagsRouteImport.update({
+  id: '/api/tags',
+  path: '/api/tags',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContributeIndexRoute = ContributeIndexRouteImport.update({
@@ -524,6 +530,7 @@ export interface FileRoutesByFullPath {
   '/api/report': typeof ApiReportRoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
+  '/api/tags': typeof ApiTagsRoute
   '/contribute/new': typeof ContributeNewRoute
   '/date/$date': typeof DateDateRoute
   '/models/compare': typeof ModelsCompareRoute
@@ -605,6 +612,7 @@ export interface FileRoutesByTo {
   '/api/report': typeof ApiReportRoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
+  '/api/tags': typeof ApiTagsRoute
   '/contribute/new': typeof ContributeNewRoute
   '/date/$date': typeof DateDateRoute
   '/models/compare': typeof ModelsCompareRoute
@@ -687,6 +695,7 @@ export interface FileRoutesById {
   '/api/report': typeof ApiReportRoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
+  '/api/tags': typeof ApiTagsRoute
   '/contribute/new': typeof ContributeNewRoute
   '/date/$date': typeof DateDateRoute
   '/models_/compare': typeof ModelsCompareRoute
@@ -770,6 +779,7 @@ export interface FileRouteTypes {
     | '/api/report'
     | '/api/subscribe'
     | '/api/system'
+    | '/api/tags'
     | '/contribute/new'
     | '/date/$date'
     | '/models/compare'
@@ -851,6 +861,7 @@ export interface FileRouteTypes {
     | '/api/report'
     | '/api/subscribe'
     | '/api/system'
+    | '/api/tags'
     | '/contribute/new'
     | '/date/$date'
     | '/models/compare'
@@ -932,6 +943,7 @@ export interface FileRouteTypes {
     | '/api/report'
     | '/api/subscribe'
     | '/api/system'
+    | '/api/tags'
     | '/contribute/new'
     | '/date/$date'
     | '/models_/compare'
@@ -1014,6 +1026,7 @@ export interface RootRouteChildren {
   ApiReportRoute: typeof ApiReportRoute
   ApiSubscribeRoute: typeof ApiSubscribeRouteWithChildren
   ApiSystemRoute: typeof ApiSystemRouteWithChildren
+  ApiTagsRoute: typeof ApiTagsRoute
   ContributeNewRoute: typeof ContributeNewRoute
   DateDateRoute: typeof DateDateRoute
   ModelsCompareRoute: typeof ModelsCompareRoute
@@ -1284,6 +1297,13 @@ declare module '@tanstack/react-router' {
       path: '/api/system'
       fullPath: '/api/system'
       preLoaderRoute: typeof ApiSystemRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/tags': {
+      id: '/api/tags'
+      path: '/api/tags'
+      fullPath: '/api/tags'
+      preLoaderRoute: typeof ApiTagsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contribute/': {
@@ -1724,6 +1744,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiReportRoute: ApiReportRoute,
   ApiSubscribeRoute: ApiSubscribeRouteWithChildren,
   ApiSystemRoute: ApiSystemRouteWithChildren,
+  ApiTagsRoute: ApiTagsRoute,
   ContributeNewRoute: ContributeNewRoute,
   DateDateRoute: DateDateRoute,
   ModelsCompareRoute: ModelsCompareRoute,

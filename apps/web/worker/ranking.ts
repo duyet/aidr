@@ -1,3 +1,4 @@
+import type { Kind } from "../src/lib/tag-facets.js";
 import { sourceFamily } from "./source-diversity.js";
 import { findSourceSpec } from "./sources/catalog.js";
 
@@ -11,6 +12,8 @@ export interface RankScoreInput {
   sourceCount?: number;
   voteNet?: number;
   category: StoryCategory;
+  /** The story's rule-derived content kind (`item_tags`, source `rule`). */
+  kind?: string | null;
 }
 
 type Category = typeof import("./llm/categories.js")["CATEGORIES"][number];
@@ -42,6 +45,22 @@ export function storyCategory(raw: string | null | undefined): StoryCategory {
 
 export function storyKindWeight(category: StoryCategory): number {
   return category === "" ? 1 : STORY_KIND_WEIGHTS[category];
+}
+
+/**
+ * Kinds the category cannot see. Only rule-derived kinds count until the
+ * scorer's kind is measured (plans/content-tags-2026-12.md, replay `T3`).
+ */
+export const FACET_KIND_WEIGHTS: Readonly<Partial<Record<Kind, number>>> = {
+  opinion: 0.9,
+  tutorial: 0.95,
+  benchmark: 1.05,
+};
+
+export function facetKindWeight(kind: string | null | undefined): number {
+  return kind != null && Object.hasOwn(FACET_KIND_WEIGHTS, kind)
+    ? (FACET_KIND_WEIGHTS[kind as Kind] ?? 1)
+    : 1;
 }
 
 export const SOURCE_RANK_WEIGHT = 0.12;
@@ -99,6 +118,7 @@ export function rankScoreWithoutBreaking({
   sourceCount = 0,
   voteNet = 0,
   category,
+  kind,
 }: RankScoreInput): number {
   const ageHours = Math.max(0, (now - publishedAt) / (1000 * 60 * 60));
   importance = clampScore(importance);
@@ -126,7 +146,8 @@ export function rankScoreWithoutBreaking({
     decay *
     crowd *
     voteFactor(voteNet) *
-    storyKindWeight(category);
+    storyKindWeight(category) *
+    facetKindWeight(kind);
   return Number.isFinite(score) ? score : 0;
 }
 
@@ -178,7 +199,10 @@ export const VOTE_NET_JOIN_I = `LEFT JOIN (
     FROM item_votes GROUP BY item_id
   ) AS vote_sum ON vote_sum.item_id = i.id`;
 
-export const RANK_SIGNAL_COLUMNS = `source_id, points, comments, url AS signal_url, COALESCE(merged.members, '[]') AS merged_members, ${VOTE_NET_COLUMN}`;
+export const RANK_KIND_COLUMN = `(SELECT t.value FROM item_tags t
+    WHERE t.item_id = items.id AND t.facet = 'kind' AND t.source = 'rule') AS rank_kind`;
+
+export const RANK_SIGNAL_COLUMNS = `source_id, points, comments, url AS signal_url, COALESCE(merged.members, '[]') AS merged_members, ${VOTE_NET_COLUMN}, ${RANK_KIND_COLUMN}`;
 export const RANK_SIGNAL_JOIN = `LEFT JOIN (
     SELECT duplicate_of AS canonical_id,
            json_group_array(json_array(source_id, points, comments, url)) AS members
@@ -189,7 +213,8 @@ export const RANK_SIGNAL_JOIN = `LEFT JOIN (
 export const RANK_SIGNAL_COLUMNS_ONE = `source_id, points, comments, url AS signal_url,
   (SELECT json_group_array(json_array(m.source_id, m.points, m.comments, m.url))
      FROM items m WHERE m.duplicate_of = items.id AND m.status = 'merged') AS merged_members,
-  COALESCE((SELECT SUM(v.value) FROM item_votes v WHERE v.item_id = items.id), 0) AS vote_net`;
+  COALESCE((SELECT SUM(v.value) FROM item_votes v WHERE v.item_id = items.id), 0) AS vote_net,
+  ${RANK_KIND_COLUMN}`;
 
 export interface RankSignalRow {
   source_id: string;
@@ -198,6 +223,7 @@ export interface RankSignalRow {
   signal_url?: string | null;
   merged_members: string | null;
   vote_net?: number | null;
+  rank_kind?: string | null;
 }
 
 export function rowRankSignals(row: RankSignalRow) {
@@ -219,6 +245,7 @@ export function rowRankSignals(row: RankSignalRow) {
       })),
     ]),
     voteNet: row.vote_net ?? 0,
+    kind: row.rank_kind ?? null,
   };
 }
 
@@ -236,6 +263,7 @@ export function rankScoreForRow(
     importance?: number;
     quality?: number;
     category?: string | null;
+    kind?: string | null;
   } = {}
 ): number {
   return rankScore({
@@ -245,6 +273,7 @@ export function rankScoreForRow(
     now: nowMs,
     ...rowRankSignals(row),
     category: storyCategory(scores.category ?? row.category),
+    kind: scores.kind !== undefined ? scores.kind : (row.rank_kind ?? null),
   });
 }
 

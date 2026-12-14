@@ -44,6 +44,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import {
+  FACET_KIND_WEIGHTS,
   hasReaderEngagement,
   rankScore,
   rankSignals,
@@ -51,6 +52,7 @@ import {
   sourceBoost,
 } from "../worker/ranking";
 import { findSourceSpec } from "../worker/sources/catalog";
+import { deriveFacets } from "../worker/tag-facets";
 import { cf, D1_DATABASE_ID, d1ResultRows, wranglerSelect } from "./cf-d1";
 
 const ACCOUNT_ID = "7df185a18b98382c3240fa7ac4a37075";
@@ -89,6 +91,8 @@ interface ReplayItem {
   readerSourced: boolean;
   engagementFloor: number;
   kind: string;
+  facetKind: string;
+  entities: string[];
 }
 
 export interface FormulaInput {
@@ -106,6 +110,8 @@ export interface FormulaInput {
   title: string;
   tags: string[];
   kind: string;
+  facetKind: string;
+  entityHeat: number;
 }
 
 type Formula = (input: FormulaInput) => number;
@@ -201,6 +207,8 @@ interface Levers {
   readerQualityFloor: number;
   kindDrama: number;
   kindBreaking: number;
+  facetKindWeights: Readonly<Record<string, number>>;
+  entityHeatMax: number;
 }
 
 const FROZEN = {
@@ -230,6 +238,8 @@ const BASE_LEVERS: Levers = {
   readerQualityFloor: 0,
   kindDrama: 1,
   kindBreaking: 1,
+  facetKindWeights: {},
+  entityHeatMax: 0,
 };
 
 const KIND_MILD: Record<string, number> = {
@@ -268,6 +278,20 @@ const KIND_STRONG: Record<string, number> = {
   Funding: 0.75,
 };
 
+/** Kinds the category cannot see (content tags, plans/content-tags-2026-12.md). */
+const FACET_KIND_T1: Record<string, number> = {
+  opinion: 0.9,
+  tutorial: 0.95,
+  incident: 1.1,
+  benchmark: 1.05,
+};
+
+const FACET_KIND_T3: Record<string, number> = {
+  opinion: 0.9,
+  tutorial: 0.95,
+  benchmark: 1.05,
+};
+
 const LEVER_PATCHES: Record<string, Partial<Levers>> = {
   E1: { engagement: "floor" },
   E2: { engagement: "damped", engagementWeight: 0.6 },
@@ -287,9 +311,12 @@ const LEVER_PATCHES: Record<string, Partial<Levers>> = {
   JD: { kindDrama: 1.2 },
   JB: { kindBreaking: 1.2 },
   JDB: { kindDrama: 1.2, kindBreaking: 1.2 },
+  T1: { facetKindWeights: FACET_KIND_T1 },
+  T2: { entityHeatMax: 0.08 },
+  T3: { facetKindWeights: FACET_KIND_T3 },
 };
 
-export const PRODUCTION_LEVERS = "base+K4";
+export const PRODUCTION_LEVERS = "base+K4+T3";
 
 function clamp10(value: number): number {
   return Number.isFinite(value) ? Math.min(10, Math.max(0, value)) : 0;
@@ -341,6 +368,10 @@ function buildLevers(levers: Levers): Formula {
         : 1) *
       (i.kind === "drama" ? levers.kindDrama : 1) *
       (i.kind === "breaking" ? levers.kindBreaking : 1);
+    const facetKind = Object.hasOwn(levers.facetKindWeights, i.facetKind)
+      ? levers.facetKindWeights[i.facetKind]
+      : 1;
+    const heat = 1 + levers.entityHeatMax * i.entityHeat;
     const breakingFrom =
       levers.breakingRiseImportance !== null && kindWeight > 1
         ? Math.min(levers.breakingImportance, levers.breakingRiseImportance)
@@ -357,6 +388,8 @@ function buildLevers(levers: Levers): Formula {
       votes *
       kindWeight *
       drama *
+      facetKind *
+      heat *
       breaking
     );
   };
@@ -402,6 +435,7 @@ const productionFormula: Formula = (i) =>
     sourceCount: i.sourceCount,
     voteNet: i.voteNet,
     category: i.category,
+    kind: i.facetKind,
   });
 
 interface RawData {
@@ -500,6 +534,54 @@ function loadOverrides(file: string | undefined): Overrides {
   return file ? (JSON.parse(readFileSync(file, "utf-8")) as Overrides) : {};
 }
 
+function replayFacets(
+  row: Record<string, unknown>
+): Pick<ReplayItem, "facetKind" | "entities"> {
+  const facets = deriveFacets({
+    title: String(row.title ?? ""),
+    sourceId: String(row.source_id),
+    url: String(row.url ?? ""),
+    category: row.category ? String(row.category) : null,
+    labels: parseTags(row.tags),
+  });
+  return {
+    facetKind: facets.find((t) => t.facet === "kind")?.value ?? "",
+    entities: facets.filter((t) => t.facet === "entity").map((t) => t.value),
+  };
+}
+
+const HEAT_WINDOW_MS = 24 * 3_600_000;
+const HEAT_BASELINE_DAYS = 7;
+
+/**
+ * How hot each item's hottest entity is at `now`: stories naming it in the
+ * last 24h against its daily mean over the 7 days before, as log2 of the
+ * ratio over 2, clamped to [0, 1].
+ */
+function entityHeatAt(pool: Prepared[], now: number): Map<string, number> {
+  const recent = new Map<string, number>();
+  const before = new Map<string, number>();
+  const from = now - HEAT_WINDOW_MS * (1 + HEAT_BASELINE_DAYS);
+  for (const p of pool) {
+    const at = p.item.publishedAt;
+    if (at > now || at <= from) continue;
+    const bucket = at > now - HEAT_WINDOW_MS ? recent : before;
+    for (const e of p.item.entities) bucket.set(e, (bucket.get(e) ?? 0) + 1);
+  }
+  const heat = new Map<string, number>();
+  for (const p of pool) {
+    let best = 0;
+    for (const e of p.item.entities) {
+      const ratio =
+        (recent.get(e) ?? 0) /
+        Math.max(1, (before.get(e) ?? 0) / HEAT_BASELINE_DAYS);
+      best = Math.max(best, Math.min(1, Math.max(0, Math.log2(ratio) / 2)));
+    }
+    heat.set(p.item.id, best);
+  }
+  return heat;
+}
+
 function buildItems(raw: RawData, overrides: Overrides = {}): ReplayItem[] {
   const votes = new Map(
     raw.votes.map((v) => [String(v.item_id), Number(v.vote_net ?? 0)])
@@ -538,6 +620,7 @@ function buildItems(raw: RawData, overrides: Overrides = {}): ReplayItem[] {
       readerSourced: cluster.some((m) => hasReaderEngagement(m.sourceId)),
       engagementFloor: engagementFloorOf(cluster),
       kind: override.kind ?? "",
+      ...replayFacets(row),
     };
   });
 }
@@ -685,6 +768,8 @@ function toInput(item: ReplayItem, now: number): FormulaInput {
     title: item.title,
     tags: item.tags,
     kind: item.kind,
+    facetKind: item.facetKind,
+    entityHeat: 0,
   };
 }
 
@@ -698,8 +783,15 @@ function rankAt(
       p.item.publishedAt <= now &&
       now - p.item.publishedAt <= RANK_WINDOW_HOURS * 3_600_000
   );
+  const heat = entityHeatAt(pool, now);
   const scores = new Map(
-    live.map((p) => [p.item.id, formula(toInput(p.item, now))])
+    live.map((p) => [
+      p.item.id,
+      formula({
+        ...toInput(p.item, now),
+        entityHeat: heat.get(p.item.id) ?? 0,
+      }),
+    ])
   );
   const ordered = [...live].sort(
     (a, b) => (scores.get(b.item.id) ?? 0) - (scores.get(a.item.id) ?? 0)
@@ -877,6 +969,11 @@ function checkProductionMatches(prepared: Prepared[], hours: number[]): void {
       `rank-replay: STORY_KIND_WEIGHTS differs from the "${PRODUCTION_LEVERS}" table; add the new table as a patch, measure it, and point PRODUCTION_LEVERS at it`
     );
   }
+  if (!isDeepStrictEqual({ ...FACET_KIND_WEIGHTS }, levers.facetKindWeights)) {
+    throw new Error(
+      `rank-replay: FACET_KIND_WEIGHTS differs from the "${PRODUCTION_LEVERS}" table; add the new table as a patch, measure it, and point PRODUCTION_LEVERS at it`
+    );
+  }
   const described = buildLevers(levers);
   let worst = 0;
   let checked = 0;
@@ -912,6 +1009,7 @@ interface Args {
   json: boolean;
   gold: string;
   goldCandidates: boolean;
+  moves?: [string, string];
 }
 
 function parseArgs(argv: string[]): Args {
@@ -938,9 +1036,59 @@ function parseArgs(argv: string[]): Args {
     else if (a === "--formulas") args.formulas = argv[++i].split(",");
     else if (a === "--gold") args.gold = argv[++i];
     else if (a === "--gold-candidates") args.goldCandidates = true;
-    else throw new Error(`unknown argument ${a}`);
+    else if (a === "--moves") {
+      const [from, to] = argv[++i].split(":");
+      if (!from || !to) throw new Error("--moves takes <formula>:<formula>");
+      args.moves = [from, to];
+    } else throw new Error(`unknown argument ${a}`);
   }
   return args;
+}
+
+const EDITION_HOUR_UTC = 5;
+
+/**
+ * Per day, at the edition hour (12:00 in Vietnam), how many of the top-10
+ * positions hold a different story under `to` than under `from`, and the
+ * stories that moved most.
+ */
+function printMoves(
+  prepared: Prepared[],
+  hours: number[],
+  [fromName, toName]: [string, string]
+): void {
+  const from = formulaFromName(fromName);
+  const to = formulaFromName(toName);
+  if (!from || !to) throw new Error(`unknown formula in --moves`);
+  const editionHours = hours.filter(
+    (h) => new Date(h).getUTCHours() === EDITION_HOUR_UTC
+  );
+  let total = 0;
+  for (const now of editionHours) {
+    const a = rankAt(from, prepared, now).ordered.map((p) => p.item);
+    const b = rankAt(to, prepared, now).ordered.map((p) => p.item);
+    const changed = a
+      .slice(0, 10)
+      .filter((item, i) => b[i]?.id !== item.id).length;
+    total += changed;
+    const rankIn = new Map(a.map((item, i) => [item.id, i + 1]));
+    const moved = b
+      .slice(0, 10)
+      .map((item, i) => ({ item, was: rankIn.get(item.id) ?? 0, now: i + 1 }))
+      .filter((m) => m.was !== m.now)
+      .sort((x, y) => Math.abs(y.was - y.now) - Math.abs(x.was - x.now))
+      .slice(0, 2)
+      .map(
+        (m) =>
+          `#${m.was}->#${m.now} [${m.item.facetKind || "-"}|${m.item.entities.join(",") || "-"}] ${m.item.title.slice(0, 70)}`
+      );
+    console.log(
+      `${new Date(now).toISOString().slice(0, 10)} top-10 positions changed: ${changed}${moved.length ? `\n  ${moved.join("\n  ")}` : ""}`
+    );
+  }
+  console.log(
+    `mean top-10 positions changed per day: ${(total / Math.max(1, editionHours.length)).toFixed(1)} over ${editionHours.length} days`
+  );
 }
 
 function printGoldCandidates(prepared: Prepared[], hours: number[]): void {
@@ -986,6 +1134,10 @@ function main(): void {
 
   if (args.goldCandidates) {
     printGoldCandidates(prepared, hours);
+    return;
+  }
+  if (args.moves) {
+    printMoves(prepared, hours, args.moves);
     return;
   }
   checkProductionMatches(prepared, hours);

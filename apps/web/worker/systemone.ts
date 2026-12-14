@@ -1,6 +1,15 @@
+import {
+  AUDIENCES,
+  type Audience,
+  KINDS,
+  type Kind,
+  MODALITIES,
+  type Modality,
+} from "../src/lib/tag-facets.js";
 import { IMPORTANCE_RUBRIC } from "./importance-rubric.js";
 import { isTrippedForRun, recordRunOutcome } from "./llm/breaker.js";
 import { logLlmCall, newLlmCallId } from "./llm/call-log.js";
+import type { ScorerFacet, ScorerFacets } from "./tag-facets.js";
 import { sanitizeError } from "./telemetry-safe.js";
 import type { Env } from "./types.js";
 
@@ -57,6 +66,39 @@ const JEV_THEME_TAGS = [
   "funding",
   "coding",
 ] as const;
+
+export const KIND_DEFINITIONS: Readonly<Record<Kind, string>> = {
+  release: "a new model, product or feature ships or launches",
+  research: "a paper, study or research result",
+  funding: "a funding round, acquisition, deal, IPO or valuation",
+  policy: "a law, regulation, court ruling or government action",
+  benchmark: "a benchmark, leaderboard or evaluation result",
+  "open-source": "open weights or an open-source code release",
+  tutorial: "a how-to, guide or walkthrough",
+  opinion: "an essay, opinion, interview or analysis",
+  incident: "an outage, breach, hack, leak or failure",
+  people: "a hire, departure or leadership change",
+};
+
+export const MODALITY_DEFINITIONS: Readonly<Record<"none" | Modality, string>> =
+  {
+    none: "not about one kind of AI",
+    text: "language models and chat",
+    image: "image generation or vision",
+    video: "video generation",
+    audio: "speech, voice or music",
+    code: "coding models and developer tools",
+    agents: "agents that act on their own",
+    robotics: "robots and self-driving",
+  };
+
+export const AUDIENCE_DEFINITIONS: Readonly<Record<"none" | Audience, string>> =
+  {
+    none: "a general reader",
+    builder: "engineers who build with AI",
+    researcher: "AI researchers",
+    business: "investors, executives and markets",
+  };
 
 const BUILDER_CATEGORY_TAGS: Record<string, string> = {
   Tools: "devtools",
@@ -402,6 +444,25 @@ export function jevScoreQuestions(
       instructions: "Which theme fits best? Choose none if nothing fits.",
       criteria: choiceCriteriaMap(JEV_THEME_TAGS),
     },
+    content_kind: {
+      type: "choice",
+      instructions: "What kind of story is this?",
+      criteria: choiceCriteriaMap(KINDS, KIND_DEFINITIONS),
+    },
+    modality: {
+      type: "choice",
+      instructions:
+        "Which kind of AI is this mainly about? Choose none if it is not about one.",
+      criteria: choiceCriteriaMap(
+        ["none", ...MODALITIES],
+        MODALITY_DEFINITIONS
+      ),
+    },
+    audience: {
+      type: "choice",
+      instructions: "Who is this story mainly for?",
+      criteria: choiceCriteriaMap(["none", ...AUDIENCES], AUDIENCE_DEFINITIONS),
+    },
   };
 }
 
@@ -411,6 +472,42 @@ interface JevScoreJudgment {
   quality: number;
   category: string;
   tags: string[];
+  facets?: ScorerFacets;
+}
+
+function choiceProbability(
+  answers: Record<string, SystemOneAnswer>,
+  id: string,
+  options: readonly string[]
+): ScorerFacet | undefined {
+  const value = choiceOf(answers, id, options);
+  if (!value || value === "none") return undefined;
+  const probs = answers[id]?.probabilities;
+  const p = Array.isArray(probs)
+    ? probs[options.indexOf(value)]
+    : probs && typeof probs === "object"
+      ? probs[value]
+      : answers[id]?.confidence;
+  return { value, p: typeof p === "number" && Number.isFinite(p) ? p : 0 };
+}
+
+export function scorerFacetsFromJev(
+  answers: Record<string, SystemOneAnswer>
+): ScorerFacets {
+  const facets: ScorerFacets = {};
+  const kind = choiceProbability(answers, "content_kind", KINDS);
+  const modality = choiceProbability(answers, "modality", [
+    "none",
+    ...MODALITIES,
+  ]);
+  const audience = choiceProbability(answers, "audience", [
+    "none",
+    ...AUDIENCES,
+  ]);
+  if (kind) facets.kind = kind;
+  if (modality) facets.modality = modality;
+  if (audience) facets.audience = audience;
+  return facets;
 }
 
 function choiceOf(
@@ -528,5 +625,13 @@ export function scoreJudgmentFromJev(
     choiceOf(answers, "theme", JEV_THEME_TAGS),
     BUILDER_CATEGORY_TAGS[builder] ?? "",
   ].filter((tag, i, all) => tag && tag !== "none" && all.indexOf(tag) === i);
-  return { relevance, importance, quality, category, tags };
+  const facets = scorerFacetsFromJev(answers);
+  return {
+    relevance,
+    importance,
+    quality,
+    category,
+    tags,
+    ...(Object.keys(facets).length > 0 ? { facets } : {}),
+  };
 }

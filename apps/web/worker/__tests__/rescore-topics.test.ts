@@ -4,6 +4,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
+import { ITEM_TAGS_SQL } from "./item-tags-schema.js";
 
 const itemLlmTries = readFileSync(
   path.resolve(
@@ -91,6 +92,7 @@ describe("backfillScores records topics", () => {
       keyword TEXT PRIMARY KEY, source_topic TEXT NOT NULL, first_seen INTEGER NOT NULL,
       last_seen INTEGER NOT NULL, hit_count INTEGER NOT NULL DEFAULT 0,
       status TEXT NOT NULL DEFAULT 'active')`);
+    sqlite.exec(ITEM_TAGS_SQL);
     sqlite.exec(`CREATE TABLE items (
       id TEXT PRIMARY KEY, status TEXT, llm_relevance REAL, llm_importance REAL,
       llm_quality REAL, category TEXT, tags TEXT, rank_score REAL)`);

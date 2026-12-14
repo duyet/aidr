@@ -11,6 +11,7 @@ import {
   type MergePlan,
   unionSources,
 } from "../dedupe.js";
+import { facetTagStatements } from "../item-tags.js";
 import { serializeMediaManifest } from "../media.js";
 import {
   buildRerankQuery,
@@ -353,7 +354,15 @@ export async function writeItems(
               llmTokens: plan.llmTokens,
               duplicateOf: mergeEntry?.duplicateOf,
             })
-          )
+          ),
+          ...facetTagStatements(env.DB, id, toEpochSeconds(now), {
+            title: plan.item.title,
+            sourceId: source.id,
+            url: plan.item.url,
+            category: plan.score?.category || null,
+            labels: plan.score?.tags ?? [],
+            scorer: plan.score?.facets,
+          })
         );
 
         if (plan.translation) {

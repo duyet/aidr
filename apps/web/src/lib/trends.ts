@@ -269,3 +269,47 @@ export function trackSlots(
   }
   return out;
 }
+
+/** One facet value's story counts: the last 24 hours and the 7 days before. */
+export interface TagWindowRow {
+  facet: string;
+  value: string;
+  last24h: number;
+  prior7d: number;
+}
+
+export interface TagVelocity extends TagWindowRow {
+  /** Last 24h against the prior daily mean, both plus one. */
+  velocity: number;
+}
+
+export const VELOCITY_BASELINE_DAYS = 7;
+
+/**
+ * Facet values rising fastest: stories in the last 24 hours against the
+ * daily mean of the 7 days before, smoothed by one on both sides so a value
+ * seen once is not infinitely hot. A value needs MIN_CURRENT_MENTIONS stories
+ * in the last 24 hours and more than its daily mean.
+ */
+export function tagVelocity(
+  rows: readonly TagWindowRow[],
+  limit = 12
+): TagVelocity[] {
+  return rows
+    .filter((r) => r.last24h >= MIN_CURRENT_MENTIONS)
+    .map((r) => ({
+      ...r,
+      velocity:
+        Math.round(
+          ((r.last24h + 1) / (r.prior7d / VELOCITY_BASELINE_DAYS + 1)) * 100
+        ) / 100,
+    }))
+    .filter((r) => r.velocity > 1)
+    .sort(
+      (a, b) =>
+        b.velocity - a.velocity ||
+        b.last24h - a.last24h ||
+        a.value.localeCompare(b.value)
+    )
+    .slice(0, limit);
+}

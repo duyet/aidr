@@ -1063,6 +1063,21 @@ manual `DELETE` or `UPDATE`):
 - Risk: additive. An older Worker ignores the new tables.
 - Rollback: roll the Worker back, then
   `DROP TABLE IF EXISTS model_benchmarks; DROP TABLE IF EXISTS benchmark_source_rows; DROP TABLE IF EXISTS benchmark_sync;`
+## 0106_item_tags.sql
+
+- Change: adds `item_tags` (one row per story, facet and value: entity,
+  kind, modality, topic, audience, region) with indexes on
+  `(facet, value, day)` and `(day, facet)`. Ingest and rescore write it;
+  `/api/tags`, trend velocity and the rank query read it (ALGORITHM.md,
+  "Content tags"). `items.tags` is unchanged and still written.
+- Risk: additive. An older Worker ignores the table. The new Worker's rank
+  query reads `item_tags` through a subquery, so it must deploy after this
+  file; the deploy applies migrations first. Stories ingested before the
+  deploy have no rows until `scripts/content-tags-backfill.ts` is applied
+  (owner step); until then they rank with kind weight 1, as before.
+- Rollback: roll the Worker back, then `DROP TABLE IF EXISTS item_tags;`.
+  The backfill script rebuilds every row from `items`.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel
