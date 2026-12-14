@@ -62,7 +62,7 @@ public enum ModelLinks {
     return found.compactMap { kind, url in
       guard let url else { return nil }
       if kind == .anyrouter { return ModelLink(kind: kind, url: url, logo: .asset("mark-anyrouter"), logoName: "AnyRouter") }
-      let name = SourceMarks.mark(url: url.absoluteString)?.name ?? release.org
+      let name = TodayFormat.host(url.absoluteString).flatMap(SourceMarks.entry(for:))?.name ?? release.org
       guard let favicon = faviconURL(for: url) else { return nil }
       return ModelLink(kind: kind, url: url, logo: .favicon(favicon), logoName: name)
     }

@@ -263,7 +263,8 @@ public final class PrefsSyncEngine {
       for _ in 0..<3 {
         guard user == id else { return }
         let result = PrefsMerge.merge(local: localDocument(), cloud: cloud?.doc)
-        apply(result, cloud: cloud?.doc)
+        let unchanged = cloud?.etag != nil && cloud?.etag == meta.etag
+        apply(result, cloud: cloud?.doc, reportConflicts: !unchanged)
         guard result.needsUpload else {
           return finish(cloud?.etag, for: id)
         }
@@ -329,7 +330,9 @@ public final class PrefsSyncEngine {
     save()
   }
 
-  private func apply(_ result: PrefsMergeResult, cloud: PrefsDocument?) {
+  /// `reportConflicts` is false when the account is the copy this device last synced: a difference is then
+  /// this device's own later change, not another device's choice.
+  private func apply(_ result: PrefsMergeResult, cloud: PrefsDocument?, reportConflicts: Bool) {
     let current = localValues()
     var values = current
     var extra: [String: PrefsField] = [:]
@@ -343,7 +346,7 @@ public final class PrefsSyncEngine {
     }
     meta.extra = extra
 
-    if !result.tookFromAccount.isEmpty || !result.keptFromDevice.isEmpty {
+    if reportConflicts, !result.tookFromAccount.isEmpty || !result.keptFromDevice.isEmpty {
       var report = meta.report ?? PrefsSyncReport()
       for name in result.tookFromAccount where report.deviceValues[name] == nil {
         report.deviceValues[name] = current[name]
