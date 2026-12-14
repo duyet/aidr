@@ -41,7 +41,7 @@ Each row was read in code. "fb-modes" paths are at `9791a45a`.
 | Push cap | 3 alerts for each language in 24 hours, 2 of them trending. It is not a count for each device. | `apps/web/worker/push/jobs.ts:28-31`, `:107-124`, `apps/web/ALGORITHM.md:3592-3595` |
 | Push trigger | Only Telegram `sent` rows. Nothing for the paper or for models. | `apps/web/worker/push/jobs.ts:49-63`, `apps/web/ALGORITHM.md:3585-3590` |
 | APNs transport | The probe has not run. | `docs/decisions/apns-transport.md:39-41` |
-| Account sync | prefs-sync sends every `ReaderPrefs` key, so `timeline` and `interests` sync with no extra work. Waits for migration 0091. | `origin/feat/ios-prefs-sync` `PrefsSync.swift:94-98`, `apps/web/migrations/0091_user_prefs.sql` |
+| Account sync | prefs-sync sends every `ReaderPrefs` key, so `timeline` and `interests` sync with no extra work. Waits for migration 0108. | `origin/feat/ios-prefs-sync` `PrefsSync.swift:94-98`, `apps/web/migrations/0108_user_prefs.sql` |
 | Earlier design | `plans/ios-timelines.md` on `origin/docs/ios-timelines` is iPhone only and was written before fb-modes could be read (its line 14). It has ten lanes. | `git show origin/docs/ios-timelines:plans/ios-timelines.md` |
 | Habit rules | One optional notification a day by default, no badges, no streaks, at most three alerts a day. | `apps/ios/DESIGN.md:17`, `:343-346` |
 

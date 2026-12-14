@@ -18,8 +18,8 @@ struct InterestsSettingsScreen: View {
 
   static func explainer(_ lang: Lang) -> String {
     lang.pick(
-      "3 tin đầu vẫn giống với mọi người. Tin về các chủ đề này được đưa lên trong Feed, sau 3 tin đầu, và có mục “Dành cho bạn” dưới bản tin ở Hôm nay. Không tin nào bị ẩn, trừ khi bạn bật “Chỉ chủ đề của tôi”. Lựa chọn chỉ nằm trên iPhone này.",
-      "The top 3 stories stay the same for everyone. Stories on these topics move up in Feed, after the top 3, and get a “For you” list under the brief on Today. Nothing is hidden unless you turn on “Only my topics”. Your picks stay on this iPhone.")
+      "3 tin đầu vẫn giống với mọi người. Tin về các chủ đề này được đưa lên trong Feed, sau 3 tin đầu, và có mục “Dành cho bạn” dưới bản tin ở Hôm nay. Không tin nào bị ẩn, trừ khi bạn bật “Chỉ chủ đề của tôi”. Lựa chọn chỉ nằm trên iPhone này, hoặc theo tài khoản khi bạn đăng nhập.",
+      "The top 3 stories stay the same for everyone. Stories on these topics move up in Feed, after the top 3, and get a “For you” list under the brief on Today. Nothing is hidden unless you turn on “Only my topics”. Your picks stay on this iPhone, or follow your account once you sign in.")
   }
 
   static func summary(_ interests: Set<ReaderInterest>, lang: Lang) -> String {

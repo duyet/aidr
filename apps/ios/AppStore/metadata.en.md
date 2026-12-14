@@ -33,7 +33,7 @@ The honest part
 AI picks and summarizes the stories, so it can make mistakes. Every story links to where it was first published. Tap Read original to check. Headlines and pictures belong to their publishers.
 
 Your privacy
-Reading needs no account. No ads, and no tracking across other apps and websites. The app sends anonymous usage counts, such as a story opened, and you can turn them off in Settings. Suggest a story uses an aidr.today website account, which you can delete at https://aidr.today/account.
+Reading needs no account. No ads, and no tracking across other apps and websites. The app sends anonymous usage counts, such as a story opened, and you can turn them off in Settings. Your settings stay on your iPhone, or follow your account once you sign in. Suggest a story uses an aidr.today website account, which you can delete at https://aidr.today/account.
 
 ## Keywords
 

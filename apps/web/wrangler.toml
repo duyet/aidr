@@ -97,6 +97,17 @@ namespace_id = "8222"
   limit = 10
   period = 60
 
+# GET/PUT /api/me/prefs (the signed-in iPhone app's preferences): 30 a minute
+# per IP. The app pulls on each return to the foreground and pushes at most
+# once every few seconds while the reader changes settings.
+[[ratelimits]]
+name = "PREFS_LIMITER"
+namespace_id = "8223"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
+
 # iPhone push fan-out (worker/push/). Commented out so a deploy never depends on
 # the queue or on the deploy token's Queues permission. To turn push on: run
 # `wrangler queues create aidr-push`, uncomment both blocks, set the APNS_*
