@@ -210,30 +210,19 @@ function isAssetList(raw: unknown): raw is string[] {
   );
 }
 
-/**
- * Reads version 2, and version 1 (every page's list inline), which the live
- * site serves until the first deploy that writes version 2.
- */
 export function parseStaticManifest(raw: unknown): StaticManifest {
-  if (
-    !isRecord(raw) ||
-    (raw.version !== 1 && raw.version !== 2) ||
-    !Array.isArray(raw.pages)
-  ) {
-    throw new Error("static manifest must be { version: 1 | 2, pages: [...] }");
+  if (!isRecord(raw) || raw.version !== 2 || !Array.isArray(raw.pages)) {
+    throw new Error("static manifest must be { version: 2, assetSets, pages }");
   }
-  const assetSets = raw.version === 2 ? raw.assetSets : [];
+  const { assetSets } = raw;
   if (!Array.isArray(assetSets) || !assetSets.every(isAssetList)) {
     throw new Error("static manifest assetSets is malformed");
   }
   const pages = raw.pages.map((page, i): StaticPageEntry => {
-    const assets = !isRecord(page)
-      ? undefined
-      : raw.version === 2
-        ? typeof page.assetSet === "number"
-          ? assetSets[page.assetSet]
-          : undefined
-        : page.assets;
+    const assets =
+      isRecord(page) && typeof page.assetSet === "number"
+        ? assetSets[page.assetSet]
+        : undefined;
     if (
       !isRecord(page) ||
       typeof page.id !== "string" ||

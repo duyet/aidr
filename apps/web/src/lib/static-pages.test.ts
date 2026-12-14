@@ -440,11 +440,6 @@ describe("static manifest", () => {
     expect(pinnedAssets(pages)).toEqual(["assets/a.css", "assets/b.js"]);
   });
 
-  it("reads the version 1 manifest the live site serves before this deploy", () => {
-    const pages = [entry({ assets: ["assets/a.css"] })];
-    expect(parseStaticManifest({ version: 1, pages }).pages).toEqual(pages);
-  });
-
   it("stays under the Workers 25 MiB asset limit at production scale", () => {
     // 2026-12-14: 11,593 pages, 68 assets each, 51 distinct lists; inline,
     // the manifest was 25.4 MiB and the deploy failed.
@@ -483,9 +478,9 @@ describe("static manifest", () => {
       entry({ assets: ["../wrangler.json"] }),
       entry({ sha256: "nothex" }),
     ]) {
-      expect(() => parseStaticManifest({ version: 1, pages: [bad] })).toThrow(
-        /malformed/
-      );
+      expect(() =>
+        parseStaticManifest(JSON.parse(serializeStaticManifest([bad])))
+      ).toThrow(/malformed/);
     }
     expect(() => parseStaticManifest({ pages: [] })).toThrow();
   });
