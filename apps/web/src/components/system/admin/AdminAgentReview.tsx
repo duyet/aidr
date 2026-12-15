@@ -100,9 +100,14 @@ export function AdminAgentReview({ admin }: { admin: AdminState }) {
     void load();
   }, []);
 
+  const live = actions.filter((action) => action.status === "applied").length;
+  const waiting = actions.filter(
+    (action) => action.status === "proposed"
+  ).length;
+
   return (
     <AdminSection
-      title="Review agent"
+      title="Claude review"
       action={
         <button
           type="button"
@@ -113,6 +118,11 @@ export function AdminAgentReview({ admin }: { admin: AdminState }) {
         </button>
       }
     >
+      <p className="mt-1 text-xs text-muted-foreground">
+        {live} live change{live === 1 ? "" : "s"}, {waiting} still recorded.
+        Applied summary text is on the site. Undo puts the previous text back. A
+        ranking note is listed here and does not move a story.
+      </p>
       {message ? (
         <p className="mt-1 text-xs text-muted-foreground">{message}</p>
       ) : null}
@@ -135,15 +145,14 @@ export function AdminAgentReview({ admin }: { admin: AdminState }) {
                   </span>
                 </p>
                 {run.report ? (
-                  <details className="mt-1">
-                    <summary className="cursor-pointer text-muted-foreground">
-                      Report
-                    </summary>
-                    <pre className="mt-1 whitespace-pre-wrap text-xs">
-                      {run.report}
-                    </pre>
-                  </details>
-                ) : null}
+                  <pre className="mt-1 whitespace-pre-wrap text-xs text-foreground">
+                    {run.report}
+                  </pre>
+                ) : (
+                  <p className="mt-1 text-muted-foreground">
+                    No report stored.
+                  </p>
+                )}
                 {own.length ? (
                   <ul className="mt-1 space-y-1 border-l border-border pl-2">
                     {own.map((action) => {
@@ -158,7 +167,12 @@ export function AdminAgentReview({ admin }: { admin: AdminState }) {
                             <span className="text-muted-foreground">
                               {action.target.slice(0, 8)}
                               {action.target.slice(action.target.indexOf(":"))}{" "}
-                              · {action.status}
+                              ·{" "}
+                              {action.status === "applied"
+                                ? "live"
+                                : action.status === "proposed"
+                                  ? "recorded"
+                                  : action.status}
                             </span>
                             {action.status === "applied" ? (
                               <button

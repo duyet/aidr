@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 /**
- * Daily Claude review of one AI;DR edition (ALGORITHM.md "Review agent"),
- * run by .github/workflows/claude-review.yml.
+ * Content review of one AI;DR edition (ALGORITHM.md "Review agent"),
+ * run by .github/workflows/claude-review.yml. Not a code review.
  *
  *   pnpm --filter @aidr/web exec tsx scripts/claude-review.ts
  *
@@ -14,11 +14,14 @@
  * AIDR_BASE_URL, GITHUB_RUN_ID.
  *
  * The model gets the aidr MCP tools the server allows a review session, plus
- * Read, Grep, Glob, WebSearch and WebFetch, and the aidr-edition-review skill.
- * It cannot edit the repo or run a shell. Lessons from earlier reports are
- * read back from /api/admin/agent/review and put in the prompt. Actions logs
- * on a public repo are public, so this prints only ids, counts, tool names and cost;
- * the report goes to D1 through finish_agent_run.
+ * Bash, Read, Grep, Glob, WebSearch and WebFetch so it can follow the two
+ * content-review skills. Edit, Write and NotebookEdit are disallowed. Content
+ * changes stay on propose_fix and apply_fix. Lessons from earlier reports are
+ * read back from /api/admin/agent/review and put in the prompt. cwd is the
+ * repo root and settingSources is project, so those skills load from
+ * .claude/skills. Actions logs on a public repo are public, so this prints
+ * only ids, counts, tool names and cost; the report goes to D1 through
+ * finish_agent_run.
  */
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -37,6 +40,11 @@ import {
   REVIEW_MAX_TURNS,
 } from "../worker/review-agent/run-config";
 import {
+  REVIEW_BUILTIN_TOOLS,
+  REVIEW_DISALLOWED_TOOLS,
+  REVIEW_SKILLS,
+} from "../worker/review-agent/session";
+import {
   AGENT_RUN_HEADER,
   AGENT_TOOL_NAMES,
 } from "../worker/review-agent/tools";
@@ -44,12 +52,12 @@ import {
 const PROMPT_PATH = fileURLToPath(
   new URL("../worker/review-agent/claude-review-prompt.md", import.meta.url)
 );
-const MCP_NAME = "aidr";
-const BUILTIN_TOOLS = ["Read", "Grep", "Glob", "WebSearch", "WebFetch"];
+/** apps/web/scripts, three levels up: the repo root. */
 const REPO_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../../.."
 );
+const MCP_NAME = "aidr";
 
 async function pastLessons(
   baseUrl: string,
@@ -139,15 +147,16 @@ async function main(): Promise<number> {
     maxTurns: REVIEW_MAX_TURNS,
     maxBudgetUsd: REVIEW_MAX_BUDGET_USD,
     systemPrompt: readFileSync(PROMPT_PATH, "utf8"),
-    tools: BUILTIN_TOOLS,
+    tools: [...REVIEW_BUILTIN_TOOLS],
     allowedTools: [
-      ...BUILTIN_TOOLS,
+      ...REVIEW_BUILTIN_TOOLS,
       ...AGENT_TOOL_NAMES.map((name) => `mcp__${MCP_NAME}__${name}`),
     ],
-    disallowedTools: ["Edit", "Write", "NotebookEdit", "Bash"],
+    disallowedTools: [...REVIEW_DISALLOWED_TOOLS],
     permissionMode: "dontAsk",
     settingSources: ["project"],
-    skills: ["aidr-edition-review"],
+    skills: [...REVIEW_SKILLS],
+    strictMcpConfig: true,
     persistSession: false,
     cwd: REPO_ROOT,
     mcpServers: {

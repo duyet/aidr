@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-15",
+    text: {
+      en: "The content review uses claude-sonnet-5-5. It starts after a news run finishes, at most once every 6 hours, and reads the day that run just wrote. When a review is set to apply, it can write a summary fix onto the live edition, at most 10 a day. Until it is set to apply, it only records proposals. A fix is written only when it passes the same checks as the summary and translation steps, and only while the text is still the one it replaces. Each write is listed on the Data page with the previous text and the new text, and Undo puts the previous text back. Ranking notes are listed there too and do not move a story, because the next news run recomputes rank. The review still does not hold up ingest or publishing.",
+      vi: "Bước đọc lại nội dung dùng claude-sonnet-5-5. Bước này bắt đầu sau khi một lượt chạy tin kết thúc, tối đa một lần mỗi 6 giờ, và đọc đúng ngày mà lượt chạy vừa viết. Khi một lượt được đặt để ghi sửa, lượt đó có thể ghi một bản sửa tóm tắt lên bản tin đang phát, tối đa 10 bản mỗi ngày. Trước khi được đặt để ghi sửa, lượt chỉ lưu đề xuất. Bản sửa chỉ được ghi khi qua cùng các bước kiểm tra như lúc viết tóm tắt và lúc dịch, và chỉ khi đoạn văn vẫn là đoạn nó định thay. Mỗi lần ghi hiện trên trang Dữ liệu, kèm đoạn cũ và đoạn mới, và Undo đưa đoạn cũ trở lại. Nhận xét về xếp hạng cũng hiện ở đó và không đổi chỗ một tin, vì lượt chạy tin kế tiếp tính lại hạng. Bước này vẫn không làm chậm việc thu thập hay xuất bản.",
+    },
+  },
+  {
     date: "2026-12-14",
     text: {
       en: "Paper decks, the slides, flash cards and concept map on the papers page, are now written as part of the regular news run. Each run, the highest-trending paper whose sources were read and that has no deck yet gets one, from its arXiv full text, abstract and summaries, by openai/gpt-6-luna with openai/gpt-5.6-luna behind it: one paper a run and at most 8 a day, with no new language started once a run nears 40,000 tokens, about $0.003 a paper for both languages. The English deck comes first. The Vietnamese deck rewrites it and is kept only when it passes the checks every Vietnamese text on AI;DR passes (house English terms kept, no word-for-word phrasing, no doubled or garbled words, decimal commas), which now also read every diagram label, caption and term name, plus no first person, links or emoji. When it fails, Vietnamese readers see that the slides are not in Vietnamese yet, never the English deck. A failed deck is tried again after 6 hours, three times at most, and a stored deck is never rewritten.",

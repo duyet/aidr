@@ -65,6 +65,7 @@ import type { NotifyChannelReason } from "./notify/index.js";
 import { pushStep } from "./push/jobs.js";
 import { pruneSubscribeAttempts } from "./rate-limit.js";
 import { pruneReaderReports } from "./reader-reports.js";
+import { dispatchEditionReview } from "./review-agent/dispatch.js";
 import {
   buildRunStats,
   type RunStepInfo,
@@ -466,10 +467,11 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         weeklyPreview,
       });
 
+      const finishedAtMs = Date.now();
       const row = {
         id: runId,
         startedAt,
-        finishedAt: toEpochSeconds(Date.now()),
+        finishedAt: toEpochSeconds(finishedAtMs),
         itemsFetched,
         itemsNew,
         error: runError,
@@ -493,6 +495,9 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         await persistWorkflowRun(this.env.DB, row);
       } catch (error) {
         console.error("close-run d1 failed:", error);
+      }
+      if (!mode.dryRun && runError === null) {
+        await dispatchEditionReview(this.env, finishedAtMs);
       }
       await announceContentChange(ctx, "edge-purge-final", false);
     }

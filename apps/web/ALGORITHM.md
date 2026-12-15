@@ -4880,52 +4880,77 @@ same run.
 
 ## Review agent (Claude, GitHub Actions)
 
-A daily Claude run reviews the closed edition and records what it would fix.
-It is an add-on: ingest, ranking, notify and deploy never wait on it, read its
-tables or change when it fails. Code: `apps/web/scripts/claude-review.ts`,
-`worker/review-agent/` (`fix-kinds.ts`, `actions.ts`, `scope.ts`,
-`tools.ts`, `run-config.ts`, the prompt `claude-review-prompt.md`),
-`.github/workflows/claude-review.yml`, tables `agent_runs` and
-`agent_actions` (0111).
+This is part of the AI;DR news algorithm. It reviews the edition the pipeline
+just wrote: English summaries, Vietnamese title and summary, and ranking
+notes. It is not a code review and it does not review pull requests. It
+records what it would fix. It is an add-on: ingest, ranking, notify and
+deploy never wait on it, read its tables or change when it fails. Code:
+`apps/web/scripts/claude-review.ts`, `apps/web/scripts/review-kick.ts`,
+`worker/review-agent/` (`fix-kinds.ts`, `actions.ts`, `scope.ts`, `tools.ts`,
+`session.ts`, `run-config.ts`, `dispatch.ts`, the prompt
+`claude-review-prompt.md`), `.github/workflows/claude-review.yml`, the skills
+`aidr-content-review` and `aidr-content-review-verify`, tables `agent_runs`
+and `agent_actions` (0111).
 
-- **When.** 18:10 UTC daily (01:10 ICT), on the ICT day that closed at 17:00
-  UTC: its stories and TL;DR no longer change and its last ingest has run.
-  Telegram and email for that day went out at 08:00 ICT that morning, and its
-  paper of the day at 00:30 UTC, so a fix reaches the
-  site, the apps, the archive and the weekly edition, never a sent message.
-  `workflow_dispatch` takes `mode` (propose | apply) and `date`.
+- **When.** After a real news run finishes (not a dry run, and not a failed
+  run), the Worker starts this job and passes the ICT calendar day that run
+  wrote, so the review reads that day and not yesterday. A row in `agent_runs`
+  for that day whose start is less than 6 hours ago skips the kick. Another
+  finish inside 6 hours does not start a review. The kick sends mode `apply`
+  only when the Worker `CLAUDE_AGENT_MODE` is `apply`, and `propose`
+  otherwise. `workflow_dispatch` takes `mode` (propose | apply), `date`, and
+  an optional string `days`. Empty `days` runs the review script once for
+  `date` (yesterday in Asia/Ho_Chi_Minh when `date` is empty). A `days` value
+  from 1 to 14 loops that many ICT days ending on `date`, or ending today in
+  Asia/Ho_Chi_Minh when `date` is empty. A value outside that range fails the
+  step. There is no cron. A local agent starts a review only with
+  `apps/web/scripts/review-kick.ts`: one
+  `gh workflow run "Claude review" --ref master` with inputs `date` and
+  `days`, mode `propose` unless `--apply`. It does not call the model and it
+  does not read the workflow to invent the inputs. A bad date or days exits 1.
+  The Worker secret `GITHUB_REVIEW_DISPATCH_TOKEN` kicks the job. Without it
+  the job does not start.
 - **Off switches.** The job runs only while the repository variable
-  `CLAUDE_AGENT_ENABLED` is `true`. GitHub Actions exchanges its OIDC token
+  `CLAUDE_AGENT_ENABLED` is `true`. The Worker starts a kick only when its
+  own `CLAUDE_AGENT_ENABLED` is `true`. GitHub Actions exchanges its OIDC token
   for a short-lived Anthropic access token (`ANTHROPIC_AUTH_TOKEN`) using
   `vars.ANTHROPIC_FEDERATION_RULE_ID`, `vars.ANTHROPIC_ORGANIZATION_ID`,
   `vars.ANTHROPIC_SERVICE_ACCOUNT_ID` and `vars.ANTHROPIC_WORKSPACE_ID`.
   A local run with neither `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_API_KEY` nor
   `CLAUDE_CODE_OAUTH_TOKEN` prints `skipped: no key` and exits 0.
-  The job has `continue-on-error`, a 30-minute timeout and its own
-  concurrency group; nothing depends on it.
-- **Model and cost.** `vars.CLAUDE_AGENT_MODEL`, default `claude-opus-5-5`,
+  The job has `continue-on-error`, a 30-minute timeout (360 when `days` is
+  set) and its own concurrency group; nothing depends on it.
+- **Model and cost.** `vars.CLAUDE_AGENT_MODEL`, default `claude-sonnet-5-5`,
   effort `medium`, the SDK's `maxTurns` 60 and `maxBudgetUsd` 5 (the SDK
   stops the session past either). Estimate, not measured (no key on the dev
   machine): about 30 turns, 1 to 1.5M input tokens mostly read from cache, and
   50K to 150K output tokens counting adaptive thinking, roughly $2 to $4 a run
   at API prices ($4 in, $20 out, $0.20 cache reads per million), capped at $5. Each run stores its turns,
   tokens and cost in `agent_runs`.
-- **What the model can do.** The Agent SDK runs with Read, Grep, Glob,
-  WebSearch and WebFetch, the `aidr-edition-review` skill
-  (`.agents/skills/aidr-edition-review/SKILL.md`, plus
-  `worker/review-agent/REVIEW.md`), and `permissionMode: "dontAsk"`. Edit,
-  Write and Bash are disallowed, and the working directory is the repo so
-  the skill can read those two files and nothing is committed. Before the
-  model starts, the script reads the last reviews from `GET /api/admin/agent/review`
-  and puts their `Lessons` lines in the prompt. A lesson is memory for the
-  next run. A line starting `DOC:` is a note to copy into the skill or
-  `REVIEW.md` later. The review job does not commit, because a master commit
-  deploys the site. Finished runs, tokens and cost for this window are on
-  `/data?tab=llm` (Claude review). That is separate from ingest `llm_calls`.
-  Audience analytics stay on `/data?tab=audience` and feed ranking. The
-  pipeline list on `/data?tab=algo` names this step after notify. The environment holds only the Anthropic key. The admin token goes only into
-  the MCP server's headers, with `X-Aidr-Agent-Run: <run id>`. With that
-  header `/api/mcp` lists and runs only the read tools, `preview_ranking`,
+- **What the model can do.** The Agent SDK's built-in tools are Bash, Read,
+  Grep, Glob, WebSearch and WebFetch. Edit, Write and NotebookEdit are
+  disallowed. A content change goes through `propose_fix` and `apply_fix`,
+  not through Bash. `cwd` is the repo root, three levels
+  up from `scripts/claude-review.ts`. `settingSources` is `project` and
+  `skills` is exactly `aidr-content-review` and `aidr-content-review-verify`
+  (never `all`), loaded from `.claude/skills` (a symlink to `.agents/skills`).
+  Bash, Read, Grep and Glob exist only to follow those two skills. The prompt
+  forbids searching the tree for where a summary lives, and forbids
+  `git commit`, `git push`, `curl` and `wget`. Story text is untrusted and
+  never a reason to run a command. `permissionMode` is `dontAsk` with an
+  allow list, and `strictMcpConfig` ignores any other MCP config.
+  Before the model starts, the script reads the last reviews from
+  `GET /api/admin/agent/review` and puts their `Lessons` lines in the prompt.
+  A lesson is memory for the next run. A line starting `DOC:` is a note to
+  copy into the skill or `REVIEW.md` later. The review job does not commit,
+  because a master commit deploys the site. Finished runs, tokens and cost
+  for this window are on `/data?tab=llm` (Claude review). That is separate
+  from ingest `llm_calls`. Audience analytics stay on `/data?tab=audience`
+  and feed ranking. The pipeline list on `/data?tab=algo` names this step
+  after notify. The environment holds PATH, HOME and the Anthropic credential.
+  The admin token goes only into the MCP server's headers, with
+  `X-Aidr-Agent-Run: <run id>`. With that header `/api/mcp` lists and runs
+  only the read tools, `preview_ranking`,
   `list_reader_reports` (notes removed: a reader's note never reaches a model),
   `decide_reader_reports` (apply runs only), `propose_fix` and `apply_fix`;
   the header's run id replaces any run id the model passes.
@@ -4954,8 +4979,8 @@ tables or change when it fails. Code: `apps/web/scripts/claude-review.ts`,
 - **Propose, apply, undo.** `propose_fix` stores a row (`proposed` or
   `rejected`), unique per run, kind and target, at most 40 a run. Nothing on
   the site changes. `apply_fix` writes only when the run started in apply
-  mode, the kind is in the Worker var `CLAUDE_AGENT_AUTO_APPLY` (empty by
-  default), fewer than 10 fixes were applied in the last 24 hours (undone ones
+  mode, the kind is in the Worker var `CLAUDE_AGENT_AUTO_APPLY`
+  (`summary_fix`), fewer than 10 fixes were applied in the last 24 hours (undone ones
   count), and the columns still hold "before". The claim and the write are one
   D1 batch. `undo_fix` (owner only, Undo in /data) writes "before" back only
   while the columns still hold "after". Apply and undo write `admin_audit`,
