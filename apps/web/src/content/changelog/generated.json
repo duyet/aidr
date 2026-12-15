@@ -1,5 +1,18 @@
 [
   {
+    "id": "ios-0.1.41",
+    "date": "2026-12-15",
+    "product": "ios",
+    "version": "0.1.41",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Review the whole edition, and fix credit, tag search, and history."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.40",
     "date": "2026-12-14",
     "product": "ios",
