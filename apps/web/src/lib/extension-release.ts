@@ -1,6 +1,6 @@
 import { SITE_URL } from "./site";
 
-export const EXTENSION_VERSION = "0.1.30"; // x-release-please-version
+export const EXTENSION_VERSION = "0.1.31"; // x-release-please-version
 export const EXTENSION_STORE_URL =
   "https://chromewebstore.google.com/detail/aidr/cagjehdlblcobkghgbbilnpefelbmpcg";
 

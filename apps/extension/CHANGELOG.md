@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.31](https://github.com/duyet/aidr/compare/aidr-v0.1.30...aidr-v0.1.31) (2026-12-14)
+
+
+### ✨ Features
+
+* **extension:** summary length setting and Report link ([2d73d63](https://github.com/duyet/aidr/commit/2d73d6311e9fc2132222bfb2212eaa64f32879f3))
+
 ## [0.1.30](https://github.com/duyet/aidr/compare/aidr-v0.1.29...aidr-v0.1.30) (2026-12-14)
 
 
