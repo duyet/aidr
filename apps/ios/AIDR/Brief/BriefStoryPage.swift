@@ -191,7 +191,6 @@ struct BriefStoryPage: View {
       }
       .clipShape(shape)
       .overlay { shape.strokeBorder(Palette.border, lineWidth: 0.5) }
-      .shadow(color: .black.opacity(scheme == .dark ? 0.4 : 0.12), radius: 16, y: 8)
       .storyZoomSource(id: story.row.itemId ?? story.pageId)
       .storyPeek(
         id: story.row.itemId, lang: lang, title: story.row.text, imageURL: story.imageURL,

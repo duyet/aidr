@@ -88,6 +88,11 @@ public struct ModelReleasesPage: Decodable, Sendable, Equatable {
 
   public func release(id: String) -> ModelRelease? { releases.first { $0.id == id } }
 
+  /// The release whose related stories include this one, so a story can open that model page.
+  public func releaseID(story id: String) -> String? {
+    releases.first { $0.storyIDs.contains(id) }?.id
+  }
+
   public func models(except key: String) -> [ListedModel] {
     releases.flatMap { release in
       release.models.filter { $0.key != key }.map { ListedModel(model: $0, org: release.org, logoURL: release.logoURL) }

@@ -91,7 +91,8 @@ struct PictureLayers: View {
             if let backdrop {
               Image(uiImage: backdrop).resizable().interpolation(.high).scaledToFill()
             } else if blur > 0 {
-              image.scaledToFill().scaleEffect(1.15).blur(radius: blur)
+              // Rasterize once. A live blur is refiltered on every scroll frame.
+              image.scaledToFill().scaleEffect(1.15).blur(radius: blur).drawingGroup()
             }
           }
           .clipped()

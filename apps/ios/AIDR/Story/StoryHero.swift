@@ -41,11 +41,12 @@ struct StoryHero: View {
       .aspectRatio(aspect, contentMode: .fit)
       .overlay {
         GeometryReader { box in
-          let height = box.size.height + pull
-          layers(aspect: box.size.width / max(height, 1))
+          // Scale the picture that is already drawn. Growing its frame would
+          // lay the blur out again on every frame of the pull.
+          let scale = pull > 0 && box.size.height > 0 ? (box.size.height + pull) / box.size.height : 1
+          layers(aspect: box.size.width / max(box.size.height, 1))
             .readerImageFilter()
-            .frame(width: box.size.width, height: height)
-            .offset(y: -pull)
+            .scaleEffect(y: scale, anchor: .bottom)
         }
       }
       .overlay(alignment: .bottom) { scrim }

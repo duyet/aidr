@@ -241,6 +241,8 @@ private struct StoryContent: View {
   @State private var reportNote: StoryReportNote?
   @Namespace private var pictureZoom
   @State private var chosen: Lang?
+  @State private var readStep = 0
+  @State private var modelReleaseID: String?
 
   init(
     item: Item, isComplete: Bool, fetchedAt: Date?, isOffline: Bool, lang: Lang,
@@ -332,12 +334,28 @@ private struct StoryContent: View {
           containerHeight: geometry.containerSize.height)
       }
     ) { _, step in
-      if isCurrent { ContinueMarks.shared.record(item.id, step: step) }
+      // Remember the step here. Writing it during the scroll encodes JSON on the main thread.
+      if isCurrent { readStep = step }
     }
     .onScrollPhaseChange { old, new in
       scroll.dragging = new == .interacting
+      if isCurrent, new == .idle { ContinueMarks.shared.record(item.id, step: readStep) }
       if old == .interacting, new != .interacting, isCurrent, StoryPull.opens(scroll.endPull) {
         openReadNext()
+      }
+    }
+    .onDisappear {
+      if isCurrent { ContinueMarks.shared.record(item.id, step: readStep) }
+    }
+    .task(id: isCurrent ? item.id : "") {
+      guard isCurrent else { return }
+      let content = ContentClient.live
+      if let id = content.cachedModelReleases(lang)?.value.releaseID(story: item.id) {
+        modelReleaseID = id
+        return
+      }
+      if let page = try? await content.modelReleases(lang).value {
+        modelReleaseID = page.releaseID(story: item.id)
       }
     }
     .overlay(alignment: .bottom) {
@@ -490,7 +508,8 @@ private struct StoryContent: View {
       why: { showingWhy = true },
       showLess: { showLess() },
       hide: { hideStory() },
-      reportMedia: reportAction
+      reportMedia: reportAction,
+      modelReleaseID: modelReleaseID
     )
   }
 

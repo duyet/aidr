@@ -348,4 +348,11 @@ struct ModelReleasesTests {
     let json = #"{"releases":[\#(Self.release("a", date: "2026-12-11", kind: "hosted")),\#(Self.release("b", date: "2026-12-11"))]}"#
     #expect(try Self.page(json).releases.map(\.id) == ["b"])
   }
+
+  @Test func aStoryFindsTheReleaseItBelongsTo() throws {
+    let stories = #"[{"id":"s-1","title":"Fern-3"}]"#
+    let page = try Self.page(#"{"releases":[\#(Self.release("rel-1", date: "2026-12-10", stories: stories))]}"#)
+    #expect(page.releaseID(story: "s-1") == "rel-1")
+    #expect(page.releaseID(story: "other") == nil)
+  }
 }

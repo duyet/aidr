@@ -17,8 +17,11 @@ struct StoryActions: View {
   let showLess: () -> Void
   let hide: () -> Void
   var reportMedia: (() -> Void)? = nil
+  /// Set when this story is one of a model release's related stories.
+  var modelReleaseID: String? = nil
 
   @State private var copied = false
+  @Environment(\.storyOpener) private var opener
 
   private static let chipHeight: CGFloat = QuietCapsule.height
 
@@ -140,6 +143,15 @@ struct StoryActions: View {
 
   private var moreMenu: some View {
     Menu {
+      if let modelReleaseID {
+        Button {
+          opener.open(.modelRelease(id: modelReleaseID))
+        } label: {
+          Label(lang == .vi ? "Trang model" : "Model page", systemImage: "cube")
+        }
+        .accessibilityIdentifier("story-model-page")
+        Divider()
+      }
       Button {
         UIPasteboard.general.string = StoryShare.copyText(item, lang: textLang)
         copied = true
