@@ -29,16 +29,9 @@ const TIMELINE_LINKS = [
     vi: "Paper trong ngày",
     short: { en: "Papers", vi: "Paper" },
   },
-  {
-    id: "models",
-    href: "/models",
-    en: "Model releases",
-    vi: "Bản phát hành model",
-    short: { en: "Models", vi: "Model" },
-  },
 ] as const satisfies readonly {
   id: TimelineId;
-  href: "/" | "/papers" | "/models";
+  href: "/" | "/papers";
   en: string;
   vi: string;
   short: Record<Lang, string>;

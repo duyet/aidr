@@ -88,21 +88,20 @@ describe("TimelineMenu", () => {
     expect(trigger.getAttribute("role")).toBeNull();
   });
 
-  it("offers the three timelines as links that keep the reader's language", async () => {
+  it("offers the news and papers timelines, and not Models", async () => {
     const { dialog } = await open("vi", "/");
     const links = within(dialog).getAllByRole("link");
     expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
       ["AI;DR", "/?lang=vi"],
       ["Paper trong ngày", "/papers?lang=vi"],
-      ["Bản phát hành model", "/models?lang=vi"],
     ]);
+    expect(within(dialog).queryByRole("link", { name: /model/i })).toBeNull();
   });
 
   it.each([
     ["/", "AI;DR"],
     ["/papers", "Paper of the day"],
     ["/papers/2026-12-10", "Paper of the day"],
-    ["/models", "Model releases"],
   ])("marks the timeline for %s as the current page", async (path, name) => {
     const { dialog } = await open("en", path);
     const current = within(dialog)
@@ -114,7 +113,7 @@ describe("TimelineMenu", () => {
   it.each([
     ["en", "/", "AI;DR"],
     ["en", "/papers", "Paper of the day"],
-    ["vi", "/models", "Bản phát hành model"],
+    ["vi", "/papers", "Paper trong ngày"],
   ] as const)(
     "puts the current timeline label inside the trigger (%s %s)",
     (lang, path, label) => {
