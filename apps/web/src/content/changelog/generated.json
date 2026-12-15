@@ -1,5 +1,46 @@
 [
   {
+    "id": "ios-0.1.40",
+    "date": "2026-12-14",
+    "product": "ios",
+    "version": "0.1.40",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Related news on a paper shows each story's thumbnail."
+      },
+      {
+        "stage": "new",
+        "en": "Inline favicon pills on the model detail screen."
+      },
+      {
+        "stage": "new",
+        "en": "Show a thumbnail on every paper."
+      },
+      {
+        "stage": "new",
+        "en": "Sync reader prefs with the signed-in account."
+      },
+      {
+        "stage": "new",
+        "en": "Show entity logos inline before story tags."
+      },
+      {
+        "stage": "fixed",
+        "en": "Keep the Models filter sheet inside the screen when a lab name is wider than a row."
+      },
+      {
+        "stage": "fixed",
+        "en": "Name the lab on an unknown link host; no sync report for our own change."
+      },
+      {
+        "stage": "fixed",
+        "en": "Raise the IPA size budget to 8.9 MB."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.39",
     "date": "2026-12-14",
     "product": "ios",
