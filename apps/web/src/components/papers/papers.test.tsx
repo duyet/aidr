@@ -2,10 +2,13 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { withLang } from "../../lib/locale-url";
+import { type PaperOfDay, paperPath, rankedPaperPath } from "../../lib/paper";
 import type { PaperCard as Card, PaperFacts } from "../../lib/paper-board";
 import {
   conceptEdges,
   leadFigure,
+  leadSlideIndex,
   numberHighlight,
 } from "../../lib/paper-board";
 import type { Deck, Visual } from "../../lib/paper-deck";
@@ -19,7 +22,12 @@ import {
   SourceGraph,
   TrendSpark,
 } from "./Figures";
-import { PaperCard } from "./PaperCard";
+import {
+  PaperCard,
+  PaperDetail,
+  PaperFeature,
+  PaperOpenBody,
+} from "./PaperCard";
 
 afterEach(cleanup);
 
@@ -246,45 +254,113 @@ describe("trend over time", () => {
   });
 });
 
+const pick: PaperOfDay = {
+  date: "2026-12-12",
+  item_id: "item",
+  paper_id: "2612.11844",
+  title: "Coding2Anything: Code as the Interface",
+  title_vi: null,
+  authors: ["A. Author"],
+  paper_url: "https://arxiv.org/abs/2612.11844",
+  thumbnail_url: null,
+  signals: { upvotes: 194, mentions: 2, importance: 8, points: 1, score: 3 },
+  explainer_en: null,
+  explainer_vi: null,
+  related_news: [],
+  models: [],
+  lead_figure: { en: null, vi: null },
+};
+
 describe("English and Vietnamese", () => {
-  it("leads an English card with the deck's results chart and opens in place", () => {
+  it("links an English card to its page and does not expand in place", () => {
     const { container } = render(<PaperCard card={card({})} lang="en" />);
-    const details = container.querySelector("details");
-    expect(details).not.toBeNull();
-    expect(
-      details?.querySelector("summary [data-visual='bars']")
-    ).not.toBeNull();
-    expect(screen.getAllByText("Read the slides").length).toBeGreaterThan(0);
+    expect(container.querySelector("details")).toBeNull();
+    expect(container.innerHTML).not.toContain("col-span-full");
+    const link = container.querySelector("a");
+    expect(link?.getAttribute("href")).toBe(
+      withLang(rankedPaperPath("2612.11844"), "en")
+    );
+    expect(link?.querySelector("[data-visual='bars']")).not.toBeNull();
+    expect(screen.getByText("Read the slides")).toBeTruthy();
   });
 
-  it("shows the Vietnamese deck on a Vietnamese page", () => {
+  it("shows the Vietnamese lead on a Vietnamese page and links there", () => {
     const { container } = render(
       <PaperCard card={card({ deck: vi })} lang="vi" />
     );
-    expect(container.textContent).toContain(vi.slides[0].title);
-    expect(container.textContent).not.toContain(en.slides[0].title);
-    expect(screen.getAllByText("Xem các slide").length).toBeGreaterThan(0);
+    expect(container.querySelector("details")).toBeNull();
+    expect(container.querySelector("a")?.getAttribute("href")).toBe(
+      withLang(rankedPaperPath("2612.11844"), "vi")
+    );
+    const lead = vi.slides[leadSlideIndex(vi) ?? 0];
+    expect(container.textContent).toContain(lead.title);
+    for (const slide of en.slides)
+      expect(container.textContent).not.toContain(slide.title);
+    expect(screen.getByText("Xem các slide")).toBeTruthy();
   });
 
-  it("says the slides are not in Vietnamese yet instead of showing the English deck", () => {
+  it("does not disclose another language's slides inside the card", () => {
     const { container } = render(
       <PaperCard card={card({ deck: null, deck_elsewhere: true })} lang="vi" />
     );
-    expect(
-      container.querySelector('[data-deck-state="other-language"]')?.textContent
-    ).toBe("Slide của bài báo này chưa có bản tiếng Việt.");
-    expect(container.querySelector("summary [data-visual]")).toBeNull();
+    expect(container.querySelector("details")).toBeNull();
+    expect(container.querySelector("[data-deck-state]")).toBeNull();
+    expect(container.querySelector("[data-visual]")).toBeNull();
     for (const slide of en.slides)
       expect(container.textContent).not.toContain(slide.title);
   });
 
-  it("keeps a paper with neither deck nor sources as a plain card", () => {
+  it("says the slides are not in Vietnamese yet on the detail body", () => {
+    const { container } = render(
+      <PaperOpenBody
+        card={card({ deck: null, deck_elsewhere: true })}
+        lang="vi"
+        idPrefix="x"
+      />
+    );
+    expect(
+      container.querySelector('[data-deck-state="other-language"]')?.textContent
+    ).toBe("Slide của bài báo này chưa có bản tiếng Việt.");
+  });
+
+  it("keeps a paper with neither deck nor sources as a link, not a disclosure", () => {
     const { container } = render(
       <PaperCard card={card({ deck: null, facts: null })} lang="en" />
     );
     expect(container.querySelector("details")).toBeNull();
-    expect(container.querySelector("article")?.textContent).toContain(
+    const link = container.querySelector("a");
+    expect(link?.getAttribute("href")).toBe(
+      withLang(rankedPaperPath("2612.11844"), "en")
+    );
+    expect(link?.textContent).toContain("Coding2Anything");
+  });
+
+  it("links the paper of the day to its day page without a disclosure", () => {
+    const { container } = render(
+      <PaperFeature pick={pick} card={card({})} lang="en" />
+    );
+    expect(container.querySelector("details")).toBeNull();
+    expect(container.querySelector("[data-slide]")).toBeNull();
+    expect(container.querySelector("a")?.getAttribute("href")).toBe(
+      withLang(paperPath(pick.date), "en")
+    );
+    expect(container.querySelector("[data-visual='bars']")).not.toBeNull();
+  });
+
+  it("renders the day's slides, facts and sources on the page", () => {
+    const { container } = render(
+      <PaperDetail pick={pick} card={card({})} lang="en" />
+    );
+    expect(container.querySelector("details")).toBeNull();
+    expect(container.querySelector("h1")?.textContent).toContain(
       "Coding2Anything"
     );
+    expect(container.querySelectorAll("[data-slide]").length).toBe(
+      en.slides.length
+    );
+    expect(container.querySelector('[data-source="hf"]')).not.toBeNull();
+    expect(
+      container.querySelector('a[href="https://arxiv.org/abs/2612.11844"]')
+    ).not.toBeNull();
   });
 });

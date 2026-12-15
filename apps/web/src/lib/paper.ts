@@ -340,3 +340,8 @@ export const PAPERS_INDEX_PATH = "/papers";
 export function paperPath(date: string): string {
   return `/papers/${date}`;
 }
+
+/** One ranked board card: `/papers/p/2612.11844`. */
+export function rankedPaperPath(paperId: string): string {
+  return `/papers/p/${paperId}`;
+}

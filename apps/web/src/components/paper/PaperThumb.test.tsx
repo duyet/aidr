@@ -2,7 +2,8 @@
 
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { PaperOfDay } from "../../lib/paper";
+import { withLang } from "../../lib/locale-url";
+import { type PaperOfDay, paperPath, rankedPaperPath } from "../../lib/paper";
 import type { PaperCard as Card } from "../../lib/paper-board";
 import type { Deck } from "../../lib/paper-deck";
 import fixture from "../papers/__fixtures__/decks.json";
@@ -96,14 +97,15 @@ function card(over: Partial<Card>): Card {
 }
 
 describe("a ranked paper's picture", () => {
-  it("shows the thumbnail, the trend and the arXiv source for a paper with no deck", () => {
+  it("shows the thumbnail and the trend, and links to the paper page", () => {
     const { container } = render(<PaperCard card={card({})} lang="en" />);
-    const article = container.querySelector("article");
-    expect(article?.querySelector("img")?.getAttribute("src")).toBe(SRC);
-    expect(article?.querySelector('[data-trend="spark"]')).not.toBeNull();
-    expect(
-      article?.querySelector('a[href="https://arxiv.org/abs/2612.11463"]')
-    ).not.toBeNull();
+    const link = container.querySelector("a");
+    expect(link?.getAttribute("href")).toBe(
+      withLang(rankedPaperPath("2612.11463"), "en")
+    );
+    expect(link?.querySelector("img")?.getAttribute("src")).toBe(SRC);
+    expect(link?.querySelector('[data-trend="spark"]')).not.toBeNull();
+    expect(container.querySelector("details")).toBeNull();
   });
 
   it("draws the initials tile when a paper with no deck has no thumbnail", () => {
@@ -118,10 +120,11 @@ describe("a ranked paper's picture", () => {
 
   it("keeps the deck's figure first when a deck exists", () => {
     const { container } = render(<PaperCard card={card({ deck })} lang="en" />);
-    const summary = container.querySelector("summary");
-    expect(summary?.querySelector("[data-visual]")).not.toBeNull();
-    expect(summary?.querySelector("img")).toBeNull();
-    expect(summary?.querySelector("[data-paper-tile]")).toBeNull();
+    const link = container.querySelector("a");
+    expect(link?.querySelector("[data-visual]")).not.toBeNull();
+    expect(link?.querySelector("img")).toBeNull();
+    expect(link?.querySelector("[data-paper-tile]")).toBeNull();
+    expect(container.querySelector("details")).toBeNull();
   });
 });
 
@@ -147,12 +150,13 @@ describe("the paper of the day's picture", () => {
     const { container } = render(
       <PaperFeature pick={pick} card={null} lang="en" />
     );
-    expect(container.querySelector("summary img")?.getAttribute("src")).toBe(
-      SRC
+    const link = container.querySelector("a");
+    expect(link?.getAttribute("href")).toBe(
+      withLang(paperPath(pick.date), "en")
     );
-    expect(container.querySelector("summary h2")?.textContent).toContain(
-      "CausalViT"
-    );
+    expect(link?.querySelector("img")?.getAttribute("src")).toBe(SRC);
+    expect(link?.querySelector("h2")?.textContent).toContain("CausalViT");
+    expect(container.querySelector("details")).toBeNull();
   });
 
   it("keeps a tile for a pick with no picture", () => {
@@ -163,8 +167,8 @@ describe("the paper of the day's picture", () => {
         lang="en"
       />
     );
-    expect(
-      container.querySelector("summary [data-paper-tile]")?.textContent
-    ).toBe("CA");
+    expect(container.querySelector("a [data-paper-tile]")?.textContent).toBe(
+      "CA"
+    );
   });
 });

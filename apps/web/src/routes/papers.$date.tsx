@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LoadErrorPage } from "../components/LoadErrorPage";
 import { NotFoundPage } from "../components/NotFoundPage";
-import { PaperFeature } from "../components/papers/PaperCard";
+import { PaperDetail } from "../components/papers/PaperCard";
 import { headRouteInput } from "../lib/head-route";
 import { useLang } from "../lib/lang-context";
 import { loadErrorHead, loadErrorHeaders } from "../lib/load-error";
@@ -83,13 +83,7 @@ function PaperPage() {
   if (data.kind === "missing") return <NotFoundPage />;
   return (
     <div className="mx-auto w-full max-w-[1080px] pt-5 pb-12 max-sm:pt-4">
-      <PaperFeature
-        pick={data.paper}
-        card={data.card}
-        lang={lang}
-        open
-        headingLevel="h1"
-      />
+      <PaperDetail pick={data.paper} card={data.card} lang={lang} />
     </div>
   );
 }

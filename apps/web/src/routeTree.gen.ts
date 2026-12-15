@@ -90,6 +90,7 @@ import { Route as ApiThumbIdRouteImport } from './routes/api/thumb.$id'
 import { Route as ApiWebhooksClerkRouteImport } from './routes/api/webhooks.clerk'
 import { Route as ApiWeekWeekRouteImport } from './routes/api/week.$week'
 import { Route as ModelsBenchmarksBenchmarkRouteImport } from './routes/models_.benchmarks.$benchmark'
+import { Route as PapersPPaperIdRouteImport } from './routes/papers.p.$paperId'
 import { Route as ApiInternalYoutubeAuthCallbackRouteImport } from './routes/api/internal.youtube-auth.callback'
 import { Route as ApiInternalYoutubeAuthStartRouteImport } from './routes/api/internal.youtube-auth.start'
 import { Route as ApiOgDateDateRouteImport } from './routes/api/og.date.$date'
@@ -501,6 +502,11 @@ const ModelsBenchmarksBenchmarkRoute =
     path: '/models/benchmarks/$benchmark',
     getParentRoute: () => rootRouteImport,
   } as any)
+const PapersPPaperIdRoute = PapersPPaperIdRouteImport.update({
+  id: '/papers/p/$paperId',
+  path: '/papers/p/$paperId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiInternalYoutubeAuthCallbackRoute =
   ApiInternalYoutubeAuthCallbackRouteImport.update({
     id: '/api/internal/youtube-auth/callback',
@@ -606,6 +612,7 @@ export interface FileRoutesByFullPath {
   '/api/webhooks/clerk': typeof ApiWebhooksClerkRoute
   '/api/week/$week': typeof ApiWeekWeekRoute
   '/models/benchmarks/$benchmark': typeof ModelsBenchmarksBenchmarkRoute
+  '/papers/p/$paperId': typeof PapersPPaperIdRoute
   '/api/internal/youtube-auth/callback': typeof ApiInternalYoutubeAuthCallbackRoute
   '/api/internal/youtube-auth/start': typeof ApiInternalYoutubeAuthStartRoute
   '/api/og/date/$date': typeof ApiOgDateDateRoute
@@ -693,6 +700,7 @@ export interface FileRoutesByTo {
   '/api/webhooks/clerk': typeof ApiWebhooksClerkRoute
   '/api/week/$week': typeof ApiWeekWeekRoute
   '/models/benchmarks/$benchmark': typeof ModelsBenchmarksBenchmarkRoute
+  '/papers/p/$paperId': typeof PapersPPaperIdRoute
   '/api/internal/youtube-auth/callback': typeof ApiInternalYoutubeAuthCallbackRoute
   '/api/internal/youtube-auth/start': typeof ApiInternalYoutubeAuthStartRoute
   '/api/og/date/$date': typeof ApiOgDateDateRoute
@@ -781,6 +789,7 @@ export interface FileRoutesById {
   '/api/webhooks/clerk': typeof ApiWebhooksClerkRoute
   '/api/week/$week': typeof ApiWeekWeekRoute
   '/models_/benchmarks/$benchmark': typeof ModelsBenchmarksBenchmarkRoute
+  '/papers/p/$paperId': typeof PapersPPaperIdRoute
   '/api/internal/youtube-auth/callback': typeof ApiInternalYoutubeAuthCallbackRoute
   '/api/internal/youtube-auth/start': typeof ApiInternalYoutubeAuthStartRoute
   '/api/og/date/$date': typeof ApiOgDateDateRoute
@@ -870,6 +879,7 @@ export interface FileRouteTypes {
     | '/api/webhooks/clerk'
     | '/api/week/$week'
     | '/models/benchmarks/$benchmark'
+    | '/papers/p/$paperId'
     | '/api/internal/youtube-auth/callback'
     | '/api/internal/youtube-auth/start'
     | '/api/og/date/$date'
@@ -957,6 +967,7 @@ export interface FileRouteTypes {
     | '/api/webhooks/clerk'
     | '/api/week/$week'
     | '/models/benchmarks/$benchmark'
+    | '/papers/p/$paperId'
     | '/api/internal/youtube-auth/callback'
     | '/api/internal/youtube-auth/start'
     | '/api/og/date/$date'
@@ -1044,6 +1055,7 @@ export interface FileRouteTypes {
     | '/api/webhooks/clerk'
     | '/api/week/$week'
     | '/models_/benchmarks/$benchmark'
+    | '/papers/p/$paperId'
     | '/api/internal/youtube-auth/callback'
     | '/api/internal/youtube-auth/start'
     | '/api/og/date/$date'
@@ -1111,6 +1123,7 @@ export interface RootRouteChildren {
   ApiWebhooksClerkRoute: typeof ApiWebhooksClerkRoute
   ApiWeekWeekRoute: typeof ApiWeekWeekRoute
   ModelsBenchmarksBenchmarkRoute: typeof ModelsBenchmarksBenchmarkRoute
+  PapersPPaperIdRoute: typeof PapersPPaperIdRoute
   ApiInternalYoutubeAuthCallbackRoute: typeof ApiInternalYoutubeAuthCallbackRoute
   ApiInternalYoutubeAuthStartRoute: typeof ApiInternalYoutubeAuthStartRoute
   ApiOgDateDateRoute: typeof ApiOgDateDateRoute
@@ -1686,6 +1699,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ModelsBenchmarksBenchmarkRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/papers/p/$paperId': {
+      id: '/papers/p/$paperId'
+      path: '/papers/p/$paperId'
+      fullPath: '/papers/p/$paperId'
+      preLoaderRoute: typeof PapersPPaperIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/internal/youtube-auth/callback': {
       id: '/api/internal/youtube-auth/callback'
       path: '/api/internal/youtube-auth/callback'
@@ -1869,6 +1889,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiWebhooksClerkRoute: ApiWebhooksClerkRoute,
   ApiWeekWeekRoute: ApiWeekWeekRoute,
   ModelsBenchmarksBenchmarkRoute: ModelsBenchmarksBenchmarkRoute,
+  PapersPPaperIdRoute: PapersPPaperIdRoute,
   ApiInternalYoutubeAuthCallbackRoute: ApiInternalYoutubeAuthCallbackRoute,
   ApiInternalYoutubeAuthStartRoute: ApiInternalYoutubeAuthStartRoute,
   ApiOgDateDateRoute: ApiOgDateDateRoute,

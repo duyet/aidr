@@ -46,6 +46,8 @@ describe("routeIndexability", () => {
       "/",
       "/abcdef12",
       "/date/2026-10-02",
+      "/papers/2026-12-14",
+      "/papers/p/2612.11844",
       "/about",
       "/data",
       "/subscribe",

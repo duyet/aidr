@@ -375,6 +375,30 @@ export async function loadPaperBoard(
   };
 }
 
+/**
+ * One ranked card from the /papers board, or null when that id is not in the
+ * ranked list. The paper of the day is excluded, same as the board's cards.
+ */
+export async function loadRankedPaper(
+  db: DbReader,
+  paperId: string,
+  lang: Lang,
+  nowMs: number = Date.now()
+): Promise<PaperCard | null> {
+  const [pick] = await listPapers(db, 1);
+  const ranked = await rankedRows(db, nowMs, pick?.paper_id ?? null);
+  const row = ranked.rows.find((r) => r.paper_id === paperId);
+  if (!row) return null;
+  const [card] = await loadPaperCards(
+    db,
+    [row],
+    ranked.ranks,
+    lang,
+    ranked.latestDay
+  );
+  return card ?? null;
+}
+
 /** One day's pick with its card, for /papers/{date}. */
 export async function loadPaperDay(
   db: DbReader,

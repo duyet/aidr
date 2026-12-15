@@ -11,6 +11,7 @@ import fixture from "../../src/components/papers/__fixtures__/decks.json";
 import {
   loadPaperBoard,
   loadPaperDay,
+  loadRankedPaper,
 } from "../../src/lib/paper-board-queries.js";
 import { listPapers } from "../../src/lib/paper-queries.js";
 
@@ -235,6 +236,21 @@ describe("loadPaperBoard", () => {
     const failed = vi.cards.find((c) => c.paper_id === "2612.00003");
     expect(failed?.deck).toBeNull();
     expect(failed?.deck_elsewhere).toBe(false);
+  });
+
+  it("loads one ranked card and misses the pick and unknown ids", async () => {
+    await trend("2612.00003", "2026-12-14", 1);
+    await trend("2612.00002", "2026-12-14", 2);
+    await trend("2612.11844", "2026-12-14", 3);
+    const hit = await loadRankedPaper(db as never, "2612.00002", "en", NOW);
+    expect(hit?.paper_id).toBe("2612.00002");
+    expect(hit?.rank).toBe(2);
+    expect(
+      await loadRankedPaper(db as never, "2612.11844", "en", NOW)
+    ).toBeNull();
+    expect(
+      await loadRankedPaper(db as never, "2612.99999", "en", NOW)
+    ).toBeNull();
   });
 
   it("reads the dossier facts the figures draw", async () => {

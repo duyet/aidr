@@ -41,6 +41,7 @@ const SAMPLE_PATH: Record<string, string> = {
   "models_.benchmarks.$benchmark.tsx": "/models/benchmarks/gpqa_diamond",
   "papers.$date.tsx": "/papers/2026-12-11",
   "papers.index.tsx": "/papers",
+  "papers.p.$paperId.tsx": "/papers/p/2612.11844",
 };
 
 const routeFiles = readdirSync(ROUTES_DIR, { withFileTypes: true })

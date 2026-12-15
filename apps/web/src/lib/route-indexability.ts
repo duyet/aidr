@@ -262,7 +262,10 @@ function isWeekRoutePath(pathname: string): boolean {
 }
 
 function isPaperRoutePath(pathname: string): boolean {
-  return /^\/papers\/\d{4}-\d{2}-\d{2}$/.test(pathname);
+  return (
+    /^\/papers\/\d{4}-\d{2}-\d{2}$/.test(pathname) ||
+    /^\/papers\/p\/\d{4}\.\d{4,5}$/.test(pathname)
+  );
 }
 
 function isExplicitPublicApiPath(pathname: string): boolean {
