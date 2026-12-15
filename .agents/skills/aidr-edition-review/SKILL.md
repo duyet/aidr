@@ -1,9 +1,10 @@
 ---
+
 name: aidr-edition-review
 description: >
-  Review one AI;DR edition for facts, sources, ranking, English, Vietnamese,
-  AI slop, and duplicate or wrong thumbnails. Use when a Claude review run
-  starts on GitHub Actions, or when asked to review a day's content.
+Review one AI;DR edition for facts, sources, ranking, English, Vietnamese,
+AI slop, and duplicate or wrong thumbnails. Use when a Claude review run
+starts on GitHub Actions, or when asked to review a day's content.
 ---
 
 # Edition review
