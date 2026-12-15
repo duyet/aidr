@@ -1,5 +1,22 @@
 [
   {
+    "id": "ios-0.1.42",
+    "date": "2026-12-15",
+    "product": "ios",
+    "version": "0.1.42",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Keep story scroll off a live blur and link a model story."
+      },
+      {
+        "stage": "fixed",
+        "en": "Stop per-frame work while the feed scrolls."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.41",
     "date": "2026-12-15",
     "product": "ios",

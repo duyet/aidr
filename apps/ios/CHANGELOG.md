@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.42](https://github.com/duyet/aidr/compare/ios-v0.1.41...ios-v0.1.42) (2026-12-15)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** keep story scroll off a live blur and link a model story ([1a7a241](https://github.com/duyet/aidr/commit/1a7a241e2c6045bac789ba6a1d2c2f0c8e6f2752))
+* **ios:** stop per-frame work while the feed scrolls ([234752d](https://github.com/duyet/aidr/commit/234752d2127745818dd3bf512aab8780726967f1))
+
 ## [0.1.41](https://github.com/duyet/aidr/compare/ios-v0.1.40...ios-v0.1.41) (2026-12-15)
 
 
