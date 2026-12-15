@@ -138,7 +138,6 @@ private struct DigestLink<Row: View>: View {
     }
     .buttonStyle(PressableRowStyle())
     .modifier(ZoomSource(id: zoomSource ? (row.itemId ?? "digest-\(row.rank)") : nil))
-    .scrollFade()
     .storyPeek(id: row.itemId.flatMap { $0.isEmpty ? nil : $0 }, lang: lang, title: row.text, thumbURL: thumb,
       open: { open() })
     .accessibilityElement(children: .combine)

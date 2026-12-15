@@ -16,7 +16,6 @@ struct StoryPicture: View {
 
   @State private var picture: PipelineImage?
   @State private var backdrop: UIImage?
-  @Environment(\.colorScheme) private var scheme
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -34,14 +33,8 @@ struct StoryPicture: View {
       }
       .clipShape(shape)
       .overlay { shape.strokeBorder(Palette.border, lineWidth: 0.5) }
-      .shadow(color: .black.opacity(shadowOpacity), radius: 5, y: 2)
       .task(id: url) { await load() }
       .accessibilityHidden(true)
-  }
-
-  private var shadowOpacity: Double {
-    guard ReaderStyle.current.animates else { return 0 }
-    return scheme == .dark ? 0.32 : 0.10
   }
 
   private func load() async {
@@ -63,10 +56,8 @@ struct StoryPicture: View {
       small = await pipeline.load(url, maxPixel: ImagePipeline.backdrop)?.image
     }
     if Task.isCancelled { return }
-    withAnimation(Motion.fade) {
-      picture = loaded
-      backdrop = small
-    }
+    picture = loaded
+    backdrop = small
   }
 
   private func needsBackdrop(_ picture: PipelineImage) -> Bool {

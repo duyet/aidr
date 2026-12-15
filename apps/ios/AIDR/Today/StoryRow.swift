@@ -45,7 +45,6 @@ struct StoryRow: View {
     }
     .buttonStyle(PressableRowStyle())
     .storyZoomSource(id: story.id)
-    .scrollFade()
     .storyPeek(
       id: story.id, lang: lang, title: story.title, imageURL: imageURL, thumbURL: thumbURL,
       open: opener.map { opener in { open(with: opener) } })
