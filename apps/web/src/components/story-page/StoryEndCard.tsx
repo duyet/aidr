@@ -1,33 +1,19 @@
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
-import { Send } from "lucide-react";
 import { type FormEvent, type ReactElement, useState } from "react";
-import { track } from "../../lib/analytics/track";
 import { usePrefs } from "../../lib/prefs";
-import {
-  TELEGRAM_EN_HANDLE,
-  TELEGRAM_EN_URL,
-  TELEGRAM_HANDLE,
-  TELEGRAM_URL,
-} from "../../lib/site";
 import { postSubscribe } from "../../lib/subscribe-post";
 import type { Lang } from "../../lib/types";
 import { Bi } from "../Bi";
 
 const SOURCE = "news";
 
-const TELEGRAM = {
-  vi: { url: TELEGRAM_URL, handle: TELEGRAM_HANDLE },
-  en: { url: TELEGRAM_EN_URL, handle: TELEGRAM_EN_HANDLE },
-} as const;
-
 type Status = "idle" | "loading" | "done" | "error";
 
 export function StoryEndCard({ lang }: { lang: Lang }): ReactElement {
   const { prefs } = usePrefs();
   const lead = prefs.bilingual ? prefs.bilingualFirst : lang;
-  const telegram = TELEGRAM[lead];
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<Status>("idle");
 
@@ -55,12 +41,6 @@ export function StoryEndCard({ lang }: { lang: Lang }): ReactElement {
           className="block"
         />
       </h2>
-      <p className="mt-1.5 text-[13px] opacity-85">
-        <Bi
-          vi="Tin quan trọng nhất trong ngày. Miễn phí, hủy bất cứ lúc nào."
-          en="The stories that matter today. Free, cancel anytime."
-        />
-      </p>
       {status === "done" ? (
         <p role="status" className="mt-3 text-[13px]">
           <Bi
@@ -100,22 +80,6 @@ export function StoryEndCard({ lang }: { lang: Lang }): ReactElement {
           />
         </p>
       )}
-      <a
-        href={telegram.url}
-        onClick={() =>
-          track("channel_click", {
-            channel: "telegram",
-            placement: "story_end",
-            lang: lead,
-          })
-        }
-        target="_blank"
-        rel="noopener noreferrer"
-        className="btn-link mt-3.5 text-inherit"
-      >
-        <Send aria-hidden />
-        Telegram {telegram.handle}
-      </a>
     </section>
   );
 }

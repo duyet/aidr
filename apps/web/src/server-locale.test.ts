@@ -277,6 +277,47 @@ describe("Worker locale redirects", () => {
     expect(bare.headers.get("Vary")).toBe("Cookie, Accept-Language");
   });
 
+  it("sends /chrome to the Chrome tab on the subscribe page", async () => {
+    const bare = await fetchLocale(new Request("https://aidr.today/chrome"));
+    expect(bare.status).toBe(301);
+    expect(bare.headers.get("Location")).toBe(
+      "https://aidr.today/subscribe?tab=chrome"
+    );
+
+    const explicit = await fetchLocale(
+      new Request("https://aidr.today/chrome?lang=en")
+    );
+    expect(explicit.status).toBe(307);
+    expect(explicit.headers.get("Location")).toBe(
+      "https://aidr.today/subscribe?tab=chrome&lang=en"
+    );
+
+    const preview = await fetchLocale(
+      new Request("https://aidr.today/chrome", {
+        headers: {
+          "user-agent": "facebookexternalhit/1.1",
+          accept: "text/html",
+        },
+      })
+    );
+    expect(preview.status).toBe(200);
+    const previewHtml = await preview.text();
+    expect(previewHtml).toContain('property="og:image"');
+    expect(previewHtml).toContain("https://aidr.today/og.jpg");
+    expect(previewHtml).toContain(
+      'property="og:url" content="https://aidr.today/chrome"'
+    );
+
+    const legacy = await fetchLocale(
+      new Request("https://aidr.today/chrome?locale=vi")
+    );
+    expect(legacy.status).toBe(307);
+    const legacyUrl = new URL(legacy.headers.get("Location") ?? "");
+    expect(legacyUrl.pathname).toBe("/subscribe");
+    expect(legacyUrl.searchParams.get("tab")).toBe("chrome");
+    expect(legacyUrl.searchParams.get("lang")).toBe("vi");
+  });
+
   it("keeps bare /data stable for cookie and Accept-Language selection", async () => {
     vi.mocked(handler.fetch).mockImplementation(
       async () =>

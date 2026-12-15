@@ -1,6 +1,5 @@
 import {
   BookOpenText,
-  Boxes,
   CalendarDays,
   Database,
   Globe,
@@ -105,7 +104,6 @@ export const NAV_ITEMS = [
     en: "Calendar",
     icon: CalendarDays,
   },
-  { id: "/models", href: "/models", vi: "Model", en: "Models", icon: Boxes },
 ] as const satisfies readonly {
   id: NavTarget;
   href: string;

@@ -459,6 +459,58 @@
   }
 }
 
+/* Topic glyph on a home category chip, in place of the colored dot.
+   Unselected chips, and newspaper chips (they never invert), mix the hue
+   with --foreground the same way .topic-colored does. A selected pill mixes
+   with --primary-foreground, same ratio as .category-filter-dot, so the
+   stroke stays visible on the inverted fill. */
+.category-icon {
+  color: var(--foreground);
+}
+
+:is(.chip[aria-pressed="true"], .chip[aria-selected="true"]) .category-icon {
+  color: var(--primary-foreground);
+}
+
+.app-shell[data-layout="newspaper"]
+  :is(.chip[aria-pressed="true"], .chip[aria-selected="true"])
+  .category-icon {
+  color: var(--foreground);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  .category-icon {
+    color: color-mix(in srgb, var(--tc-light) 70%, var(--foreground));
+  }
+
+  .dark .category-icon {
+    color: color-mix(in srgb, var(--tc-dark) 70%, var(--foreground));
+  }
+
+  :is(.chip[aria-pressed="true"], .chip[aria-selected="true"]) .category-icon {
+    color: color-mix(in srgb, var(--tc-light) 60%, var(--primary-foreground));
+  }
+
+  .dark
+    :is(.chip[aria-pressed="true"], .chip[aria-selected="true"])
+    .category-icon {
+    color: color-mix(in srgb, var(--tc-dark) 60%, var(--primary-foreground));
+  }
+
+  .app-shell[data-layout="newspaper"]
+    :is(.chip[aria-pressed="true"], .chip[aria-selected="true"])
+    .category-icon {
+    color: color-mix(in srgb, var(--tc-light) 70%, var(--foreground));
+  }
+
+  .dark
+    .app-shell[data-layout="newspaper"]
+    :is(.chip[aria-pressed="true"], .chip[aria-selected="true"])
+    .category-icon {
+    color: color-mix(in srgb, var(--tc-dark) 70%, var(--foreground));
+  }
+}
+
 /* Selected category pills use a high-contrast outline plus a palette-tinted
    fill. Mixing with primary-foreground keeps the dot at >=3:1 against the
    selected primary surface in either theme. */
@@ -494,6 +546,14 @@
   .category-filter-dot {
     background-color: CanvasText;
     outline: 1px solid Canvas;
+  }
+
+  .category-icon,
+  :is(.chip[aria-pressed="true"], .chip[aria-selected="true"]) .category-icon,
+  .app-shell[data-layout="newspaper"]
+    :is(.chip[aria-pressed="true"], .chip[aria-selected="true"])
+    .category-icon {
+    color: CanvasText;
   }
 
   .topic-muted {
@@ -831,14 +891,38 @@
   --ring: #bba2ff;
 }
 
-/* Topic highlight "one" and "none" recolor the topic dots. Unlayered, like
-   .topic-dot above, so it wins over the theme rule. */
+/* Topic highlight "one" and "none" recolor the topic dots and unselected
+   category-chip glyphs. Unlayered, like .topic-dot above, so it wins over
+   the theme rule. Selected chips keep the topic tint, same as the filter dot. */
 .app-shell[data-highlight="one"] .topic-dot {
   background-color: var(--accent);
 }
 
 .app-shell[data-highlight="none"] .topic-dot {
   background-color: var(--muted-foreground);
+}
+
+.app-shell[data-highlight="one"]
+  .chip:not([aria-pressed="true"]):not([aria-selected="true"])
+  .category-icon {
+  color: var(--accent);
+}
+
+.app-shell[data-highlight="none"]
+  .chip:not([aria-pressed="true"]):not([aria-selected="true"])
+  .category-icon {
+  color: var(--muted-foreground);
+}
+
+@media (forced-colors: active) {
+  .app-shell[data-highlight="one"]
+    .chip:not([aria-pressed="true"]):not([aria-selected="true"])
+    .category-icon,
+  .app-shell[data-highlight="none"]
+    .chip:not([aria-pressed="true"]):not([aria-selected="true"])
+    .category-icon {
+    color: CanvasText;
+  }
 }
 
 /* Visibility toggles and newspaper text layout. Unlayered, and written as

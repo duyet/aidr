@@ -99,6 +99,10 @@ import {
   RSS_ALIAS_PATH,
   RSS_FEED_PATH,
   RSS_PRETTY_PATH,
+  SITE_OG_IMAGE_HEIGHT,
+  SITE_OG_IMAGE_URL,
+  SITE_OG_IMAGE_WIDTH,
+  SITE_URL,
 } from "./lib/site";
 import {
   buildSitemapIndexXml,
@@ -153,7 +157,81 @@ const STRINGIFIED_NULL_PATHS = new Set(["/null", "/undefined"]);
 
 const LEGACY_PAGE_REDIRECTS: Record<string, string | undefined> = {
   "/extension": "/subscribe",
+  "/chrome": "/subscribe",
 };
+
+/** Extra query on a legacy redirect. `/chrome` is the short share link for the Chrome tab. */
+const LEGACY_PAGE_SEARCH: Record<string, Record<string, string> | undefined> = {
+  "/chrome": { tab: "chrome" },
+};
+
+const LINK_PREVIEW_UA =
+  /facebookexternalhit|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Discordbot|WhatsApp|Iframely|embedly|Pinterest|vkShare|kakaotalk|Applebot/i;
+
+function isLinkPreview(request: Request): boolean {
+  return LINK_PREVIEW_UA.test(request.headers.get("user-agent") ?? "");
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/** Open Graph for the short share URL. A 301 has no tags, so preview bots get this page. */
+function chromeSharePreview(request: Request): Response {
+  const lang =
+    new URL(request.url).searchParams.get("lang") === "vi" ? "vi" : "en";
+  const title = lang === "vi" ? "AI;DR cho Chrome" : "AI;DR for Chrome";
+  const description =
+    lang === "vi"
+      ? "Bản tin AI đã xếp hạng, ngay trên tab mới của Chrome."
+      : "The ranked AI digest, on your Chrome new tab.";
+  const page = `${SITE_URL}/chrome`;
+  const image = SITE_OG_IMAGE_URL;
+  const html = `<!doctype html>
+<html lang="${lang}">
+<head>
+<meta charset="utf-8">
+<title>${escapeHtml(title)}</title>
+<meta name="description" content="${escapeHtml(description)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI;DR">
+<meta property="og:title" content="${escapeHtml(title)}">
+<meta property="og:description" content="${escapeHtml(description)}">
+<meta property="og:url" content="${page}">
+<meta property="og:image" content="${image}">
+<meta property="og:image:width" content="${SITE_OG_IMAGE_WIDTH}">
+<meta property="og:image:height" content="${SITE_OG_IMAGE_HEIGHT}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${escapeHtml(title)}">
+<meta name="twitter:description" content="${escapeHtml(description)}">
+<meta name="twitter:image" content="${image}">
+<link rel="canonical" href="${page}">
+</head>
+<body><p><a href="${SITE_URL}/subscribe?tab=chrome">${escapeHtml(title)}</a></p></body>
+</html>`;
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=300",
+      "X-Robots-Tag": "noindex",
+    },
+  });
+}
+
+function withLegacySearch(href: string, path: string): string {
+  const extra = LEGACY_PAGE_SEARCH[path];
+  if (!extra) return href;
+  const url = new URL(href, "https://aidr.today");
+  for (const [key, value] of Object.entries(extra)) {
+    url.searchParams.set(key, value);
+  }
+  return `${url.pathname}${url.search}${url.hash}`;
+}
 
 function atPath(request: Request, pathname: string): Request {
   const url = new URL(request.url);
@@ -378,6 +456,9 @@ const worker = {
 
     const isApi = path === "/api" || path.startsWith("/api/");
     const htmlRequest = isHtmlRequest(request);
+    if (path === "/chrome" && isLinkPreview(request)) {
+      return chromeSharePreview(request);
+    }
     if (isServerFnPath(path) || isServerFnBasePath(path)) {
       const verdict = await classifyServerFnPath(path);
       if (verdict === "malformed" || verdict === "unknown") {
@@ -405,7 +486,21 @@ const worker = {
         allowRedirect: isApi || htmlRequest,
       });
       if (normalized) {
-        return isApi ? handlePublicCors(request, () => normalized) : normalized;
+        const location = normalized.headers.get("Location");
+        const redirected = location
+          ? new Response(normalized.body, {
+              status: normalized.status,
+              headers: (() => {
+                const headers = new Headers(normalized.headers);
+                headers.set(
+                  "Location",
+                  new URL(withLegacySearch(location, path), url).toString()
+                );
+                return headers;
+              })(),
+            })
+          : normalized;
+        return isApi ? handlePublicCors(request, () => redirected) : redirected;
       }
     }
 
@@ -424,6 +519,12 @@ const worker = {
     if (legacyDest && htmlRequest) {
       const dest = new URL(request.url);
       dest.pathname = legacyDest;
+      const extra = LEGACY_PAGE_SEARCH[path];
+      if (extra) {
+        for (const [key, value] of Object.entries(extra)) {
+          dest.searchParams.set(key, value);
+        }
+      }
       const resolution = resolveRequestLocale(request);
       if (!resolution.ok) {
         return localeErrorResponse(request, resolution, "html");

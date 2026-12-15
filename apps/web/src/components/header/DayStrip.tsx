@@ -57,7 +57,7 @@ export function DayStrip({ lang }: { lang: Lang }) {
   return (
     <nav
       aria-label={lang === "vi" ? "Ngày đang xem" : "Day"}
-      className="mx-auto flex h-10 max-w-[1080px] items-center justify-center gap-1 px-4 sm:px-6 lg:px-8"
+      className="mx-auto flex h-10 max-w-[1080px] items-center justify-start gap-1 px-4 sm:px-6 lg:px-8"
     >
       <Arrow
         href={prevDate ? dayArchivePath(prevDate, lang) : null}

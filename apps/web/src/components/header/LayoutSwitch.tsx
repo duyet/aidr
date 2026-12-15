@@ -2,7 +2,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
-import { Newspaper, Rows3, Rows4 } from "lucide-react";
+import { AlignJustify, LayoutList, Newspaper } from "lucide-react";
 import { track } from "../../lib/analytics/track";
 import { useLang } from "../../lib/lang-context";
 import { type Layout, usePrefs } from "../../lib/prefs";
@@ -11,10 +11,10 @@ const LAYOUT_ITEMS: {
   value: Layout;
   vi: string;
   en: string;
-  icon: typeof Rows4;
+  icon: typeof AlignJustify;
 }[] = [
-  { value: "compact", vi: "Gọn", en: "Compact", icon: Rows4 },
-  { value: "comfortable", vi: "Thoáng", en: "Comfortable", icon: Rows3 },
+  { value: "compact", vi: "Gọn", en: "Compact", icon: AlignJustify },
+  { value: "comfortable", vi: "Thoáng", en: "Comfortable", icon: LayoutList },
   { value: "newspaper", vi: "Báo in", en: "Newspaper", icon: Newspaper },
 ];
 

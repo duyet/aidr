@@ -279,12 +279,6 @@ export const EVENTS = {
       from: dim(oneOf(["nav", "trending", "search"])),
     },
   },
-  older_days_gated: {
-    sender: "browser",
-    question:
-      "How often does a signed-out reader reach for older days and get the sign-in prompt, in the grid or the list?",
-    params: { from: dim(oneOf(["grid", "list"])) },
-  },
   search: {
     sender: "browser",
     question: "Do readers run a full search?",

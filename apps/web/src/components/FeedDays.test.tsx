@@ -26,8 +26,6 @@ vi.mock("../lib/vote-fn", () => ({
 vi.mock("../lib/analytics/reads", () => ({ recordRead: vi.fn() }));
 vi.mock("../lib/analytics/track", () => ({ track: vi.fn() }));
 
-import { track } from "../lib/analytics/track";
-
 function story(id: string, title: string, category = "Models"): FeedItem {
   return {
     id: `${id.padEnd(16, "0")}`,
@@ -592,10 +590,10 @@ describe("infinite days", () => {
   });
 });
 
-describe("older days behind sign-in", () => {
+describe("older days for everyone", () => {
   const olderButton = () => screen.getByRole("button", { name: /Older days/ });
 
-  it("asks a signed-out reader to sign in, fetches nothing and reports the gate", () => {
+  it("loads older days for a signed-out reader, with no sign-in link", async () => {
     const fetchMock = stubFeedFetch(() => json(feedOf([older], false)));
     render(
       <Harness
@@ -604,42 +602,45 @@ describe("older days behind sign-in", () => {
         clerk={noClerk}
       />
     );
+    await waitFor(() => expect(screen.getByText("Older story")).toBeTruthy());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
     expect(screen.queryByText("Sign in to read earlier days")).toBeNull();
-    fireEvent.click(olderButton());
-    expect(screen.getByText("Sign in to read earlier days")).toBeTruthy();
-    const link = screen.getByRole("link", { name: "Sign in" });
-    expect(link.getAttribute("href")).toContain("/sign-in");
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(track).toHaveBeenCalledWith("older_days_gated", { from: "list" });
   });
 
-  it("keeps the first load as it was and never autoloads or watches the end signed out", () => {
+  it("loads the next page when the end comes into view while signed out", async () => {
     const fetchMock = stubFeedFetch(() => json(feedOf([older], false)));
     vi.stubGlobal("IntersectionObserver", FakeObserver);
     render(
       <Harness
         initial={feedOf([today], true)}
-        prefs={{ feedDays: 7, infiniteDays: true }}
+        prefs={{ feedDays: 1, infiniteDays: true }}
         clerk={signedOutWithClerk}
       />
     );
     expect(screen.getByText("Lead story")).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(FakeObserver.instances).toHaveLength(0);
+    expect(FakeObserver.instances).toHaveLength(1);
+    act(() => FakeObserver.instances[0].fire());
+    await waitFor(() => expect(screen.getByText("Older story")).toBeTruthy());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
   });
 
-  it("shows no prompt and fetches nothing while sign-in state loads", () => {
+  it("loads when Older days is pressed before sign-in state resolves", async () => {
     const fetchMock = stubFeedFetch(() => json(feedOf([older], false)));
     render(
       <Harness
         initial={feedOf([today], true)}
-        prefs={{ feedDays: 7 }}
+        prefs={{ feedDays: 1 }}
         clerk={loadingClerk}
       />
     );
-    expect(olderButton().hasAttribute("disabled")).toBe(true);
-    expect(screen.queryByText("Sign in to read earlier days")).toBeNull();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(olderButton().hasAttribute("disabled")).toBe(false);
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+    fireEvent.click(olderButton());
+    await waitFor(() => expect(screen.getByText("Older story")).toBeTruthy());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("loads older days for a signed-in reader", async () => {
@@ -653,6 +654,6 @@ describe("older days behind sign-in", () => {
     );
     await waitFor(() => expect(screen.getByText("Older story")).toBeTruthy());
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("Sign in to read earlier days")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
   });
 });

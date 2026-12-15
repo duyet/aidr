@@ -50,27 +50,15 @@ afterEach(() => {
 });
 
 describe("StoryEndCard", () => {
-  it("links the Telegram channel of the page language", () => {
-    setup("vi");
-    expect(
-      screen
-        .getByRole("link", { name: "Telegram @aihomnay" })
-        .getAttribute("href")
-    ).toBe("https://t.me/aihomnay");
-    cleanup();
+  it("is the morning title and the email field, with no extra pitch", () => {
     setup("en");
     expect(
-      screen
-        .getByRole("link", { name: "Telegram @aidr_today" })
-        .getAttribute("href")
-    ).toBe("https://t.me/aidr_today");
-  });
-
-  it("follows the leading language in bilingual mode", () => {
-    setup("vi", { bilingual: true, bilingualFirst: "en" });
-    expect(
-      screen.getByRole("link", { name: /Telegram/ }).getAttribute("href")
-    ).toBe("https://t.me/aidr_today");
+      screen.getByRole("heading", {
+        name: "One ranked edition, every morning",
+      })
+    ).toBeTruthy();
+    expect(screen.getByLabelText("Email")).toBeTruthy();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("posts the email with the leading language and the news source, then asks to confirm", async () => {

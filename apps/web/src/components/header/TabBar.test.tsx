@@ -114,16 +114,19 @@ describe("menu bar nav and phone tab bar", () => {
       main.getByRole("link", { name: "Hôm nay" }),
       main.getByRole("link", { name: "Tuần" }),
       main.getByRole("link", { name: "Lịch" }),
-      main.getByRole("link", { name: "Model" }),
     ];
     for (const item of items) expect(item.querySelector("svg")).not.toBeNull();
     expect(items[0].getAttribute("href")).toBe("/?lang=vi");
     expect(items[1].getAttribute("href")).toBe("/weeks?lang=vi");
+    expect(main.queryByRole("link", { name: "Model" })).toBeNull();
     expect(
       tabBar("Thanh điều hướng")
         .getAllByRole("link")
         .map((a) => a.textContent)
-    ).toEqual(["Hôm nay", "Tuần", "Lịch", "Model"]);
+    ).toEqual(["Hôm nay", "Tuần", "Lịch"]);
+    expect(
+      tabBar("Thanh điều hướng").queryByRole("link", { name: "Model" })
+    ).toBeNull();
   });
 
   it("marks the current page in both bars", () => {

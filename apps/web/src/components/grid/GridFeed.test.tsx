@@ -146,26 +146,35 @@ describe("first render", () => {
 });
 
 describe("Load more", () => {
-  it("asks a signed-out visitor to sign in and fetches nothing", () => {
+  it("loads the next day for a signed-out visitor, with no sign-in link", async () => {
     const merge = vi.fn();
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve(feedOf([day("2026-11-14", 2)])),
+    });
     render(tree(feedOf([day("2026-11-15", 3)]), noClerk, merge));
-    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(merge).not.toHaveBeenCalled();
-    const signIn = screen.getByRole("link", { name: "Sign in" });
-    expect(signIn.getAttribute("href")).toContain("/sign-in");
-    expect(
-      screen
-        .getByRole("link", { name: "Create an account" })
-        .getAttribute("href")
-    ).toContain("/sign-up");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const url = new URL(fetchMock.mock.calls[0][0], "https://x.test");
+    expect(url.searchParams.get("days")).toBe("1");
+    expect(url.searchParams.get("before")).toBe("2026-11-15");
+    expect(merge).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
   });
 
-  it("treats a Clerk session that is not signed in the same way", () => {
+  it("loads the next day when Clerk says the reader is signed out", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve(feedOf([day("2026-11-14", 2)])),
+    });
     render(tree(feedOf([day("2026-11-15", 3)]), signedOutWithClerk));
-    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(screen.getByRole("link", { name: "Sign in" })).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
   });
 
   it("loads exactly one earlier day for a signed-in reader", async () => {

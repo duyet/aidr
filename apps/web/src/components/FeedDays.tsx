@@ -15,7 +15,6 @@ import type { DayGroup, FeedResponse, Lang } from "../lib/types";
 import { Bi } from "./Bi";
 import { DaySection } from "./DaySection";
 import { DayVideo } from "./DayVideo";
-import { type LoadAccess, LoadAccessGate, SignInPrompt } from "./grid/LoadMore";
 import { LeadStory } from "./LeadStory";
 import { anyVotes } from "./StoryRow";
 import { TopicsEmpty } from "./topics/TopicsEmpty";
@@ -42,29 +41,6 @@ export function filterDays(
     .filter((day) => day.items.length > 0);
 }
 
-export function FeedDays(props: FeedDaysProps) {
-  const [access, setAccess] = useState<LoadAccess>("pending");
-  return (
-    <>
-      <LoadAccessGate>
-        {(next) => <AccessReport access={next} onChange={setAccess} />}
-      </LoadAccessGate>
-      <FeedDaysList {...props} access={access} />
-    </>
-  );
-}
-
-function AccessReport({
-  access,
-  onChange,
-}: {
-  access: LoadAccess;
-  onChange: (access: LoadAccess) => void;
-}) {
-  useEffect(() => onChange(access), [access, onChange]);
-  return null;
-}
-
 interface FeedDaysProps {
   feed: FeedResponse;
   lang: Lang;
@@ -76,7 +52,7 @@ interface FeedDaysProps {
   onLoadDay: (day: DayGroup) => void;
 }
 
-function FeedDaysList({
+export function FeedDays({
   feed,
   lang,
   selectedTag,
@@ -85,14 +61,12 @@ function FeedDaysList({
   showList = true,
   onMergeOlder,
   onLoadDay,
-  access,
-}: FeedDaysProps & { access: LoadAccess }) {
+}: FeedDaysProps) {
   const { prefs } = usePrefs();
   const taste = useTaste();
   const [extra, setExtra] = useState(0);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [prompting, setPrompting] = useState(false);
   const loading = useRef(false);
   const sentinel = useRef<HTMLDivElement | null>(null);
   const filled = useRef(new Set<string>());
@@ -107,11 +81,8 @@ function FeedDaysList({
   const emptiedByTopics = days.length === 0 && filtered.length > 0;
   const needed = wanted - loaded;
   const canShowMore = loaded > wanted || feed.hasMore;
-  const signedIn = access === "in";
-  const autoLoad =
-    signedIn && showList && !failed && needed > 0 && feed.hasMore;
-  const watchEnd =
-    signedIn && prefs.infiniteDays && showList && !failed && feed.hasMore;
+  const autoLoad = showList && !failed && needed > 0 && feed.hasMore;
+  const watchEnd = prefs.infiniteDays && showList && !failed && feed.hasMore;
   const top = feed.days[0];
   const needsSummaries =
     !q &&
@@ -153,12 +124,6 @@ function FeedDaysList({
       setLoadingOlder(false);
     }
   }
-
-  useEffect(() => {
-    if (!signedIn || !prompting) return;
-    setPrompting(false);
-    setExtra((n) => n + OLDER_STEP);
-  }, [signedIn, prompting]);
 
   useEffect(() => {
     if (autoLoad && !loading.current) void loadOlder(needed);
@@ -262,12 +227,8 @@ function FeedDaysList({
           )}
           <button
             type="button"
-            disabled={loadingOlder || access === "pending"}
+            disabled={loadingOlder}
             onClick={() => {
-              if (!signedIn) {
-                if (access === "out") setPrompting(true);
-                return;
-              }
               setFailed(false);
               setExtra((n) => n + OLDER_STEP);
             }}
@@ -280,9 +241,6 @@ function FeedDaysList({
               inline
             />
           </button>
-          {prompting && access === "out" && (
-            <SignInPrompt lang={lang} from="list" />
-          )}
         </div>
       )}
       {watchEnd && <div ref={sentinel} aria-hidden="true" />}

@@ -57,6 +57,10 @@ describe("DayStrip", () => {
   it("shows the home day with its count and a link back one day", () => {
     router.loaderData = feed;
     renderStrip();
+    const nav = screen.getByRole("navigation", { name: "Day" });
+    expect(nav.className).toContain("justify-start");
+    expect(nav.className).not.toContain("justify-center");
+    expect(nav.className).toContain("px-4");
     expect(screen.getByText(/Nov 15/)).toBeTruthy();
     expect(screen.getByText(/118 stories/)).toBeTruthy();
     expect(

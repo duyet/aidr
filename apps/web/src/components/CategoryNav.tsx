@@ -6,6 +6,7 @@ import { PAPERS_TOPIC } from "../lib/paper";
 import type { Lang } from "../lib/types";
 import { useHorizontalScroll } from "../lib/use-horizontal-scroll";
 import { Bi } from "./Bi";
+import { CategoryIcon } from "./CategoryIcon";
 import { CategoryLabel } from "./CategoryLabel";
 
 export function CategoryNav({
@@ -73,13 +74,8 @@ export function CategoryNav({
             }}
             className="chip"
           >
-            <CategoryLabel
-              name={c.name}
-              lang={lang}
-              quiet={!isSelected}
-              dot={isSelected}
-              colored={false}
-            />
+            <CategoryIcon name={c.name} />
+            <CategoryLabel name={c.name} lang={lang} colored={false} />
             <span className="chip-count">{c.count}</span>
           </Toggle>
         );

@@ -106,15 +106,17 @@ checked by `category-contrast.test.ts`). `topicStyle()` in `src/lib/topic.ts`
 sets the pair as `--tc-light`/`--tc-dark` on an element, and two classes paint
 with it:
 
-- `.topic-dot`: the dot on each row, chip and tag. Decorative; the label
-  beside it is the text.
+- `.topic-dot`: the dot on each row and tag. Decorative; the label beside
+  it is the text. Home category chips use a topic glyph (`CategoryIcon`)
+  tinted with the same `--tc-light` / `--tc-dark` variables instead of a dot.
 - `.topic-ink`: a key name as plain colored text, no underline and no
   background. Text mixes the hue 70% with the foreground, so light mode gets
   the darker ink and keeps 4.5:1.
 
 The highlight pref (`data-highlight`) changes both: `topic` (default) uses
 the topic color, `one` uses the accent, `none` paints the ink in the
-foreground and the dot in mute. `topicLabel()` gives the localized category
+foreground and the dot in mute. Unselected category-chip glyphs follow the
+same `one` and `none` colors; a selected chip keeps its topic tint. `topicLabel()` gives the localized category
 name (Vietnamese in VI mode: Chính sách, Sản phẩm, Model, Ngành, Nghiên cứu,
 Chip, Gọi vốn, Tác nhân, Dữ liệu, and the extension's names for the rest).
 

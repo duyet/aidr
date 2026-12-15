@@ -9,8 +9,32 @@ import {
   MEDIA_COPY,
   MediaImage,
   MediaVideo,
+  type VisibleMediaAsset,
   visibleMediaAssets,
 } from "../story/MediaGallery";
+
+/** A tweet card of the article photo. Drop it when the article image is already shown. */
+function withoutTwitterCard(assets: VisibleMediaAsset[]): VisibleMediaAsset[] {
+  const article = assets.some(
+    (asset) => asset.kind === "image" && !isTwitterCard(asset.url)
+  );
+  if (!article) return assets;
+  return assets.filter(
+    (asset) => asset.kind !== "image" || !isTwitterCard(asset.url)
+  );
+}
+
+function isTwitterCard(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return (
+      parsed.hostname === "pbs.twimg.com" &&
+      parsed.pathname.startsWith("/card_img/")
+    );
+  } catch {
+    return false;
+  }
+}
 
 function HeroImage({
   src,
@@ -64,7 +88,7 @@ export function StoryMedia({
   className?: string;
 }): ReactElement | null {
   const copy = MEDIA_COPY[lang];
-  const assets = visibleMediaAssets(item.media_manifest);
+  const assets = withoutTwitterCard(visibleMediaAssets(item.media_manifest));
   const host = publisherHost(item.url);
   const fallback = resizeCdnImageUrl(sanitizeImageUrl(item.image_url), "card");
   const [first, ...rest] = assets;

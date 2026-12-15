@@ -17,7 +17,7 @@ import { DayVideo } from "../DayVideo";
 import { filterDays } from "../FeedDays";
 import { TopicsEmpty } from "../topics/TopicsEmpty";
 import { DayStories } from "./DayStories";
-import { LoadAccessGate, LoadMore } from "./LoadMore";
+import { LoadMore } from "./LoadMore";
 
 const MAX_EMPTY_DAYS = 14;
 
@@ -179,26 +179,20 @@ export function GridFeed({
         </section>
       ))}
       {feed.hasMore && cursor && (
-        <LoadAccessGate>
-          {(access) => (
-            <>
-              <LoadMore
-                access={access}
-                lang={lang}
-                loading={loading}
-                failed={failed}
-                onLoad={() => void loadNextDay()}
-              />
-              {prefs.infiniteDays && access === "in" && !failed && (
-                <EndSentinel
-                  onReach={() => void loadNextDay()}
-                  watching={!loading}
-                  count={revealed.size}
-                />
-              )}
-            </>
+        <>
+          <LoadMore
+            loading={loading}
+            failed={failed}
+            onLoad={() => void loadNextDay()}
+          />
+          {prefs.infiniteDays && !failed && (
+            <EndSentinel
+              onReach={() => void loadNextDay()}
+              watching={!loading}
+              count={revealed.size}
+            />
           )}
-        </LoadAccessGate>
+        </>
       )}
       {emptiedByTopics && <TopicsEmpty />}
       {days.length === 0 && !emptiedByTopics && (

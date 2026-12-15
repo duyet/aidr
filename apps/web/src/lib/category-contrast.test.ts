@@ -221,8 +221,7 @@ describe("category accent surfaces", () => {
     expect(css).toContain("outline: 1px solid Canvas;");
     expect(css).toContain("outline: 1px solid var(--primary-foreground);");
     expect(categoryNavSource).toContain("pressed={isSelected}");
-    expect(categoryNavSource).toContain("quiet={!isSelected}");
-    expect(categoryNavSource).toContain("dot={isSelected}");
+    expect(categoryNavSource).toContain("<CategoryIcon");
     expect(css).toMatch(/\.chip:hover\s*\{[^}]*var\(--border\)/);
     expect(css).toMatch(
       /\.chip\[aria-pressed="true"\][^{]*\{[^}]*background-color:\s*var\(--primary\);/
@@ -255,7 +254,8 @@ describe("category accent surfaces", () => {
       })
     );
     expect(html).toContain('aria-pressed="true"');
-    expect(html).toContain("category-filter-dot");
+    expect(html).toContain("category-icon");
+    expect(html).not.toContain("category-filter-dot");
     expect(html).toContain("Research");
   });
 

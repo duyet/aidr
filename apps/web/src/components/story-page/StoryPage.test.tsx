@@ -193,20 +193,14 @@ describe("story page", () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it("ends with the email field and the Telegram channel of the page language", () => {
+  it("ends with the morning title and the email field", () => {
     const vi = render(item, "vi");
     expect(vi).toContain("Bản tin mỗi sáng");
     expect(vi).toMatch(/<form[\s\S]*type="email"/);
-    expect(vi).toContain('href="https://t.me/aihomnay"');
-    expect(vi).toContain("Telegram @aihomnay");
+    expect(vi).not.toContain("Telegram");
     const en = render(item, "en");
-    expect(en).toContain('href="https://t.me/aidr_today"');
-    expect(en).toContain("Telegram @aidr_today");
-  });
-
-  it("follows the leading language for Telegram in bilingual mode", () => {
-    const html = render(item, "vi", { bilingual: true, bilingualFirst: "en" });
-    expect(html).toContain('href="https://t.me/aidr_today"');
+    expect(en).toContain("One ranked edition, every morning");
+    expect(en).not.toContain("Telegram");
   });
 
   it("pins nothing over the top block: no fixed or sticky element before the AI;DR", () => {

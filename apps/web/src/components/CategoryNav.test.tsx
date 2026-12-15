@@ -78,10 +78,18 @@ describe("CategoryNav", () => {
     });
   });
 
-  it("gives the chip row a name and a dot on each chip", () => {
+  it("gives the chip row a name and a topic icon on each chip", () => {
     nav();
     expect(screen.getByRole("navigation", { name: "Topics" })).toBeTruthy();
-    expect(document.querySelectorAll(".topic-dot")).toHaveLength(2);
+    const models = screen.getByRole("button", { name: "Models 12" });
+    const icon = models.querySelector("svg");
+    expect(icon).toBeTruthy();
+    expect(icon?.getAttribute("aria-hidden")).toBe("true");
+    expect(icon?.getAttribute("class")).toContain("category-icon");
+    expect(
+      screen.getByRole("button", { name: "All 17" }).querySelector("svg")
+    ).toBeNull();
+    expect(document.querySelectorAll(".topic-dot")).toHaveLength(0);
   });
 
   it("renders nothing without topics", () => {
