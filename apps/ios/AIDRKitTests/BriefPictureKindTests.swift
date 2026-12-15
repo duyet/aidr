@@ -52,6 +52,17 @@ struct BriefPictureKindTests {
     #expect(story(category: nil).imageHost == "example.com")
   }
 
+  @Test func aTwitterCdnPictureIsCreditedToThePost() {
+    var story = story(category: nil)
+    story.imageURL = URL(string: "https://pbs.twimg.com/media/abc.jpg")
+    story.sources = [
+      StorySourceRow(
+        id: "post", kind: "source", label: "@ada", host: "x.com", quote: nil,
+        url: URL(string: "https://x.com/ada/status/1234567890"))
+    ]
+    #expect(story.imageHost == "x.com/ada/status/1234567890")
+  }
+
   @Test func theShareLinkIsTheStoryPermalink() throws {
     let url = try #require(story(category: nil).shareURL(lang: .vi))
     #expect(url.absoluteString.hasPrefix("https://aidr.today/abcdef01?lang=vi"))

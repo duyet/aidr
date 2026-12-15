@@ -21,21 +21,26 @@ public struct TodayFilter: Sendable {
 
   public init(
     feed: Feed, lang: Lang, bilingual: Bool, interests: Set<ReaderInterest>, only: Set<ReaderInterest>,
-    tag requested: String?, hidden: Set<String>
+    tag requested: String?, hidden: Set<String>, extra: [Item] = []
   ) {
     let today = TodayStories.today(feed, lang: lang, bilingual: bilingual)
     let scope = TodayStories.scope(feed, lang: lang, bilingual: bilingual).filter { !hidden.contains($0.id) }
+    var seen = Set(scope.map(\.id))
+    let older = TodayStories.visible(extra, lang: lang, bilingual: bilingual).filter {
+      seen.insert($0.id).inserted && !hidden.contains($0.id)
+    }
     let tags = TodayStories.tagChips(feed.trending, stories: scope, limit: Self.tagLimit, atLeast: Self.tagFloor)
     let tag = tags.contains { $0.name == requested } ? requested : nil
+    let merged = tag != nil || !only.isEmpty ? scope + older : scope
     date = today.date
     day = today.stories
     stories = scope
-    counts = TodayStories.interestCounts(scope)
+    counts = TodayStories.interestCounts(merged)
     self.tags = tags
     self.interests = interests
     self.only = only
     self.tag = tag
-    ranked = TodayStories.filter(scope, interests: only, tag: tag)
-    onTopics = only.isEmpty ? nil : TodayStories.filter(scope, interests: only).count
+    ranked = TodayStories.filter(merged, interests: only, tag: tag)
+    onTopics = only.isEmpty ? nil : TodayStories.filter(merged, interests: only).count
   }
 }

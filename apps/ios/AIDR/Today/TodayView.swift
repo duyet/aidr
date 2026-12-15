@@ -37,6 +37,9 @@ struct TodayView: View {
     .environment(\.storyOpener, StoryOpener { route in push(route) })
     .environment(\.storySurface, .today)
     .task { await store.refreshIfStale() }
+    .task(id: filterToken) {
+      await store.loadFilterHistory(tag: store.tag, topics: prefsStore.prefs.topicFilter)
+    }
     .task { await papers.load() }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active {
@@ -67,6 +70,11 @@ struct TodayView: View {
   }
 
   private var timeline: TodayTimeline { prefsStore.prefs.timeline }
+
+  private var filterToken: String {
+    let topics = prefsStore.prefs.topicFilter.map(\.rawValue).sorted().joined(separator: ",")
+    return "\(store.tag ?? "")|\(topics)"
+  }
 
   @ToolbarContentBuilder private var masthead: some ToolbarContent {
     ToolbarItem(placement: .topBarLeading) {

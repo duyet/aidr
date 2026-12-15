@@ -48,6 +48,7 @@ export const Route = createFileRoute("/api/feed")({
             getFeed(session, {
               category: url.searchParams.get("category") ?? undefined,
               q: url.searchParams.get("q") ?? undefined,
+              history: url.searchParams.get("history") === "1",
               days,
               before,
               readOrder: wantsReadOrder(url.searchParams),

@@ -558,7 +558,7 @@ private struct StoryContent: View {
   }
 
   @ViewBuilder private var imageCredit: some View {
-    if hasHero, !StoryDetail.heroSources(item).isEmpty, let host = StoryDetail.publisherHost(StoryDetail.safeURL(item.url)) {
+    if hasHero, !StoryDetail.heroSources(item).isEmpty, let host = StoryDetail.imageCredit(item) {
       Text(lang == .vi ? "Ảnh: \(host)" : "Image: \(host)")
         .font(.inter(12, relativeTo: .caption))
         .foregroundStyle(Palette.mutedForeground)

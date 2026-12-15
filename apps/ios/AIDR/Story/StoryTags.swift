@@ -5,13 +5,18 @@ struct StoryTags: View {
   let tags: [String]
 
   @Environment(AppState.self) private var appState
+  @Environment(\.storyOpener) private var opener
   @State private var logos = TagLogos.empty
 
   var body: some View {
     FlowLayout(spacing: Spacing.md, lineSpacing: 2) {
       ForEach(tags, id: \.self) { tag in
         Button {
-          appState.searchRequest = SearchRequest(query: "#\(tag)")
+          if let opener {
+            opener.push(.search(query: "#\(tag)"))
+          } else {
+            appState.searchRequest = SearchRequest(query: "#\(tag)")
+          }
         } label: {
           HStack(spacing: 5) {
             if let logo = logos.url(for: tag) { TagLogoMark(url: logo) }

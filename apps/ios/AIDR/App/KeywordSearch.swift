@@ -53,6 +53,7 @@ private struct KeywordSearchMenu: ViewModifier {
   let frames: KeywordFrames
   let lang: Lang
   @Environment(AppState.self) private var appState
+  @Environment(\.storyOpener) private var opener
 
   func body(content: Content) -> some View {
     content.overlay(alignment: .topLeading) {
@@ -63,7 +64,7 @@ private struct KeywordSearchMenu: ViewModifier {
           .contentShape(Rectangle())
           .contextMenu {
             Button {
-              appState.searchRequest = SearchRequest(query: frame.text)
+              search(frame.text)
             } label: {
               Label(title, systemImage: "magnifyingglass")
             }
@@ -73,9 +74,17 @@ private struct KeywordSearchMenu: ViewModifier {
           .accessibilityElement()
           .accessibilityLabel(title)
           .accessibilityAddTraits(.isButton)
-          .accessibilityAction { appState.searchRequest = SearchRequest(query: frame.text) }
+          .accessibilityAction { search(frame.text) }
           .accessibilityIdentifier("brief-keyword-\(frame.id)")
       }
+    }
+  }
+
+  private func search(_ query: String) {
+    if let opener {
+      opener.push(.search(query: query))
+    } else {
+      appState.searchRequest = SearchRequest(query: query)
     }
   }
 }

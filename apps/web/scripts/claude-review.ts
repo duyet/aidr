@@ -14,11 +14,13 @@
  * AIDR_BASE_URL, GITHUB_RUN_ID.
  *
  * The model gets the aidr MCP tools the server allows a review session, plus
- * WebSearch and WebFetch. No shell, files or git. Actions logs on a public
- * repo are public, so this prints only ids, counts, tool names and cost;
+ * Read, Grep, Glob, WebSearch and WebFetch, and the aidr-edition-review skill.
+ * It cannot edit the repo or run a shell. Lessons from earlier reports are
+ * read back from /api/admin/agent/review and put in the prompt. Actions logs
+ * on a public repo are public, so this prints only ids, counts, tool names and cost;
  * the report goes to D1 through finish_agent_run.
  */
-import { mkdtempSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +29,7 @@ import {
   query,
   type SDKResultMessage,
 } from "@anthropic-ai/claude-agent-sdk";
+import { standingLessons } from "../worker/review-agent/memory";
 import {
   planReviewRun,
   REVIEW_EFFORT,
@@ -42,7 +45,29 @@ const PROMPT_PATH = fileURLToPath(
   new URL("../worker/review-agent/claude-review-prompt.md", import.meta.url)
 );
 const MCP_NAME = "aidr";
-const WEB_TOOLS = ["WebSearch", "WebFetch"];
+const BUILTIN_TOOLS = ["Read", "Grep", "Glob", "WebSearch", "WebFetch"];
+const REPO_ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../.."
+);
+
+async function pastLessons(
+  baseUrl: string,
+  adminToken: string
+): Promise<string[]> {
+  try {
+    const res = await fetch(`${baseUrl}/api/admin/agent/review?limit=8`, {
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    if (!res.ok) return [];
+    const body = (await res.json()) as {
+      runs?: { report?: string | null }[];
+    };
+    return standingLessons((body.runs ?? []).map((run) => run.report));
+  } catch {
+    return [];
+  }
+}
 
 async function main(): Promise<number> {
   const plan = planReviewRun(process.env, Date.now());
@@ -94,13 +119,19 @@ async function main(): Promise<number> {
     `run ${plan.runId}: ${plan.mode} review of ${plan.day} on ${plan.model}, auto-apply [${autoApply.join(",")}]`
   );
 
+  const lessons = await pastLessons(baseUrl, adminToken);
+  console.log(`lessons: ${lessons.length}`);
   const prompt = [
     `Review the AI;DR edition of ${plan.day} in English and Vietnamese.`,
+    "Follow the aidr-edition-review skill. Cover every pass before you stop.",
     autoApply.length && left > 0
       ? `This run may apply ${autoApply.join(", ")} with apply_fix after propose_fix; ${left} applies are left in the daily cap.`
       : "This run is propose-only: never call apply_fix or decide_reader_reports.",
-    "End with the report your instructions describe.",
-  ].join("\n");
+    lessons.length
+      ? `Lessons from earlier reviews. Follow them. Do not repeat one already here.\n${lessons.map((lesson) => `- ${lesson}`).join("\n")}`
+      : "No lessons from earlier reviews yet.",
+    "End with the report your instructions describe, including the Lessons section.",
+  ].join("\n\n");
 
   const options: Options = {
     model: plan.model,
@@ -108,15 +139,17 @@ async function main(): Promise<number> {
     maxTurns: REVIEW_MAX_TURNS,
     maxBudgetUsd: REVIEW_MAX_BUDGET_USD,
     systemPrompt: readFileSync(PROMPT_PATH, "utf8"),
-    tools: WEB_TOOLS,
+    tools: BUILTIN_TOOLS,
     allowedTools: [
-      ...WEB_TOOLS,
+      ...BUILTIN_TOOLS,
       ...AGENT_TOOL_NAMES.map((name) => `mcp__${MCP_NAME}__${name}`),
     ],
+    disallowedTools: ["Edit", "Write", "NotebookEdit", "Bash"],
     permissionMode: "dontAsk",
-    settingSources: [],
+    settingSources: ["project"],
+    skills: ["aidr-edition-review"],
     persistSession: false,
-    cwd: mkdtempSync(path.join(tmpdir(), "claude-review-")),
+    cwd: REPO_ROOT,
     mcpServers: {
       [MCP_NAME]: {
         type: "http",

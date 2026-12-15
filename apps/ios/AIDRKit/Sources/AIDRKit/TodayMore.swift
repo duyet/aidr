@@ -32,6 +32,26 @@ public enum TodayMore {
 extension APIClient {
   static let earlierDaySteps = 7
 
+  /// Every published day, not the three-day homepage window. `q` matches titles, summaries and tags. A leading `#` is a tag.
+  public func searchHistory(q: String) async throws -> Feed {
+    let body = try await get(
+      "api/feed",
+      query: [URLQueryItem(name: "q", value: q), URLQueryItem(name: "history", value: "1"), Self.neutralLang])
+    return try Self.decode(Feed.self, from: body)
+  }
+
+  /// One category across every published day.
+  public func categoryHistory(_ category: String) async throws -> Feed {
+    let body = try await get(
+      "api/feed",
+      query: [
+        URLQueryItem(name: "category", value: category),
+        URLQueryItem(name: "history", value: "1"),
+        Self.neutralLang,
+      ])
+    return try Self.decode(Feed.self, from: body)
+  }
+
   public func earlierDay(before date: String) async throws -> Day? {
     var cursor = date
     for _ in 0..<Self.earlierDaySteps {
