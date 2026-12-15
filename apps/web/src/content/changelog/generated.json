@@ -1,5 +1,18 @@
 [
   {
+    "id": "ios-0.1.44",
+    "date": "2026-12-15",
+    "product": "ios",
+    "version": "0.1.44",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "improved",
+        "en": "Keep the story page from redrawing while it scrolls."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.42",
     "date": "2026-12-15",
     "product": "ios",
