@@ -223,6 +223,13 @@ describe("TokenBurnCard", () => {
         modelRow("2026-10-04", "anyrouter/auto", 20),
       ],
       tokens: { total: 0, avgPerItem: 0, perDay: [] },
+      claude: {
+        runs: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        costUsd: 0,
+        model: null,
+      },
     };
   }
 
