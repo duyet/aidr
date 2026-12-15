@@ -58,6 +58,18 @@ extension ContentClient {
     return try APIClient.decode(ModelReleasesPage.self, from: body)
   }
 
+  /// Score against cost for one benchmark. Not cached: the model screen asks when it opens.
+  public func modelPareto(benchmark: String, source: String, x: String) async throws -> ModelParetoChart {
+    let data = try await api.get(
+      "api/models/pareto",
+      query: [
+        URLQueryItem(name: "benchmark", value: benchmark),
+        URLQueryItem(name: "source", value: source),
+        URLQueryItem(name: "x", value: x),
+      ])
+    return try APIClient.decode(ModelParetoChart.self, from: data)
+  }
+
   private func memoized<Value: Sendable>(_ key: ContentKey) -> Loaded<Value>? {
     cache.fileURL(key).flatMap { DecodedMemo.shared.loaded($0, as: Value.self) }
   }

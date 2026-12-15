@@ -12,7 +12,11 @@ import {
   getPareto,
   loadScores,
 } from "../../src/lib/model-benchmarks.js";
-import { aaSourceRows, fetchAaRows } from "../model-benchmarks/aa.js";
+import {
+  aaSourceRows,
+  fetchAaCatalog,
+  fetchAaRows,
+} from "../model-benchmarks/aa.js";
 import {
   alignScores,
   attractiveRegion,
@@ -427,29 +431,108 @@ describe("syncModelBenchmarks", () => {
     expect(calls.at(-1)).toMatchObject({ key: "secret" });
     const aa = raw
       .prepare(
-        "SELECT benchmark, value, as_of, url FROM model_benchmarks WHERE source = 'aa' AND release_id = 'epoch:openai/gpt55' ORDER BY benchmark"
+        "SELECT benchmark, value, as_of, url, cost FROM model_benchmarks WHERE source = 'aa' AND release_id = 'epoch:openai/gpt55' ORDER BY benchmark"
       )
       .all();
     expect(aa).toEqual([
       {
-        benchmark: "eci",
+        benchmark: "aa_intelligence",
         value: 71.2,
         as_of: "2026-04-23",
         url: "https://artificialanalysis.ai/models/gpt-5-5",
+        cost: null,
       },
       {
         benchmark: "gpqa_diamond",
         value: 93,
         as_of: "2026-04-23",
         url: "https://artificialanalysis.ai/models/gpt-5-5",
+        cost: null,
       },
       {
         benchmark: "hle",
         value: 40,
         as_of: "2026-04-23",
         url: "https://artificialanalysis.ai/models/gpt-5-5",
+        cost: null,
       },
     ]);
+  });
+
+  it("adds an Artificial Analysis model the timeline does not have, and does not copy one it does", async () => {
+    const { raw, db } = seed();
+    const fetcher = (async (url: string | URL | Request) => {
+      if (String(url) === EPOCH_ZIP_URL) return new Response(zip());
+      return Response.json({
+        data: [
+          {
+            name: "GPT-5.5",
+            slug: "gpt-5-5",
+            release_date: "2026-04-23",
+            model_creator: { name: "OpenAI" },
+            evaluations: { artificial_analysis_intelligence_index: 71.2 },
+            pricing: {
+              price_1m_input_tokens: 1.25,
+              price_1m_output_tokens: 10,
+            },
+          },
+          {
+            name: "Brand New 2",
+            slug: "brand-new-2",
+            release_date: "2026-12-01",
+            model_creator: { name: "Acme" },
+            evaluations: {
+              artificial_analysis_intelligence_index: 40,
+              artificial_analysis_legal_index: 33,
+            },
+            pricing: { price_1m_input_tokens: 0.5, price_1m_output_tokens: 2 },
+            artificial_analysis_intelligence_index_cost: {
+              cost_per_task: { total_cost: 0.2 },
+            },
+          },
+        ],
+      });
+    }) as typeof fetch;
+    await syncModelBenchmarks(db, { nowSec: NOW, aaKey: "secret", fetcher });
+    const added = raw
+      .prepare(
+        "SELECT key, org, price_in_per_m, price_out_per_m, source_url FROM model_releases WHERE name = 'Brand New 2'"
+      )
+      .get() as {
+      key: string;
+      org: string;
+      price_in_per_m: number;
+      price_out_per_m: number;
+      source_url: string;
+    };
+    expect(added.org).toBe("Acme");
+    expect(added.key.startsWith("aa:")).toBe(true);
+    expect(added.price_in_per_m).toBe(0.5);
+    expect(added.price_out_per_m).toBe(2);
+    expect(added.source_url).toBe(
+      "https://artificialanalysis.ai/models/brand-new-2"
+    );
+    expect(
+      raw
+        .prepare(
+          "SELECT value, cost FROM model_benchmarks WHERE release_id = ? AND benchmark = 'aa_intelligence'"
+        )
+        .get(added.key)
+    ).toEqual({ value: 40, cost: 0.2 });
+    expect(
+      raw
+        .prepare(
+          "SELECT count(*) AS n FROM model_releases WHERE org = 'OpenAI' AND name = 'GPT-5.5'"
+        )
+        .get()
+    ).toEqual({ n: 1 });
+    expect(
+      raw
+        .prepare(
+          "SELECT price_in_per_m FROM model_releases WHERE key = 'epoch:openai/gpt55'"
+        )
+        .get()
+    ).toEqual({ price_in_per_m: null });
   });
 });
 
@@ -467,6 +550,33 @@ describe("Artificial Analysis adapter", () => {
   it("reads nothing from a body of another shape", () => {
     expect(aaSourceRows({ models: [] })).toEqual([]);
     expect(aaSourceRows([{ name: "x" }])).toEqual([]);
+  });
+
+  it("follows has_more and stops when a page does not", async () => {
+    const pages: string[] = [];
+    const fetcher = (async (url: string | URL | Request) => {
+      const href = String(url);
+      pages.push(href);
+      const page = new URL(href).searchParams.get("page") ?? "1";
+      return Response.json({
+        pagination: { has_more: page === "1" },
+        data: [
+          {
+            name: page === "1" ? "One" : "Two",
+            slug: page === "1" ? "one" : "two",
+            release_date: "2026-01-02",
+            model_creator: { name: "Acme" },
+            evaluations: { artificial_analysis_intelligence_index: 10 },
+          },
+        ],
+      });
+    }) as typeof fetch;
+    const catalog = await fetchAaCatalog("secret", fetcher);
+    expect(pages).toEqual([
+      "https://artificialanalysis.ai/api/v2/language/models/free",
+      "https://artificialanalysis.ai/api/v2/language/models/free?page=2",
+    ]);
+    expect(catalog?.models.map((model) => model.name)).toEqual(["One", "Two"]);
   });
 });
 

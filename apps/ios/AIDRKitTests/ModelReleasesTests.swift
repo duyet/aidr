@@ -349,6 +349,46 @@ struct ModelReleasesTests {
     #expect(try Self.page(json).releases.map(\.id) == ["b"])
   }
 
+  @Test func scoresAndARelatedModelDecodeWithoutDroppingAnOlderPage() throws {
+    let score = #"{"benchmark":"aa_intelligence","source":"aa","value":40,"as_of":"2026-12-01","url":"https://artificialanalysis.ai/models/fern","cost":0.2}"#
+    let related = #"{"key":"aa:old","name":"Fern-3 8B","org":"fernlab","price_in_per_m":0.5,"price_out_per_m":2,"scores":[\#(score)]}"#
+    let model = #"{"key":"aa:new","name":"Fern-3","scores":[\#(score)],"related":[\#(related)]}"#
+    let json = #"{"benchmark_defs":[{"id":"aa_intelligence","label":"Intelligence Index","unit":"index","higher_is_better":true,"category":"reasoning"}],"releases":[{"id":"r","family":"Fern-3","org":"fernlab","date":"2026-12-10","kind":"api","models":[\#(model)],"stories":[]}]}"#
+    let page = try Self.page(json)
+    #expect(page.benchmarkDefs.first?.label == "Intelligence Index")
+    #expect(page.benchmarkDefs.first?.higherIsBetter == true)
+    let decoded = try #require(page.releases.first?.models.first)
+    #expect(decoded.scores.first?.value == 40)
+    #expect(decoded.scores.first?.cost == 0.2)
+    #expect(decoded.related.first?.key == "aa:old")
+    let old = try APIClient.decode(ModelReleasesPage.self, from: Fixtures.data("models"))
+    #expect(old.benchmarkDefs.isEmpty)
+    #expect(old.releases.first?.models.first?.scores.isEmpty == true)
+    #expect(old.releases.first?.models.first?.related.isEmpty == true)
+  }
+
+  @Test func relativesShareAChartAndTheCheaperHigherModelIsOnTheFrontier() throws {
+    func model(_ key: String, _ name: String, _ priceIn: Double, _ priceOut: Double, _ score: Double) -> String {
+      let scored = #"{"benchmark":"aa_intelligence","source":"aa","value":\#(score),"as_of":"2026-12-01"}"#
+      return #"{"key":"\#(key)","name":"\#(name)","price_in_per_m":\#(priceIn),"price_out_per_m":\#(priceOut),"scores":[\#(scored)]}"#
+    }
+    let focus = model("new", "Fern-3", 2, 8, 40)
+    let sibling = model("small", "Fern-3 8B", 0.5, 2, 50)
+    let page = try Self.page(
+      #"{"releases":[{"id":"r","family":"Fern-3","org":"fernlab","date":"2026-12-10","kind":"api","models":[\#(focus),\#(sibling)],"stories":[]}]}"#)
+    let release = try #require(page.releases.first)
+    let model = try #require(release.models.first)
+    let series = ModelChartMath.series(focus: model, release: release, page: page)
+    #expect(series.map(\.key) == ["new", "small"])
+    let bars = ModelChartMath.bars(series, defs: [])
+    #expect(bars.map(\.modelKey) == ["new", "small"])
+    #expect(bars.allSatisfy { $0.source == "aa" })
+    let pareto = try #require(ModelChartMath.localPareto(series, defs: []))
+    #expect(pareto.points.first { $0.key == "small" }?.frontier == true)
+    #expect(pareto.points.first { $0.key == "new" }?.frontier == false)
+    #expect(ModelChartMath.blendedPrice(nil, 1) == nil)
+  }
+
   @Test func aStoryFindsTheReleaseItBelongsTo() throws {
     let stories = #"[{"id":"s-1","title":"Fern-3"}]"#
     let page = try Self.page(#"{"releases":[\#(Self.release("rel-1", date: "2026-12-10", stories: stories))]}"#)

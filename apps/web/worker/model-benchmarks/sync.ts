@@ -16,8 +16,17 @@
  * A rerun over the same data writes no row. A failed or empty download keeps
  * what is stored and is reported, never stored as "no scores".
  */
+import {
+  HISTORY_BATCH_MAX,
+  writeModelReleases,
+} from "../model-releases/store.js";
 import { SOURCE_USER_AGENT } from "../sources/http.js";
-import { fetchAaRows } from "./aa.js";
+import {
+  AA_RETIRED_BENCHMARKS,
+  type AaModelListing,
+  fetchAaCatalog,
+  unmatchedAaFacts,
+} from "./aa.js";
 import { type MatchableModel, modelMatcher } from "./match.js";
 import {
   BENCHMARKS,
@@ -371,19 +380,27 @@ export async function syncModelBenchmarks(
   const downloaded: { source: Source; rows: number }[] = [];
   const attempts: [
     Source,
-    () => Promise<{ rows: SourceRow[]; read: Set<string> } | null>,
+    () => Promise<{
+      rows: SourceRow[];
+      read: Set<string>;
+      models?: AaModelListing[];
+    } | null>,
   ][] = [
     ["epoch", () => fetchEpoch(fetcher)],
     [
       "aa",
       async () => {
-        const rows = await fetchAaRows(opts.aaKey, fetcher);
-        if (!rows) return null;
-        if (rows.length === 0)
+        const catalog = await fetchAaCatalog(opts.aaKey, fetcher);
+        if (!catalog) return null;
+        if (catalog.rows.length === 0)
           throw new Error("artificial analysis lists no score");
         return {
-          rows,
-          read: new Set(BENCHMARKS.filter((b) => b.aa).map((b) => b.id)),
+          rows: catalog.rows,
+          models: catalog.models,
+          read: new Set<string>([
+            ...BENCHMARKS.filter((b) => b.aa).map((b) => b.id),
+            ...AA_RETIRED_BENCHMARKS,
+          ]),
         };
       },
     ],
@@ -393,6 +410,18 @@ export async function syncModelBenchmarks(
     try {
       const got = await download();
       if (!got) continue;
+      if (got.models?.length) {
+        const stored = await db
+          .prepare("SELECT key, org, name FROM model_releases")
+          .all<MatchableModel>();
+        const facts = unmatchedAaFacts(got.models, stored.results ?? []);
+        for (let i = 0; i < facts.length; i += HISTORY_BATCH_MAX)
+          await writeModelReleases(
+            db,
+            facts.slice(i, i + HISTORY_BATCH_MAX),
+            opts.nowSec
+          );
+      }
       result.written += await reconcileSourceRows(
         db,
         source,

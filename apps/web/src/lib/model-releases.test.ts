@@ -135,6 +135,31 @@ describe("getModelReleases", () => {
     expect(by("Baremodel")?.image_url).toBeNull();
   });
 
+  it("names an older model of the same family that this window does not list", async () => {
+    const { raw, db } = database();
+    release(raw, "openrouter:lab/new", {
+      family: "Fern-3",
+      name: "Fern-3",
+      released_at: NOW_SEC - HOUR,
+    });
+    release(raw, "openrouter:lab/old", {
+      family: "Fern-3",
+      name: "Fern-3 8B",
+      released_at: NOW_SEC - 10 * 86400,
+    });
+    const { releases } = await getModelReleases(db, {
+      lang: "en",
+      days: 1,
+      nowMs: NOW_SEC * 1000,
+    });
+    expect(releases.map((release) => release.models[0]?.key)).toEqual([
+      "openrouter:lab/new",
+    ]);
+    expect(releases[0]?.models[0]?.related?.map((model) => model.key)).toEqual([
+      "openrouter:lab/old",
+    ]);
+  });
+
   it("gives each release the logo of its organization: a curated mark, else the stored avatar, else null", async () => {
     const { raw, db } = database();
     const HF = "https://huggingface.co";

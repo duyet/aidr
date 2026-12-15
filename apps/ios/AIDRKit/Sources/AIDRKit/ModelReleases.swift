@@ -23,17 +23,21 @@ public struct ModelReleasesPage: Decodable, Sendable, Equatable {
   public var releases: [ModelRelease]
   /// What the filter sheet offers. Only the first page carries it, and an older server none.
   public var facets: ModelFacets?
+  /// What each score's benchmark id means. Empty from a server that does not send it.
+  public var benchmarkDefs: [BenchmarkDef]
 
-  enum CodingKeys: String, CodingKey { case days, nextBefore, credit, releases, facets }
+  enum CodingKeys: String, CodingKey { case days, nextBefore, credit, releases, facets, benchmarkDefs }
 
   public init(
-    days: Int? = nil, nextBefore: String? = nil, credit: ModelCredit? = nil, releases: [ModelRelease], facets: ModelFacets? = nil
+    days: Int? = nil, nextBefore: String? = nil, credit: ModelCredit? = nil, releases: [ModelRelease],
+    facets: ModelFacets? = nil, benchmarkDefs: [BenchmarkDef] = []
   ) {
     self.days = days
     self.nextBefore = nextBefore
     self.credit = credit
     self.releases = releases
     self.facets = facets
+    self.benchmarkDefs = benchmarkDefs
   }
 
   public init(from decoder: Decoder) throws {
@@ -43,6 +47,7 @@ public struct ModelReleasesPage: Decodable, Sendable, Equatable {
     credit = try? c.decodeIfPresent(ModelCredit.self, forKey: .credit)
     releases = try c.decodeLossy(ModelRelease.self, forKey: .releases)
     facets = try? c.decodeIfPresent(ModelFacets.self, forKey: .facets)
+    benchmarkDefs = (try? c.decodeLossy(BenchmarkDef.self, forKey: .benchmarkDefs)) ?? []
   }
 
   /// This page followed by an older one: a release already listed is not listed twice, and the cursor moves on.
@@ -258,11 +263,15 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
   public var announcementUrl: String?
   /// Empty when the card states none.
   public var benchmarks: [ModelBenchmark]
+  /// Every leaderboard score, in the server's order. Empty from a server that only sends `benchmarks`.
+  public var scores: [ModelScore]
+  /// Same family, not on this page. Empty when the server names none.
+  public var related: [RelatedModel]
 
   public var id: String { key }
 
   enum CodingKeys: String, CodingKey {
-    case key, name, license, params, contextTokens, priceInPerM, priceOutPerM, weightsUrl, apiUrl, anyrouterUrl, sourceUrl, announcementUrl, benchmarks
+    case key, name, license, params, contextTokens, priceInPerM, priceOutPerM, weightsUrl, apiUrl, anyrouterUrl, sourceUrl, announcementUrl, benchmarks, scores, related
   }
 
   public init(from decoder: Decoder) throws {
@@ -280,6 +289,8 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
     sourceUrl = try? c.decodeIfPresent(String.self, forKey: .sourceUrl)
     announcementUrl = try? c.decodeIfPresent(String.self, forKey: .announcementUrl)
     benchmarks = (try? c.decodeLossy(ModelBenchmark.self, forKey: .benchmarks)) ?? []
+    scores = (try? c.decodeLossy(ModelScore.self, forKey: .scores)) ?? []
+    related = (try? c.decodeLossy(RelatedModel.self, forKey: .related)) ?? []
   }
 
   /// Every spec the app knows, stated or not, in one order: a detail table and both sides of a comparison.

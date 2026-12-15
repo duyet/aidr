@@ -193,6 +193,22 @@ export interface ModelReleaseModel {
    * shipped build reads it.
    */
   benchmarks: LegacyBenchmark[];
+  /**
+   * Other models of this family and organization that are not on this page,
+   * newest first, at most three. Omitted when there are none. The page's own
+   * releases already carry the ones it lists.
+   */
+  related?: RelatedModel[];
+}
+
+/** A model of the same family, with the scores and prices a compare chart needs. */
+export interface RelatedModel {
+  key: string;
+  name: string;
+  org: string;
+  price_in_per_m: number | null;
+  price_out_per_m: number | null;
+  scores: BenchmarkScore[];
 }
 
 export interface ModelReleaseStory {
@@ -783,6 +799,70 @@ async function modelFacets(
   };
 }
 
+const RELATED_LIMIT = 3;
+
+interface RelatedRow {
+  key: string;
+  name: string;
+  org: string;
+  family: string;
+  price_in_per_m: number | null;
+  price_out_per_m: number | null;
+}
+
+/**
+ * Fills `related` with same-family models that this page does not already
+ * list. Models on the page are left for the client, which can see them.
+ */
+async function attachRelated(
+  db: DbReader,
+  releases: ModelRelease[]
+): Promise<void> {
+  const families = [...new Set(releases.map((release) => release.family))];
+  if (families.length === 0) return;
+  const onPage = new Set(
+    releases.flatMap((release) => release.models.map((model) => model.key))
+  );
+  const { results } = await db
+    .prepare(
+      `SELECT key, name, org, family, price_in_per_m, price_out_per_m
+       FROM model_releases
+       WHERE family IN (SELECT value FROM json_each(?))
+       ORDER BY released_at DESC
+       LIMIT 400`
+    )
+    .bind(JSON.stringify(families))
+    .all<RelatedRow>();
+  const extra = (results ?? []).filter((row) => !onPage.has(row.key));
+  if (extra.length === 0) return;
+  const scores = await loadScores(
+    db,
+    extra.map((row) => row.key)
+  );
+  const byFamily = new Map<string, RelatedRow[]>();
+  for (const row of extra) {
+    const id = `${row.org}\n${row.family}`;
+    byFamily.set(id, [...(byFamily.get(id) ?? []), row]);
+  }
+  for (const release of releases) {
+    const pool = byFamily.get(`${release.org}\n${release.family}`) ?? [];
+    for (const model of release.models) {
+      const related = pool
+        .filter((row) => row.key !== model.key)
+        .slice(0, RELATED_LIMIT)
+        .map((row) => ({
+          key: row.key,
+          name: row.name,
+          org: row.org,
+          price_in_per_m: row.price_in_per_m,
+          price_out_per_m: row.price_out_per_m,
+          scores: scores.get(row.key) ?? [],
+        }));
+      if (related.length > 0) model.related = related;
+    }
+  }
+}
+
 /**
  * With `days`: the releases of that window (the RSS feed and shipped app
  * builds). Without: one page of the history, newest first, ending on a
@@ -827,20 +907,22 @@ export async function getModelReleases(
       .bind(since, until, ...binds, MODEL_RELEASES_ROW_LIMIT)
       .all<ModelReleaseRow>();
     const rows = results ?? [];
+    const releases = groupModelReleases(
+      rows,
+      opts.lang,
+      await storiesBetween(db, rows, since, until),
+      await loadScores(
+        db,
+        rows.map((r) => r.key)
+      )
+    );
+    await attachRelated(db, releases);
     return {
       ...base,
       days: opts.days,
       facets: null,
       next_before: null,
-      releases: groupModelReleases(
-        rows,
-        opts.lang,
-        await storiesBetween(db, rows, since, until),
-        await loadScores(
-          db,
-          rows.map((r) => r.key)
-        )
-      ),
+      releases,
     };
   }
   const until = opts.before
@@ -883,6 +965,7 @@ export async function getModelReleases(
         )
       )
     : [];
+  await attachRelated(db, releases);
   return {
     ...base,
     days: null,

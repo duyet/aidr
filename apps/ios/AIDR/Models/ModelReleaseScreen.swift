@@ -51,7 +51,12 @@ struct ModelReleaseScreen: View {
           head(release)
           actions(release)
           if release.models.contains(where: { !$0.publishedSpecRows(lang).isEmpty }) { specs(release) }
-          if release.models.contains(where: { !$0.benchmarks.isEmpty }) { benchmarks(release) }
+          charts(release)
+          if release.models.contains(where: { !$0.scores.isEmpty }) == false,
+            release.models.contains(where: { !$0.benchmarks.isEmpty })
+          {
+            benchmarks(release)
+          }
           stories(release)
         }
         .padding(.horizontal, Spacing.lg)
@@ -132,6 +137,28 @@ struct ModelReleaseScreen: View {
       ModelFootnote(text: t(
         "Thông số là những gì trang niêm yết công bố.",
         "Specs are what each listing states."))
+    }
+  }
+
+  @ViewBuilder private func charts(_ release: ModelRelease) -> some View {
+    if let page = timeline.page, let focus = release.models.first(where: { !$0.scores.isEmpty }) {
+      let series = ModelChartMath.series(focus: focus, release: release, page: page)
+      let bars = ModelChartMath.bars(series, defs: page.benchmarkDefs)
+      if !bars.isEmpty {
+        ModelScoreChart(bars: Array(bars.prefix(8 * max(series.count, 1))), models: series, lang: lang)
+      }
+      if let benchmark = focus.scores.first(where: { $0.source == "aa" })?.benchmark ?? focus.scores.first?.benchmark {
+        let local = ModelChartMath.localPareto(series, defs: page.benchmarkDefs)?.points ?? []
+        if local.count >= 2 || focus.scores.contains(where: { $0.source == "aa" }) {
+          ModelParetoView(
+            benchmark: benchmark,
+            label: page.benchmarkDefs.first { $0.id == benchmark }?.label ?? benchmark,
+            local: local,
+            highlight: Set(series.map(\.key)),
+            focusKey: focus.key,
+            lang: lang)
+        }
+      }
     }
   }
 

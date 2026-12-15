@@ -2718,9 +2718,11 @@ The "Model releases" custom feed: `/models` (page), `GET /api/models`
 this feed lists the models themselves.
 
 **What counts as a release.** A model a listing API names, with a date from
-that API. Three sources already in the catalog are the only inputs:
+that API. Three sources already in the catalog are the listing inputs:
 `hfmodels` (five organizations' new repos), `hftrending` (release repos on
 the trending list, any organization) and `openrouter` (new API listings).
+Artificial Analysis is a fourth input, and only for a model none of those
+(and none of the Epoch history) already names: see Benchmarks.
 The derivative filter (`isReleaseRepo`: quantized, adapter, merge, GGUF,
 draft repos) and `:variant` skip already apply. A fine-tune of another
 organization's model that keeps its name (`jesdga/Qwen4-35B-A3B-Basalt`) is
@@ -2799,10 +2801,16 @@ merged into one number:
   model by `model_group` in `model_metadata.csv`; a settings variant
   (`_max`, `_high`) is the same model, so the best row of a group counts.
 - `aa`: Artificial Analysis, only when the optional `AA_API_KEY` Worker
-  secret is set (header `x-api-key`, `/api/v2/language/models/free`); no
-  request and no write when it is empty. Never scraped from HTML. The
-  response shape follows AA's public API docs and has not been run against
-  a real key. LMArena is not read.
+  secret is set (header `x-api-key`, `/api/v2/language/models/free`,
+  following `pagination.has_more`, eight pages at most); no request and no
+  write when it is empty. Never scraped from HTML. The free body states the
+  Intelligence Index, the capability indexes and input/output prices. A
+  per-benchmark field such as `gpqa` is read when a response still has it.
+  The Intelligence Index is its own benchmark (`aa_intelligence`), not
+  Epoch's ECI. A model AA names that matches no stored model (same lab and
+  squashed name) is inserted as `aa:<lab>/<name>` with AA's date, prices and
+  page, so it joins the timeline on that run; a model already stored is left
+  as it is, including its price. LMArena is not read.
 
 The `model-benchmarks` ingest step (`worker/ingest/model-benchmarks.ts`)
 runs at the end of `collectModelReleases`. Epoch is downloaded at most once
