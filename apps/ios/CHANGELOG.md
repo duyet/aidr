@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.44](https://github.com/duyet/aidr/compare/ios-v0.1.43...ios-v0.1.44) (2026-12-15)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** keep hero equality off the main actor ([f73e50c](https://github.com/duyet/aidr/commit/f73e50cc60264769b7a8d1226d951631b222bc53))
+
+
+### ⚡ Performance
+
+* **ios:** keep the story page from redrawing while it scrolls ([3abc4ef](https://github.com/duyet/aidr/commit/3abc4efacced771310703db289fc669beeaa7e12))
+
 ## [0.1.43](https://github.com/duyet/aidr/compare/ios-v0.1.42...ios-v0.1.43) (2026-12-15)
 
 
