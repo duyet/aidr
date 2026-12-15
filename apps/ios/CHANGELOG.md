@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.40](https://github.com/duyet/aidr/compare/ios-v0.1.39...ios-v0.1.40) (2026-12-14)
+
+
+### ✨ Features
+
+* **ios,web:** related news on a paper shows each story's thumbnail ([8551c9b](https://github.com/duyet/aidr/commit/8551c9b11df3e64431c4182469d7b1878509b97d))
+* **ios:** inline favicon pills on the model detail screen ([aced7c2](https://github.com/duyet/aidr/commit/aced7c279db67eb68cfd97459c37b645a468cf52))
+* **ios:** show a thumbnail on every paper ([e0e11c6](https://github.com/duyet/aidr/commit/e0e11c62dbe97dcf79e2a430e938487cdc219c04))
+* **ios:** sync reader prefs with the signed-in account ([5823444](https://github.com/duyet/aidr/commit/58234442dda8a0235431e4c695a73437a8d45220))
+* **web,ios:** show entity logos inline before story tags ([8a653a8](https://github.com/duyet/aidr/commit/8a653a88c309f9d1cf0e5f899c6a439492f1694d))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** keep the Models filter sheet inside the screen when a lab name is wider than a row ([6a2fae0](https://github.com/duyet/aidr/commit/6a2fae06091533ed6f8da48dc37cfedd9079ae0e))
+* **ios:** name the lab on an unknown link host; no sync report for our own change ([d3813e5](https://github.com/duyet/aidr/commit/d3813e57eddf840563e0a0a2a83a7d50f7842d40))
+* **ios:** raise the IPA size budget to 8.9 MB ([9acae1f](https://github.com/duyet/aidr/commit/9acae1facd1937abb108cdee0086bcb3b83c0479))
+
 ## [0.1.39](https://github.com/duyet/aidr/compare/ios-v0.1.38...ios-v0.1.39) (2026-12-14)
 
 
