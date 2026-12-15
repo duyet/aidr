@@ -42,7 +42,9 @@ struct StoryHero: View {
       .overlay {
         // The still compares image identity, so a pull only changes the scale.
         // A GeometryReader here would lay the blur out again on every frame.
-        HeroStill(picture: picture, glyph: glyph, boxAspect: aspect)
+        HeroStill(
+          picture: picture, glyph: glyph, boxAspect: aspect,
+          token: "\(glyph)|\(aspect)|\(picture.map { "\(ObjectIdentifier($0.image))|\($0.aspect)" } ?? "none")")
           .readerImageFilter()
           .visualEffect { content, proxy in
             let height = proxy.size.height
@@ -86,10 +88,11 @@ struct StoryHero: View {
     let picture: PipelineImage?
     let glyph: String
     let boxAspect: CGFloat
+    /// Sendable, so equality stays off the main actor. The picture itself is not.
+    nonisolated let token: String
 
-    static func == (lhs: HeroStill, rhs: HeroStill) -> Bool {
-      lhs.picture?.image === rhs.picture?.image && lhs.picture?.aspect == rhs.picture?.aspect && lhs.glyph == rhs.glyph
-        && lhs.boxAspect == rhs.boxAspect
+    nonisolated static func == (lhs: HeroStill, rhs: HeroStill) -> Bool {
+      lhs.token == rhs.token
     }
 
     var body: some View {
