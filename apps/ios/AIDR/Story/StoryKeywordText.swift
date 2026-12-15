@@ -1,6 +1,22 @@
 import AIDRKit
 import SwiftUI
 
+/// Selection stays on while the page is still, and off while a finger is down.
+/// The text itself is built by the parent, so a drag does not run keyword highlighting again.
+struct StorySelectableText: View {
+  let scroll: StoryScroll
+  let text: AttributedString
+
+  var body: some View {
+    // The two selectability types are not the same, so a ternary does not compile.
+    if scroll.dragging {
+      Text(text).textSelection(.disabled)
+    } else {
+      Text(text).textSelection(.enabled)
+    }
+  }
+}
+
 enum StoryKeywordText {
   static func attributed(
     _ text: String, tags: [String], size: CGFloat, base: InterFont, ink: Color,

@@ -149,6 +149,19 @@ final class StoryChrome {
   var heroUnderBar = false
 }
 
+/// Held in `@State` as a class so updating it during a scroll does not invalidate the page.
+private final class ReadCursor {
+  var step = 0
+}
+
+/// One geometry sample per frame. The action runs only when this value changes.
+private struct StoryScrollSample: Equatable {
+  var covers: Bool
+  var pull: CGFloat
+  var end: CGFloat
+  var step: Int
+}
+
 private struct StoryPage: View {
   let id: String
   let lang: Lang
@@ -241,7 +254,8 @@ private struct StoryContent: View {
   @State private var reportNote: StoryReportNote?
   @Namespace private var pictureZoom
   @State private var chosen: Lang?
-  @State private var readStep = 0
+  /// A class on purpose. Writing the step during a scroll must not redraw the page.
+  @State private var readCursor = ReadCursor()
   @State private var modelReleaseID: String?
 
   init(
@@ -303,49 +317,39 @@ private struct StoryContent: View {
     .scrollBounceBehavior(.always, axes: .vertical)
     .aidrHeroUnderBar(heroUnderBar)
     .aidrNoBottomEdge()
-    .onScrollGeometryChange(
-      for: Bool.self,
-      of: { [heroHeight] geometry in
-        StoryHeroBar.covers(scrolled: geometry.contentOffset.y + geometry.contentInsets.top, heroHeight: heroHeight)
-      }
-    ) { _, covers in
-      heroCoversBar = covers
-    }
     .onChange(of: [isCurrent, heroUnderBar], initial: true) { _, _ in
       if isCurrent { chrome.heroUnderBar = heroUnderBar }
     }
-    .onScrollGeometryChange(
-      for: CGFloat.self,
-      of: { geometry in
-        StoryPull.overscroll(
-          offsetY: geometry.contentOffset.y, contentHeight: geometry.contentSize.height,
-          containerHeight: geometry.containerSize.height, topInset: geometry.contentInsets.top,
-          bottomInset: geometry.contentInsets.bottom)
-      }
-    ) { _, past in
-      scroll.offset = min(0, past)
-      scroll.endPull = max(0, past)
-    }
-    .onScrollGeometryChange(
-      for: Int.self,
-      of: { geometry in
-        ContinueReading.step(
-          offsetY: geometry.contentOffset.y + geometry.contentInsets.top, contentHeight: geometry.contentSize.height,
-          containerHeight: geometry.containerSize.height)
-      }
-    ) { _, step in
-      // Remember the step here. Writing it during the scroll encodes JSON on the main thread.
-      if isCurrent { readStep = step }
+    .onScrollGeometryChange(for: StoryScrollSample.self) { [heroHeight] geometry in
+      let scrolled = geometry.contentOffset.y + geometry.contentInsets.top
+      let past = StoryPull.overscroll(
+        offsetY: geometry.contentOffset.y, contentHeight: geometry.contentSize.height,
+        containerHeight: geometry.containerSize.height, topInset: geometry.contentInsets.top,
+        bottomInset: geometry.contentInsets.bottom)
+      return StoryScrollSample(
+        covers: StoryHeroBar.covers(scrolled: scrolled, heroHeight: heroHeight),
+        pull: min(0, past),
+        end: max(0, past),
+        step: ContinueReading.step(
+          offsetY: scrolled, contentHeight: geometry.contentSize.height, containerHeight: geometry.containerSize.height)
+      )
+    } action: { _, sample in
+      // Same-value writes still notify observers, which would redraw the hero and the text mid-scroll.
+      if scroll.offset != sample.pull { scroll.offset = sample.pull }
+      if scroll.endPull != sample.end { scroll.endPull = sample.end }
+      if isCurrent { readCursor.step = sample.step }
+      if heroCoversBar != sample.covers { heroCoversBar = sample.covers }
     }
     .onScrollPhaseChange { old, new in
-      scroll.dragging = new == .interacting
-      if isCurrent, new == .idle { ContinueMarks.shared.record(item.id, step: readStep) }
+      let dragging = new == .interacting
+      if scroll.dragging != dragging { scroll.dragging = dragging }
+      if isCurrent, new == .idle { ContinueMarks.shared.record(item.id, step: readCursor.step) }
       if old == .interacting, new != .interacting, isCurrent, StoryPull.opens(scroll.endPull) {
         openReadNext()
       }
     }
     .onDisappear {
-      if isCurrent { ContinueMarks.shared.record(item.id, step: readStep) }
+      if isCurrent { ContinueMarks.shared.record(item.id, step: readCursor.step) }
     }
     .task(id: isCurrent ? item.id : "") {
       guard isCurrent else { return }
@@ -466,8 +470,8 @@ private struct StoryContent: View {
       slimLine.padding(.bottom, Spacing.md)
       StoryHeader(
         item: item, isComplete: isComplete, fetchedAt: fetchedAt, isOffline: isOffline, lang: lang,
-        textLang: textLang, selectable: !scroll.dragging)
-      StorySummary(item: item, isComplete: isComplete, lang: textLang, selectable: !scroll.dragging)
+        textLang: textLang, scroll: scroll)
+      StorySummary(item: item, isComplete: isComplete, lang: textLang, scroll: scroll)
       if !item.tags.isEmpty { StoryTags(tags: item.tags).padding(.bottom, Spacing.md) }
       actions
       StoryReadNext(currentID: item.id, lang: lang, ids: $readNext)

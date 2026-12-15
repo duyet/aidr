@@ -40,14 +40,15 @@ struct StoryHero: View {
     Color.clear
       .aspectRatio(aspect, contentMode: .fit)
       .overlay {
-        GeometryReader { box in
-          // Scale the picture that is already drawn. Growing its frame would
-          // lay the blur out again on every frame of the pull.
-          let scale = pull > 0 && box.size.height > 0 ? (box.size.height + pull) / box.size.height : 1
-          layers(aspect: box.size.width / max(box.size.height, 1))
-            .readerImageFilter()
-            .scaleEffect(y: scale, anchor: .bottom)
-        }
+        // The still compares image identity, so a pull only changes the scale.
+        // A GeometryReader here would lay the blur out again on every frame.
+        HeroStill(picture: picture, glyph: glyph, boxAspect: aspect)
+          .readerImageFilter()
+          .visualEffect { content, proxy in
+            let height = proxy.size.height
+            let scale = pull > 0 && height > 0 ? (height + pull) / height : 1
+            return content.scaleEffect(y: scale, anchor: .bottom)
+          }
       }
       .overlay(alignment: .bottom) { scrim }
       .overlay(alignment: .top) { statusScrim.offset(y: -pull) }
@@ -81,11 +82,24 @@ struct StoryHero: View {
     .allowsHitTesting(false)
   }
 
-  @ViewBuilder private func layers(aspect: CGFloat) -> some View {
-    if let picture {
-      PictureLayers(picture: picture, boxAspect: aspect, blur: 28)
-    } else {
-      TopicPlaceholder(glyph: glyph, glyphSize: 44)
+  private struct HeroStill: View, Equatable {
+    let picture: PipelineImage?
+    let glyph: String
+    let boxAspect: CGFloat
+
+    static func == (lhs: HeroStill, rhs: HeroStill) -> Bool {
+      lhs.picture?.image === rhs.picture?.image && lhs.picture?.aspect == rhs.picture?.aspect && lhs.glyph == rhs.glyph
+        && lhs.boxAspect == rhs.boxAspect
+    }
+
+    var body: some View {
+      Group {
+        if let picture {
+          PictureLayers(picture: picture, boxAspect: boxAspect, blur: 28)
+        } else {
+          TopicPlaceholder(glyph: glyph, glyphSize: 44)
+        }
+      }
     }
   }
 

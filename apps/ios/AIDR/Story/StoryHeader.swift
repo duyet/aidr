@@ -8,7 +8,7 @@ struct StoryHeader: View {
   let isOffline: Bool
   let lang: Lang
   let textLang: Lang
-  var selectable = true
+  let scroll: StoryScroll
 
   private var headline: StoryHeadline? { StoryDetail.headline(item, lang: textLang) }
 
@@ -46,15 +46,15 @@ struct StoryHeader: View {
 
   @ViewBuilder private var headlineBlock: some View {
     if let headline {
-      Text(
-        StoryKeywordText.attributed(
+      StorySelectableText(
+        scroll: scroll,
+        text: StoryKeywordText.attributed(
           headline.text, tags: item.tags, size: 32, base: .semibold, ink: Palette.foreground, style: .title,
           headline: true)
       )
       .tracking(-0.8)
       .lineSpacing(1)
       .fixedSize(horizontal: false, vertical: true)
-      .textSelection(selectable ? .enabled : .disabled)
       .accessibilityAddTraits(.isHeader)
       .accessibilityIdentifier("story-headline")
       .padding(.bottom, Spacing.md)

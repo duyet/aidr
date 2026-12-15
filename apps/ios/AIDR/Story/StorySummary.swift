@@ -5,7 +5,7 @@ struct StorySummary: View {
   let item: Item
   let isComplete: Bool
   let lang: Lang
-  var selectable = true
+  let scroll: StoryScroll
 
   private var paragraphs: [String] { StoryDetail.summary(item, lang: lang) }
 
@@ -19,13 +19,13 @@ struct StorySummary: View {
       }
       if !paragraphs.isEmpty {
         ForEach(Array(paragraphs.enumerated()), id: \.offset) { entry in
-          Text(
-            StoryKeywordText.attributed(
+          StorySelectableText(
+            scroll: scroll,
+            text: StoryKeywordText.attributed(
               entry.element, tags: item.tags, size: 18, base: .regular, ink: Palette.body, style: .body)
           )
           .lineSpacing(8)
           .fixedSize(horizontal: false, vertical: true)
-          .textSelection(selectable ? .enabled : .disabled)
         }
       } else if !isComplete {
         ProgressView()
