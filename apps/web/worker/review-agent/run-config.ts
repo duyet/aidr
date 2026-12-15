@@ -23,7 +23,10 @@ export type ReviewPlan =
       day: string;
       mode: ReviewMode;
       model: string;
-      auth: { ANTHROPIC_API_KEY: string } | { CLAUDE_CODE_OAUTH_TOKEN: string };
+      auth:
+        | { ANTHROPIC_AUTH_TOKEN: string }
+        | { ANTHROPIC_API_KEY: string }
+        | { CLAUDE_CODE_OAUTH_TOKEN: string };
       adminToken: string;
       baseUrl: string;
     };
@@ -36,9 +39,11 @@ export function planReviewRun(
   env: Record<string, string | undefined>,
   now: number
 ): ReviewPlan {
+  const authToken = set(env.ANTHROPIC_AUTH_TOKEN);
   const apiKey = set(env.ANTHROPIC_API_KEY);
   const oauth = set(env.CLAUDE_CODE_OAUTH_TOKEN);
-  if (!apiKey && !oauth) return { kind: "skip", reason: "no key" };
+  if (!authToken && !apiKey && !oauth)
+    return { kind: "skip", reason: "no key" };
   const adminToken = set(env.NEWS_ADMIN_TOKEN);
   if (!adminToken)
     return { kind: "error", reason: "NEWS_ADMIN_TOKEN is not set" };
@@ -62,9 +67,11 @@ export function planReviewRun(
     day,
     mode,
     model: set(env.CLAUDE_AGENT_MODEL) ?? REVIEW_MODEL_DEFAULT,
-    auth: apiKey
-      ? { ANTHROPIC_API_KEY: apiKey }
-      : { CLAUDE_CODE_OAUTH_TOKEN: oauth as string },
+    auth: authToken
+      ? { ANTHROPIC_AUTH_TOKEN: authToken }
+      : apiKey
+        ? { ANTHROPIC_API_KEY: apiKey }
+        : { CLAUDE_CODE_OAUTH_TOKEN: oauth as string },
     adminToken,
     baseUrl: (set(env.AIDR_BASE_URL) ?? "https://aidr.today").replace(
       /\/$/,

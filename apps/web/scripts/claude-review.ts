@@ -5,8 +5,10 @@
  *
  *   pnpm --filter @aidr/web exec tsx scripts/claude-review.ts
  *
- * Env: ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN (neither: prints
- * "skipped: no key" and exits 0), NEWS_ADMIN_TOKEN, and optional
+ * Env: ANTHROPIC_AUTH_TOKEN (the GitHub Actions OIDC exchange), or
+ * ANTHROPIC_API_KEY, or CLAUDE_CODE_OAUTH_TOKEN. With none of those set
+ * the script prints "skipped: no key" and exits 0. Also NEWS_ADMIN_TOKEN,
+ * and optional
  * CLAUDE_AGENT_MODE (propose | apply, default propose), CLAUDE_AGENT_DATE
  * (YYYY-MM-DD, default yesterday in Asia/Ho_Chi_Minh), CLAUDE_AGENT_MODEL,
  * AIDR_BASE_URL, GITHUB_RUN_ID.

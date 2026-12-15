@@ -2,9 +2,10 @@ name: Claude review
 
 # Daily Claude review of the AI;DR edition (apps/web/ALGORITHM.md "Review
 # agent"). An add-on: nothing depends on it. Off until the repository
-# variable CLAUDE_AGENT_ENABLED is "true"; with no ANTHROPIC_API_KEY or
-# CLAUDE_CODE_OAUTH_TOKEN secret the script prints "skipped: no key" and
-# exits 0. A failed run is red here and changes nothing else.
+# variable CLAUDE_AGENT_ENABLED is "true". The job exchanges a GitHub OIDC
+# token for a short-lived Anthropic access token. A local run with no
+# credential prints "skipped: no key" and exits 0. A failed run is red here
+# and changes nothing else.
 #
 # 18:10 UTC is 01:10 in Asia/Ho_Chi_Minh: the day it reviews (yesterday,
 # ICT) closed at 17:00 UTC, so its story set and TL;DR no longer change, and
@@ -34,6 +35,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  id-token: write
   contents: read
 
 jobs:
@@ -54,10 +56,46 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Fetch GitHub OIDC token
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const token = await core.getIDToken('https://api.anthropic.com');
+            core.setSecret(token);
+            core.exportVariable('JWT', token);
+
+      - name: Exchange the OIDC token for an Anthropic access token
+        env:
+          FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$FEDERATION_RULE_ID" && test -n "$ORGANIZATION_ID" && test -n "$SERVICE_ACCOUNT_ID" && test -n "$WORKSPACE_ID"
+          echo "::add-mask::$JWT"
+          ACCESS_TOKEN=$(jq -n \
+            --arg jwt "$JWT" \
+            --arg rule "$FEDERATION_RULE_ID" \
+            --arg org "$ORGANIZATION_ID" \
+            --arg account "$SERVICE_ACCOUNT_ID" \
+            --arg workspace "$WORKSPACE_ID" \
+            '{grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer", assertion:$jwt, federation_rule_id:$rule, organization_id:$org, service_account_id:$account, workspace_id:$workspace}' \
+            | curl -sS https://api.anthropic.com/v1/oauth/token \
+              -H "content-type: application/json" \
+              --data @- \
+            | jq -er '.access_token // error(tojson)')
+          echo "::add-mask::$ACCESS_TOKEN"
+          {
+            echo "ANTHROPIC_AUTH_TOKEN<<END_TOKEN"
+            printf '%s\n' "$ACCESS_TOKEN"
+            echo "END_TOKEN"
+            echo "JWT="
+          } >> "$GITHUB_ENV"
+
       - name: Review the edition
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_AUTH_TOKEN: ${{ env.ANTHROPIC_AUTH_TOKEN }}
           NEWS_ADMIN_TOKEN: ${{ secrets.NEWS_ADMIN_TOKEN }}
           CLAUDE_AGENT_MODEL: ${{ vars.CLAUDE_AGENT_MODEL }}
           CLAUDE_AGENT_MODE: ${{ inputs.mode || vars.CLAUDE_AGENT_MODE || 'propose' }}

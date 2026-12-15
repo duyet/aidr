@@ -44,6 +44,21 @@ describe("claude-review script", () => {
     });
   });
 
+  it("uses the OIDC access token ahead of a stored API key", () => {
+    const plan = planReviewRun(
+      {
+        ANTHROPIC_AUTH_TOKEN: "oidc",
+        ANTHROPIC_API_KEY: "k",
+        NEWS_ADMIN_TOKEN: "a",
+      },
+      0
+    );
+    expect(plan).toMatchObject({
+      kind: "run",
+      auth: { ANTHROPIC_AUTH_TOKEN: "oidc" },
+    });
+  });
+
   it("fails loud on a key without the admin token or with a bad mode", () => {
     expect(planReviewRun({ ANTHROPIC_API_KEY: "k" }, 0)).toMatchObject({
       kind: "error",

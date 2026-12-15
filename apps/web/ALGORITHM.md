@@ -4895,8 +4895,12 @@ tables or change when it fails. Code: `apps/web/scripts/claude-review.ts`,
   site, the apps, the archive and the weekly edition, never a sent message.
   `workflow_dispatch` takes `mode` (propose | apply) and `date`.
 - **Off switches.** The job runs only while the repository variable
-  `CLAUDE_AGENT_ENABLED` is `true`. With neither `ANTHROPIC_API_KEY` nor
-  `CLAUDE_CODE_OAUTH_TOKEN` the script prints `skipped: no key` and exits 0.
+  `CLAUDE_AGENT_ENABLED` is `true`. GitHub Actions exchanges its OIDC token
+  for a short-lived Anthropic access token (`ANTHROPIC_AUTH_TOKEN`) using
+  `vars.ANTHROPIC_FEDERATION_RULE_ID`, `vars.ANTHROPIC_ORGANIZATION_ID`,
+  `vars.ANTHROPIC_SERVICE_ACCOUNT_ID` and `vars.ANTHROPIC_WORKSPACE_ID`.
+  A local run with neither `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_API_KEY` nor
+  `CLAUDE_CODE_OAUTH_TOKEN` prints `skipped: no key` and exits 0.
   The job has `continue-on-error`, a 30-minute timeout and its own
   concurrency group; nothing depends on it.
 - **Model and cost.** `vars.CLAUDE_AGENT_MODEL`, default `claude-opus-5-5`,
