@@ -4944,8 +4944,8 @@ tables or change when it fails. Code: `apps/web/scripts/claude-review.ts`,
 - **Propose, apply, undo.** `propose_fix` stores a row (`proposed` or
   `rejected`), unique per run, kind and target, at most 40 a run. Nothing on
   the site changes. `apply_fix` writes only when the run started in apply
-  mode, the kind is in the Worker var `CLAUDE_AGENT_AUTO_APPLY` (empty by
-  default), fewer than 10 fixes were applied in the last 24 hours (undone ones
+  mode, the kind is in the Worker var `CLAUDE_AGENT_AUTO_APPLY`
+  (`summary_fix`), fewer than 10 fixes were applied in the last 24 hours (undone ones
   count), and the columns still hold "before". The claim and the write are one
   D1 batch. `undo_fix` (owner only, Undo in /data) writes "before" back only
   while the columns still hold "after". Apply and undo write `admin_audit`,

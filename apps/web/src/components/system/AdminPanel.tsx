@@ -433,6 +433,8 @@ export function AdminPanel({ admin }: { admin: AdminState }) {
         </div>
       </div>
 
+      <AdminAgentReview admin={admin} />
+
       <AdminAction
         busy={ingestBusy}
         busyLabel="Triggering…"
@@ -484,7 +486,6 @@ export function AdminPanel({ admin }: { admin: AdminState }) {
       )}
 
       <AdminTelegramStatus status={status} />
-      <AdminAgentReview admin={admin} />
       <AdminAudit audit={audit} />
       <AdminLastRunSteps status={status} />
       <AdminStatusJson status={status} />
