@@ -39,7 +39,7 @@ describe("claude-review script", () => {
       runId: "gh-77",
       day: "2026-12-14",
       mode: "propose",
-      model: "claude-opus-5-5",
+      model: "claude-sonnet-5-5",
       auth: { CLAUDE_CODE_OAUTH_TOKEN: "t" },
     });
   });

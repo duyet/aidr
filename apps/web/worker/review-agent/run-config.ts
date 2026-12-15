@@ -5,7 +5,7 @@
  */
 import { AUDIENCE_TIMEZONE, localCalendarDate } from "../time.js";
 
-export const REVIEW_MODEL_DEFAULT = "claude-opus-5-5";
+export const REVIEW_MODEL_DEFAULT = "claude-sonnet-5-5";
 export const REVIEW_EFFORT = "medium";
 /** Model round trips in one run; the SDK stops with error_max_turns past it. */
 export const REVIEW_MAX_TURNS = 60;

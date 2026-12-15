@@ -4880,22 +4880,28 @@ same run.
 
 ## Review agent (Claude, GitHub Actions)
 
-A daily Claude run reviews the closed edition and records what it would fix.
-It is an add-on: ingest, ranking, notify and deploy never wait on it, read its
-tables or change when it fails. Code: `apps/web/scripts/claude-review.ts`,
-`worker/review-agent/` (`fix-kinds.ts`, `actions.ts`, `scope.ts`,
-`tools.ts`, `run-config.ts`, the prompt `claude-review-prompt.md`),
-`.github/workflows/claude-review.yml`, tables `agent_runs` and
-`agent_actions` (0111).
+This is part of the AI;DR news algorithm. It reviews the edition the pipeline
+just wrote: English summaries, Vietnamese title and summary, and ranking
+notes. It is not a code review and it does not review pull requests. It
+records what it would fix. It is an add-on: ingest, ranking, notify and
+deploy never wait on it, read its tables or change when it fails. Code:
+`apps/web/scripts/claude-review.ts`, `worker/review-agent/` (`fix-kinds.ts`,
+`actions.ts`, `scope.ts`, `tools.ts`, `run-config.ts`, `dispatch.ts`, the
+prompt `claude-review-prompt.md`), `.github/workflows/claude-review.yml`,
+tables `agent_runs` and `agent_actions` (0111).
 
-- **When.** 18:10 UTC daily (01:10 ICT), on the ICT day that closed at 17:00
-  UTC: its stories and TL;DR no longer change and its last ingest has run.
-  Telegram and email for that day went out at 08:00 ICT that morning, and its
-  paper of the day at 00:30 UTC, so a fix reaches the
-  site, the apps, the archive and the weekly edition, never a sent message.
-  `workflow_dispatch` takes `mode` (propose | apply) and `date`.
+- **When.** After a real news run finishes (not a dry run, and not a failed
+  run), the Worker starts this job and passes the ICT calendar day that run
+  wrote, so the review reads that day and not yesterday. A row in `agent_runs`
+  for that day whose start is less than 6 hours ago skips the kick. Another
+  finish inside 6 hours does not start a review. The kick sends mode `apply`
+  only when the Worker `CLAUDE_AGENT_MODE` is `apply`, and `propose`
+  otherwise. `workflow_dispatch` takes `mode` (propose | apply) and `date`.
+  The Worker secret `GITHUB_REVIEW_DISPATCH_TOKEN` kicks the job. Without it
+  the job does not start.
 - **Off switches.** The job runs only while the repository variable
-  `CLAUDE_AGENT_ENABLED` is `true`. GitHub Actions exchanges its OIDC token
+  `CLAUDE_AGENT_ENABLED` is `true`. The Worker starts a kick only when its
+  own `CLAUDE_AGENT_ENABLED` is `true`. GitHub Actions exchanges its OIDC token
   for a short-lived Anthropic access token (`ANTHROPIC_AUTH_TOKEN`) using
   `vars.ANTHROPIC_FEDERATION_RULE_ID`, `vars.ANTHROPIC_ORGANIZATION_ID`,
   `vars.ANTHROPIC_SERVICE_ACCOUNT_ID` and `vars.ANTHROPIC_WORKSPACE_ID`.
@@ -4903,7 +4909,7 @@ tables or change when it fails. Code: `apps/web/scripts/claude-review.ts`,
   `CLAUDE_CODE_OAUTH_TOKEN` prints `skipped: no key` and exits 0.
   The job has `continue-on-error`, a 30-minute timeout and its own
   concurrency group; nothing depends on it.
-- **Model and cost.** `vars.CLAUDE_AGENT_MODEL`, default `claude-opus-5-5`,
+- **Model and cost.** `vars.CLAUDE_AGENT_MODEL`, default `claude-sonnet-5-5`,
   effort `medium`, the SDK's `maxTurns` 60 and `maxBudgetUsd` 5 (the SDK
   stops the session past either). Estimate, not measured (no key on the dev
   machine): about 30 turns, 1 to 1.5M input tokens mostly read from cache, and

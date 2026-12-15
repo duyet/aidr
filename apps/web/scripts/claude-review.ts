@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 /**
- * Daily Claude review of one AI;DR edition (ALGORITHM.md "Review agent"),
- * run by .github/workflows/claude-review.yml.
+ * Content review of one AI;DR edition (ALGORITHM.md "Review agent"),
+ * run by .github/workflows/claude-review.yml. Not a code review.
  *
  *   pnpm --filter @aidr/web exec tsx scripts/claude-review.ts
  *

@@ -26,6 +26,10 @@ export interface Env {
   SUMMARY_LENGTHS_ENABLED?: string;
   /** Comma-separated content fix kinds an apply-mode review run may write (worker/review-agent/fix-kinds.ts); empty applies none. */
   CLAUDE_AGENT_AUTO_APPLY?: string;
+  /** "true" lets a finished news run start the content review. Unset stays off. */
+  CLAUDE_AGENT_ENABLED?: string;
+  /** propose or apply. Any other value starts the content review as propose. */
+  CLAUDE_AGENT_MODE?: string;
   APNS_KEY_P8?: string;
   APNS_KEY_ID?: string;
   APNS_TEAM_ID?: string;
@@ -102,5 +106,7 @@ export interface Env {
   SENTRY_DSN?: string;
   TELEGRAM_OWNER_CHAT_ID?: string;
   GITHUB_ALERT_TOKEN?: string;
+  /** Fine-grained PAT that starts the content review. Empty: the job does not start. */
+  GITHUB_REVIEW_DISPATCH_TOKEN?: string;
   CF_ANALYTICS_API_TOKEN?: string;
 }

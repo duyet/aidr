@@ -1,24 +1,25 @@
 name: Claude review
 
-# Daily Claude review of the AI;DR edition (apps/web/ALGORITHM.md "Review
-# agent"). An add-on: nothing depends on it. Off until the repository
-# variable CLAUDE_AGENT_ENABLED is "true". The job exchanges a GitHub OIDC
-# token for a short-lived Anthropic access token. A local run with no
-# credential prints "skipped: no key" and exits 0. A failed run is red here
-# and changes nothing else.
+# Content review in the AI;DR news algorithm (apps/web/ALGORITHM.md "Review
+# agent"). It reviews the edition the pipeline just wrote: English summaries,
+# Vietnamese title and summary, and ranking notes. It is not a code review
+# and it does not review pull requests.
 #
-# 18:10 UTC is 01:10 in Asia/Ho_Chi_Minh: the day it reviews (yesterday,
-# ICT) closed at 17:00 UTC, so its story set and TL;DR no longer change, and
-# the last ingest of that day has finished. Telegram and email for that day
-# went out at 08:00 ICT, so fixes reach the site, the apps and the archive.
+# The news Worker starts this after a real run finishes, at most once every
+# 6 hours, and passes the ICT day that run wrote. workflow_dispatch can start
+# it by hand. ingest.yml only POSTs /api/admin/ingest and does not start this.
+#
+# An add-on: nothing depends on it. Off until the repository variable
+# CLAUDE_AGENT_ENABLED is "true". The job exchanges a GitHub OIDC token for a
+# short-lived Anthropic access token. A local run with no credential prints
+# "skipped: no key" and exits 0. A failed run is red here and changes nothing
+# else.
 #
 # This repository is public, so its Actions logs are too: the script prints
 # only ids, counts, tool names and cost. The report is stored in D1 and read
 # in /data (admin). No artifact is uploaded: artifacts of a public repository
 # can be downloaded by any signed-in GitHub user.
 on:
-  schedule:
-    - cron: "10 18 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -27,7 +28,7 @@ on:
         options: [propose, apply]
         default: propose
       date:
-        description: Day to review, YYYY-MM-DD (default yesterday, Asia/Ho_Chi_Minh)
+        description: Day to review, YYYY-MM-DD. The news run passes the ICT day it just wrote. Empty reviews yesterday in Asia/Ho_Chi_Minh.
         required: false
 
 concurrency:
