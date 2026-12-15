@@ -217,7 +217,7 @@ function chromeSharePreview(request: Request): Response {
     status: 200,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "public, max-age=300",
+      "Cache-Control": "private, no-store",
       "X-Robots-Tag": "noindex",
     },
   });
