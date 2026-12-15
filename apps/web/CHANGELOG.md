@@ -1,5 +1,106 @@
 # Changelog
 
+## [0.1.24](https://github.com/duyet/aidr/compare/web-v0.1.23...web-v0.1.24) (2026-12-14)
+
+
+### ✨ Features
+
+* **agent:** print the cluster gate tally in agent audit ([008c155](https://github.com/duyet/aidr/commit/008c15574f18f98cb17bff43a7ed232496e74de9))
+* **analytics:** add the explain_feedback iOS event ([75fcede](https://github.com/duyet/aidr/commit/75fcede4864520da83187e81d40a2d0f8db1f8a0))
+* **analytics:** add the interview and taste_signal iOS events ([18cf1f1](https://github.com/duyet/aidr/commit/18cf1f16ff71766a1a96b6ca1a9d95aa668d7a63))
+* **analytics:** add timeline_switch and the paper and models notify kinds ([2ba4394](https://github.com/duyet/aidr/commit/2ba4394aff388e9ffecdc76b0d6c095f9a9cab57))
+* **ios,web:** model detail logos on link pills, related thumbnails, compare filter ([22c727b](https://github.com/duyet/aidr/commit/22c727b99bad82d56bf6e4b39019b5e3032b4747))
+* **ios,web:** related news on a paper shows each story's thumbnail ([8551c9b](https://github.com/duyet/aidr/commit/8551c9b11df3e64431c4182469d7b1878509b97d))
+* **ios:** sync reader prefs with the signed-in account ([5823444](https://github.com/duyet/aidr/commit/58234442dda8a0235431e4c695a73437a8d45220))
+* **review:** add the Explain review script and skill ([521ad1f](https://github.com/duyet/aidr/commit/521ad1fe675a53c79bf86380a8cc44b8c366b19a))
+* **summary-lengths:** repair summaries from reader reports ([b568f28](https://github.com/duyet/aidr/commit/b568f284864ceedc3c7b53d4d56c2e4214799d9c))
+* **web,ios:** show entity logos inline before story tags ([8a653a8](https://github.com/duyet/aidr/commit/8a653a88c309f9d1cf0e5f899c6a439492f1694d))
+* **web:** add an idempotent PUT and GET /api/votes route ([9936c58](https://github.com/duyet/aidr/commit/9936c5805f7505f183b46d184142cf37359c9726))
+* **web:** benchmark pages, compare view and score charts ([98cd415](https://github.com/duyet/aidr/commit/98cd415e4daa0cc2c2b84368ada2d72f5a0b2de1))
+* **web:** check every Vietnamese deck string and the deck's voice ([d27609d](https://github.com/duyet/aidr/commit/d27609d3be1b9043d7cb577bc9083b8e1e55e17c))
+* **web:** color the topic picker chips ([9d8b363](https://github.com/duyet/aidr/commit/9d8b363fca171650f532adf5ce76ec61da352d96))
+* **web:** comma-separated API key chains with automatic fallback ([62636b9](https://github.com/duyet/aidr/commit/62636b9968b1520b9359a586a469764237cde6d6))
+* **web:** daily Claude review run on GitHub Actions ([ff7a728](https://github.com/duyet/aidr/commit/ff7a7285149ed7ec9094a649b382b47d2342f100))
+* **web:** dry-run the paper-deck step against a read-only D1 copy ([7c47805](https://github.com/duyet/aidr/commit/7c478056fe09e11a03887781e826237a24f616d7))
+* **web:** every paper on /papers opens with its diagram ([165c6be](https://github.com/duyet/aidr/commit/165c6be2e640b6bdc448d02b10260e1558f75cda))
+* **web:** fill model context windows and prices from OpenRouter, AnyRouter and Hugging Face configs ([ed32e4f](https://github.com/duyet/aidr/commit/ed32e4f7341a99818fa3cd800049d71e63e72a40))
+* **web:** filter the Models listing by lab, weights, context and size ([a1876f7](https://github.com/duyet/aidr/commit/a1876f70fe90302906fdd33bf7a008af621aaf31))
+* **web:** gather a source dossier for each trending paper ([fbed460](https://github.com/duyet/aidr/commit/fbed460159182bd6ec5bf18a3280e09645a17e85))
+* **web:** let readers pick a summary length ([beb5029](https://github.com/duyet/aidr/commit/beb502933d5e06497baaea3da62abffeddc8761b))
+* **web:** link each model to its official release post ([724f415](https://github.com/duyet/aidr/commit/724f41528af43168e74d4bb954457b92e5a8ad45))
+* **web:** make the header logo and timeline label one dropdown trigger ([2f6643e](https://github.com/duyet/aidr/commit/2f6643e5b5967b8b4596d75bee08bae857ffcc29))
+* **web:** model pages, a lean Models listing and a context filter ([e7fc075](https://github.com/duyet/aidr/commit/e7fc075d571ad302ec0061fbc7363d6be82143e1))
+* **web:** paper deck types, parseDeck and deck generation script ([7ce7ee4](https://github.com/duyet/aidr/commit/7ce7ee4008f4d86868f13ee3bca65a8847ec9c26))
+* **web:** paper decks read the full text on a free-first chain ([43f9eb0](https://github.com/duyet/aidr/commit/43f9eb05743bd22a5d5dea18ad0a2f1888aed287))
+* **web:** paper trend replay script and 90-day replay output ([163cefb](https://github.com/duyet/aidr/commit/163cefbf366efcab77c5557e4b73f1a71cf9c281))
+* **web:** parse System One answers at the boundary and keep the call's cost ([7f4174d](https://github.com/duyet/aidr/commit/7f4174d51e82db849fe3588a91dc1998488a5782))
+* **web:** pure paper trend score with unit tests ([de3bdd7](https://github.com/duyet/aidr/commit/de3bdd7f21f7a527eed389201630fd2dfdd550f6))
+* **web:** report a problem sheet, Useful? pair and rating events ([c58889c](https://github.com/duyet/aidr/commit/c58889c94c8a6f9a741021989dc4303f89299862))
+* **web:** require sign-in for older days in the list layouts ([cd58d74](https://github.com/duyet/aidr/commit/cd58d741d4f719fb09a8e21f5f02d10011dd27b8))
+* **web:** review agent fix registry, runs and scoped MCP tools ([346e36b](https://github.com/duyet/aidr/commit/346e36b57de73f1e7c0dcf6d772602790f43e0d2))
+* **web:** review agent runs and fixes in the admin panel ([c828b10](https://github.com/duyet/aidr/commit/c828b10f603c7229cf8c49adb73677153e4fd935))
+* **web:** save each paper's trend rank once a day ([ebf4830](https://github.com/duyet/aidr/commit/ebf48309abd7172f19de293a482d826ca87f4580))
+* **web:** shadow eval of Drex Max v2 against the stored scorer decisions ([e81031c](https://github.com/duyet/aidr/commit/e81031ca8d7cd3f130b0933426a4813c7ff593d0))
+* **web:** show a thumbnail on every paper card and page ([8e74aee](https://github.com/duyet/aidr/commit/8e74aee1c0abd6512653da73fc8f0e5783a39ac2))
+* **web:** store a thumbnail for every paper ([7d921c9](https://github.com/duyet/aidr/commit/7d921c97effb57be0dfe9a10ff8e254cd58ae71d))
+* **web:** store aggregator key sources and drop their share cards ([efdd283](https://github.com/duyet/aidr/commit/efdd28399ae71dca13558e049a87fbcb0023437d))
+* **web:** store model benchmark scores from Epoch AI, Artificial Analysis and cards ([126d0e0](https://github.com/duyet/aidr/commit/126d0e004bee02c0a79215f09b1ab62626e0486b))
+* **web:** translate paper decks as a string map and measure unit 1 ([b7d7695](https://github.com/duyet/aidr/commit/b7d7695c8f78c0e5a5c6b8b49acf65159ccb0fd9))
+* **web:** typed content tags for ranking, trends and filters ([b02f207](https://github.com/duyet/aidr/commit/b02f207657020ab7bec2d028560e44ee539e2258))
+* **web:** write paper decks in the ingest run ([62b2782](https://github.com/duyet/aidr/commit/62b2782bd03838cddd3589563f708cc5c845b299))
+
+
+### 🐛 Bug Fixes
+
+* **deps:** update dependency fflate to ^0.8.0 ([#1356](https://github.com/duyet/aidr/issues/1356)) ([8616e9e](https://github.com/duyet/aidr/commit/8616e9e20411a6d8df4d9d8420d7fe75d59ffc8f))
+* **unmerge:** point the eed67d86 pair of the 790 fixture at its live story ([9f814ef](https://github.com/duyet/aidr/commit/9f814efdeffa5f6de92b0ee0e0626aa07a64a01a))
+* **web:** classify the benchmark and compare routes for the edge cache ([4c014d0](https://github.com/duyet/aidr/commit/4c014d0cf6d2439a0aaf1650254dbbd7455707e9))
+* **web:** count only news, blog and social stories in the paper trend score ([08d8f1f](https://github.com/duyet/aidr/commit/08d8f1fc104741283276d5ae4c15a26ad93504be))
+* **web:** count the summary length chunk in the bundle budget ([ff5a179](https://github.com/duyet/aidr/commit/ff5a179fed1c2f36b3830a620a4afa6db7732aa9))
+* **web:** drop static story pages and cached HTML rendered by older story page code ([67c33aa](https://github.com/duyet/aidr/commit/67c33aa6dc0481d9ae9d136e453192ff3f77971a))
+* **web:** give the TL;DR chain three models from two providers ([54e7c5d](https://github.com/duyet/aidr/commit/54e7c5d37f7573a49f413c8a30a47d54df380815))
+* **web:** give the Vietnamese deck retry its own note ([e75c5b6](https://github.com/duyet/aidr/commit/e75c5b66961fb0739bf94a2051464da86973d7d3))
+* **web:** keep fixtures out of Biome, name every author, index the paper window ([ed71509](https://github.com/duyet/aidr/commit/ed715090cdc5379979616cbc05057dd65b397086))
+* **web:** keep model_releases.benchmarks through the 0105 deploy ([12d8b0d](https://github.com/duyet/aidr/commit/12d8b0d1fcc98f48379b2188a11374d599a18a57))
+* **web:** keep Models filter terms in English, read tasks as words ([5ce7abd](https://github.com/duyet/aidr/commit/5ce7abdc143a3484cddc6aec7ab23dd9d005fcc3))
+* **web:** keep stored marketbrief sources when the detail fetch is skipped ([23d0a76](https://github.com/duyet/aidr/commit/23d0a76b2aa413e9821294635837681a3f0dd681))
+* **web:** keep the deck voice gate to Vietnamese and word the token cap as a start gate ([b48ec1b](https://github.com/duyet/aidr/commit/b48ec1b03b251f240577c00f50aa6787c775c4cc))
+* **web:** keep the paper thumbnail width to its caller ([a0571fd](https://github.com/duyet/aidr/commit/a0571fd567690a8db97131f8dce1f11319e11cce))
+* **web:** lift the story thumbnail to the title row and keep source chips on one row ([f34a47b](https://github.com/duyet/aidr/commit/f34a47b1c3d7c0cc5688a96e827910308fb84c3f))
+* **web:** pick the paper of the day from earlier days over a weekend ([2330a60](https://github.com/duyet/aidr/commit/2330a60106c1a16766b5d77845d4067455c620cd))
+* **web:** raise the bundle budget for the model page chunk and topic chip colors ([03ff66b](https://github.com/duyet/aidr/commit/03ff66b6f93cffa2e37bf2d94761f50e0e226af7))
+* **web:** raise the CSS budget for the papers figures ([4ba7ff4](https://github.com/duyet/aidr/commit/4ba7ff452f4af47117b31ce4b3134e966456a379))
+* **web:** read prices from OpenRouter only and add the algorithm entry for model specs ([5410d28](https://github.com/duyet/aidr/commit/5410d289088a7e888cff25b7645e6885a22fcc77))
+* **web:** restore the release-please marker on the extension version ([c701c2f](https://github.com/duyet/aidr/commit/c701c2ff454bc878256ad71925b964cb778cf753))
+* **web:** retry a paper with missing copy after one hour, not six ([9c8a86b](https://github.com/duyet/aidr/commit/9c8a86bbcce53e4902d886f57e2fc2be744ba0cf))
+* **web:** review run logs MCP status and records an API error as a failure ([d076ce6](https://github.com/duyet/aidr/commit/d076ce6a0808c6d739411b9281d5a5c20ce20a9c))
+* **web:** run paper decks on gpt-6-luna with gpt-5.6-luna behind it ([d56a680](https://github.com/duyet/aidr/commit/d56a680edb9301339631706920988cef56abe6a8))
+* **web:** serve a paper figure when Cloudflare Images cannot draw it ([9d23a78](https://github.com/duyet/aidr/commit/9d23a781fd8e2ee4f48183222369e1643e523f7a))
+* **web:** serve the stored English translation of Vietnamese-source stories ([0bdd042](https://github.com/duyet/aidr/commit/0bdd04262fccd2619e7f5e930e426dd7024f5a1c))
+* **web:** show no English summary for a story marked as having no text ([1a2903c](https://github.com/duyet/aidr/commit/1a2903c87e11ee3805c2db55e1087e097ded9d21))
+* **web:** size slides to the tallest one in view and lead a deck-less pick with its thumbnail ([85a016c](https://github.com/duyet/aidr/commit/85a016c67e59b54980ae3b4f339c9a0b2b7b91ac))
+* **web:** state a paper's lead in points and in the page's number format ([503a4be](https://github.com/duyet/aidr/commit/503a4be03e32ccda220351323100eb2cca7e8e1e))
+* **web:** store each static-page asset list once in the manifest ([29a653a](https://github.com/duyet/aidr/commit/29a653abd719c913e3037ccd560abea828011098))
+* **web:** tag MiniMax and other lab ids in changelog model filters ([f82e52a](https://github.com/duyet/aidr/commit/f82e52af0bee3ad4f9cc5b8959a3ce5199c7c32e))
+
+
+### ⚡ Performance
+
+* **web:** cache Clerk scripts pinned to an exact version ([216cfea](https://github.com/duyet/aidr/commit/216cfeaccf22fa44ab709ac40059d27420c72f8e))
+* **web:** let the zone cache keep a failed thumbnail resize for 6 hours ([a322e33](https://github.com/duyet/aidr/commit/a322e33bb525d3ba41ea99d351b36359040e1da9))
+* **web:** look models up in the catalogs once a day ([2d1d7eb](https://github.com/duyet/aidr/commit/2d1d7ebab381aa15e8693c99837ba357be47ee8a))
+* **web:** seed a source row only when the catalog differs ([a687316](https://github.com/duyet/aidr/commit/a687316dc81ea034e90f4db5ea8fcfea561532fe))
+* **web:** turn on Smart Placement for the aidr Worker ([ba106ac](https://github.com/duyet/aidr/commit/ba106ac8b03b92bb20aaef75691201f36e7966d3))
+* **web:** upsert a model release only when a fact changed ([60bf750](https://github.com/duyet/aidr/commit/60bf750d3fed91ce3340c6bf9b89ec9e51c5e092))
+* **web:** write a related row only when it stays in the top 8 ([d5de7b6](https://github.com/duyet/aidr/commit/d5de7b6f3f2be19d3a1c8b687db40d91ca35cf74))
+
+
+### ♻️ Refactoring
+
+* **admin:** parse Clerk session claims instead of casting ([96805eb](https://github.com/duyet/aidr/commit/96805ebed50bd872925f1cc68b2a2a511ee9dc55))
+* **web:** read only the version 2 static-page manifest ([e9ed080](https://github.com/duyet/aidr/commit/e9ed0803c1a027abfee335141948559b0d369bc8))
+* **web:** split FeedItem into full and collapsed shapes ([dd7e016](https://github.com/duyet/aidr/commit/dd7e01616d7aed408f59701d5928866b514b665b))
+
 ## [0.1.23](https://github.com/duyet/aidr/compare/web-v0.1.22...web-v0.1.23) (2026-12-14)
 
 
