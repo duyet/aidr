@@ -465,8 +465,9 @@ private struct StoryContent: View {
     VStack(alignment: .leading, spacing: 0) {
       slimLine.padding(.bottom, Spacing.md)
       StoryHeader(
-        item: item, isComplete: isComplete, fetchedAt: fetchedAt, isOffline: isOffline, lang: lang, textLang: textLang)
-      StorySummary(item: item, isComplete: isComplete, lang: textLang)
+        item: item, isComplete: isComplete, fetchedAt: fetchedAt, isOffline: isOffline, lang: lang,
+        textLang: textLang, selectable: !scroll.dragging)
+      StorySummary(item: item, isComplete: isComplete, lang: textLang, selectable: !scroll.dragging)
       if !item.tags.isEmpty { StoryTags(tags: item.tags).padding(.bottom, Spacing.md) }
       actions
       StoryReadNext(currentID: item.id, lang: lang, ids: $readNext)

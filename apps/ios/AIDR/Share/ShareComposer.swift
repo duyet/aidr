@@ -18,6 +18,7 @@ struct ShareComposer: View {
   @State private var renderedPreview: UIImage?
   @State private var mode = Mode.style
   @State private var editing = false
+  @State private var tuning = false
   @State private var annotations = ShareAnnotations()
   @State private var ink = ShareInk.red
   @State private var penWidth = 0.012
@@ -175,8 +176,10 @@ struct ShareComposer: View {
       ) {
         Label(lang == .vi ? "Chia sẻ" : "Share", systemImage: "square.and.arrow.up")
           .font(.inter(15, .semibold, relativeTo: .body))
+          .foregroundStyle(Palette.signalInk)
           .frame(maxWidth: .infinity, minHeight: 36)
       }
+      .tint(Palette.signal)
       .aidrGlassButton(prominent: true)
       .accessibilityIdentifier("share-send")
     } else {
@@ -242,17 +245,30 @@ struct ShareComposer: View {
         .onAppear { proxy.scrollTo(style.background, anchor: .center) }
       }
 
-      HStack(spacing: Spacing.lg) {
-        slider(lang == .vi ? "Lề" : "Padding", value: $style.padding, range: ShareCardStyle.paddingRange)
-        slider(lang == .vi ? "Bo góc" : "Radius", value: $style.cornerRadius, range: ShareCardStyle.radiusRange)
-        slider(lang == .vi ? "Bóng" : "Shadow", value: $style.shadow, range: ShareCardStyle.shadowRange)
+      Button {
+        withAnimation(Motion.quick) { tuning.toggle() }
+      } label: {
+        Text(lang == .vi ? (tuning ? "Ẩn chỉnh" : "Chỉnh") : (tuning ? "Hide adjustments" : "Adjust"))
+          .font(.inter(14, .semibold, relativeTo: .subheadline))
+          .foregroundStyle(Palette.foreground)
+          .frame(maxWidth: .infinity, minHeight: 36)
       }
+      .aidrGlassButton()
+      .accessibilityIdentifier("share-adjust")
 
-      HStack(spacing: Spacing.lg) {
-        slider(lang == .vi ? "Cỡ tiêu đề" : "Heading size", value: $style.headlineScale, range: ShareCardStyle.textScaleRange)
-          .accessibilityIdentifier("share-headline-size")
-        slider(lang == .vi ? "Cỡ nội dung" : "Text size", value: $style.summaryScale, range: ShareCardStyle.textScaleRange)
-          .accessibilityIdentifier("share-summary-size")
+      if tuning {
+        HStack(spacing: Spacing.lg) {
+          slider(lang == .vi ? "Lề" : "Padding", value: $style.padding, range: ShareCardStyle.paddingRange)
+          slider(lang == .vi ? "Bo góc" : "Radius", value: $style.cornerRadius, range: ShareCardStyle.radiusRange)
+          slider(lang == .vi ? "Bóng" : "Shadow", value: $style.shadow, range: ShareCardStyle.shadowRange)
+        }
+
+        HStack(spacing: Spacing.lg) {
+          slider(lang == .vi ? "Cỡ tiêu đề" : "Heading size", value: $style.headlineScale, range: ShareCardStyle.textScaleRange)
+            .accessibilityIdentifier("share-headline-size")
+          slider(lang == .vi ? "Cỡ nội dung" : "Text size", value: $style.summaryScale, range: ShareCardStyle.textScaleRange)
+            .accessibilityIdentifier("share-summary-size")
+        }
       }
     }
   }
@@ -278,8 +294,7 @@ struct ShareComposer: View {
         .font(.inter(13, .semibold, relativeTo: .footnote))
         .foregroundStyle(Palette.foreground)
         .frame(maxWidth: .infinity, minHeight: 36)
-        .background(selected ? Palette.muted : Color.clear, in: Capsule())
-        .overlay(Capsule().strokeBorder(selected ? Palette.foreground : Palette.border, lineWidth: selected ? 1.5 : 1))
+        .aidrGlass(selected ? .regularInteractive : .regular, in: Capsule())
     }
     .buttonStyle(.plain)
     .accessibilityAddTraits(selected ? .isSelected : [])

@@ -143,7 +143,7 @@ struct StoryActions: View {
 
   private var moreMenu: some View {
     Menu {
-      if let modelReleaseID {
+      if let modelReleaseID, let opener {
         Button {
           opener.open(.modelRelease(id: modelReleaseID))
         } label: {

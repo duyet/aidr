@@ -60,7 +60,7 @@ struct BriefPictureKindTests {
         id: "post", kind: "source", label: "@ada", host: "x.com", quote: nil,
         url: URL(string: "https://x.com/ada/status/1234567890"))
     ]
-    #expect(story.imageHost == "x.com/ada/status/1234567890")
+    #expect(story.imageHost == "x.com/ada")
   }
 
   @Test func theShareLinkIsTheStoryPermalink() throws {

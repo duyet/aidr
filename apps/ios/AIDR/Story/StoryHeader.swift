@@ -8,6 +8,7 @@ struct StoryHeader: View {
   let isOffline: Bool
   let lang: Lang
   let textLang: Lang
+  var selectable = true
 
   private var headline: StoryHeadline? { StoryDetail.headline(item, lang: textLang) }
 
@@ -53,7 +54,7 @@ struct StoryHeader: View {
       .tracking(-0.8)
       .lineSpacing(1)
       .fixedSize(horizontal: false, vertical: true)
-      .textSelection(.enabled)
+      .textSelection(selectable ? .enabled : .disabled)
       .accessibilityAddTraits(.isHeader)
       .accessibilityIdentifier("story-headline")
       .padding(.bottom, Spacing.md)

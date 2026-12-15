@@ -205,13 +205,11 @@ public enum StoryDetail {
     return host == "x.com" || host == "twitter.com"
   }
 
-  /// A picture on a CDN is credited to the post it belongs to (`x.com/name/status/id`), not the CDN host.
+  /// A picture on a CDN is credited to the account (`x.com/name`), not the CDN host or the status id.
   public static func creditLabel(_ url: URL?) -> String? {
     guard let url, let host = publisherHost(url), !isImageCDN(host) else { return nil }
     let parts = url.path.split(separator: "/").map(String.init)
     if (host == "x.com" || host == "twitter.com"), let name = parts.first, !name.isEmpty {
-      if parts.count >= 3, parts[1] == "status" { return "\(host)/\(name)/status/\(parts[2])" }
-      if parts.count >= 2 { return "\(host)/\(name)/\(parts[1])" }
       return "\(host)/\(name)"
     }
     return host

@@ -5,6 +5,7 @@ struct StorySummary: View {
   let item: Item
   let isComplete: Bool
   let lang: Lang
+  var selectable = true
 
   private var paragraphs: [String] { StoryDetail.summary(item, lang: lang) }
 
@@ -24,7 +25,7 @@ struct StorySummary: View {
           )
           .lineSpacing(8)
           .fixedSize(horizontal: false, vertical: true)
-          .textSelection(.enabled)
+          .textSelection(selectable ? .enabled : .disabled)
         }
       } else if !isComplete {
         ProgressView()
