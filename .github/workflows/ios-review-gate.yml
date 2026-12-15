@@ -1,0 +1,51 @@
+name: ios-review-gate
+
+# After a TestFlight build is with testers, wait 30 minutes. If no tester
+# feedback arrives in that window, submit that version for App Store review.
+# A note or a crash holds it. A version already with Apple is left alone and
+# the next run tries again. The check is every 15 minutes, so a quiet build
+# is submitted between 30 and 45 minutes after the TestFlight run finishes.
+#
+#   gh workflow run ios-review-gate.yml --ref master
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ios-review-gate
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Gate tests
+        run: node --test scripts/testflight-review-gate.test.mjs
+
+      - name: Submit when the quiet period is over
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_REVIEW_CONTACT_FIRST_NAME: ${{ secrets.ASC_REVIEW_CONTACT_FIRST_NAME || secrets.ASC_CONTACT_FIRST }}
+          ASC_REVIEW_CONTACT_LAST_NAME: ${{ secrets.ASC_REVIEW_CONTACT_LAST_NAME || secrets.ASC_CONTACT_LAST }}
+          ASC_REVIEW_CONTACT_EMAIL: ${{ secrets.ASC_REVIEW_CONTACT_EMAIL || secrets.ASC_CONTACT_EMAIL }}
+          ASC_REVIEW_CONTACT_PHONE: ${{ secrets.ASC_REVIEW_CONTACT_PHONE || secrets.ASC_CONTACT_PHONE }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/testflight-review-gate.mjs

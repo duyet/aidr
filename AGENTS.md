@@ -39,6 +39,7 @@ pnpm dev                                # http://localhost:3014
 - Add a migration to `apps/web/migrations` with the next number. `check:migration-order` and the deploy gate refuse a gap or a duplicate.
 - Never merge release-please PRs for the website, the extension or email (`chore(web):`, `chore(extension):`, `chore(email):`, `chore(main): release`). A human does.
 - The iOS release is the exception: merge `chore(ios): release 0.1.x` when master has a feature or fix a tester would notice since the last `ios-v*` tag and iOS CI for it is green. Skip one that is only CI, chores or docs.
+- After TestFlight, `.github/workflows/ios-review-gate.yml` waits 30 minutes. No tester feedback in that window submits the build for App Store review. Feedback, or a version already with Apple, holds it. The check runs every 15 minutes.
 - After user-visible website changes ship, run the `aidr-release` flow: release page plus release film (Opus).
 - English and Vietnamese columns never fall back to each other (`worker/digest/edition.ts`). The one exception is `/changelog`, its feed and its OG image: English only for every reader (owner decision).
 - A change to ranking, scoring, clustering, prompts or a model chain (`*_MODEL` in `apps/web/wrangler.toml`, `worker/llm`) adds an EN and VI entry to `apps/web/src/content/releases/algorithm.ts` in the same PR.

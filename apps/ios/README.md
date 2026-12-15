@@ -30,6 +30,8 @@ Signing in is optional. Every screen works signed out. Settings, Privacy holds D
 
 A tagged release uploads, not every master push. release-please keeps the app on its own config (`.github/release-please-ios.json`) and manifest, apart from `web-v*`, `aidr-v*` and `email-v*`, and the app stays on 0.1.x. Merging `chore(ios): release 0.1.x` tags `ios-v0.1.x`, writes `apps/ios/CHANGELOG.md` and dispatches `ios.yml` on the tag. Its `testflight` job archives, signs, uploads and files the build with testers, and opens one `[testflight-upload <build>] <tag> did not land` issue when the build is missing or rejected. Beta App Review is submitted only when the GitHub secret `ASC_CONTACT_PHONE` is set in international form. The number stays out of git. Push Notifications is enabled on the App ID, and the app registers no device token yet.
 
+Once that build is with testers, `ios-review-gate.yml` waits 30 minutes. If no tester note or crash arrives in that window, it submits the version for App Store review. Feedback, or a version already in review, holds the submission and the next check (every 15 minutes) tries again. A missing editable version is created from `AppStore/` first (`asc-listing.mjs --apply`), then submitted.
+
 One-time setup, by the owner:
 
 1. Join the Apple Developer Program as an individual with a two-factor Apple ID.

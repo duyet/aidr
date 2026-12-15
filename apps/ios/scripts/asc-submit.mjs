@@ -1,6 +1,7 @@
 // Submits the App Store version of AI;DR for review with the newest VALID build
-// of its version string. Opt-in: asc-listing.mjs --submit calls this, nothing
-// else does. It never answers a declaration, agreement, export compliance, age
+// of its version string. Opt-in: asc-listing.mjs --submit calls this, and
+// ios-review-gate.yml calls it after a TestFlight build has been quiet for
+// 30 minutes. It never answers a declaration, agreement, export compliance, age
 // rating or trader question, never changes the price and never cancels a
 // submission: anything it cannot do on its own is a BLOCKED line and a non-zero
 // exit, with App Store Connect's own words.
