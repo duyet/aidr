@@ -51,7 +51,7 @@ private struct StoryPeek: ViewModifier {
     if let keyword = ContentClient.live.cachedStory(id)?.value.tags.first {
       Button {
         if let opener {
-          opener.push(.search(query: "#\(keyword)"))
+          opener.open(.search(query: "#\(keyword)"))
         } else {
           appState.searchRequest = SearchRequest(query: "#\(keyword)")
         }

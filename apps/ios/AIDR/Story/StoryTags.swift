@@ -13,7 +13,7 @@ struct StoryTags: View {
       ForEach(tags, id: \.self) { tag in
         Button {
           if let opener {
-            opener.push(.search(query: "#\(tag)"))
+            opener.open(.search(query: "#\(tag)"))
           } else {
             appState.searchRequest = SearchRequest(query: "#\(tag)")
           }

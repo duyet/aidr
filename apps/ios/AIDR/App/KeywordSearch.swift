@@ -82,7 +82,7 @@ private struct KeywordSearchMenu: ViewModifier {
 
   private func search(_ query: String) {
     if let opener {
-      opener.push(.search(query: query))
+      opener.open(.search(query: query))
     } else {
       appState.searchRequest = SearchRequest(query: query)
     }
