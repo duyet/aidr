@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.43](https://github.com/duyet/aidr/compare/ios-v0.1.42...ios-v0.1.43) (2026-12-15)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** address the latest TestFlight notes ([7c167bc](https://github.com/duyet/aidr/commit/7c167bcff3304dd13c93e98a7b073c1fe1299155))
+
 ## [0.1.42](https://github.com/duyet/aidr/compare/ios-v0.1.41...ios-v0.1.42) (2026-12-15)
 
 
