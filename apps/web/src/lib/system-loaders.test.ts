@@ -421,6 +421,13 @@ describe("loadSystemLlm", () => {
         tokens: 120,
       },
     ]);
+    expect(r.claude).toEqual({
+      runs: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      costUsd: 0,
+      model: null,
+    });
     expect(r.tokens).toEqual({
       total: 900,
       avgPerItem: 12,
@@ -431,7 +438,9 @@ describe("loadSystemLlm", () => {
     });
     expect(batches).toHaveLength(1);
     expect(batches[0]).toHaveLength(5);
-    expect(directAlls).toEqual([]);
+    expect(directAlls.some((sql) => sql.includes("FROM agent_runs"))).toBe(
+      true
+    );
     expect(r.windowDays).toBe(q.LLM_WINDOW_DAYS);
     expect(q.LLM_WINDOW_DAYS).toBe(7);
     expect(batches[0]?.join(" ")).toContain(`- ${r.windowDays} * 86400`);

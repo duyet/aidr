@@ -916,11 +916,62 @@ export async function loadRunAttempts(
   return { attempts, status: "ready", truncated };
 }
 
+export interface ClaudeReviewUsage {
+  runs: number;
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
+  model: string | null;
+}
+
 export interface SystemLlm {
   windowDays: number;
   llmCallsPerDay: LlmDayTaskCount[];
   llmTokensByModel: LlmDayModelCount[];
   tokens: { total: number; avgPerItem: number; perDay: DayCount[] };
+  /** Edition review on Claude. Separate from ingest llm_calls. */
+  claude: ClaudeReviewUsage;
+}
+
+async function loadClaudeReviewUsage(db: DbReader): Promise<ClaudeReviewUsage> {
+  const empty: ClaudeReviewUsage = {
+    runs: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+    costUsd: 0,
+    model: null,
+  };
+  try {
+    const { results } = await db
+      .prepare(
+        `SELECT model, input_tokens, output_tokens, cost_usd, status
+         FROM agent_runs
+         WHERE started_at >= (unixepoch('now') - ${LLM_WINDOW_DAYS} * 86400) * 1000
+         ORDER BY started_at DESC
+         LIMIT 60`
+      )
+      .all<{
+        model: string | null;
+        input_tokens: number | null;
+        output_tokens: number | null;
+        cost_usd: number | null;
+        status: string;
+      }>();
+    const rows = results ?? [];
+    const done = rows.filter((row) => row.status === "done");
+    return {
+      runs: done.length,
+      inputTokens: done.reduce((sum, row) => sum + (row.input_tokens ?? 0), 0),
+      outputTokens: done.reduce(
+        (sum, row) => sum + (row.output_tokens ?? 0),
+        0
+      ),
+      costUsd: done.reduce((sum, row) => sum + (row.cost_usd ?? 0), 0),
+      model: rows[0]?.model ?? null,
+    };
+  } catch {
+    return empty;
+  }
 }
 
 export async function loadSystemLlm(db: DbReader): Promise<SystemLlm> {
@@ -958,6 +1009,7 @@ export async function loadSystemLlm(db: DbReader): Promise<SystemLlm> {
         tokenPerDayRes
       ).map((r) => ({ date: r.date, count: r.count ?? 0 })),
     },
+    claude: await loadClaudeReviewUsage(db),
   };
 }
 

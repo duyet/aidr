@@ -177,6 +177,10 @@ export function AlgoTab() {
               ["Rank", "importance × quality × freshness × engagement"],
               ["Digest", "TL;DR snapshot + per-subscriber email"],
               ["Notify", "Telegram digest + exceptional trending posts"],
+              [
+                "Review",
+                "Claude checks the closed edition. Usage is on the LLM tab",
+              ],
             ].map(([step, detail]) => (
               <li key={step} className="flex gap-2">
                 <span className="font-medium text-foreground">{step}</span>
@@ -206,7 +210,10 @@ export function AlgoTab() {
             </li>
             <li>
               <span className="font-medium text-foreground">Review</span> —
-              suggestions & submissions judged at rating ≥ 0.6
+              suggestions and submissions judged at rating ≥ 0.6. After the day
+              closes, Claude reviews the edition. Its tokens and cost are on the
+              LLM tab. Audience analytics stay on the Audience tab and feed
+              ranking.
             </li>
             <li>
               <span className="font-medium text-foreground">Flood gate</span> —

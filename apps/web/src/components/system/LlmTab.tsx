@@ -1,6 +1,7 @@
 import { Skeleton, TabsContent } from "@aidr/ui";
 import { anyrouterModelUrl } from "../../lib/anyrouter";
-import type { ModelChains } from "../../lib/system-queries";
+import { formatTokens } from "../../lib/format";
+import type { ModelChains, SystemLlm } from "../../lib/system-queries";
 import { useSystemData } from "../../lib/use-system-stats";
 import { CardData } from "./CardData";
 import { ChartCard } from "./ChartCard";
@@ -67,11 +68,58 @@ function JevDecisionsCard() {
   );
 }
 
+function ClaudeReviewCard() {
+  const state = useSystemData<SystemLlm>(API.llm);
+  const days = state.data ? `Last ${state.data.windowDays} days` : "Recent";
+  return (
+    <ChartCard
+      title="Claude review"
+      subtitle={`${days}. The edition review after rank and translation. Ingest models are the chart above.`}
+      className="md:col-span-2"
+    >
+      <CardData state={state} skeleton={<Skeleton className="h-20 w-full" />}>
+        {(d) => (
+          <div className="space-y-1.5 text-xs leading-relaxed text-muted-foreground">
+            <p>
+              <span className="font-mono text-foreground">{d.claude.runs}</span>{" "}
+              finished runs ·{" "}
+              <span className="font-mono text-foreground">
+                {formatTokens(d.claude.inputTokens)}
+              </span>{" "}
+              in ·{" "}
+              <span className="font-mono text-foreground">
+                {formatTokens(d.claude.outputTokens)}
+              </span>{" "}
+              out ·{" "}
+              <span className="font-mono text-foreground">
+                ${d.claude.costUsd.toFixed(2)}
+              </span>
+              {d.claude.model ? (
+                <>
+                  {" "}
+                  · <span className="font-mono">{d.claude.model}</span>
+                </>
+              ) : null}
+            </p>
+            <p>
+              Audience analytics, visitors and reads, are on the Audience tab.
+              Reads feed ranking. Claude then reviews that edition: facts,
+              sources, English, Vietnamese, rank notes, and thumbnails. The cost
+              here is that review, not the ingest token burn.
+            </p>
+          </div>
+        )}
+      </CardData>
+    </ChartCard>
+  );
+}
+
 export function LlmTab() {
   return (
     <TabsContent value="llm" className={TAB_PANEL}>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <TokenBurnCard />
+        <ClaudeReviewCard />
         <RankingCard />
         <JevDecisionsCard />
       </div>

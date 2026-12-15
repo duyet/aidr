@@ -4920,7 +4920,10 @@ tables or change when it fails. Code: `apps/web/scripts/claude-review.ts`,
   and puts their `Lessons` lines in the prompt. A lesson is memory for the
   next run. A line starting `DOC:` is a note to copy into the skill or
   `REVIEW.md` later. The review job does not commit, because a master commit
-  deploys the site. The environment holds only the Anthropic key. The admin token goes only into
+  deploys the site. Finished runs, tokens and cost for this window are on
+  `/data?tab=llm` (Claude review). That is separate from ingest `llm_calls`.
+  Audience analytics stay on `/data?tab=audience` and feed ranking. The
+  pipeline list on `/data?tab=algo` names this step after notify. The environment holds only the Anthropic key. The admin token goes only into
   the MCP server's headers, with `X-Aidr-Agent-Run: <run id>`. With that
   header `/api/mcp` lists and runs only the read tools, `preview_ranking`,
   `list_reader_reports` (notes removed: a reader's note never reaches a model),

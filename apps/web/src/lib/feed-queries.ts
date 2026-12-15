@@ -471,9 +471,10 @@ export async function getFeed(
 ): Promise<FeedResponse> {
   const detail = opts.detail ?? true;
   const queryText = opts.q?.trim().replace(/^#+/, "").replace(/[%_]/g, "");
-  // A text query, or an explicit history request, reads every published day.
-  // The recent window stays for the homepage feed, which does not pass either.
-  const history = Boolean(queryText) || opts.history === true;
+  // history=1, or a text query with no day count, reads every published day.
+  // A caller that passes days, including search_news, keeps that window.
+  const history =
+    opts.history === true || (Boolean(queryText) && opts.days == null);
   const days = opts.days ?? 3;
   const until = opts.before
     ? dayBoundsSec(opts.before).start
