@@ -14,11 +14,14 @@
  * AIDR_BASE_URL, GITHUB_RUN_ID.
  *
  * The model gets the aidr MCP tools the server allows a review session, plus
- * WebSearch and WebFetch. No shell, files or git. Actions logs on a public
- * repo are public, so this prints only ids, counts, tool names and cost;
- * the report goes to D1 through finish_agent_run.
+ * Bash, Read, Grep, Glob, WebSearch and WebFetch so it can follow the two
+ * content-review skills. Edit, Write and NotebookEdit are disallowed. Content
+ * changes stay on propose_fix and apply_fix. cwd is the repo root and
+ * settingSources is project, so those skills load from .claude/skills.
+ * Actions logs on a public repo are public, so this prints only ids, counts,
+ * tool names and cost; the report goes to D1 through finish_agent_run.
  */
-import { mkdtempSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,6 +37,11 @@ import {
   REVIEW_MAX_TURNS,
 } from "../worker/review-agent/run-config";
 import {
+  REVIEW_BUILTIN_TOOLS,
+  REVIEW_DISALLOWED_TOOLS,
+  REVIEW_SKILLS,
+} from "../worker/review-agent/session";
+import {
   AGENT_RUN_HEADER,
   AGENT_TOOL_NAMES,
 } from "../worker/review-agent/tools";
@@ -41,8 +49,12 @@ import {
 const PROMPT_PATH = fileURLToPath(
   new URL("../worker/review-agent/claude-review-prompt.md", import.meta.url)
 );
+/** apps/web/scripts, three levels up: the repo root. */
+const REPO_ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../.."
+);
 const MCP_NAME = "aidr";
-const WEB_TOOLS = ["WebSearch", "WebFetch"];
 
 async function main(): Promise<number> {
   const plan = planReviewRun(process.env, Date.now());
@@ -108,15 +120,18 @@ async function main(): Promise<number> {
     maxTurns: REVIEW_MAX_TURNS,
     maxBudgetUsd: REVIEW_MAX_BUDGET_USD,
     systemPrompt: readFileSync(PROMPT_PATH, "utf8"),
-    tools: WEB_TOOLS,
+    tools: [...REVIEW_BUILTIN_TOOLS],
     allowedTools: [
-      ...WEB_TOOLS,
+      ...REVIEW_BUILTIN_TOOLS,
       ...AGENT_TOOL_NAMES.map((name) => `mcp__${MCP_NAME}__${name}`),
     ],
+    disallowedTools: [...REVIEW_DISALLOWED_TOOLS],
     permissionMode: "dontAsk",
-    settingSources: [],
+    settingSources: ["project"],
+    skills: [...REVIEW_SKILLS],
+    strictMcpConfig: true,
     persistSession: false,
-    cwd: mkdtempSync(path.join(tmpdir(), "claude-review-")),
+    cwd: REPO_ROOT,
     mcpServers: {
       [MCP_NAME]: {
         type: "http",

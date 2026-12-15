@@ -7,7 +7,8 @@ name: Claude review
 #
 # The news Worker starts this after a real run finishes, at most once every
 # 6 hours, and passes the ICT day that run wrote. workflow_dispatch can start
-# it by hand. ingest.yml only POSTs /api/admin/ingest and does not start this.
+# it by hand for that day, or for up to 14 days ending on it. ingest.yml only
+# POSTs /api/admin/ingest and does not start this.
 #
 # An add-on: nothing depends on it. Off until the repository variable
 # CLAUDE_AGENT_ENABLED is "true". The job exchanges a GitHub OIDC token for a
@@ -30,6 +31,10 @@ on:
       date:
         description: Day to review, YYYY-MM-DD. The news run passes the ICT day it just wrote. Empty reviews yesterday in Asia/Ho_Chi_Minh.
         required: false
+      days:
+        description: How many days to review, ending on date (or today in Asia/Ho_Chi_Minh). Empty reviews that one day. An integer from 1 to 14.
+        required: false
+        type: string
 
 concurrency:
   group: claude-review
@@ -43,7 +48,8 @@ jobs:
   review:
     if: vars.CLAUDE_AGENT_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # One day stays at 30 minutes. A days value is that many runs.
+    timeout-minutes: ${{ inputs.days && 360 || 30 }}
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7
@@ -101,4 +107,32 @@ jobs:
           CLAUDE_AGENT_MODEL: ${{ vars.CLAUDE_AGENT_MODEL }}
           CLAUDE_AGENT_MODE: ${{ inputs.mode || vars.CLAUDE_AGENT_MODE || 'propose' }}
           CLAUDE_AGENT_DATE: ${{ inputs.date }}
-        run: pnpm --filter @aidr/web exec tsx scripts/claude-review.ts
+          REVIEW_DAYS: ${{ inputs.days }}
+        run: |
+          set -euo pipefail
+          if [ -z "${REVIEW_DAYS}" ]; then
+            pnpm --filter @aidr/web exec tsx scripts/claude-review.ts
+            exit 0
+          fi
+          case "${REVIEW_DAYS}" in
+            *[!0-9]*)
+              echo "days must be an integer from 1 to 14" >&2
+              exit 1
+              ;;
+          esac
+          days=$((10#${REVIEW_DAYS}))
+          if [ "${days}" -lt 1 ] || [ "${days}" -gt 14 ]; then
+            echo "days must be an integer from 1 to 14" >&2
+            exit 1
+          fi
+          end="${CLAUDE_AGENT_DATE}"
+          if [ -z "${end}" ]; then
+            end="$(TZ=Asia/Ho_Chi_Minh date +%Y-%m-%d)"
+          fi
+          i=$((days - 1))
+          while [ "${i}" -ge 0 ]; do
+            CLAUDE_AGENT_DATE="$(date -u -d "${end} - ${i} days" +%Y-%m-%d)"
+            export CLAUDE_AGENT_DATE
+            pnpm --filter @aidr/web exec tsx scripts/claude-review.ts
+            i=$((i - 1))
+          done
