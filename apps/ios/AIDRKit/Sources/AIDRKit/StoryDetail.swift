@@ -194,6 +194,42 @@ public enum StoryDetail {
     return host.isEmpty ? nil : host
   }
 
+  static let imageCDNs: Set<String> = ["pbs.twimg.com", "video.twimg.com", "abs.twimg.com"]
+
+  public static func isImageCDN(_ host: String) -> Bool {
+    imageCDNs.contains(host)
+  }
+
+  static func isStatusPost(_ url: URL?) -> Bool {
+    guard let host = publisherHost(url) else { return false }
+    return host == "x.com" || host == "twitter.com"
+  }
+
+  /// A picture on a CDN is credited to the post it belongs to (`x.com/name/status/id`), not the CDN host.
+  public static func creditLabel(_ url: URL?) -> String? {
+    guard let url, let host = publisherHost(url), !isImageCDN(host) else { return nil }
+    let parts = url.path.split(separator: "/").map(String.init)
+    if (host == "x.com" || host == "twitter.com"), let name = parts.first, !name.isEmpty {
+      if parts.count >= 3, parts[1] == "status" { return "\(host)/\(name)/status/\(parts[2])" }
+      if parts.count >= 2 { return "\(host)/\(name)/\(parts[1])" }
+      return "\(host)/\(name)"
+    }
+    return host
+  }
+
+  public static func imageCredit(_ item: Item) -> String? {
+    let pictureHost = publisherHost(safeURL(item.imageUrl))
+    let posts = (sources(item).main + sources(item).more).compactMap(\.url)
+    let article = safeURL(item.url)
+    if pictureHost.map(isImageCDN) == true || article.map({ isImageCDN(publisherHost($0) ?? "") }) == true {
+      let post = posts.first(where: isStatusPost) ?? (isStatusPost(article) ? article : nil)
+      if let post, let label = creditLabel(post) { return label }
+      if let article, let label = creditLabel(article) { return label }
+      return nil
+    }
+    return pictureHost ?? publisherHost(article)
+  }
+
   public static func byline(_ item: Item, lang: Lang) -> String? {
     let articleURL = safeURL(item.url)
     let host = publisherHost(articleURL)

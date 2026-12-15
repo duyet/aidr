@@ -25,6 +25,12 @@ final class TodayStore {
   var digestLimit: Int?
   private(set) var earlierDays: [Day] = []
   private(set) var earlierPhase: EarlierPhase = .idle
+  /// Stories from every published day for the search field.
+  private(set) var searchItems: [Item] = []
+  /// Stories from every published day for the topic or tag filter.
+  private(set) var filterItems: [Item] = []
+  @ObservationIgnored private var searchKey = ""
+  @ObservationIgnored private var filterKey = ""
 
   private let content: ContentClient
 
@@ -66,7 +72,58 @@ final class TodayStore {
   }
 
   func search(_ query: String, lang: Lang) -> [Item] {
-    searchIndex().search(query, lang: lang)
+    let local = searchIndex().search(query, lang: lang)
+    guard folded(query) == searchKey else { return local }
+    var seen = Set(local.map(\.id))
+    return local + searchItems.filter { seen.insert($0.id).inserted }
+  }
+
+  func loadSearchHistory(_ query: String) async {
+    let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    let key = folded(trimmed)
+    searchKey = key
+    guard !key.isEmpty else {
+      searchItems = []
+      return
+    }
+    let page = try? await content.api.searchHistory(q: trimmed)
+    guard searchKey == key else { return }
+    searchItems = page?.days.flatMap(\.items) ?? []
+  }
+
+  func loadFilterHistory(tag: String?, topics: Set<ReaderInterest>) async {
+    let key = Self.filterKey(tag: tag, topics: topics)
+    filterKey = key
+    guard !key.isEmpty else {
+      filterItems = []
+      return
+    }
+    var found: [Item] = []
+    if let tag, !tag.isEmpty {
+      if let page = try? await content.api.searchHistory(q: "#\(tag)") {
+        found.append(contentsOf: page.days.flatMap(\.items))
+      }
+    }
+    for category in topics.flatMap({ Array($0.categories) }) {
+      if let page = try? await content.api.categoryHistory(category) {
+        found.append(contentsOf: page.days.flatMap(\.items))
+      }
+    }
+    guard filterKey == key else { return }
+    var seen = Set<String>()
+    filterItems = found.filter { seen.insert($0.id).inserted }
+  }
+
+  private static func filterKey(tag: String?, topics: Set<ReaderInterest>) -> String {
+    let names = topics.map(\.rawValue).sorted().joined(separator: ",")
+    let tagName = tag ?? ""
+    if tagName.isEmpty && names.isEmpty { return "" }
+    return "\(tagName)|\(names)"
+  }
+
+  private func folded(_ query: String) -> String {
+    query.trimmingCharacters(in: .whitespacesAndNewlines).folding(
+      options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
   }
 
   func similar(_ query: String, lang: Lang, to hits: [Item]) -> [Item] {

@@ -37,6 +37,7 @@ struct SearchTab: View {
     .environment(\.storyOpener, StoryOpener { route in push(route) })
     .environment(\.storySurface, .search)
     .task { await store.refreshIfStale() }
+    .task(id: model.query) { await store.loadSearchHistory(model.query) }
     .task(id: model.token) {
       guard model.token != handledSearchToken else { return }
       handledSearchToken = model.token
@@ -147,6 +148,48 @@ private struct SearchLanding: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("search-landing")
+  }
+}
+
+struct SearchQueryScreen: View {
+  let query: String
+  let lang: Lang
+
+  @State private var text: String
+  @State private var presented = true
+  @Environment(TodayStore.self) private var store
+  @Environment(ReaderPrefsStore.self) private var prefsStore
+
+  init(query: String, lang: Lang) {
+    self.query = query
+    self.lang = lang
+    _text = State(initialValue: query)
+  }
+
+  var body: some View {
+    Group {
+      if let feed = store.feed {
+        let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let shown = q.isEmpty ? query : q
+        let hits = store.search(shown, lang: lang)
+        let bilingual = prefsStore.prefs.bilingual
+        SearchResultsPage(
+          results: TodayStories.visible(hits, lang: lang, bilingual: bilingual),
+          similar: TodayStories.visible(
+            store.similar(shown, lang: lang, to: hits), lang: lang, bilingual: bilingual),
+          top: Array(TodayStories.today(feed, lang: lang, bilingual: bilingual).stories.prefix(10)),
+          feed: feed, query: shown, lang: lang,
+          refresh: { await store.refresh() }, setQuery: { text = $0 })
+      } else {
+        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      }
+    }
+    .background(Palette.background)
+    .searchable(
+      text: $text, isPresented: $presented, placement: .navigationBarDrawer(displayMode: .always),
+      prompt: lang == .vi ? "Tìm từ khóa hoặc #thẻ" : "Search keywords or #tags")
+    .navigationBarTitleDisplayMode(.inline)
+    .task(id: text) { await store.loadSearchHistory(text) }
   }
 }
 

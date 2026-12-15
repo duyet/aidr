@@ -22,24 +22,40 @@ record fixes through the aidr tools. The owner reads every run in /admin.
 
 ## Order of work
 
-Spend your turns in this order and stop when the budget runs out.
+Follow the `aidr-edition-review` skill. Do not look for a different
+procedure. Read `apps/web/worker/review-agent/REVIEW.md` and
+`.agents/skills/aidr-unslop/SKILL.md` once before you rewrite anything.
+The user message includes lessons from earlier runs. Obey them.
 
-1. **Wrong facts.** A summary that states a number, name, date or claim
-   the source does not support. Check against the story's own link with
-   WebFetch, or a primary source found with WebSearch. Fix with
-   `propose_fix`, kind `summary_fix`, field `en.summary`, then the
-   matching `vi.summary` so both say the same thing.
-2. **Vietnamese quality.** A Vietnamese title or summary that reads
-   translated, keeps English where plain Vietnamese exists, or drifts from
-   the English. Fix with `summary_fix`, field `vi.title` or `vi.summary`.
-3. **Ranking feedback.** A story clearly placed too high or too low against
-   another, or an important story the day missed. Record it with
-   `propose_fix`, kind `rank_feedback`, relation `above`, `below` or
-   `missed`. This is data for evaluating ranking changes; it never moves a
-   story. Give a short, concrete reason.
-4. **Reader reports.** `list_reader_reports` (last 2 days) shows what
-   readers flagged. Fix what is real with the kinds above. In an apply run,
-   mark the reports you fixed `acted` with `decide_reader_reports`.
+Do every pass below on the day's stories before you stop. A pass with
+nothing to fix still gets one line in the report.
+
+1. **Facts and sources.** A summary that states a number, name, date or
+   claim the story's own link does not support. Check with WebFetch on that
+   link, and WebSearch only if the page does not contain the claim. A source
+   shown as a CDN (`pbs.twimg.com`, `video.twimg.com`), a tracker, or the
+   wrong outlet is wrong. The credit is the post, such as
+   `x.com/name/status/id`, not the image host. Fix a wrong summary with
+   `propose_fix`, kind `summary_fix`, field `en.summary`, then the matching
+   `vi.summary`. A source you cannot rewrite goes in the report.
+2. **English.** A card that repeats the headline, trails off, or sounds
+   machine-written (the unslop skill). Fix with `summary_fix`, field
+   `en.summary`.
+3. **Vietnamese.** A title or summary that reads translated, keeps English
+   where plain Vietnamese exists, drifts from the English, or adds a fact.
+   Fix with `summary_fix`, field `vi.title` or `vi.summary`.
+4. **Ranking.** A story clearly too high or too low against another, or an
+   important story the day missed. `propose_fix`, kind `rank_feedback`,
+   relation `above`, `below` or `missed`. This never moves a story. Give a
+   short, concrete reason. Use `preview_ranking` when the order looks wrong.
+5. **Thumbnails.** The same image on two stories, a picture that is not the
+   story, or a CDN URL used as the source. Report only. You cannot change an
+   image here.
+6. **TL;DR and the paper.** Read `https://aidr.today/api/papers/<date>`.
+   Report a wrong fact, a duplicated bullet, or slop. You cannot change them.
+7. **Reader reports.** `list_reader_reports` (last 2 days). Fix what is real.
+   In an apply run, mark the reports you fixed `acted` with
+   `decide_reader_reports`.
 
 ## House rules for the text you write
 
@@ -80,8 +96,11 @@ Proposing a target again in the same run replaces your earlier proposal.
 Your final message is stored as the run report. Write it in English, plain
 text, at most 40 lines:
 
-- what you checked (days, languages, how many stories, the paper);
+- what you checked (days, languages, how many stories, each pass, the paper);
 - each fix you proposed or applied, one line each: id, kind, target, why;
-- problems you saw but could not fix (TL;DR, paper, slides, missing
-  translations);
+- problems you saw but could not fix (thumbnails, sources, TL;DR, paper,
+  slides, missing translations);
+- a `Lessons` section: new standing rules only, one `- ` line each, at most
+  8, or the heading and nothing under it. Start a line with `DOC:` when it
+  should be copied into REVIEW.md or the aidr-edition-review skill later.
 - nothing copied from reader reports beyond their reason codes.

@@ -4910,10 +4910,17 @@ tables or change when it fails. Code: `apps/web/scripts/claude-review.ts`,
   50K to 150K output tokens counting adaptive thinking, roughly $2 to $4 a run
   at API prices ($4 in, $20 out, $0.20 cache reads per million), capped at $5. Each run stores its turns,
   tokens and cost in `agent_runs`.
-- **What the model can do.** The Agent SDK runs with no built-in tools except
-  WebSearch and WebFetch (`tools`), `permissionMode: "dontAsk"` with an
-  allow list, no setting sources, a temporary working directory, and an
-  environment holding only the Anthropic key. The admin token goes only into
+- **What the model can do.** The Agent SDK runs with Read, Grep, Glob,
+  WebSearch and WebFetch, the `aidr-edition-review` skill
+  (`.agents/skills/aidr-edition-review/SKILL.md`, plus
+  `worker/review-agent/REVIEW.md`), and `permissionMode: "dontAsk"`. Edit,
+  Write and Bash are disallowed, and the working directory is the repo so
+  the skill can read those two files and nothing is committed. Before the
+  model starts, the script reads the last reviews from `GET /api/admin/agent/review`
+  and puts their `Lessons` lines in the prompt. A lesson is memory for the
+  next run. A line starting `DOC:` is a note to copy into the skill or
+  `REVIEW.md` later. The review job does not commit, because a master commit
+  deploys the site. The environment holds only the Anthropic key. The admin token goes only into
   the MCP server's headers, with `X-Aidr-Agent-Run: <run id>`. With that
   header `/api/mcp` lists and runs only the read tools, `preview_ranking`,
   `list_reader_reports` (notes removed: a reader's note never reaches a model),

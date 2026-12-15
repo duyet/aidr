@@ -20,6 +20,7 @@ private struct StoryPeek: ViewModifier {
   let open: (@MainActor () -> Void)?
 
   @Environment(AppState.self) private var appState
+  @Environment(\.storyOpener) private var opener
 
   func body(content: Content) -> some View {
     if let id {
@@ -49,7 +50,11 @@ private struct StoryPeek: ViewModifier {
     }
     if let keyword = ContentClient.live.cachedStory(id)?.value.tags.first {
       Button {
-        appState.searchRequest = SearchRequest(query: "#\(keyword)")
+        if let opener {
+          opener.push(.search(query: "#\(keyword)"))
+        } else {
+          appState.searchRequest = SearchRequest(query: "#\(keyword)")
+        }
       } label: {
         Label(lang == .vi ? "Tìm “\(keyword)”" : "Search “\(keyword)”", systemImage: "magnifyingglass")
       }

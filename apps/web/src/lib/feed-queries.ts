@@ -462,13 +462,19 @@ export async function getFeed(
     q?: string;
     days?: number;
     before?: string;
+    /** Search or filter across every published day, not the recent window. */
+    history?: boolean;
     readOrder?: boolean;
     detail?: boolean;
     summaryLengths?: boolean;
   } = {}
 ): Promise<FeedResponse> {
   const detail = opts.detail ?? true;
-  const days = opts.days ?? (opts.q ? 30 : 3);
+  const queryText = opts.q?.trim().replace(/^#+/, "").replace(/[%_]/g, "");
+  // A text query, or an explicit history request, reads every published day.
+  // The recent window stays for the homepage feed, which does not pass either.
+  const history = Boolean(queryText) || opts.history === true;
+  const days = opts.days ?? 3;
   const until = opts.before
     ? dayBoundsSec(opts.before).start
     : Math.floor(Date.now() / 1000);
@@ -481,15 +487,20 @@ export async function getFeed(
     lengths: opts.summaryLengths === true,
   });
 
-  let sql = `${itemSelect} AND i.published_at >= ? AND i.published_at < ?`;
-  const binds: unknown[] = [since, until];
+  let sql = itemSelect;
+  const binds: unknown[] = [];
+  if (!history) {
+    sql += " AND i.published_at >= ? AND i.published_at < ?";
+    binds.push(since, until);
+  }
   if (opts.category) {
     sql += " AND lower(i.category) = ?";
     binds.push(opts.category.toLowerCase());
   }
-  if (opts.q) {
-    sql += " AND (i.title LIKE ? OR t.title LIKE ?)";
-    binds.push(`%${opts.q}%`, `%${opts.q}%`);
+  if (queryText) {
+    const needle = `%${queryText}%`;
+    sql += ` AND (${EN_TITLE_SQL} LIKE ? OR ${VI_TITLE_SQL} LIKE ? OR ${EN_SUMMARY_SQL} LIKE ? OR ${VI_SUMMARY_SQL} LIKE ? OR IFNULL(i.tags, '') LIKE ?)`;
+    binds.push(needle, needle, needle, needle, needle);
   }
   sql += " ORDER BY i.published_at DESC LIMIT 500";
 
@@ -621,7 +632,9 @@ export async function getFeed(
     lastFetchedAt:
       (fetchedRes.results?.[0] as { last: number | null } | undefined)?.last ??
       null,
-    hasMore: (olderRes.results ?? []).length > 0,
+    hasMore: history
+      ? items.length >= 500
+      : (olderRes.results ?? []).length > 0,
   });
 }
 

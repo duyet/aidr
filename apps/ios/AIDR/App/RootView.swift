@@ -78,6 +78,7 @@ struct RootView: View {
     .dynamicTypeSize(prefs.textSize.dynamicTypeRange)
     .environment(prefsStore)
     .environment(app)
+    .environment(today)
     .onChange(of: app.searchRequest) { _, request in
       guard let request else { return }
       selection = .search

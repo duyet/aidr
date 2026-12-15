@@ -305,3 +305,23 @@ describe("collapsed feed rows (detail: false)", () => {
     expect(sourced?.lazyDetail).toBeUndefined();
   });
 });
+
+describe("history search", () => {
+  it("matches a tag across every published day, not the recent window", async () => {
+    const { db, prepared } = fakeFeedDb([]);
+
+    const feed = await getFeed(db, { q: "#OpenAI" });
+
+    const items = prepared.find((entry) => entry.sql.includes("LIMIT 500"));
+    expect(items?.sql).not.toContain("i.published_at >= ?");
+    expect(items?.sql).toContain("IFNULL(i.tags, '') LIKE ?");
+    expect(items?.binds).toEqual([
+      "%OpenAI%",
+      "%OpenAI%",
+      "%OpenAI%",
+      "%OpenAI%",
+      "%OpenAI%",
+    ]);
+    expect(feed.hasMore).toBe(false);
+  });
+});

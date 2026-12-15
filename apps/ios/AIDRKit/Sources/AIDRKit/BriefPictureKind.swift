@@ -37,7 +37,12 @@ extension BriefStory {
   }
 
   public var imageHost: String? {
-    imageURL.flatMap { TodayFormat.host($0.absoluteString) }
+    if let imageURL, let picture = TodayFormat.host(imageURL.absoluteString), StoryDetail.isImageCDN(picture) {
+      let post = (sources + moreSources).compactMap(\.url).first(where: StoryDetail.isStatusPost)
+      if let post, let label = StoryDetail.creditLabel(post) { return label }
+      return host
+    }
+    return imageURL.flatMap { TodayFormat.host($0.absoluteString) }
   }
 
   public func shareURL(lang: Lang) -> URL? {
