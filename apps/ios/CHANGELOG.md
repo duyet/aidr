@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.41](https://github.com/duyet/aidr/compare/ios-v0.1.40...ios-v0.1.41) (2026-12-15)
+
+
+### 🐛 Bug Fixes
+
+* review the whole edition, and fix credit, tag search, and history ([5a20c2e](https://github.com/duyet/aidr/commit/5a20c2e416df5dad4fa78de7f426f7264c94c4ad))
+
 ## [0.1.40](https://github.com/duyet/aidr/compare/ios-v0.1.39...ios-v0.1.40) (2026-12-14)
 
 
