@@ -289,11 +289,12 @@ struct ModelReleasesTests {
         #"{"releases":[{"id":"r","family":"F","org":"o","date":"2026-12-10","kind":"api"\#(field),"models":[\#(Self.model("a"))],"stories":[]}]}"#
       ).releases.first?.taskKind
     }
-    #expect(try kind(#","task_kind":"tts"#) == .tts)
-    #expect(try kind(#","task_kind":"llm"#)?.label == "LLM")
+    // The extra quote is the raw-string end. Without it the JSON's closing quote is eaten and `models` is no longer a key.
+    #expect(try kind(#","task_kind":"tts""#) == .tts)
+    #expect(try kind(#","task_kind":"llm""#)?.label == "LLM")
     #expect(try kind("") == nil, "a response from before the field")
     #expect(try kind(#","task_kind":null"#) == nil, "an empty task is not a kind")
-    #expect(try kind(#","task_kind":"embedding"#) == nil, "a kind outside the closed set is not shown")
+    #expect(try kind(#","task_kind":"embedding""#) == nil, "a kind outside the closed set is not shown")
   }
 
   @Test func flagshipAndUpstreamAreOneChoiceAndAllSendsNothing() {
