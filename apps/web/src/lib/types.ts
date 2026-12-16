@@ -32,6 +32,8 @@ interface FeedItemBase {
   comments: number;
   rank_score: number;
   source_id: string;
+  /** Hacker News comment page, when this story was taken from there. */
+  hn_url?: string | null;
   source_lang: Lang;
   tags: string[];
   llm_tokens: number;

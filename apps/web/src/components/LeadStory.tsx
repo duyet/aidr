@@ -3,7 +3,7 @@ import { recordRead } from "../lib/analytics/reads";
 import { track } from "../lib/analytics/track";
 import { timeAgo } from "../lib/lang";
 import { usePrefs } from "../lib/prefs";
-import { publisherHost } from "../lib/publisher-host";
+import { hnDiscussionUrl, publisherHost } from "../lib/publisher-host";
 import { storyPath } from "../lib/slug";
 import { noteSignal } from "../lib/taste-store";
 import type { FeedItem, Lang } from "../lib/types";
@@ -18,6 +18,7 @@ export function LeadStory({ item, lang }: { item: FeedItem; lang: Lang }) {
   const [title, secondTitle] = storyTitles(item, lang, prefs);
   const [summary, secondSummary] = storySummaries(item, lang, prefs);
   const host = item.url ? publisherHost(item.url) : null;
+  const hn = hnDiscussionUrl(item.hn_url);
   const href = storyPath(item, lang);
   const time = Number.isFinite(item.published_at)
     ? timeAgo(item.published_at, Date.now(), lang)
@@ -103,6 +104,16 @@ export function LeadStory({ item, lang }: { item: FeedItem; lang: Lang }) {
           )}
           {host && (
             <span className="text-[12px] text-muted-foreground">{host}</span>
+          )}
+          {hn && (
+            <a
+              href={hn}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[12px] text-muted-foreground hover:text-accent hover:underline"
+            >
+              HN
+            </a>
           )}
         </div>
       </div>

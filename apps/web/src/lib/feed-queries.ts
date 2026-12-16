@@ -21,6 +21,7 @@ import {
   VI_TITLE_SQL,
 } from "./en-copy-sql.js";
 import { NEWEST_PUBLISHED_FETCHED_AT_SQL } from "./feed-freshness";
+import { hnDiscussionUrl } from "./publisher-host";
 import { markStage } from "./request-timing";
 import { parseStoredBullets } from "./tldr-bullets";
 import { resolveTldrForDisplay } from "./tldr-fallback";
@@ -69,12 +70,18 @@ interface ItemRow {
   read_count?: number;
   has_detail?: 0 | 1;
   source_count?: number;
+  hn_url?: string | null;
 }
 
 const ITEM_SELECT_BASE = `
   SELECT i.id, i.url, ${EN_TITLE_SQL} AS title, ${VI_TITLE_SQL} AS title_vi,
          {summary}, i.category,
-         i.published_at, i.points, i.comments, i.rank_score, i.source_id, i.source_lang, i.tags,
+         i.published_at, i.points, i.comments, i.rank_score, i.source_id,
+         (SELECT s.url FROM item_sources s
+           WHERE s.item_id = i.id AND s.kind = 'discussion'
+             AND s.url LIKE 'https://news.ycombinator.com/item?id=%'
+           ORDER BY s.position LIMIT 1) AS hn_url,
+         i.source_lang, i.tags,
          COALESCE(i.llm_tokens, 0) AS llm_tokens, i.image_url, i.media_manifest,
          ${VOTE_NET_COLUMN}{reads}{detail}{lengths}
   FROM items i
@@ -144,8 +151,10 @@ function toFeedItem(row: ItemRow, detail = true): FeedItem {
     read_count: _reads,
     has_detail: hasDetail = 0,
     source_count: _sourceCount,
+    hn_url: rawHn,
     ...item
   } = row;
+  const hn = hnDiscussionUrl(rawHn);
   const media = publicStoryMedia(rawManifest, row.image_url, row.url);
   const articleUrl = canonicalizeMediaUrl(row.url);
   const full: FullFeedItem = {
@@ -159,6 +168,7 @@ function toFeedItem(row: ItemRow, detail = true): FeedItem {
     image_url: media.image_url,
     ...(media.media_manifest ? { media_manifest: media.media_manifest } : {}),
     vote_net: typeof row.vote_net === "number" ? row.vote_net : 0,
+    ...(hn ? { hn_url: hn } : {}),
   };
   if (detail) return full;
   return {

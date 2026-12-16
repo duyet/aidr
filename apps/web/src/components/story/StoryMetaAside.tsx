@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronUp, Clock, Cpu, Link2 } from "lucide-react";
 import type { CSSProperties, RefObject } from "react";
 import { useId, useRef, useState } from "react";
+import { hnDiscussionUrl, publisherHost } from "../../lib/publisher-host";
 import { storyPath } from "../../lib/slug";
 import { topicColor } from "../../lib/topic-color";
 import type { FeedItem, Lang } from "../../lib/types";
@@ -106,6 +107,8 @@ function StoryTokenPanel({
   const count = storyTokenCount(item.llm_tokens);
   if (count == null || count <= 0) return null;
   const copy = STORY_DETAILS_COPY[lang];
+  const hn = hnDiscussionUrl(item.hn_url);
+  const sourceLabel = publisherHost(item.url) || item.source_id || "—";
   return (
     <fieldset
       id={panelId}
@@ -137,7 +140,20 @@ function StoryTokenPanel({
         <div className="min-w-0">
           <dt className="text-muted-foreground">{copy.source}</dt>
           <dd className="break-words text-foreground">
-            {item.source_id || "—"}
+            {sourceLabel}
+            {hn ? (
+              <>
+                {" · "}
+                <a
+                  href={hn}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-accent hover:underline"
+                >
+                  HN
+                </a>
+              </>
+            ) : null}
           </dd>
         </div>
         <div>
@@ -185,6 +201,8 @@ export function StoryMetaAside({
   const tokenCount = storyTokenCount(item.llm_tokens);
   const showTokenDetails = tokenCount !== null && tokenCount > 0;
   const copy = STORY_DETAILS_COPY[lang];
+  const hn = hnDiscussionUrl(item.hn_url);
+  const sourceLabel = publisherHost(item.url) || item.source_id || "—";
 
   return (
     <aside className="not-typeset min-w-0 space-y-5">
@@ -239,8 +257,21 @@ export function StoryMetaAside({
       <div className="text-xs leading-relaxed text-muted-foreground">
         <div>
           <Clock className="inline h-3 w-3 align-[-1px]" aria-hidden />{" "}
-          {fmtTime(item.published_at, lang)} · {item.source_id} · {copy.score}{" "}
-          {formatStoryScore(item.rank_score)}
+          {fmtTime(item.published_at, lang)} · {sourceLabel}
+          {hn ? (
+            <>
+              {" · "}
+              <a
+                href={hn}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-accent hover:underline"
+              >
+                HN
+              </a>
+            </>
+          ) : null}{" "}
+          · {copy.score} {formatStoryScore(item.rank_score)}
           {showTokenDetails ? (
             <>
               {" · "}

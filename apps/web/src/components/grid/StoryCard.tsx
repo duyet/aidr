@@ -1,6 +1,6 @@
 import { timeAgo } from "../../lib/lang";
 import { usePrefs } from "../../lib/prefs";
-import { publisherHost } from "../../lib/publisher-host";
+import { hnDiscussionUrl, publisherHost } from "../../lib/publisher-host";
 import { storyPath } from "../../lib/slug";
 import type { FeedItem, Lang } from "../../lib/types";
 import { CategoryLabel } from "../CategoryLabel";
@@ -10,6 +10,7 @@ import { CardImage } from "./CardImage";
 
 export function CardMeta({ item, lang }: { item: FeedItem; lang: Lang }) {
   const host = item.url ? publisherHost(item.url) : null;
+  const hn = hnDiscussionUrl(item.hn_url);
   const time = Number.isFinite(item.published_at)
     ? timeAgo(item.published_at, Date.now(), lang)
     : "";
@@ -22,6 +23,19 @@ export function CardMeta({ item, lang }: { item: FeedItem; lang: Lang }) {
         <>
           <span aria-hidden="true">·</span>
           <span>{host}</span>
+        </>
+      )}
+      {hn && (
+        <>
+          <span aria-hidden="true">·</span>
+          <a
+            href={hn}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="relative z-[2] hover:text-accent hover:underline"
+          >
+            HN
+          </a>
         </>
       )}
       {time && (

@@ -1169,6 +1169,21 @@ manual `DELETE` or `UPDATE`):
   Suggestions already stored stay. Dropping the column forgets which install
   sent them, so a later sign-in cannot attach those rows.
 
+## 0113_hn_discussion_url.sql
+
+- Change: inserts one `discussion` row per published `source_id = 'hn'` story
+  that has no `news.ycombinator.com/item` URL yet. The URL is
+  `https://news.ycombinator.com/item?id=` plus the numeric `external_id`.
+  `items.url` stays the article. Position is one past the story's last source.
+- Risk: additive. An old Worker ignores the extra row. The feed uses it only
+  as the HN link next to the article host. A story that already has a thread
+  URL is skipped.
+- Rollback: roll the Worker back if you also want the link gone from the page,
+  then delete the rows this migration added:
+  `DELETE FROM item_sources WHERE kind = 'discussion' AND author IS NULL AND quote IS NULL AND url LIKE 'https://news.ycombinator.com/item?id=%' AND position = (SELECT MAX(s.position) FROM item_sources s WHERE s.item_id = item_sources.item_id);`
+  That can also remove a later ingest row that happens to match. Prefer leaving
+  the rows: they are the real comment threads.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

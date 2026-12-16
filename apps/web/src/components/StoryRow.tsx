@@ -11,7 +11,7 @@ import {
 } from "../lib/article-headings";
 import { timeAgo } from "../lib/lang";
 import { usePrefs } from "../lib/prefs";
-import { publisherHost } from "../lib/publisher-host";
+import { hnDiscussionUrl, publisherHost } from "../lib/publisher-host";
 import type { RankMark } from "../lib/rank-marks";
 import { storyPath } from "../lib/slug";
 import { noteSignal } from "../lib/taste-store";
@@ -238,6 +238,7 @@ export function StoryRow({
 
   const detailsOpen = expanded && hasDetails;
   const host = item.url ? publisherHost(item.url) : null;
+  const hn = hnDiscussionUrl(item.hn_url);
   const time = Number.isFinite(item.published_at)
     ? shortTimeAgo(item.published_at, lang)
     : "";
@@ -377,6 +378,20 @@ export function StoryRow({
                   className="hover:text-accent hover:underline"
                 >
                   {host}
+                </a>
+              </>
+            )}
+            {hn && (
+              <>
+                <span aria-hidden="true">·</span>
+                <a
+                  href={hn}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="hover:text-accent hover:underline"
+                >
+                  HN
                 </a>
               </>
             )}
