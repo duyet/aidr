@@ -1,4 +1,5 @@
 import type { MergePlan } from "../dedupe.js";
+import { discussionQuotes, sameLanguageSummarySource } from "../en-summary.js";
 import { translateItems } from "../llm/translate.js";
 import { recordStep } from "../run-stats.js";
 import { jsonMap, mapEntries } from "../workflow-run.js";
@@ -73,7 +74,12 @@ export async function translatePublishedRows(
             publishedRows.map((row, i) => ({
               i,
               title: row.item.title,
-              summary: row.item.summary,
+              summary:
+                sameLanguageSummarySource({
+                  title: row.item.title,
+                  summary: row.item.summary,
+                  discussion: discussionQuotes(row.item.sources),
+                }) || undefined,
               sourceLang: row.item.sourceLang ?? "en",
             }))
           );

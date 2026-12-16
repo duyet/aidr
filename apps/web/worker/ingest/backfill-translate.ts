@@ -9,6 +9,7 @@ import {
   recordLlmTries,
 } from "../backfill.js";
 import { prepareLoggedTranslationUpsert } from "../d1-bind.js";
+import { sameLanguageSummarySource } from "../en-summary.js";
 import {
   TRANSLATE_BATCH_SIZE,
   type TranslateInput,
@@ -42,6 +43,7 @@ interface MissingTranslationRow {
   source_lang: string;
   en_summary?: string | null;
   en_no_text?: number | null;
+  discussion?: string | null;
   storedIssues?: number;
 }
 
@@ -54,10 +56,15 @@ export function translateInput(
   row: MissingTranslationRow,
   i: number
 ): TranslateInput {
+  const source = sameLanguageSummarySource({
+    title: row.title,
+    summary: row.en_no_text ? "" : row.summary,
+    discussion: row.discussion,
+  });
   return {
     i,
     title: row.title,
-    summary: row.en_no_text ? undefined : (row.summary ?? undefined),
+    summary: source || undefined,
     ...(row.en_summary ? { enSummary: row.en_summary } : {}),
     sourceLang: backfillSourceLang(row.source_lang),
   };
@@ -113,7 +120,7 @@ async function translateSlice(
           if (!row || !result.title) continue;
           titled++;
           const title = result.title;
-          const summary = row.en_no_text ? "" : (result.summary ?? "");
+          const summary = result.summary ?? "";
           if (
             row.storedIssues !== undefined &&
             translatedRowIssues(
@@ -137,8 +144,7 @@ async function translateSlice(
           );
           count++;
           written.push({ model: result.model, summary });
-          if (summary || !row.summary)
-            await clearLlmTries(env.DB, "translate", [row.id]);
+          if (summary) await clearLlmTries(env.DB, "translate", [row.id]);
         }
         failed = titled < rows.length;
       } catch (error) {

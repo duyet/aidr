@@ -72,7 +72,7 @@ describe("backfill-translate English-in-VI tally", () => {
 describe("backfill-translate source without a summary", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it("sends a NULL source summary as no summary", async () => {
+  it("sends the title when the page body is empty", async () => {
     const translate = vi
       .spyOn(llmTranslate, "translateItems")
       .mockResolvedValue([]);
@@ -86,7 +86,7 @@ describe("backfill-translate source without a summary", () => {
 
     const [, sent] = translate.mock.calls[0];
     expect(sent.map((item) => item.summary)).toEqual([
-      undefined,
+      "Gemini 3.8 Flash",
       "An English summary.",
     ]);
   });
@@ -336,10 +336,10 @@ describe("translateInput", () => {
     ).toBe("Google raised prices.");
   });
 
-  it("sends no summary when the English pass found no text in the source", () => {
-    expect(
-      translateInput({ ...row, en_no_text: 1 }, 0).summary
-    ).toBeUndefined();
+  it("sends the title when the English pass found no page text", () => {
+    expect(translateInput({ ...row, en_no_text: 1 }, 0).summary).toBe(
+      row.title
+    );
   });
 });
 
@@ -362,10 +362,10 @@ describe("storedRowIssues", () => {
     );
   });
 
-  it("leaves a title-only VI row of that source alone", () => {
+  it("asks again when that source has a title but the Vietnamese summary is empty", () => {
     expect(
       storedRowIssues({ ...row, en_no_text: 1 }, { ...vi, summary: "" }, [])
-    ).toBe(0);
+    ).toBeGreaterThan(0);
   });
 
   it("does not flag the same row when the source has text", () => {

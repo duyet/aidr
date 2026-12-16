@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-16",
     text: {
+      en: "A story whose page has no article text still gets a summary in its own language. The English step and the Vietnamese step use the headline, any short text already stored, and a discussion quote already stored. They do not copy one language into the other. A summary is saved only when it passes the same checks as every other summary.",
+      vi: "Một tin mà trang không có nội dung bài vẫn được viết bản tóm tắt bằng đúng ngôn ngữ của bản đó. Bước tiếng Anh và bước tiếng Việt dùng tiêu đề, đoạn ngắn đã lưu, và câu trích thảo luận đã lưu. Không bước nào chép ngôn ngữ này sang ngôn ngữ kia. Bản tóm tắt chỉ được lưu khi qua cùng các kiểm tra như mọi bản khác.",
+    },
+  },
+  {
+    date: "2026-12-16",
+    text: {
       en: "The content review now starts three times a day, at 08:00, 16:00 and 00:00 in Vietnam, and still after a news run when the last review is more than 8 hours old. Each run stops at $1.50. The month stops at $150: a run does not start when that cap would not cover it. A scheduled run reviews the current Vietnam day and may write a summary fix, the same way a news-run kick does. It still does not hold up ingest or publishing.",
       vi: "Bước đọc lại nội dung giờ chạy ba lần mỗi ngày, lúc 8:00, 16:00 và 0:00 giờ Việt Nam, và vẫn chạy sau một lượt tin khi lần đọc trước đã hơn 8 giờ. Mỗi lượt dừng ở 1,50 USD. Cả tháng dừng ở 150 USD: lượt mới không bắt đầu khi số còn lại không đủ cho lượt đó. Lượt theo lịch đọc ngày Việt Nam hiện tại và có thể ghi một bản sửa tóm tắt, giống lượt được gọi sau khi chạy tin. Bước này vẫn không làm chậm việc thu thập hay xuất bản.",
     },

@@ -280,7 +280,7 @@ describe("buildMissingTranslationQuery", () => {
         { id: "vi-source", lang: "vi", vi: null },
         { id: "rejected", status: "rejected", vi: null },
       ])
-    ).toEqual(["dropped-summary", "empty-title", "no-vi"]);
+    ).toEqual(["dropped-summary", "empty-title", "no-source-summary", "no-vi"]);
   });
 
   it("respects the given limit", () => {
@@ -320,10 +320,10 @@ describe("buildMissingTranslationQuery", () => {
       expect(rows(null, { en: 1, source: 2 })[0].en_no_text).toBe(0);
     });
 
-    it("counts a translated title as done without a summary", () => {
-      expect(rows({ title: "T", summary: "" }, { en: 1, source: 1 })).toEqual(
-        []
-      );
+    it("retries a translated title whose Vietnamese summary is still empty", () => {
+      expect(
+        rows({ title: "T", summary: "" }, { en: 1, source: 1 }).map((r) => r.id)
+      ).toEqual(["a"]);
     });
   });
 

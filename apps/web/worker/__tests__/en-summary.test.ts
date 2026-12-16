@@ -5,12 +5,14 @@ import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LLM_TRIES_CAP, LLM_TRIES_COOLDOWN_SEC } from "../backfill.js";
 import {
+  buildEmptyPageSummaryRetryQuery,
   buildMissingEnSummaryQuery,
-  EN_SUMMARY_NO_TEXT_COUNT_SQL,
   EN_SUMMARY_UPDATE_SQL,
   enSummaryIssues,
   enSummaryPrompt,
   enSummarySql,
+  pageHasNoText,
+  sameLanguageSummarySource,
   sanitizeEnSummaryResults,
 } from "../en-summary.js";
 import { backfillEnSummaries } from "../ingest/backfill-en-summary.js";
@@ -61,9 +63,12 @@ function db(): DatabaseSync {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec(`
     CREATE TABLE items (
-      id TEXT PRIMARY KEY, title TEXT, summary TEXT, status TEXT,
+      id TEXT PRIMARY KEY, title TEXT, url TEXT, summary TEXT, status TEXT,
       source_lang TEXT NOT NULL DEFAULT 'en', published_at INTEGER,
       source_revision INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE item_sources (
+      item_id TEXT, position INTEGER, kind TEXT, quote TEXT, url TEXT
     );
     CREATE TABLE translations (
       item_id TEXT, lang TEXT, title TEXT, summary TEXT,
@@ -211,7 +216,7 @@ describe("backfill-en-summary candidates", () => {
     const ids = (
       sqlite.prepare(buildMissingEnSummaryQuery(10)).all() as { id: string }[]
     ).map((r) => r.id);
-    expect(ids).toEqual(["new", "teaser", "stale", "old"]);
+    expect(ids).toEqual(["new", "teaser", "empty", "stale", "old"]);
   });
 
   it("keeps a row marked as having no text out of the queue until its source changes", () => {
@@ -297,27 +302,38 @@ describe("backfillEnSummaries", () => {
     return note;
   }
 
-  it("marks a byline-only row once instead of re-queuing it every run", async () => {
+  it("asks for a same-language summary when the page body is only a byline", async () => {
     const sqlite = db();
+    const title =
+      "Delaware-based Causa Prima, which develops an agent-to-agent AI platform for managing B2B payments, resolving billing disputes, and more, raised a $20M seed (Camila Grigera Naón/Fortune)";
     sqlite
       .prepare(
-        "INSERT INTO items (id, title, summary, status, source_lang, published_at) VALUES (?, ?, ?, 'published', 'en', 1)"
+        "INSERT INTO items (id, title, url, summary, status, source_lang, published_at) VALUES (?, ?, ?, ?, 'published', 'en', 1)"
       )
       .run(
         "657a40d556f5ba7b",
-        "Delaware-based Causa Prima, which develops an agent-to-agent AI platform for managing B2B payments, resolving billing disputes, and more, raised a $20M seed (Camila Grigera Naón/Fortune)",
+        title,
+        "https://fortune.com/causa",
         "By Camila Grigera Naón / Fortune."
       );
+    summarize.mockResolvedValue({
+      results: [{ i: 0, summary: "Causa Prima raised a $20M seed." }],
+      rejected: [],
+      tokens: 1,
+    });
 
     const first = await run(sqlite);
-    expect(first.action).toBe("skipped 1 with no text");
-    expect(first.reason).toBe("no text after boilerplate: 657a40d5");
-    expect(summarize).not.toHaveBeenCalled();
-    expect(sqlite.prepare(EN_SUMMARY_NO_TEXT_COUNT_SQL).get()).toEqual({
-      n: 1,
-    });
-    expect(displayed(sqlite, "657a40d556f5ba7b")).toBe("");
-
+    expect(summarize).toHaveBeenCalledTimes(1);
+    const sent = summarize.mock.calls[0]?.[1] as { summary: string }[];
+    expect(sent[0]?.summary).toContain("raised a $20M seed");
+    expect(sent[0]?.summary).not.toContain("By Camila");
+    expect(first.action).toBe("wrote 1/1 English summaries");
+    expect(first.reason).toBe(
+      "page body empty, summarized from title: 657a40d5"
+    );
+    expect(displayed(sqlite, "657a40d556f5ba7b")).toBe(
+      "Causa Prima raised a $20M seed."
+    );
     expect((await run(sqlite)).action).toBe("0 candidates");
   });
 
@@ -399,7 +415,7 @@ describe("backfillEnSummaries", () => {
     expect(note.reason).toBeUndefined();
   });
 
-  it("keeps the no-usable-rows reason beside the no-text note when the call returns nothing", async () => {
+  it("keeps the no-usable-rows reason beside the empty-page note when the call returns nothing", async () => {
     const sqlite = db();
     insert(sqlite, {
       id: "aaaaaaaa-ok",
@@ -414,12 +430,67 @@ describe("backfillEnSummaries", () => {
     summarize.mockResolvedValue({ results: [], rejected: [], tokens: 0 });
 
     const note = await run(sqlite);
-    expect(note.action).toBe(
-      "wrote 0/1 English summaries, skipped 1 with no text"
-    );
+    expect(note.action).toBe("wrote 0/2 English summaries");
     expect(note.reason).toBe(
-      "no text after boilerplate: bbbbbbbb; summarizeEnglish returned no usable rows; raw summaries stay on screen"
+      "page body empty, summarized from title: bbbbbbbb; summarizeEnglish returned no usable rows; raw summaries stay on screen"
     );
+    expect(summarize).toHaveBeenCalledTimes(1);
+  });
+
+  it("summarizes a titled story with no page text from the title and stored discussion", async () => {
+    const sqlite = db();
+    sqlite
+      .prepare(
+        "INSERT INTO items (id, title, url, summary, status, source_lang, published_at) VALUES (?, ?, ?, NULL, 'published', 'en', 1)"
+      )
+      .run(
+        "notext01",
+        "OpenAI raises $40B to fund new data centers",
+        "https://example.test/openai"
+      );
+    sqlite
+      .prepare(
+        "INSERT INTO item_sources (item_id, position, kind, quote) VALUES (?, 0, 'discussion', ?)"
+      )
+      .run("notext01", "Investors said the round closed on Monday.");
+    summarize.mockResolvedValue({
+      results: [
+        { i: 0, summary: "OpenAI raised $40B to fund new data centers." },
+      ],
+      rejected: [],
+      tokens: 2,
+    });
+
+    const note = await run(sqlite);
+    expect(note.action).toBe("wrote 1/1 English summaries");
+    const sent = summarize.mock.calls[0]?.[1] as { summary: string }[];
+    expect(sent[0]?.summary).toContain("OpenAI raises $40B");
+    expect(sent[0]?.summary).toContain(
+      "Investors said the round closed on Monday."
+    );
+    expect(displayed(sqlite, "notext01")).toBe(
+      "OpenAI raised $40B to fund new data centers."
+    );
+  });
+
+  it("retries a stored empty summary once when the page body is still empty", async () => {
+    const sqlite = db();
+    insert(sqlite, { id: "byline01", summary: "By Jane Doe / Fortune." });
+    writeEn(sqlite, "byline01", "");
+    summarize.mockResolvedValue({
+      results: [],
+      rejected: [{ i: 0, issues: ["empty"] }],
+      tokens: 1,
+    });
+
+    const first = await run(sqlite);
+    expect(summarize).toHaveBeenCalledTimes(1);
+    expect(first.action).toBe("wrote 0/1 English summaries, declined 1");
+    expect(displayed(sqlite, "byline01")).toBe("");
+
+    summarize.mockClear();
+    expect((await run(sqlite)).action).toBe("0 candidates");
+    expect(summarize).not.toHaveBeenCalled();
   });
 });
 
@@ -557,6 +628,56 @@ describe("sanitizeEnSummaryResults", () => {
         batch
       ).rejected
     ).toEqual([{ i: 1, issues: ["missing"] }]);
+  });
+});
+
+describe("sameLanguageSummarySource", () => {
+  it("uses the title and discussion when the page body is empty", () => {
+    expect(pageHasNoText("By Jane Doe / Fortune.")).toBe(true);
+    expect(
+      sameLanguageSummarySource({
+        title: "OpenAI raises $40B",
+        summary: "By Jane Doe / Fortune.",
+        discussion: "The round closed on Monday.",
+      })
+    ).toBe("The round closed on Monday.\nOpenAI raises $40B");
+  });
+
+  it("keeps the page text when it has a fact, and does not read another language", () => {
+    expect(
+      sameLanguageSummarySource({
+        title: "OpenAI raises $40B",
+        summary: "OpenAI raised $40B on Monday.",
+        discussion: "Ignore this quote.",
+      })
+    ).toBe("OpenAI raised $40B on Monday.");
+  });
+});
+
+describe("empty-page summary retry", () => {
+  it("selects a stored empty byline once, and not a declined page that has text", () => {
+    const sqlite = db();
+    insert(sqlite, { id: "byline", summary: "By Jane Doe / Fortune." });
+    insert(sqlite, {
+      id: "thin",
+      summary: "Beta raised funds.",
+      publishedAt: 2,
+    });
+    writeEn(sqlite, "byline", "");
+    writeEn(sqlite, "thin", "");
+    const ids = () =>
+      (
+        sqlite.prepare(buildEmptyPageSummaryRetryQuery(10)).all() as {
+          id: string;
+        }[]
+      ).map((row) => row.id);
+    expect(ids()).toEqual(["byline"]);
+    sqlite
+      .prepare(
+        "INSERT INTO item_llm_tries VALUES ('byline', 'en-summary', 1, 1)"
+      )
+      .run();
+    expect(ids()).toEqual([]);
   });
 });
 

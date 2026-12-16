@@ -9,6 +9,7 @@ import {
   enSummaryPrompt,
   isDeclined,
   isUnanswered,
+  sameLanguageSummarySource,
   sanitizeEnSummaryResults,
   shortenOverBudget,
 } from "../en-summary.js";
@@ -554,13 +555,24 @@ export async function summarizeEnglishBatch(
 
 export async function summarizeEnglish(
   env: Env,
-  items: { i: number; title: string; summary: string }[]
+  items: {
+    i: number;
+    title: string;
+    summary: string;
+    discussion?: string | null;
+  }[]
 ): Promise<EnSummaryBatchResult & { tokens: number }> {
   const batch: EnSummaryInput[] = items
     .map((item) => ({
       i: item.i,
       title: item.title,
-      summary: sentSource({ ...item, sourceLang: "en" }, false).summary ?? "",
+      summary:
+        sentSource({ ...item, sourceLang: "en" }, false).summary ||
+        sameLanguageSummarySource({
+          title: item.title,
+          summary: "",
+          discussion: item.discussion,
+        }),
     }))
     .filter((item) => item.summary.length > 0);
   if (batch.length === 0) return { results: [], rejected: [], tokens: 0 };

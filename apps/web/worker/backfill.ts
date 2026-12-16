@@ -119,11 +119,9 @@ export function buildMissingTranslationQuery(
             SELECT 1 FROM translations t
             WHERE t.item_id = i.id AND t.lang = 'vi'
               AND t.title IS NOT NULL AND t.title != ''
-              -- A summary the source has but the VI row lacks also counts,
-              -- unless the English pass found no text in it.
-              AND (i.summary IS NULL OR i.summary = ''
-                   OR ${EN_NO_TEXT_SQL}
-                   OR (t.summary IS NOT NULL AND t.summary != ''))
+              -- An empty page still needs a Vietnamese summary of the title.
+              -- A blank summary is not done, in either language.
+              AND t.summary IS NOT NULL AND TRIM(t.summary) != ''
           )
           ORDER BY i.published_at DESC
           LIMIT ${limit}`;
