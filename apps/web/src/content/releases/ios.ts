@@ -7,6 +7,32 @@
 import type { ChangelogItem } from "../../lib/changelog/types";
 
 export const IOS_NOTES: Record<string, ChangelogItem[]> = {
+  "0.1.48": [
+    {
+      stage: "improved",
+      en: "On a story, Length sits under More, and the lists keep the length you pick.",
+    },
+    {
+      stage: "improved",
+      en: "Share a story and the text starts with the title and ends with the link.",
+    },
+    {
+      stage: "improved",
+      en: "A model that only changes its reasoning setting, such as High or Low, is listed once.",
+    },
+    {
+      stage: "new",
+      en: "Each model can show a kind, such as LLM, Audio or Decision, and the Models filter can keep one kind.",
+    },
+    {
+      stage: "improved",
+      en: "Benchmark names sit above the bars, and a lab in the filter shows its logo.",
+    },
+    {
+      stage: "new",
+      en: "A story about a model links to that model's page.",
+    },
+  ],
   "0.1.47": [
     {
       stage: "new",
