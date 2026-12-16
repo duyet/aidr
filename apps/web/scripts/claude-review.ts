@@ -39,6 +39,7 @@ import {
   REVIEW_EFFORT,
   REVIEW_MAX_BUDGET_USD,
   REVIEW_MAX_TURNS,
+  REVIEW_MONTHLY_BUDGET_USD,
 } from "../worker/review-agent/run-config";
 import {
   REVIEW_BUILTIN_TOOLS,
@@ -59,6 +60,23 @@ const REPO_ROOT = path.resolve(
   "../../.."
 );
 const MCP_NAME = "aidr";
+
+async function monthSpent(
+  baseUrl: string,
+  adminToken: string
+): Promise<number | null> {
+  try {
+    const res = await fetch(`${baseUrl}/api/admin/agent/review?limit=1`, {
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { month_cost_usd?: unknown };
+    const cost = Number(body.month_cost_usd);
+    return Number.isFinite(cost) ? cost : null;
+  } catch {
+    return null;
+  }
+}
 
 async function pastLessons(
   baseUrl: string,
@@ -90,6 +108,16 @@ async function main(): Promise<number> {
   }
 
   const { baseUrl, adminToken } = plan;
+  const spent = await monthSpent(baseUrl, adminToken);
+  if (
+    spent !== null &&
+    spent + REVIEW_MAX_BUDGET_USD > REVIEW_MONTHLY_BUDGET_USD
+  ) {
+    console.log(
+      `skipped: month spend $${spent.toFixed(2)} leaves no room under $${REVIEW_MONTHLY_BUDGET_USD}`
+    );
+    return 0;
+  }
   let rpcId = 0;
   async function operator(name: string, args: Record<string, unknown>) {
     const res = await fetch(`${baseUrl}/api/mcp`, {

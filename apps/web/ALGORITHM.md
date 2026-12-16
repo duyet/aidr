@@ -4913,8 +4913,11 @@ and `agent_actions` (0111).
 - **When.** After a real news run finishes (not a dry run, and not a failed
   run), the Worker starts this job and passes the ICT calendar day that run
   wrote, so the review reads that day and not yesterday. A row in `agent_runs`
-  for that day whose start is less than 6 hours ago skips the kick. Another
-  finish inside 6 hours does not start a review. The Worker
+  for that day whose start is less than 8 hours ago skips the kick. Another
+  finish inside 8 hours does not start a review. A cron also starts the job
+  three times a day, at 01:00, 09:00 and 17:00 UTC (08:00, 16:00 and 00:00
+  Asia/Ho_Chi_Minh). A scheduled run reviews that ICT day and uses `apply`.
+  The Worker
   `CLAUDE_AGENT_MODE` is `apply`, so the kick asks the job to write a
   `summary_fix` that passes the checks. Rank notes stay notes. A missing or
   other value sends `propose`. `workflow_dispatch` takes `mode` (propose | apply), `date`, and
@@ -4922,7 +4925,7 @@ and `agent_actions` (0111).
   `date` (yesterday in Asia/Ho_Chi_Minh when `date` is empty). A `days` value
   from 1 to 14 loops that many ICT days ending on `date`, or ending today in
   Asia/Ho_Chi_Minh when `date` is empty. A value outside that range fails the
-  step. There is no cron. A local agent starts a review only with
+  step. A local agent starts a review only with
   `apps/web/scripts/review-kick.ts`: one
   `gh workflow run "Claude review" --ref master` with inputs `date` and
   `days`, mode `propose` unless `--apply`. It does not call the model and it
@@ -4942,12 +4945,13 @@ and `agent_actions` (0111).
   The job has `continue-on-error`, a 30-minute timeout (360 when `days` is
   set) and its own concurrency group; nothing depends on it.
 - **Model and cost.** `vars.CLAUDE_AGENT_MODEL`, default `claude-sonnet-5-5`,
-  effort `medium`, the SDK's `maxTurns` 60 and `maxBudgetUsd` 5 (the SDK
-  stops the session past either). Estimate, not measured (no key on the dev
-  machine): about 30 turns, 1 to 1.5M input tokens mostly read from cache, and
-  50K to 150K output tokens counting adaptive thinking, roughly $2 to $4 a run
-  at API prices ($4 in, $20 out, $0.20 cache reads per million), capped at $5. Each run stores its turns,
-  tokens and cost in `agent_runs`.
+  effort `medium`, the SDK's `maxTurns` 60 and `maxBudgetUsd` 1.5 (the SDK
+  stops the session past either). Three runs a day at that cap stay under
+  $150 even in a 31-day month. Before the model starts, the script reads
+  `month_cost_usd` from `GET /api/admin/agent/review` and skips the run when
+  the spend so far plus $1.50 would pass $150 for the UTC month. A failed
+  read does not skip: the per-run cap and the 8-hour gap still bound a burst.
+  Each run stores its turns, tokens and cost in `agent_runs`.
 - **What the model can do.** The Agent SDK's built-in tools are Bash, Read,
   Grep, Glob, WebSearch and WebFetch. Edit, Write and NotebookEdit are
   disallowed. A content change goes through `propose_fix` and `apply_fix`,

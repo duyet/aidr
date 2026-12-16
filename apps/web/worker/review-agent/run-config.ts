@@ -9,8 +9,14 @@ export const REVIEW_MODEL_DEFAULT = "claude-sonnet-5-5";
 export const REVIEW_EFFORT = "medium";
 /** Model round trips in one run; the SDK stops with error_max_turns past it. */
 export const REVIEW_MAX_TURNS = 60;
-/** The SDK stops with error_max_budget_usd past this estimated cost. */
-export const REVIEW_MAX_BUDGET_USD = 5;
+/**
+ * The SDK stops with error_max_budget_usd past this estimated cost.
+ * Three runs a day at this cap stay under REVIEW_MONTHLY_BUDGET_USD
+ * even in a 31-day month (3 × 1.5 × 31 = 139.5).
+ */
+export const REVIEW_MAX_BUDGET_USD = 1.5;
+/** Hard stop for the UTC month. A run does not start when this would not cover it. */
+export const REVIEW_MONTHLY_BUDGET_USD = 150;
 
 export type ReviewMode = "propose" | "apply";
 

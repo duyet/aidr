@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-16",
+    text: {
+      en: "The content review now starts three times a day, at 08:00, 16:00 and 00:00 in Vietnam, and still after a news run when the last review is more than 8 hours old. Each run stops at $1.50. The month stops at $150: a run does not start when that cap would not cover it. A scheduled run reviews the current Vietnam day and may write a summary fix, the same way a news-run kick does. It still does not hold up ingest or publishing.",
+      vi: "Bước đọc lại nội dung giờ chạy ba lần mỗi ngày, lúc 8:00, 16:00 và 0:00 giờ Việt Nam, và vẫn chạy sau một lượt tin khi lần đọc trước đã hơn 8 giờ. Mỗi lượt dừng ở 1,50 USD. Cả tháng dừng ở 150 USD: lượt mới không bắt đầu khi số còn lại không đủ cho lượt đó. Lượt theo lịch đọc ngày Việt Nam hiện tại và có thể ghi một bản sửa tóm tắt, giống lượt được gọi sau khi chạy tin. Bước này vẫn không làm chậm việc thu thập hay xuất bản.",
+    },
+  },
+  {
     date: "2026-12-15",
     text: {
       en: "The content review uses claude-sonnet-5-5. It starts after a news run finishes, at most once every 6 hours, and reads the day that run just wrote. When a review is set to apply, it can write a summary fix onto the live edition, at most 10 a day. Until it is set to apply, it only records proposals. A fix is written only when it passes the same checks as the summary and translation steps, and only while the text is still the one it replaces. Each write is listed on the Data page with the previous text and the new text, and Undo puts the previous text back. Ranking notes are listed there too and do not move a story, because the next news run recomputes rank. The review still does not hold up ingest or publishing.",

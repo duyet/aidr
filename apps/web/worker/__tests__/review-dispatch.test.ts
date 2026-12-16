@@ -74,7 +74,7 @@ describe("dispatchEditionReview", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("does not fetch when a review for that day started within 6 hours", async () => {
+  it("does not fetch when a review for that day started within 8 hours", async () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
     await dispatchEditionReview(
@@ -93,7 +93,7 @@ describe("dispatchEditionReview", () => {
       env({
         DB: db([
           { day: "2026-12-15", started_at: FINISHED_AT - HOUR },
-          { day: DAY, started_at: FINISHED_AT - 7 * HOUR },
+          { day: DAY, started_at: FINISHED_AT - 9 * HOUR },
         ]),
         CLAUDE_AGENT_MODE: "apply",
       }),
@@ -147,9 +147,11 @@ describe("claude-review workflow", () => {
     "utf8"
   );
 
-  it("stays a manual dispatch and passes the day the Worker sends", () => {
+  it("wakes three times a day and still passes the day the Worker sends", () => {
     expect(yml).toContain("workflow_dispatch:");
-    expect(yml).not.toContain("schedule:");
+    expect(yml).toContain("schedule:");
+    expect(yml).toContain("0 1,9,17 * * *");
+    expect(yml).toContain("github.event_name == 'schedule' && 'apply'");
     expect(yml).not.toContain("10 18 * * *");
     expect(yml).toContain("CLAUDE_AGENT_DATE: $" + "{{ inputs.date }}");
     expect(yml).toContain("not a code review");

@@ -7,7 +7,8 @@ import { AUDIENCE_TIMEZONE, localCalendarDate } from "../time.js";
 
 const DISPATCH_URL =
   "https://api.github.com/repos/duyet/aidr/actions/workflows/claude-review.yml/dispatches";
-const REVIEW_GAP_MS = 6 * 60 * 60 * 1000;
+/** Three starts a day. The cron in claude-review.yml uses the same spacing. */
+const REVIEW_GAP_MS = 8 * 60 * 60 * 1000;
 
 interface ReviewDispatchEnv {
   DB: D1Database;

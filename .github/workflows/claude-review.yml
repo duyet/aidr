@@ -6,9 +6,12 @@ name: Claude review
 # and it does not review pull requests.
 #
 # The news Worker starts this after a real run finishes, at most once every
-# 6 hours, and passes the ICT day that run wrote. workflow_dispatch can start
-# it by hand for that day, or for up to 14 days ending on it. ingest.yml only
-# POSTs /api/admin/ingest and does not start this.
+# 8 hours, and passes the ICT day that run wrote. A cron also starts it three
+# times a day (08:00, 16:00 and 00:00 Asia/Ho_Chi_Minh) so a quiet ingest
+# stretch still gets a review. Each run stops at $1.50, and a run does not
+# start when the UTC month has already used the $150 credit cap. workflow_dispatch
+# can start it by hand for that day, or for up to 14 days ending on it.
+# ingest.yml only POSTs /api/admin/ingest and does not start this.
 #
 # An add-on: nothing depends on it. Off until the repository variable
 # CLAUDE_AGENT_ENABLED is "true". The job exchanges a GitHub OIDC token for a
@@ -21,6 +24,9 @@ name: Claude review
 # in /data (admin). No artifact is uploaded: artifacts of a public repository
 # can be downloaded by any signed-in GitHub user.
 on:
+  schedule:
+    # 01:00, 09:00, 17:00 UTC = 08:00, 16:00, 00:00 Asia/Ho_Chi_Minh.
+    - cron: "0 1,9,17 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -105,11 +111,15 @@ jobs:
           ANTHROPIC_AUTH_TOKEN: ${{ env.ANTHROPIC_AUTH_TOKEN }}
           NEWS_ADMIN_TOKEN: ${{ secrets.NEWS_ADMIN_TOKEN }}
           CLAUDE_AGENT_MODEL: ${{ vars.CLAUDE_AGENT_MODEL }}
-          CLAUDE_AGENT_MODE: ${{ inputs.mode || vars.CLAUDE_AGENT_MODE || 'propose' }}
+          CLAUDE_AGENT_MODE: ${{ github.event_name == 'schedule' && 'apply' || inputs.mode || vars.CLAUDE_AGENT_MODE || 'propose' }}
           CLAUDE_AGENT_DATE: ${{ inputs.date }}
           REVIEW_DAYS: ${{ inputs.days }}
         run: |
           set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "schedule" ] && [ -z "${CLAUDE_AGENT_DATE}" ]; then
+            CLAUDE_AGENT_DATE="$(TZ=Asia/Ho_Chi_Minh date +%Y-%m-%d)"
+            export CLAUDE_AGENT_DATE
+          fi
           if [ -z "${REVIEW_DAYS}" ]; then
             pnpm --filter @aidr/web exec tsx scripts/claude-review.ts
             exit 0

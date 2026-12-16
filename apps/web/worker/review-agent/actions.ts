@@ -377,9 +377,18 @@ export async function listAgentReview(env: Env, limitParam?: string | null) {
   )
     .bind(limit)
     .all();
+  const now = new Date();
+  const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+  const spent = await env.DB.prepare(
+    `SELECT COALESCE(SUM(cost_usd), 0) AS cost
+     FROM agent_runs WHERE started_at >= ?`
+  )
+    .bind(monthStart)
+    .first<{ cost: number }>();
   return {
     runs: runs ?? [],
     actions: actions ?? [],
     daily_cap: AGENT_APPLY_DAILY_CAP,
+    month_cost_usd: Number(spent?.cost ?? 0),
   };
 }
