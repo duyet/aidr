@@ -1,5 +1,34 @@
 [
   {
+    "id": "ios-0.1.47",
+    "date": "2026-12-16",
+    "product": "ios",
+    "version": "0.1.47",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Tap a link to aidr.today in Messages or Mail and the app opens that story, day, papers page or model list."
+      },
+      {
+        "stage": "fixed",
+        "en": "A picture is credited to the site that posted it, not the address of the image file."
+      },
+      {
+        "stage": "improved",
+        "en": "Paper of the day calls the diagram a diagram, and the note under it is four short sentences."
+      },
+      {
+        "stage": "new",
+        "en": "On a story, More has Length: Very short, Short or Medium. Settings, then Layout, has the same choice, and the lists follow it."
+      },
+      {
+        "stage": "new",
+        "en": "Notifications can wait for Morning, Day, Evening or hours you set, and for weekdays only. A banner outside those hours waits."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.46",
     "date": "2026-12-16",
     "product": "ios",
