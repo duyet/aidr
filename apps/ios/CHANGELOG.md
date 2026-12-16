@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.47](https://github.com/duyet/aidr/compare/ios-v0.1.46...ios-v0.1.47) (2026-12-16)
+
+
+### ✨ Features
+
+* **ios:** choose a summary length and when notifications arrive ([21836a9](https://github.com/duyet/aidr/commit/21836a963de14915f11a2c12237f24ea4a36431a))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** open aidr.today links in the app and plain the paper diagram ([c6818c1](https://github.com/duyet/aidr/commit/c6818c1c4d4115a84d9f9d8169c6aa960d9bb056))
+
 ## [0.1.46](https://github.com/duyet/aidr/compare/ios-v0.1.45...ios-v0.1.46) (2026-12-16)
 
 
