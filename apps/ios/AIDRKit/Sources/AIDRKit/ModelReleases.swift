@@ -197,6 +197,24 @@ public enum ModelKind: String, Decodable, Sendable, Equatable {
   }
 }
 
+/// The modality the server read from `task`. Not Open Weight vs API. A value outside this set is not a kind.
+public enum ModelTaskKind: String, Decodable, Sendable, Equatable {
+  case llm, decision, tts, stt, audio, image, video
+
+  /// English in both languages: model terms stay untranslated on the Models timeline.
+  public var label: String {
+    switch self {
+    case .llm: "LLM"
+    case .decision: "Decision"
+    case .tts: "TTS"
+    case .stt: "STT"
+    case .audio: "Audio"
+    case .image: "Image"
+    case .video: "Video"
+    }
+  }
+}
+
 public struct ModelRelease: Decodable, Sendable, Equatable, Identifiable {
   public var id: String
   public var family: String
@@ -205,6 +223,8 @@ public struct ModelRelease: Decodable, Sendable, Equatable, Identifiable {
   public var logo: String?
   public var date: String
   public var kind: ModelKind
+  /// Modality from the stored task. Nil when the server does not name one, including an empty task.
+  public var taskKind: ModelTaskKind?
   /// An original release by the lab that trained it, not a fine-tune or repackage. True when the server does not say.
   public var upstream: Bool
   /// The lab's top model line. False when the server does not say.
@@ -212,7 +232,9 @@ public struct ModelRelease: Decodable, Sendable, Equatable, Identifiable {
   public var models: [ReleasedModel]
   public var stories: [ModelReleaseStory]
 
-  enum CodingKeys: String, CodingKey { case id, family, org, logo, date, kind, upstream, flagship, models, stories }
+  enum CodingKeys: String, CodingKey {
+    case id, family, org, logo, date, kind, taskKind, upstream, flagship, models, stories
+  }
 
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -222,6 +244,10 @@ public struct ModelRelease: Decodable, Sendable, Equatable, Identifiable {
     logo = try? c.decodeIfPresent(String.self, forKey: .logo)
     date = try c.decode(String.self, forKey: .date)
     kind = try c.decode(ModelKind.self, forKey: .kind)
+    taskKind = nil
+    if c.contains(.taskKind), let raw = try? c.decode(String.self, forKey: .taskKind) {
+      taskKind = ModelTaskKind(rawValue: raw)
+    }
     upstream = (try? c.decodeIfPresent(Bool.self, forKey: .upstream)) ?? true
     flagship = (try? c.decodeIfPresent(Bool.self, forKey: .flagship)) ?? false
     models = try c.decodeLossy(ReleasedModel.self, forKey: .models)

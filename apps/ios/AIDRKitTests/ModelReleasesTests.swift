@@ -258,6 +258,42 @@ struct ModelReleasesTests {
       ], "labs are sorted so one choice is one URL, and a range sends both its ends")
     #expect(filter.activeCount == 5, "the labs count as one control, however many are picked")
     #expect(!filter.isDefault)
+    filter.taskKind = .tts
+    #expect(Self.items(filter).contains("kind=tts"))
+    #expect(filter.activeCount == 6)
+  }
+
+  @Test func aKindFilterIsItsOwnQueryAndAnOldSaveKeepsTheOtherChoices() {
+    var filter = ModelFilter()
+    filter.taskKind = .llm
+    #expect(Self.items(filter) == ["kind=llm"])
+    #expect(filter.activeCount == 1)
+    #expect(ModelFilter.TaskKind.allCases.map(\.label) == [
+      "Any", "LLM", "Decision", "TTS", "STT", "Audio", "Image", "Video",
+    ])
+    let old = #"{"context":"k200","labs":["fernlab"],"size":"large","tier":"upstream","weights":"open"}"#
+    let kept = ModelFilter(stored: old)
+    #expect(kept.tier == .upstream)
+    #expect(kept.labs == ["fernlab"])
+    #expect(kept.weights == .open)
+    #expect(kept.context == .k200)
+    #expect(kept.size == .large)
+    #expect(kept.taskKind == .any)
+    #expect(kept.activeCount == 5)
+    #expect(ModelFilter(stored: kept.stored).taskKind == .any)
+  }
+
+  @Test func aReleaseShowsATaskKindOnlyWhenTheServerNamesOneInTheClosedSet() throws {
+    func kind(_ field: String) throws -> ModelTaskKind? {
+      try Self.page(
+        #"{"releases":[{"id":"r","family":"F","org":"o","date":"2026-12-10","kind":"api"\#(field),"models":[\#(Self.model("a"))],"stories":[]}]}"#
+      ).releases.first?.taskKind
+    }
+    #expect(try kind(#","task_kind":"tts"#) == .tts)
+    #expect(try kind(#","task_kind":"llm"#)?.label == "LLM")
+    #expect(try kind("") == nil, "a response from before the field")
+    #expect(try kind(#","task_kind":null"#) == nil, "an empty task is not a kind")
+    #expect(try kind(#","task_kind":"embedding"#) == nil, "a kind outside the closed set is not shown")
   }
 
   @Test func flagshipAndUpstreamAreOneChoiceAndAllSendsNothing() {

@@ -24,6 +24,11 @@ struct ModelFilterSheet: View {
         section(t("Bản phát hành", "Releases")) { tier }
         if !labs.isEmpty || !filter.labs.isEmpty { labsSection }
         section(t("Trọng số", "Weights")) { weights }
+        section(t("Loại", "Kind")) {
+          choices(ModelFilter.TaskKind.allCases, selected: filter.taskKind, id: "kind", title: \.label) {
+            filter.taskKind = $0
+          }
+        }
         if facets?.offersContext ?? false {
           section(t("Ngữ cảnh", "Context window")) {
             choices(ModelFilter.Context.allCases, selected: filter.context, id: "context", title: \.label) { filter.context = $0 }

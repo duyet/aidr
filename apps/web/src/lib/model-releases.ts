@@ -14,8 +14,14 @@ import type { BenchmarkScore } from "../../worker/model-benchmarks/registry.js";
 import { anyRouterUrl } from "../../worker/model-releases/anyrouter-url.js";
 import { MODEL_HISTORY_CREDIT } from "../../worker/model-releases/epoch.js";
 import {
+  MODEL_TASK_KINDS,
   type ModelKind,
+  type ModelTaskKind,
+  modelFamily,
   modelKind,
+  modelTaskKind,
+  stripSettingSuffix,
+  TASK_KIND_SQL,
 } from "../../worker/model-releases/facts.js";
 import { labId } from "../../worker/model-releases/lines.js";
 import { LAB_NAMES, modelOrgLogo } from "../../worker/model-releases/logos.js";
@@ -65,6 +71,8 @@ export interface ModelReleaseCriteria {
   /** Parameter bounds in billions. */
   params_min: number | null;
   params_max: number | null;
+  /** Modality badge (`llm`, `tts`, …). Null is no kind filter. */
+  task_kind: ModelTaskKind | null;
 }
 
 export const NO_CRITERIA: ModelReleaseCriteria = {
@@ -74,6 +82,7 @@ export const NO_CRITERIA: ModelReleaseCriteria = {
   ctx_max: null,
   params_min: null,
   params_max: null,
+  task_kind: null,
 };
 
 /**
@@ -124,6 +133,7 @@ export function parseModelReleaseCriteria(
     ),
   ].slice(0, MODEL_RELEASE_LABS_MAX);
   const weights = params.get("weights");
+  const kind = params.get("kind");
   return {
     labs,
     weights: MODEL_RELEASE_WEIGHTS.find((w) => w === weights) ?? null,
@@ -131,6 +141,7 @@ export function parseModelReleaseCriteria(
     ctx_max: bound(params.get("ctx_max")),
     params_min: bound(params.get("params_min")),
     params_max: bound(params.get("params_max")),
+    task_kind: MODEL_TASK_KINDS.find((k) => k === kind) ?? null,
   };
 }
 
@@ -238,6 +249,11 @@ export interface ModelRelease {
   released_at: number;
   /** `open-weight` when any model in it has weights. */
   kind: ModelKind;
+  /**
+   * The modality the stored task states, when every model that states one
+   * agrees. Null when task is empty, unknown, or the models disagree.
+   */
+  task_kind: ModelTaskKind | null;
   /** Every model in it is an original release of the lab that trained it. */
   upstream: boolean;
   /** A model in it is the lab's top line. */
@@ -323,6 +339,7 @@ function criteriaSql(c: ModelReleaseCriteria): string {
   return [
     c.labs.length ? " AND org IN (SELECT value FROM json_each(?))" : "",
     c.weights ? WEIGHTS_SQL[c.weights] : "",
+    c.task_kind ? ` AND (${TASK_KIND_SQL}) = ?` : "",
     c.ctx_min === null ? "" : " AND context_tokens >= ?",
     c.ctx_max === null ? "" : " AND context_tokens <= ?",
     c.params_min === null ? "" : " AND params >= ?",
@@ -330,13 +347,17 @@ function criteriaSql(c: ModelReleaseCriteria): string {
   ].join("");
 }
 
-/** `orgs`: every stored organization name of the labs in `criteria.labs`. */
+/**
+ * `orgs`: every stored organization name of the labs in `criteria.labs`.
+ * Order matches `criteriaSql`: labs, task kind, then the numeric bounds.
+ */
 export function criteriaBinds(
   c: ModelReleaseCriteria,
   orgs: readonly string[]
 ): unknown[] {
   return [
     ...(c.labs.length ? [JSON.stringify(orgs)] : []),
+    ...(c.task_kind ? [c.task_kind] : []),
     ...(c.ctx_min === null ? [] : [c.ctx_min]),
     ...(c.ctx_max === null ? [] : [c.ctx_max]),
     ...(c.params_min === null ? [] : [c.params_min * 1e9]),
@@ -456,10 +477,49 @@ function groupId(date: string, org: string, family: string): string {
 }
 
 /**
+ * How one stored row is listed. A trailing settings suffix is the same model,
+ * so those rows share one id across days and the title drops the suffix. A
+ * different size keeps its own id (`Qwen4-35B` is not `Qwen4-72B`). The
+ * stored `family` is not trusted when it still contains the suffix: rows
+ * already in D1 were written before that strip.
+ */
+export function modelListIdentity(
+  row: Pick<ModelReleaseRow, "name" | "family" | "org" | "released_at">
+): { id: string; family: string; date: string; setting: boolean } | null {
+  const date = archiveDateOfSec(row.released_at);
+  if (!date) return null;
+  const stripped = stripSettingSuffix(row.name);
+  if (stripped !== row.name.trim()) {
+    const asFamily = modelFamily(stripped);
+    return {
+      id: groupId("model", row.org, stripped),
+      family: asFamily === stripped ? asFamily : stripped,
+      date,
+      setting: true,
+    };
+  }
+  const family = stripSettingSuffix(row.family) || row.family;
+  return { id: groupId(date, row.org, family), family, date, setting: false };
+}
+
+function sharedTaskKind(
+  models: readonly { task: string | null; name: string }[]
+): ModelTaskKind | null {
+  const kinds = new Set<ModelTaskKind>();
+  for (const model of models) {
+    const kind = modelTaskKind(model.task, model.name);
+    if (kind) kinds.add(kind);
+  }
+  return kinds.size === 1 ? [...kinds][0] : null;
+}
+
+/**
  * Rows to releases. Models of one family from one organization on one day
- * are one release (a family drop ships many sizes at once). Order: newest
- * day first, then the most important release of that day, then the latest,
- * then id, so equal rows always come back in the same order.
+ * are one release (a family drop ships many sizes at once). Names that differ
+ * only by a reasoning or settings suffix are one model on the earliest day,
+ * even when the stored family still has the suffix. Order: newest day first,
+ * then the most important release of that day, then the latest, then id, so
+ * equal rows always come back in the same order.
  */
 export function groupModelReleases(
   rows: readonly ModelReleaseRow[],
@@ -470,19 +530,20 @@ export function groupModelReleases(
   const groups = new Map<string, ModelRelease>();
   const storyImportance = new Map<string, number | null>();
   for (const row of rows) {
-    const date = archiveDateOfSec(row.released_at);
-    if (!date) continue;
-    const id = groupId(date, row.org, row.family);
+    const listed = modelListIdentity(row);
+    if (!listed) continue;
+    const id = listed.id;
     let group = groups.get(id);
     if (!group) {
       group = {
         id,
-        family: row.family,
+        family: listed.family,
         org: row.org,
         logo: modelOrgLogo(row.org, row.org_avatar_url),
-        date,
+        date: listed.date,
         released_at: row.released_at,
         kind: "api",
+        task_kind: null,
         upstream: true,
         flagship: false,
         importance: null,
@@ -512,13 +573,17 @@ export function groupModelReleases(
         benchmarks: legacyBenchmarks(scores.get(row.key) ?? []),
       });
     }
-    group.released_at = Math.min(group.released_at, row.released_at);
+    if (row.released_at < group.released_at) {
+      group.released_at = row.released_at;
+      if (listed.setting) group.date = listed.date;
+    }
     if (modelKind(row.weights_url, row.open_weights) === "open-weight")
       group.kind = "open-weight";
     if (row.base_model) group.upstream = false;
     if (row.flagship === 1) group.flagship = true;
     const linked =
-      Boolean(row.story_id && row.story_title) && storyNamesModel(row);
+      Boolean(row.story_id && row.story_title) &&
+      storyNamesModel({ ...row, family: listed.family });
     group.importance = maxOrNull(
       group.importance,
       maxOrNull(row.item_importance, linked ? row.story_importance : null)
@@ -558,6 +623,7 @@ export function groupModelReleases(
         (storyImportance.get(b.id) ?? -1) - (storyImportance.get(a.id) ?? -1) ||
         a.published_at - b.published_at
     );
+    release.task_kind = sharedTaskKind(release.models);
     addStoriesNamingRelease(release, candidates, lang);
   }
   return releases.sort(
@@ -943,10 +1009,10 @@ export async function getModelReleases(
     ),
     modelCount === MODEL_RELEASES_PAGE_ROW_LIMIT
   );
-  const taken = new Set(page.releases.map((r) => r.date));
+  const taken = new Set(page.releases.map((r) => r.id));
   const pageRows = rows.filter((r) => {
-    const date = archiveDateOfSec(r.released_at);
-    return date !== null && taken.has(date);
+    const listed = modelListIdentity(r);
+    return listed !== null && taken.has(listed.id);
   });
   const times = pageRows.map((r) => r.released_at);
   const releases = times.length

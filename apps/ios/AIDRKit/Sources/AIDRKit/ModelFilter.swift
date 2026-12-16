@@ -44,6 +44,25 @@ public struct ModelFilter: Codable, Hashable, Sendable {
     }
   }
 
+  /// The modality a release's stored task states. English in both languages, like the other model terms.
+  /// `any` is the filter's "no kind" choice, not a badge.
+  public enum TaskKind: String, Codable, CaseIterable, Sendable {
+    case any, llm, decision, tts, stt, audio, image, video
+
+    public var label: String {
+      switch self {
+      case .any: "Any"
+      case .llm: "LLM"
+      case .decision: "Decision"
+      case .tts: "TTS"
+      case .stt: "STT"
+      case .audio: "Audio"
+      case .image: "Image"
+      case .video: "Video"
+      }
+    }
+  }
+
   /// A range of parameter counts, in billions.
   public enum Size: String, Codable, CaseIterable, Sendable {
     case any, small, medium, large
@@ -85,14 +104,16 @@ public struct ModelFilter: Codable, Hashable, Sendable {
   public var weights: Weights = .any
   public var context: Context = .any
   public var size: Size = .any
+  /// Modality (`llm`, `tts`, …). Not Open Weight vs API.
+  public var taskKind: TaskKind = .any
 
   public init() {}
 
   public var isDefault: Bool { self == .unfiltered }
 
-  /// How many of the five controls are set: what the button's badge shows.
+  /// How many of the six controls are set: what the button's badge shows.
   public var activeCount: Int {
-    [tier != .all, !labs.isEmpty, weights != .any, context != .any, size != .any].filter { $0 }.count
+    [tier != .all, !labs.isEmpty, weights != .any, context != .any, size != .any, taskKind != .any].filter { $0 }.count
   }
 
   /// The listing's query, in one fixed order so the same choice is the same URL.
@@ -101,6 +122,7 @@ public struct ModelFilter: Codable, Hashable, Sendable {
     if tier != .all { items.append(URLQueryItem(name: "filter", value: tier.rawValue)) }
     if !labs.isEmpty { items.append(URLQueryItem(name: "labs", value: labs.sorted().joined(separator: ","))) }
     if weights != .any { items.append(URLQueryItem(name: "weights", value: weights.rawValue)) }
+    if taskKind != .any { items.append(URLQueryItem(name: "kind", value: taskKind.rawValue)) }
     if let tokens = context.minTokens { items.append(URLQueryItem(name: "ctx_min", value: String(tokens))) }
     if let low = size.minBillions { items.append(URLQueryItem(name: "params_min", value: String(low))) }
     if let high = size.maxBillions { items.append(URLQueryItem(name: "params_max", value: String(high))) }
@@ -116,6 +138,31 @@ public struct ModelFilter: Codable, Hashable, Sendable {
 
   public init(stored: String) {
     self = (try? JSONDecoder().decode(ModelFilter.self, from: Data(stored.utf8))) ?? .unfiltered
+  }
+
+  enum CodingKeys: String, CodingKey {
+    case tier, labs, weights, context, size, taskKind
+  }
+
+  /// A save from before `taskKind` existed keeps the choices it did store.
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    tier = try c.decodeIfPresent(Tier.self, forKey: .tier) ?? .all
+    labs = try c.decodeIfPresent(Set<String>.self, forKey: .labs) ?? []
+    weights = try c.decodeIfPresent(Weights.self, forKey: .weights) ?? .any
+    context = try c.decodeIfPresent(Context.self, forKey: .context) ?? .any
+    size = try c.decodeIfPresent(Size.self, forKey: .size) ?? .any
+    taskKind = try c.decodeIfPresent(TaskKind.self, forKey: .taskKind) ?? .any
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var c = encoder.container(keyedBy: CodingKeys.self)
+    try c.encode(tier, forKey: .tier)
+    try c.encode(labs, forKey: .labs)
+    try c.encode(weights, forKey: .weights)
+    try c.encode(context, forKey: .context)
+    try c.encode(size, forKey: .size)
+    try c.encode(taskKind, forKey: .taskKind)
   }
 
   /// The name of this choice's saved page: nil for no filter, else a short hash of the query (FNV-1a), which is safe in a file name.
