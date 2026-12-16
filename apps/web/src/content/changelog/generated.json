@@ -1,5 +1,18 @@
 [
   {
+    "id": "ios-0.1.46",
+    "date": "2026-12-16",
+    "product": "ios",
+    "version": "0.1.46",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Credit the blog for a CDN image and unblock AA types."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.45",
     "date": "2026-12-15",
     "product": "ios",
