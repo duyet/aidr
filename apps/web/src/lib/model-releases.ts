@@ -144,7 +144,7 @@ export interface ModelReleaseSpecFacet {
 
 export interface ModelReleaseFacets {
   /** Models per lab over the whole history, most first. */
-  labs: { key: string; name: string; count: number }[];
+  labs: { key: string; name: string; count: number; logo: string | null }[];
   weights: { open: number; closed: number };
   /** In billions of parameters. */
   params: ModelReleaseSpecFacet;
@@ -725,33 +725,41 @@ export async function storiesBetween(
 interface OrgCount {
   org: string;
   n: number;
+  avatar_url?: string | null;
 }
 
 /** The lab's name for a facet: a curated name, else its most common organization name. */
 function labFacets(orgs: readonly OrgCount[]): ModelReleaseFacets["labs"] {
   const labs = new Map<string, { count: number; names: OrgCount[] }>();
-  for (const { org, n } of orgs) {
-    const key = labId(org);
+  for (const row of orgs) {
+    const key = labId(row.org);
     const lab = labs.get(key) ?? { count: 0, names: [] };
-    lab.count += n;
+    lab.count += row.n;
     lab.names.push({
-      org: org
+      org: row.org
         .split(",")[0]
         .replace(/\(.*?\)/g, "")
         .trim(),
-      n,
+      n: row.n,
+      avatar_url: row.avatar_url,
     });
     labs.set(key, lab);
   }
   return [...labs]
-    .map(([key, lab]) => ({
-      key,
-      name:
-        (LAB_NAMES as Record<string, string>)[key] ??
-        lab.names.sort((a, b) => b.n - a.n || a.org.localeCompare(b.org))[0]
-          .org,
-      count: lab.count,
-    }))
+    .map(([key, lab]) => {
+      const ranked = [...lab.names].sort(
+        (a, b) => b.n - a.n || a.org.localeCompare(b.org)
+      );
+      const name =
+        (LAB_NAMES as Record<string, string>)[key] ?? ranked[0]?.org ?? key;
+      const avatar = ranked.find((item) => item.avatar_url)?.avatar_url ?? null;
+      return {
+        key,
+        name,
+        count: lab.count,
+        logo: modelOrgLogo(key, avatar) ?? modelOrgLogo(name, avatar),
+      };
+    })
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
@@ -881,7 +889,10 @@ export async function getModelReleases(
       ? ((
           await db
             .prepare(
-              "SELECT org, count(*) AS n FROM model_releases GROUP BY org"
+              `SELECT m.org AS org, count(*) AS n, max(a.avatar_url) AS avatar_url
+               FROM model_releases m
+               LEFT JOIN hf_org_avatars a ON a.org = lower(m.org)
+               GROUP BY m.org`
             )
             .all<OrgCount>()
         ).results ?? [])

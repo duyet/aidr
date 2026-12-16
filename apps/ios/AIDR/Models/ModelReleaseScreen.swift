@@ -27,7 +27,8 @@ struct ModelReleaseScreen: View {
   var body: some View {
     content
       .background(Palette.background)
-      .navigationTitle(release?.family ?? "")
+      // The family is already the page heading. A bar title repeats it.
+      .navigationTitle("")
       .navigationBarTitleDisplayMode(.inline)
       .sheet(item: $web) { link in
         StorySafariView(url: link.url).ignoresSafeArea()
@@ -149,15 +150,14 @@ struct ModelReleaseScreen: View {
       }
       if let benchmark = focus.scores.first(where: { $0.source == "aa" })?.benchmark ?? focus.scores.first?.benchmark {
         let local = ModelChartMath.localPareto(series, defs: page.benchmarkDefs)?.points ?? []
-        if local.count >= 2 || focus.scores.contains(where: { $0.source == "aa" }) {
-          ModelParetoView(
-            benchmark: benchmark,
-            label: page.benchmarkDefs.first { $0.id == benchmark }?.label ?? benchmark,
-            local: local,
-            highlight: Set(series.map(\.key)),
-            focusKey: focus.key,
-            lang: lang)
-        }
+        // Card scores use the same benchmark ids. Ask for the Pareto chart even when this page has no second price.
+        ModelParetoView(
+          benchmark: benchmark,
+          label: page.benchmarkDefs.first { $0.id == benchmark }?.label ?? benchmark,
+          local: local,
+          highlight: Set(series.map(\.key)),
+          focusKey: focus.key,
+          lang: lang)
       }
     }
   }
