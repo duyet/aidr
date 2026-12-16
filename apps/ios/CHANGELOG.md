@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.46](https://github.com/duyet/aidr/compare/ios-v0.1.45...ios-v0.1.46) (2026-12-16)
+
+
+### 🐛 Bug Fixes
+
+* **models:** credit the blog for a CDN image and unblock AA types ([dfd0fb4](https://github.com/duyet/aidr/commit/dfd0fb48d2c6c6a5e1f3fe2fe5023d62646b3b74))
+
 ## [0.1.45](https://github.com/duyet/aidr/compare/ios-v0.1.44...ios-v0.1.45) (2026-12-15)
 
 
