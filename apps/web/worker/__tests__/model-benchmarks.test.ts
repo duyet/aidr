@@ -13,6 +13,7 @@ import {
   loadScores,
 } from "../../src/lib/model-benchmarks.js";
 import {
+  aaListings,
   aaSourceRows,
   fetchAaCatalog,
   fetchAaRows,
@@ -457,6 +458,29 @@ describe("syncModelBenchmarks", () => {
         cost: null,
       },
     ]);
+  });
+
+  it("reads a free-list index from the model itself when evaluations omit it", () => {
+    const rows = aaSourceRows({
+      data: [
+        {
+          name: "Gemini Decision 2",
+          slug: "gemini-decision-2",
+          release_date: "2026-12-15",
+          model_creator: { name: "Google" },
+          artificial_analysis_intelligence_index: 54,
+        },
+      ],
+    });
+    expect(rows).toEqual([
+      expect.objectContaining({
+        benchmark: "aa_intelligence",
+        sourceModel: "Gemini Decision 2",
+        sourceOrg: "Google",
+        value: 54,
+      }),
+    ]);
+    expect(aaListings({ data: [{ name: "Gemini Decision 2" }] })).toEqual([]);
   });
 
   it("adds an Artificial Analysis model the timeline does not have, and does not copy one it does", async () => {

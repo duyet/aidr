@@ -174,23 +174,29 @@ struct ShareComposer: View {
         item: rendered,
         preview: SharePreview(content.headline, image: Image(uiImage: renderedPreview))
       ) {
-        Label(lang == .vi ? "Chia sẻ" : "Share", systemImage: "square.and.arrow.up")
-          .font(.inter(15, .semibold, relativeTo: .body))
-          .foregroundStyle(Palette.signalInk)
-          .frame(maxWidth: .infinity, minHeight: 36)
+        shareSendLabel(lang == .vi ? "Chia sẻ" : "Share", systemImage: "square.and.arrow.up")
       }
-      .tint(Palette.signal)
-      .aidrGlassButton(prominent: true)
+      .buttonStyle(.plain)
       .accessibilityIdentifier("share-send")
     } else {
       Button {} label: {
-        ProgressView().frame(maxWidth: .infinity, minHeight: 36)
+        ProgressView().frame(maxWidth: .infinity, minHeight: 44)
+          .background(Palette.signal, in: Capsule())
       }
-      .aidrGlassButton(prominent: true)
+      .buttonStyle(.plain)
       .disabled(true)
       .accessibilityLabel(lang == .vi ? "Chia sẻ" : "Share")
       .accessibilityIdentifier("share-send")
     }
+  }
+
+  /// Solid signal, not glassProminent: on iOS 26 that style paints a light label, which disappears on the light capsule in dark mode.
+  private func shareSendLabel(_ title: String, systemImage: String) -> some View {
+    Label(title, systemImage: systemImage)
+      .font(.inter(15, .semibold, relativeTo: .body))
+      .foregroundStyle(Palette.signalInk)
+      .frame(maxWidth: .infinity, minHeight: 44)
+      .background(Palette.signal, in: Capsule())
   }
 
   private var controls: some View {

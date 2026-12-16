@@ -259,6 +259,29 @@ struct StoryDetailTests {
     #expect(StoryShare.link(story, lang: .vi, slot: "link").absoluteString.hasSuffix("utm_content=link-138a03cd"))
   }
 
+  @Test func aCdnPictureIsCreditedToTheBlogNotTheFileHost() throws {
+    let story = try item(
+      #"""
+      {"id":"abcdef123","url":"https://www.techmeme.com/261215/p43","title":"Google releases Gemini Decision 2",
+       "image_url":"https://storage.googleapis.com/gweb-uniblog-publish-prod/images/gemini-decision-2__key-art.width-1300.png",
+       "sources":[
+         {"kind":"source","url":"https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/"},
+         {"kind":"source","url":"https://deepmind.google/blog/gemini-decision-2-a-frontier-decision-model/"}
+       ]}
+      """#)
+    #expect(StoryDetail.imageCredit(story) == "blog.google")
+  }
+
+  @Test func aTwitterCdnPictureIsCreditedToTheAccount() throws {
+    let story = try item(
+      #"""
+      {"id":"abcdef123","url":"https://www.techmeme.com/x","title":"T",
+       "image_url":"https://pbs.twimg.com/media/abc.jpg",
+       "sources":[{"kind":"source","url":"https://x.com/Cloudflare/status/1234567890"}]}
+      """#)
+    #expect(StoryDetail.imageCredit(story) == "x.com/Cloudflare")
+  }
+
   @Test func shareLinkNeedsOnlyTheId() {
     #expect(
       StoryShare.link(id: "abcdef123456", lang: .en, slot: "link").absoluteString

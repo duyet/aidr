@@ -395,4 +395,11 @@ struct ModelReleasesTests {
     #expect(page.releaseID(story: "s-1") == "rel-1")
     #expect(page.releaseID(story: "other") == nil)
   }
+
+  @Test func aHeadlineNamesTheReleaseWhenTheStoryWasNotJoined() throws {
+    let page = try Self.page(#"{"releases":[\#(Self.release("rel-1", date: "2026-12-10"))]}"#)
+    #expect(page.releaseID(naming: ["Fern-3-8B is out"]) == "rel-1")
+    #expect(page.releaseID(naming: ["Google releases a paper"]) == nil)
+    #expect(page.releaseID(naming: ["Fern-3-80B is a different model"]) == nil)
+  }
 }

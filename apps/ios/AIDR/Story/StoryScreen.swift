@@ -354,12 +354,15 @@ private struct StoryContent: View {
     .task(id: isCurrent ? item.id : "") {
       guard isCurrent else { return }
       let content = ContentClient.live
-      if let id = content.cachedModelReleases(lang)?.value.releaseID(story: item.id) {
+      let titles = [item.title, item.titleVi].compactMap { $0 }
+      if let page = content.cachedModelReleases(lang)?.value,
+        let id = page.releaseID(story: item.id) ?? page.releaseID(naming: titles)
+      {
         modelReleaseID = id
         return
       }
       if let page = try? await content.modelReleases(lang).value {
-        modelReleaseID = page.releaseID(story: item.id)
+        modelReleaseID = page.releaseID(story: item.id) ?? page.releaseID(naming: titles)
       }
     }
     .overlay(alignment: .bottom) {

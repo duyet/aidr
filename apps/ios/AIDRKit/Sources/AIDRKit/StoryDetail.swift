@@ -194,10 +194,30 @@ public enum StoryDetail {
     return host.isEmpty ? nil : host
   }
 
-  static let imageCDNs: Set<String> = ["pbs.twimg.com", "video.twimg.com", "abs.twimg.com"]
+  /// File hosts. A picture here is credited to the post or the blog, never to the CDN.
+  static let imageCDNSuffixes = [
+    "twimg.com", "googleapis.com", "googleusercontent.com", "gstatic.com",
+    "cloudfront.net", "wp.com", "fbcdn.net", "akamaihd.net", "imgur.com",
+  ]
 
   public static func isImageCDN(_ host: String) -> Bool {
-    imageCDNs.contains(host)
+    let host = host.lowercased()
+    return imageCDNSuffixes.contains { host == $0 || host.hasSuffix(".\($0)") }
+  }
+
+  static func isTwitterCDN(_ host: String) -> Bool {
+    host == "twimg.com" || host.hasSuffix(".twimg.com")
+  }
+
+  /// `gemini-decision-2` from `gemini-decision-2__key-art.width-1300.png`. Nil when the name is too plain to search for.
+  static func pictureSlug(_ url: URL?) -> String? {
+    guard let url else { return nil }
+    let file = url.deletingPathExtension().lastPathComponent.lowercased()
+    let head = file.split(whereSeparator: { $0 == "_" }).first.map(String.init) ?? file
+    guard head.count >= 8, head.contains(where: \.isLetter), head.contains("-") || head.contains(where: \.isNumber) else {
+      return nil
+    }
+    return head
   }
 
   static func isStatusPost(_ url: URL?) -> Bool {
@@ -216,13 +236,36 @@ public enum StoryDetail {
   }
 
   public static func imageCredit(_ item: Item) -> String? {
-    let pictureHost = publisherHost(safeURL(item.imageUrl))
-    let posts = (sources(item).main + sources(item).more).compactMap(\.url)
-    let article = safeURL(item.url)
-    if pictureHost.map(isImageCDN) == true || article.map({ isImageCDN(publisherHost($0) ?? "") }) == true {
-      let post = posts.first(where: isStatusPost) ?? (isStatusPost(article) ? article : nil)
-      if let post, let label = creditLabel(post) { return label }
+    imageCredit(
+      picture: safeURL(item.imageUrl), article: safeURL(item.url),
+      sources: (sources(item).main + sources(item).more).compactMap(\.url))
+  }
+
+  /// The picture's credit. A CDN file is credited to the status post, or to the blog whose path shares the file's name, never to the CDN host.
+  public static func imageCredit(picture: URL?, article: URL?, sources: [URL]) -> String? {
+    let pictureHost = publisherHost(picture)
+    let pictureIsCDN = pictureHost.map(isImageCDN) == true
+    let articleIsCDN = article.map { isImageCDN(publisherHost($0) ?? "") } == true
+    if pictureIsCDN || articleIsCDN {
+      let twitter =
+        pictureHost.map(isTwitterCDN) == true || article.map { isTwitterCDN(publisherHost($0) ?? "") } == true
+      if twitter {
+        let post = sources.first(where: isStatusPost) ?? (isStatusPost(article) ? article : nil)
+        if let post, let label = creditLabel(post) { return label }
+      }
+      if pictureIsCDN, let slug = pictureSlug(picture) {
+        let blog = sources.first { url in
+          guard let host = publisherHost(url), !isImageCDN(host), !isStatusPost(url) else { return false }
+          return url.path.lowercased().contains(slug)
+        }
+        if let blog, let label = creditLabel(blog) { return label }
+      }
       if let article, let label = creditLabel(article) { return label }
+      let other = sources.first { url in
+        guard let host = publisherHost(url) else { return false }
+        return !isImageCDN(host)
+      }
+      if let other, let label = creditLabel(other) { return label }
       return nil
     }
     return pictureHost ?? publisherHost(article)

@@ -11,7 +11,7 @@
  * under `evaluations` is read too. A response of another shape yields no
  * rows, which the sync treats as a failed fetch and keeps what is stored.
  */
-import { fetchWithApiKeys, parseApiKeys } from "../api-keys.js";
+import { type ApiKey, fetchWithApiKeys, parseApiKeys } from "../api-keys.js";
 import type { ModelReleaseFacts } from "../model-releases/facts.js";
 import { modelIdentity } from "../model-releases/lines.js";
 import { SOURCE_USER_AGENT } from "../sources/http.js";
@@ -83,7 +83,7 @@ export function aaListings(body: unknown): AaModelListing[] {
     const rows: SourceRow[] = [];
     for (const def of BENCHMARKS) {
       if (!def.aa) continue;
-      const raw = evaluations[def.aa.field];
+      const raw = evaluations[def.aa.field] ?? model[def.aa.field];
       if (typeof raw !== "number" || !Number.isFinite(raw)) continue;
       const value = Number((raw * def.aa.factor).toFixed(6));
       if (value < 0 || (def.unit === "pct" && value > 100.0001)) continue;
@@ -190,7 +190,7 @@ export function unmatchedAaFacts(
 }
 
 async function fetchAaPage(
-  keys: readonly string[],
+  keys: readonly ApiKey[],
   page: number,
   fetcher: typeof fetch
 ): Promise<unknown> {

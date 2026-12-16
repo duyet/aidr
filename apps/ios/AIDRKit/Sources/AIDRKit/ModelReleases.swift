@@ -98,6 +98,45 @@ public struct ModelReleasesPage: Decodable, Sendable, Equatable {
     releases.first { $0.storyIDs.contains(id) }?.id
   }
 
+  /// The release a headline names, when the story was not joined onto it. A name counts only when it has a letter and a digit, so "Google" does not match every Google story.
+  public func releaseID(naming titles: [String]) -> String? {
+    let haystacks = titles.map(Self.words).filter { !$0.isEmpty }
+    guard !haystacks.isEmpty else { return nil }
+    return releases.first { release in
+      ([release.family] + release.models.map(\.name)).contains { name in
+        let phrase = Self.words(name)
+        guard phrase.contains(where: \.isLetter), phrase.contains(where: \.isNumber) else { return false }
+        return haystacks.contains { Self.contains($0, phrase: phrase) }
+      }
+    }?.id
+  }
+
+  /// `Gemini Decision 2` and `gemini-decision-2` both read ` gemini decision 2 `.
+  static func words(_ text: String) -> String {
+    var out = ""
+    var previous: Character?
+    for character in text.lowercased() {
+      let token = character.isLetter || character.isNumber
+      if token {
+        if let previous, (previous.isLetter || previous.isNumber), previous.isLetter != character.isLetter {
+          out.append(" ")
+        }
+        out.append(character)
+      } else if !out.isEmpty, !out.hasSuffix(" ") {
+        out.append(" ")
+      }
+      previous = character
+    }
+    let trimmed = out.trimmingCharacters(in: .whitespaces)
+    return trimmed.isEmpty ? "" : " \(trimmed) "
+  }
+
+  /// The phrase is a whole name: `gemini decision 2` is not inside `gemini decision 20` or `gemini decision 2 5`.
+  static func contains(_ haystack: String, phrase: String) -> Bool {
+    guard let range = haystack.range(of: phrase) else { return false }
+    return haystack[range.upperBound...].first?.isNumber != true
+  }
+
   public func models(except key: String) -> [ListedModel] {
     releases.flatMap { release in
       release.models.filter { $0.key != key }.map { ListedModel(model: $0, org: release.org, logoURL: release.logoURL) }
