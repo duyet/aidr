@@ -6,8 +6,9 @@ name: Issue intake
 # (.agents/skills/aidr-issue-loop) fixes the issues triage labels auto-fix.
 on:
   schedule:
-    # Odd hours at :10, an hour away from local:issue-loop (even hours :50).
-    - cron: "10 1-23/2 * * *"
+    # Every hour at :10, ten minutes before local:issue-loop (even hours :50).
+    # Deduped issues, so the two jobs can see the same note.
+    - cron: "10 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:
