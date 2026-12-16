@@ -1,9 +1,8 @@
 import AIDRKit
+import ClerkKit
 import SwiftUI
 
 enum ContributeLink {
-  static let submitPage = "https://aidr.today/submit"
-
   static func parse(_ text: String) -> URL? {
     let tokens = text.split(whereSeparator: \.isWhitespace).map(String.init)
     let token = tokens.first(where: { $0.lowercased().hasPrefix("http") }) ?? (tokens.count == 1 ? tokens[0] : "")
@@ -14,14 +13,6 @@ enum ContributeLink {
     else { return nil }
     return url
   }
-
-  static func submit(_ link: URL, lang: Lang) -> URL? {
-    guard let value = link.absoluteString.addingPercentEncoding(withAllowedCharacters: unreserved) else { return nil }
-    return URL(string: "\(submitPage)?lang=\(lang.rawValue)&url=\(value)")
-  }
-
-  private static let unreserved = CharacterSet(
-    charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
 }
 
 @MainActor
@@ -34,10 +25,14 @@ struct ContributeSheet: View {
   let lang: Lang
 
   @State private var draft = ContributeDraft()
-  @State private var web: StoryLink?
   @State private var tried = false
+  @State private var phase: Phase = .idle
   @FocusState private var fieldFocused: Bool
   @Environment(\.dismiss) private var dismiss
+
+  private enum Phase: Equatable {
+    case idle, sending, sent, failed(String)
+  }
 
   private var link: URL? { ContributeLink.parse(draft.text) }
 
@@ -63,23 +58,31 @@ struct ContributeSheet: View {
           .foregroundStyle(Palette.mutedForeground)
           .padding(.top, Spacing.sm)
           .accessibilityIdentifier("contribute-invalid")
+        } else {
+          Text(statusText)
+            .font(.inter(13, relativeTo: .footnote))
+            .foregroundStyle(Palette.mutedForeground)
+            .padding(.top, Spacing.sm)
+            .accessibilityIdentifier("contribute-status")
         }
         Button(action: send) {
-          Label(lang == .vi ? "Gửi tin" : "Send link", systemImage: "paperplane")
-            .font(.inter(16, .semibold, relativeTo: .body))
-            .foregroundStyle(Palette.signalInk)
-            .frame(maxWidth: .infinity)
+          Group {
+            if phase == .sending {
+              ProgressView()
+            } else {
+              Label(lang == .vi ? "Gửi tin" : "Send link", systemImage: "paperplane")
+            }
+          }
+          .font(.inter(16, .semibold, relativeTo: .body))
+          .foregroundStyle(Palette.signalInk)
+          .frame(maxWidth: .infinity)
         }
         .aidrGlassButton(prominent: true)
         .tint(Palette.signal)
         .controlSize(.large)
-        .disabled(draft.text.isEmpty)
+        .disabled(draft.text.isEmpty || phase == .sending)
         .padding(.top, Spacing.lg)
         .accessibilityIdentifier("contribute-send")
-        Text(lang == .vi ? "Mở aidr.today để đăng nhập và gửi." : "Opens aidr.today, where you sign in to send it.")
-          .font(.inter(13, relativeTo: .footnote))
-          .foregroundStyle(Palette.mutedForeground)
-          .padding(.top, Spacing.sm)
         Spacer(minLength: 0)
       }
       .padding(Spacing.xl)
@@ -95,8 +98,35 @@ struct ContributeSheet: View {
       }
     }
     .presentationDetents([.medium, .large])
-    .fullScreenCover(item: $web) { link in
-      StorySafariView(url: link.url).ignoresSafeArea()
+  }
+
+  private var statusText: String {
+    switch phase {
+    case .idle:
+      lang == .vi ? "Gửi ngay trong app. Không cần đăng nhập." : "Sends from the app. No sign-in."
+    case .sending:
+      lang == .vi ? "Đang gửi." : "Sending."
+    case .sent:
+      lang == .vi ? "Đã gửi. AI;DR sẽ đọc tin này." : "Sent. AI;DR will read it."
+    case .failed(let code):
+      message(code)
+    }
+  }
+
+  private func message(_ code: String) -> String {
+    switch code {
+    case "already_submitted":
+      lang == .vi ? "Tin này đã được gửi rồi." : "This story was already sent."
+    case "rate_limited":
+      lang == .vi ? "Bạn gửi hơi nhiều. Thử lại sau." : "That's a lot of links. Try again later."
+    case "invalid_url":
+      lang == .vi
+        ? "Chưa đúng đường dẫn. Hãy dán một liên kết như example.com/bai-viet."
+        : "That doesn't look like a link. Paste one like example.com/story."
+    default:
+      lang == .vi
+        ? "Chưa gửi được. Kiểm tra mạng rồi thử lại."
+        : "Couldn't send it. Check your connection and try again."
     }
   }
 
@@ -110,7 +140,11 @@ struct ContributeSheet: View {
         .autocorrectionDisabled()
         .submitLabel(.send)
         .focused($fieldFocused)
+        .disabled(phase == .sending)
         .onSubmit(send)
+        .onChange(of: draft.text) { _, _ in
+          if phase != .sending { phase = .idle }
+        }
         .accessibilityLabel(lang == .vi ? "Đường dẫn" : "Link")
         .accessibilityIdentifier("contribute-url")
       if draft.text.isEmpty {
@@ -119,6 +153,7 @@ struct ContributeSheet: View {
         Button {
           draft.text = ""
           tried = false
+          phase = .idle
         } label: {
           Image(systemName: "xmark.circle.fill")
             .foregroundStyle(Palette.mutedForeground)
@@ -126,6 +161,7 @@ struct ContributeSheet: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(phase == .sending)
         .accessibilityLabel(lang == .vi ? "Xoá" : "Clear")
         .accessibilityIdentifier("contribute-clear")
       }
@@ -153,9 +189,30 @@ struct ContributeSheet: View {
 
   private func send() {
     tried = true
-    guard let link, let page = ContributeLink.submit(link, lang: lang) else { return }
+    guard let link, phase != .sending else { return }
     fieldFocused = false
-    web = StoryLink(url: page)
+    phase = .sending
+    let url = link
+    Task { await deliver(url) }
+  }
+
+  private func deliver(_ url: URL) async {
+    let result = await ContributeClient.live.send(
+      url: url, anonymousID: AnonymousInstallID.current(), token: await sessionToken())
+    guard phase == .sending else { return }
+    switch result {
+    case .sent:
+      phase = .sent
+    case .rejected(let code):
+      phase = .failed(code)
+    case .failed:
+      phase = .failed("failed")
+    }
+  }
+
+  private func sessionToken() async -> String? {
+    guard Clerk.shared.user != nil else { return nil }
+    return try? await Clerk.shared.auth.getToken()
   }
 }
 

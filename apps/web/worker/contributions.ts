@@ -1,4 +1,10 @@
 import { nn } from "./d1-bind.js";
+import { RATE_LIMIT_MESSAGES } from "./rate-limit.js";
+import {
+  canonicalSubmissionUrl,
+  submitStory,
+  validateSubmissionUrl,
+} from "./submissions.js";
 
 export interface AppliedChange {
   lang: "vi" | "en";
@@ -162,4 +168,101 @@ export async function getOwnSuggestion(
     >();
   if (!row) return null;
   return { ...row, applied_changes: parseChanges(row) };
+}
+
+const ANONYMOUS_ID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const RATE_LIMITED = new Set<string>(Object.values(RATE_LIMIT_MESSAGES));
+
+export type ContributionPostError =
+  | "invalid_body"
+  | "invalid_url"
+  | "invalid_anonymous_id"
+  | "anonymous_id_required"
+  | "already_submitted"
+  | "rate_limited"
+  | "rejected";
+
+export function parseAnonymousId(
+  value: unknown
+):
+  | { ok: true; id: string | null }
+  | { ok: false; error: "invalid_anonymous_id" } {
+  if (value === undefined || value === null || value === "") {
+    return { ok: true, id: null };
+  }
+  if (typeof value !== "string" || !ANONYMOUS_ID_RE.test(value)) {
+    return { ok: false, error: "invalid_anonymous_id" };
+  }
+  return { ok: true, id: value.toLowerCase() };
+}
+
+export function classifySubmissionError(error: string): ContributionPostError {
+  if (
+    error === "url is not a valid URL" ||
+    error === "url must be http(s)" ||
+    error === "url must be a public http(s) URL"
+  ) {
+    return "invalid_url";
+  }
+  if (error === "story already exists" || error === "story already submitted") {
+    return "already_submitted";
+  }
+  if (RATE_LIMITED.has(error)) return "rate_limited";
+  return "rejected";
+}
+
+export async function linkAnonymousSubmissions(
+  db: D1Database,
+  anonymousId: string,
+  userId: string
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE submissions
+       SET user_id = ?
+       WHERE anonymous_id = ? AND user_id IS NULL`
+    )
+    .bind(nn(userId), nn(anonymousId))
+    .run();
+}
+
+export async function submitContribution(
+  db: D1Database,
+  input: {
+    url: unknown;
+    anonymousId?: unknown;
+    userId?: string | null;
+    userName?: string | null;
+    ip?: string | null;
+  }
+): Promise<
+  { ok: true; id: string } | { ok: false; error: ContributionPostError }
+> {
+  const anonymous = parseAnonymousId(input.anonymousId);
+  if (!anonymous.ok) return anonymous;
+  const userId = input.userId?.trim() ? input.userId.trim() : null;
+  if (!userId && !anonymous.id) {
+    return { ok: false, error: "anonymous_id_required" };
+  }
+  if (typeof input.url !== "string" || validateSubmissionUrl(input.url)) {
+    return { ok: false, error: "invalid_url" };
+  }
+  if (!canonicalSubmissionUrl(input.url)) {
+    return { ok: false, error: "invalid_url" };
+  }
+  if (userId && anonymous.id) {
+    await linkAnonymousSubmissions(db, anonymous.id, userId);
+  }
+  const result = await submitStory(db, {
+    url: input.url,
+    title: "",
+    userId: userId ?? undefined,
+    userName: input.userName ?? undefined,
+    ip: input.ip ?? undefined,
+    anonymousId: anonymous.id,
+  });
+  if (result.ok) return result;
+  return { ok: false, error: classifySubmissionError(result.error) };
 }

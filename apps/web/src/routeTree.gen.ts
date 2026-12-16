@@ -32,6 +32,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WeeksRouteImport } from './routes/weeks'
 import { Route as CatSlugRouteImport } from './routes/$cat.$slug'
 import { Route as ApiCalendarRouteImport } from './routes/api/calendar'
+import { Route as ApiContributeRouteImport } from './routes/api/contribute'
 import { Route as ApiERouteImport } from './routes/api/e'
 import { Route as ApiExtensionRouteImport } from './routes/api/extension'
 import { Route as ApiFeedRouteImport } from './routes/api/feed'
@@ -209,6 +210,11 @@ const CatSlugRoute = CatSlugRouteImport.update({
 const ApiCalendarRoute = ApiCalendarRouteImport.update({
   id: '/api/calendar',
   path: '/api/calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiContributeRoute = ApiContributeRouteImport.update({
+  id: '/api/contribute',
+  path: '/api/contribute',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiERoute = ApiERouteImport.update({
@@ -554,6 +560,7 @@ export interface FileRoutesByFullPath {
   '/weeks': typeof WeeksRoute
   '/$cat/$slug': typeof CatSlugRoute
   '/api/calendar': typeof ApiCalendarRoute
+  '/api/contribute': typeof ApiContributeRoute
   '/api/e': typeof ApiERoute
   '/api/extension': typeof ApiExtensionRoute
   '/api/feed': typeof ApiFeedRouteWithChildren
@@ -642,6 +649,7 @@ export interface FileRoutesByTo {
   '/weeks': typeof WeeksRoute
   '/$cat/$slug': typeof CatSlugRoute
   '/api/calendar': typeof ApiCalendarRoute
+  '/api/contribute': typeof ApiContributeRoute
   '/api/e': typeof ApiERoute
   '/api/extension': typeof ApiExtensionRoute
   '/api/feed': typeof ApiFeedRouteWithChildren
@@ -731,6 +739,7 @@ export interface FileRoutesById {
   '/weeks': typeof WeeksRoute
   '/$cat/$slug': typeof CatSlugRoute
   '/api/calendar': typeof ApiCalendarRoute
+  '/api/contribute': typeof ApiContributeRoute
   '/api/e': typeof ApiERoute
   '/api/extension': typeof ApiExtensionRoute
   '/api/feed': typeof ApiFeedRouteWithChildren
@@ -821,6 +830,7 @@ export interface FileRouteTypes {
     | '/weeks'
     | '/$cat/$slug'
     | '/api/calendar'
+    | '/api/contribute'
     | '/api/e'
     | '/api/extension'
     | '/api/feed'
@@ -909,6 +919,7 @@ export interface FileRouteTypes {
     | '/weeks'
     | '/$cat/$slug'
     | '/api/calendar'
+    | '/api/contribute'
     | '/api/e'
     | '/api/extension'
     | '/api/feed'
@@ -997,6 +1008,7 @@ export interface FileRouteTypes {
     | '/weeks'
     | '/$cat/$slug'
     | '/api/calendar'
+    | '/api/contribute'
     | '/api/e'
     | '/api/extension'
     | '/api/feed'
@@ -1086,6 +1098,7 @@ export interface RootRouteChildren {
   WeeksRoute: typeof WeeksRoute
   CatSlugRoute: typeof CatSlugRoute
   ApiCalendarRoute: typeof ApiCalendarRoute
+  ApiContributeRoute: typeof ApiContributeRoute
   ApiERoute: typeof ApiERoute
   ApiExtensionRoute: typeof ApiExtensionRoute
   ApiFeedRoute: typeof ApiFeedRouteWithChildren
@@ -1291,6 +1304,13 @@ declare module '@tanstack/react-router' {
       path: '/api/calendar'
       fullPath: '/api/calendar'
       preLoaderRoute: typeof ApiCalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/contribute': {
+      id: '/api/contribute'
+      path: '/api/contribute'
+      fullPath: '/api/contribute'
+      preLoaderRoute: typeof ApiContributeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/e': {
@@ -1852,6 +1872,7 @@ const rootRouteChildren: RootRouteChildren = {
   WeeksRoute: WeeksRoute,
   CatSlugRoute: CatSlugRoute,
   ApiCalendarRoute: ApiCalendarRoute,
+  ApiContributeRoute: ApiContributeRoute,
   ApiERoute: ApiERoute,
   ApiExtensionRoute: ApiExtensionRoute,
   ApiFeedRoute: ApiFeedRouteWithChildren,
