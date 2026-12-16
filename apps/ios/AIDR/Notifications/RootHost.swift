@@ -7,6 +7,8 @@ struct RootHost: View {
   @State private var prefsStore = ReaderPrefsStore.shared
   @State private var inbox = NotifyInbox.shared
   @State private var app = AppState(showOnboarding: OnboardingLaunch.showsAtLaunch)
+  @State private var openedLink = ""
+  @State private var openedLinkAt = Date.distantPast
 
   var body: some View {
     let prefs = prefsStore.prefs
@@ -76,6 +78,12 @@ struct RootHost: View {
   }
 
   private func openSiteLink(_ url: URL) {
+    let key = url.absoluteString
+    let now = Date()
+    // onOpenURL and the browsing activity can both deliver one tap.
+    if key == openedLink, now.timeIntervalSince(openedLinkAt) < 1 { return }
+    openedLink = key
+    openedLinkAt = now
     guard let link = SiteLink(url) else { return }
     if case .home = link { return }
     let apply: @MainActor () -> Void = {

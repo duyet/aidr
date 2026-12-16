@@ -46,6 +46,19 @@ const EXCLUDED_PATHS = [
   "/calendar",
   "/weeks",
   "/feedback",
+  "/media",
+  "/media/*",
+  "/sitemaps",
+  "/sitemaps/*",
+  "/*.md",
+  "/*.txt",
+  "/*.xml",
+  "/*.json",
+  "/*.png",
+  "/*.svg",
+  "/*.jpg",
+  "/*.ico",
+  "/*.zip",
 ];
 
 const APP_PATHS = [
@@ -120,6 +133,9 @@ describe("apple-app-site-association", () => {
     const story = firstComponent(components, "/a1b2c3d4");
     expect(story).toBeDefined();
     expect(story?.exclude).not.toBe(true);
+    expect(firstComponent(components, "/llms.txt")?.exclude).toBe(true);
+    expect(firstComponent(components, "/about.md")?.exclude).toBe(true);
+    expect(firstComponent(components, "/media/ios/og.jpg")?.exclude).toBe(true);
     expect(JSON.parse(AASA_BODY)).toEqual(body);
   });
 

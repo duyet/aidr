@@ -44,6 +44,19 @@ const EXCLUDED_PATHS = [
   "/calendar",
   "/weeks",
   "/feedback",
+  "/media",
+  "/media/*",
+  "/sitemaps",
+  "/sitemaps/*",
+  "/*.md",
+  "/*.txt",
+  "/*.xml",
+  "/*.json",
+  "/*.png",
+  "/*.svg",
+  "/*.jpg",
+  "/*.ico",
+  "/*.zip",
 ];
 
 const APP_PATHS = [
