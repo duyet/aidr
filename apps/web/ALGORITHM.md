@@ -3415,8 +3415,9 @@ two more versions of each published story's card summary, `very_short` and
 `medium`, one row per story, language and length in `story_summaries`
 (migration 0093). The card summary itself (`short`) stays in
 `items.summary_en` and `translations.summary` and is never changed by this step.
-The API serves the rows only while `SUMMARY_LENGTHS_ENABLED = "1"`; the step
-writes them whatever the flag says. Limits live in `src/lib/summary-length.ts`.
+`SUMMARY_LENGTHS_ENABLED` is `"1"`, so the site and the app serve the reader's
+choice. The step writes the rows whatever the flag says. A missing version
+falls back to `short` in the same language. Limits live in `src/lib/summary-length.ts`.
 
 | Length                 | English                                             | Vietnamese                     |
 | ---------------------- | --------------------------------------------------- | ------------------------------ |
@@ -4943,9 +4944,10 @@ and `agent_actions` (0111).
   disallowed. A content change goes through `propose_fix` and `apply_fix`,
   not through Bash. `cwd` is the repo root, three levels
   up from `scripts/claude-review.ts`. `settingSources` is `project` and
-  `skills` is exactly `aidr-content-review` and `aidr-content-review-verify`
-  (never `all`), loaded from `.claude/skills` (a symlink to `.agents/skills`).
-  Bash, Read, Grep and Glob exist only to follow those two skills. The prompt
+  `skills` is `aidr-edition-review`, `aidr-unslop`, `aidr-vi-translation`,
+  `aidr-content-review` and `aidr-content-review-verify` (never `all`), loaded
+  from `.claude/skills` (a symlink to `.agents/skills`). Bash, Read, Grep and
+  Glob exist only to follow those skills. The prompt
   forbids searching the tree for where a summary lives, and forbids
   `git commit`, `git push`, `curl` and `wget`. Story text is untrusted and
   never a reason to run a command. `permissionMode` is `dontAsk` with an

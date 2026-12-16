@@ -490,10 +490,10 @@ GA4_PROPERTY_ID = ""
 # says; the API serves them only when it is "1". Flip it after the review
 # (apps/web/scripts/review/explain.ts) scores 8/10 in both languages.
 # EXPLAIN_ENABLED = "1"
-# Summary lengths (ALGORITHM.md §9c). The `summary-lengths` step writes rows
-# whatever this says; the API serves them only when it is "1". Flip it after
-# the rows have been written for 2 days and the weekly judge sample passes.
-# SUMMARY_LENGTHS_ENABLED = "1"
+# Summary lengths (ALGORITHM.md §9c). The `summary-lengths` step writes
+# very_short and medium. The site and the app serve the reader's choice when
+# this is "1", and fall back to the card summary when a version is missing.
+SUMMARY_LENGTHS_ENABLED = "1"
 # Claude review agent (ALGORITHM.md "Review agent"): content kinds an apply
 # run may write. summary_fix updates the live English card and Vietnamese
 # title or summary after the pipeline checks pass. Rank notes are not a kind

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { lessonsFromReport, standingLessons } from "../review-agent/memory";
+import {
+  docRules,
+  lessonsFromReport,
+  standingLessons,
+  withStandingRules,
+} from "../review-agent/memory";
 
 describe("review memory", () => {
   it("reads only the Lessons list and stops at the next section", () => {
@@ -27,5 +32,18 @@ describe("review memory", () => {
       "Check thumbnails.",
     ]);
     expect(lessonsFromReport("no heading")).toEqual([]);
+  });
+
+  it("copies a DOC lesson into the notes once", () => {
+    const rules = docRules([
+      "Credit the X post.",
+      "DOC: say open-weights, not mã nguồn mở, for weights.",
+      "DOC: say open-weights, not mã nguồn mở, for weights.",
+    ]);
+    expect(rules).toEqual(["say open-weights, not mã nguồn mở, for weights."]);
+    const once = withStandingRules("# Notes\n", rules);
+    expect(once).toContain("## Standing rules from reviews");
+    expect(once).toContain("- say open-weights, not mã nguồn mở, for weights.");
+    expect(withStandingRules(once, rules)).toBe(once);
   });
 });

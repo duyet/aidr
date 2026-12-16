@@ -136,3 +136,54 @@ jobs:
             pnpm --filter @aidr/web exec tsx scripts/claude-review.ts
             i=$((i - 1))
           done
+
+  # The review job cannot write: the model has Bash, and a master commit
+  # deploys the site. This job starts after the model has exited. It copies
+  # DOC: lessons into the skill and REVIEW.md and opens a pull request.
+  lessons:
+    name: standing rules
+    needs: review
+    if: needs.review.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - uses: pnpm/action-setup@v6
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Open a pull request when a DOC lesson is new
+        env:
+          NEWS_ADMIN_TOKEN: ${{ secrets.NEWS_ADMIN_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="chore/review-lessons"
+          git fetch origin "$branch" || true
+          if git rev-parse --verify "origin/$branch" >/dev/null 2>&1; then
+            git checkout -B "$branch" "origin/$branch"
+            git merge origin/master --no-edit
+          else
+            git checkout -B "$branch"
+          fi
+          pnpm --filter @aidr/web exec tsx scripts/review-docs.ts
+          git add -- apps/web/worker/review-agent/REVIEW.md .agents/skills/aidr-edition-review/SKILL.md
+          git diff --cached --quiet && echo "docs: no new rules" && exit 0
+          git commit -m "docs(review): keep standing rules from the content review"
+          git push origin "$branch"
+          if ! gh pr view "$branch" >/dev/null 2>&1; then
+            gh pr create --base master --head "$branch" \
+              --title "docs(review): standing rules from the content review" \
+              --body "Copies DOC lessons from the content review into the edition-review skill and REVIEW.md. It does not change the site."
+          fi

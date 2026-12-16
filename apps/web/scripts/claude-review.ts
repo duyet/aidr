@@ -14,8 +14,9 @@
  * AIDR_BASE_URL, GITHUB_RUN_ID.
  *
  * The model gets the aidr MCP tools the server allows a review session, plus
- * Bash, Read, Grep, Glob, WebSearch and WebFetch so it can follow the two
- * content-review skills. Edit, Write and NotebookEdit are disallowed. Content
+ * Bash, Read, Grep, Glob, WebSearch and WebFetch so it can follow the
+ * edition-review, unslop, Vietnamese, and content-review skills. Edit, Write
+ * and NotebookEdit are disallowed. Content
  * changes stay on propose_fix and apply_fix. Lessons from earlier reports are
  * read back from /api/admin/agent/review and put in the prompt. cwd is the
  * repo root and settingSources is project, so those skills load from

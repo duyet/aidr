@@ -28,9 +28,10 @@ Lessons
 - one new standing rule
 ```
 
-At most 8 lines. No lesson if you learned nothing new. A rule that should be
-copied into `REVIEW.md` or this skill starts with `DOC:`. You cannot commit.
-The next run reads these lines back from the stored report.
+At most 8 lines. No lesson if you learned nothing new. A rule that should
+stay in `REVIEW.md` and this skill starts with `DOC:`. You cannot commit.
+A later job copies those lines onto a pull request. The next run also reads
+the stored report.
 
 ## Tools
 

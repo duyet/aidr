@@ -89,7 +89,7 @@ describe("claude-review script", () => {
     ).toMatchObject({ kind: "error" });
   });
 
-  it("gives the session read tools and exactly the two content skills", () => {
+  it("gives the session read tools and the review skills", () => {
     expect([...REVIEW_BUILTIN_TOOLS]).toEqual([
       "Bash",
       "Read",
@@ -99,6 +99,9 @@ describe("claude-review script", () => {
       "WebFetch",
     ]);
     expect([...REVIEW_SKILLS]).toEqual([
+      "aidr-edition-review",
+      "aidr-unslop",
+      "aidr-vi-translation",
       "aidr-content-review",
       "aidr-content-review-verify",
     ]);

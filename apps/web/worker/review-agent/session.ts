@@ -13,6 +13,9 @@ export const REVIEW_BUILTIN_TOOLS = [
 ] as const;
 
 export const REVIEW_SKILLS = [
+  "aidr-edition-review",
+  "aidr-unslop",
+  "aidr-vi-translation",
   "aidr-content-review",
   "aidr-content-review-verify",
 ] as const;
