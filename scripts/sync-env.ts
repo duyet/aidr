@@ -246,7 +246,7 @@ function syncWorker(
   for (const key of keys) console.log(`  · ${key}  ${mask(secrets[key])}`);
 
   if (dryRun) {
-    console.log("  [dry-run] skip cf workers secrets bulk");
+    console.log("  [dry-run] skip cf workers secrets bulk-edit");
     return true;
   }
   if (keys.length === 0) {
@@ -286,7 +286,7 @@ function syncWorker(
           "cf",
           "workers",
           "secrets",
-          "bulk",
+          "bulk-edit",
           "--worker",
           WORKER_NAME,
           "--file",
@@ -301,7 +301,7 @@ function syncWorker(
       );
       const step = collisionSkip(Object.keys(pending), text);
       if (!step) {
-        console.error(`  [error] cf workers secrets bulk failed`);
+        console.error(`  [error] cf workers secrets bulk-edit failed`);
         if (text.trim()) console.error(text.trim());
         return false;
       }
