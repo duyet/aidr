@@ -2,6 +2,10 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { MODEL_HISTORY_CREDIT } from "../../worker/model-releases/epoch";
+import {
+  modelTaskKind,
+  TASK_KIND_SQL,
+} from "../../worker/model-releases/facts";
 import { benchmarkCatalog } from "./model-benchmarks";
 import {
   formatContext,
@@ -378,6 +382,34 @@ describe("getModelReleases", () => {
     expect(of("lab/without")?.benchmarks).toEqual([]);
   });
 
+  it("groups stored reasoning-level rows into one list entry and keeps the earliest date", async () => {
+    const { raw, db } = database();
+    const early = NOW_SEC - 26 * HOUR;
+    release(raw, "openrouter:openai/gpt-6.3-astra-high", {
+      name: "GPT-6.3 Astra (High)",
+      family: "GPT-6.3 Astra (High)",
+      org: "OpenAI",
+      released_at: NOW_SEC,
+    });
+    release(raw, "openrouter:openai/gpt-6.3-astra-low", {
+      name: "GPT-6.3 Astra (Low)",
+      family: "GPT-6.3 Astra (Low)",
+      org: "OpenAI",
+      released_at: early,
+    });
+    const { releases } = await getModelReleases(db, {
+      lang: "en",
+      nowMs: NOW_SEC * 1000,
+    });
+    expect(releases).toHaveLength(1);
+    expect(releases[0]?.family).toBe("GPT-6.3 Astra");
+    expect(releases[0]?.released_at).toBe(early);
+    expect(releases[0]?.models.map((model) => model.name).sort()).toEqual([
+      "GPT-6.3 Astra (High)",
+      "GPT-6.3 Astra (Low)",
+    ]);
+  });
+
   it("keeps rows outside the window out", async () => {
     const { raw, db } = database();
     release(raw, "old", { released_at: NOW_SEC - 20 * 24 * HOUR });
@@ -467,6 +499,31 @@ describe("groupModelReleases", () => {
       "Qwen4-35B-A3B",
     ]);
     expect(releases[0].kind).toBe("open-weight");
+  });
+
+  it("does not merge models that differ by a real size", () => {
+    const releases = groupModelReleases(
+      [
+        row({
+          key: "35",
+          name: "Qwen4-35B",
+          family: "Qwen4-35B",
+          org: "Qwen",
+        }),
+        row({
+          key: "72",
+          name: "Qwen4-72B",
+          family: "Qwen4-72B",
+          org: "Qwen",
+          released_at: NOW_SEC - 60,
+        }),
+      ],
+      "en"
+    );
+    expect(releases).toHaveLength(2);
+    expect(
+      releases.flatMap((release) => release.models.map((m) => m.name)).sort()
+    ).toEqual(["Qwen4-35B", "Qwen4-72B"]);
   });
 
   it("orders newest day first, then importance, then time", () => {
@@ -826,6 +883,7 @@ describe("model release filters", () => {
       ctx_max: null,
       params_min: null,
       params_max: 7.5,
+      task_kind: null,
     });
     expect(crit("weights=free&ctx_min=-3&params_min=abc&params_max=")).toEqual(
       NO_CRITERIA
@@ -923,6 +981,54 @@ describe("model release filters", () => {
     expect(new Set(seen).size).toBe(seen.length);
   });
 
+  it("filters by the modality task states and does not invent a kind", async () => {
+    const { raw, db } = database();
+    const put = (key: string, name: string, task: string | null) => {
+      release(raw, key, { name, family: name, org: "Lab" });
+      if (task !== null)
+        raw
+          .prepare("UPDATE model_releases SET task = ? WHERE key = ?")
+          .run(task, key);
+    };
+    put("llm", "GPT-6.3 Astra", "text->text");
+    put("vision", "GPT-6.3 Astra Vision", "text+image->text");
+    put("image", "Nano Banana", "text->image");
+    put("tts", "Voice", "text->audio");
+    put("stt", "Scribe", "audio->text");
+    put("decision", "Gemini Decision 2", null);
+    put("blank", "Mystery", null);
+    put("embed", "Embedder", "feature-extraction");
+    const of = async (query: string) =>
+      keys(await page(db, { criteria: crit(query) }));
+    expect(await of("kind=llm")).toEqual(["llm", "vision"]);
+    expect(await of("kind=image")).toEqual(["image"]);
+    expect(await of("kind=tts")).toEqual(["tts"]);
+    expect(await of("kind=stt")).toEqual(["stt"]);
+    expect(await of("kind=decision")).toEqual(["decision"]);
+    const open = await page(db, { criteria: crit("kind=nope") });
+    expect(open.criteria.task_kind).toBeNull();
+    expect(keys(open)).toEqual([
+      "blank",
+      "decision",
+      "embed",
+      "image",
+      "llm",
+      "stt",
+      "tts",
+      "vision",
+    ]);
+    const llmPage = await page(db, { criteria: crit("kind=llm") });
+    expect(
+      llmPage.releases.every((release) => release.task_kind === "llm")
+    ).toBe(true);
+    const all = await page(db);
+    const kindOf = (family: string) =>
+      all.releases.find((release) => release.family === family)?.task_kind;
+    expect(kindOf("Mystery")).toBeNull();
+    expect(kindOf("Embedder")).toBeNull();
+    expect(kindOf("Gemini Decision 2")).toBe("decision");
+  });
+
   it("sends facets on the first page only", async () => {
     const { db } = catalog();
     const first = await page(db, { criteria: crit("weights=closed") });
@@ -960,5 +1066,57 @@ describe("pageByDay", () => {
       releases: [],
       next_before: null,
     });
+  });
+});
+
+describe("modelTaskKind", () => {
+  const cases: [string, string | null, string | null][] = [
+    ["GPT-6.3 Astra", "text->text", "llm"],
+    ["GPT-6.3 Astra", "text+image->text", "llm"],
+    ["GPT-6.3 Astra", "text+image+video->text", "llm"],
+    ["GPT-6.3 Astra", "text+audio->text", "llm"],
+    ["Nano Banana", "text->image", "image"],
+    ["Nano Banana", "text+image->text+image", "image"],
+    ["Clip", "text->video", "video"],
+    ["Voice", "text->audio", "tts"],
+    ["Voice", "text-to-speech", "tts"],
+    ["Voice", "tts", "tts"],
+    ["Scribe", "audio->text", "stt"],
+    ["Scribe", "automatic-speech-recognition", "stt"],
+    ["Music", "audio->audio", "audio"],
+    ["Music", "text-to-audio", "audio"],
+    ["Gemma", "text-generation", "llm"],
+    ["Gemma", "image-text-to-text", "llm"],
+    ["Gemma", "text-to-image", "image"],
+    ["Gemini Decision 2", null, "decision"],
+    ["Gemini Decision 2", "text->text", "decision"],
+    ["Decider", "decision", "decision"],
+    ["Claude", null, null],
+    ["Claude", "", null],
+    ["Embedder", "feature-extraction", null],
+    ["Claude", "a fast model for hard problems", null],
+  ];
+
+  it("maps known tasks and leaves an empty or unknown task unset", () => {
+    for (const [name, task, kind] of cases) {
+      expect(modelTaskKind(task, name), `${name} / ${task}`).toBe(kind);
+    }
+  });
+
+  it("uses the same mapping in the filter SQL", () => {
+    const raw = new DatabaseSync(":memory:");
+    raw.exec("CREATE TABLE model_releases (name TEXT, task TEXT)");
+    const insert = raw.prepare(
+      "INSERT INTO model_releases (name, task) VALUES (?, ?)"
+    );
+    for (const [name, task] of cases) insert.run(name, task);
+    const rows = raw
+      .prepare(
+        `SELECT name, task, (${TASK_KIND_SQL}) AS kind FROM model_releases ORDER BY rowid`
+      )
+      .all() as { name: string; task: string | null; kind: string | null }[];
+    expect(rows.map((row) => [row.name, row.task, row.kind])).toEqual(
+      cases.map(([name, task, kind]) => [name, task, kind])
+    );
   });
 });

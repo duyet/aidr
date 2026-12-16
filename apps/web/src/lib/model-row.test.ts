@@ -39,6 +39,7 @@ function release(models: ModelReleaseModel[], family = "M"): ModelRelease {
     kind: "open-weight",
     upstream: true,
     flagship: false,
+    task_kind: null,
     importance: null,
     models,
     stories: [],

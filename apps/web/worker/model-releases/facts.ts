@@ -284,13 +284,33 @@ const FAMILY_STOP =
   /^(?:\d+(?:\.\d+)?[bmkt]|a\d+(?:\.\d+)?b|e\d+b|\d+x\d+(?:\.\d+)?b|instruct|base|chat|it|thinking|reasoning|preview|exp|experimental)$/i;
 
 /**
+ * A trailing parenthesis that is a reasoning effort or a listing setting,
+ * not a different model. `(Pro)` and `(Flash)` stay: they name a model.
+ * `Qwen3-Max` stays too: `Max` there is the product, not `(Max)`.
+ */
+const SETTING_SUFFIX =
+  /\s*\((?:high|low|medium|min|minimal|max|xhigh|x-high|none|persistent)\)\s*$/i;
+
+/** `GPT-6.3 Astra (High)` and `(Low)` are `GPT-6.3 Astra`. A size is kept. */
+export function stripSettingSuffix(name: string): string {
+  let current = name.trim();
+  for (;;) {
+    const next = current.replace(SETTING_SUFFIX, "").trim();
+    if (!next || next === current) return current;
+    current = next;
+  }
+}
+
+/**
  * The family a model belongs to, read from its name: the words before the
  * first size or build word. `Qwen4-35B-A3B` and `Qwen4 35B A3B` are both
- * `Qwen4`, `gemma-4-27b-it` is `gemma-4`. A name with no such word is its
- * own family.
+ * `Qwen4`, `gemma-4-27b-it` is `gemma-4`. A settings suffix is dropped first,
+ * so `GPT-6.3 Astra (High)` is `GPT-6.3 Astra`. A name with no such word is
+ * its own family.
  */
 export function modelFamily(name: string): string {
-  const words = name.trim().split(/([-_ ]+)/);
+  const base = stripSettingSuffix(name);
+  const words = base.split(/([-_ ]+)/);
   let end = words.length;
   for (let i = 2; i < words.length; i += 2) {
     if (FAMILY_STOP.test(words[i])) {
@@ -298,5 +318,112 @@ export function modelFamily(name: string): string {
       break;
     }
   }
-  return words.slice(0, end).join("") || name.trim();
+  return words.slice(0, end).join("") || base;
 }
+
+/** Closed set the Models list badges and filters. Not Open Weight vs API. */
+export const MODEL_TASK_KINDS = [
+  "llm",
+  "decision",
+  "tts",
+  "stt",
+  "audio",
+  "image",
+  "video",
+] as const;
+export type ModelTaskKind = (typeof MODEL_TASK_KINDS)[number];
+
+function saysWord(value: string, word: string): boolean {
+  return new RegExp(`(?:^|[^a-z0-9])${word}(?:[^a-z0-9]|$)`, "i").test(value);
+}
+
+/**
+ * The kind `task` states. `text` (and a text output) is `llm`. `audio`,
+ * `tts`, `stt`, `image` and `video` count when the task says them: an
+ * OpenRouter modality uses what it produces (`text+image->text` is an LLM,
+ * `text->image` is image, `text->audio` is tts, `audio->text` is stt).
+ * `decision` only when the task or the model name says decision. Empty or
+ * unknown is null: nothing is invented, and a description is not read.
+ */
+export function modelTaskKind(
+  task: string | null | undefined,
+  name = ""
+): ModelTaskKind | null {
+  if (
+    saysWord(name, "decision") ||
+    (task != null && saysWord(task, "decision"))
+  )
+    return "decision";
+  const value = task?.trim().toLowerCase() ?? "";
+  if (!value) return null;
+  const arrow = value.indexOf("->");
+  if (arrow >= 0) {
+    const input = value.slice(0, arrow);
+    const output = value.slice(arrow + 2);
+    const outAudio = output.includes("audio");
+    const outText = output.includes("text");
+    const inAudio = input.includes("audio");
+    const inText = input.includes("text");
+    if (output.includes("video")) return "video";
+    if (output.includes("image")) return "image";
+    if (outAudio && !outText && inText && !inAudio) return "tts";
+    if (outText && inAudio && !inText) return "stt";
+    if (outAudio) return "audio";
+    if (outText) return "llm";
+    return null;
+  }
+  if (saysWord(value, "tts") || value.includes("text-to-speech")) return "tts";
+  if (
+    saysWord(value, "stt") ||
+    value.includes("speech-to-text") ||
+    value.includes("automatic-speech-recognition")
+  )
+    return "stt";
+  if (value.includes("audio")) return "audio";
+  if (
+    value.includes("-to-text") ||
+    value.includes("text-generation") ||
+    value.includes("text2text") ||
+    value === "text" ||
+    value === "conversational"
+  )
+    return "llm";
+  if (value.includes("image")) return "image";
+  if (value.includes("video")) return "video";
+  if (value.includes("text")) return "llm";
+  return null;
+}
+
+const TASK_LOWER = "lower(ifnull(task, ''))";
+const INPUT = `substr(${TASK_LOWER}, 1, instr(${TASK_LOWER}, '->') - 1)`;
+const OUTPUT = `substr(${TASK_LOWER}, instr(${TASK_LOWER}, '->') + 2)`;
+
+function decisionLike(expr: string): string {
+  return `(' ' || replace(replace(replace(replace(${expr}, '-', ' '), '_', ' '), '(', ' '), ')', ' ') || ' ') LIKE '% decision %'`;
+}
+
+/**
+ * The same mapping as `modelTaskKind`, for the Models filter's WHERE.
+ * `name` and `task` are columns of `model_releases`.
+ */
+export const TASK_KIND_SQL = `CASE
+  WHEN ${decisionLike("lower(name)")} OR ${decisionLike(TASK_LOWER)} THEN 'decision'
+  WHEN task IS NULL OR trim(task) = '' THEN NULL
+  WHEN instr(${TASK_LOWER}, '->') > 0 THEN CASE
+    WHEN ${OUTPUT} LIKE '%video%' THEN 'video'
+    WHEN ${OUTPUT} LIKE '%image%' THEN 'image'
+    WHEN ${OUTPUT} LIKE '%audio%' AND ${OUTPUT} NOT LIKE '%text%' AND ${INPUT} LIKE '%text%' AND ${INPUT} NOT LIKE '%audio%' THEN 'tts'
+    WHEN ${OUTPUT} LIKE '%text%' AND ${INPUT} LIKE '%audio%' AND ${INPUT} NOT LIKE '%text%' THEN 'stt'
+    WHEN ${OUTPUT} LIKE '%audio%' THEN 'audio'
+    WHEN ${OUTPUT} LIKE '%text%' THEN 'llm'
+    ELSE NULL
+  END
+  WHEN ${TASK_LOWER} LIKE '%text-to-speech%' OR ${TASK_LOWER} = 'tts' OR (' ' || replace(replace(${TASK_LOWER}, '-', ' '), '_', ' ') || ' ') LIKE '% tts %' THEN 'tts'
+  WHEN ${TASK_LOWER} LIKE '%speech-to-text%' OR ${TASK_LOWER} LIKE '%automatic-speech-recognition%' OR ${TASK_LOWER} = 'stt' OR (' ' || replace(replace(${TASK_LOWER}, '-', ' '), '_', ' ') || ' ') LIKE '% stt %' THEN 'stt'
+  WHEN ${TASK_LOWER} LIKE '%audio%' THEN 'audio'
+  WHEN ${TASK_LOWER} LIKE '%-to-text%' OR ${TASK_LOWER} LIKE '%text-generation%' OR ${TASK_LOWER} LIKE '%text2text%' OR ${TASK_LOWER} = 'text' OR ${TASK_LOWER} = 'conversational' THEN 'llm'
+  WHEN ${TASK_LOWER} LIKE '%image%' THEN 'image'
+  WHEN ${TASK_LOWER} LIKE '%video%' THEN 'video'
+  WHEN ${TASK_LOWER} LIKE '%text%' THEN 'llm'
+  ELSE NULL
+END`;

@@ -2759,7 +2759,16 @@ first name, family and org, keeps the earliest date, fills links, takes this
 run's specs over stored ones and keeps a stored spec this run lacks, so a
 replayed step leaves the same row. It runs as the `model-releases` step right
 after `write-d1`, only when the `write` chain step runs, over every fetched
-item (not only new ones), one D1 batch.
+item (not only new ones), one D1 batch. A reasoning or settings suffix in
+parentheses (`(High)`, `(Low)`, `(Max)`, `(Medium)`, `(Xhigh)`, `(Persistent)`,
+and the other effort words) is not another model: `modelFamily` drops it, and
+`GET /api/models` groups rows already stored under the unsuffixed name (the
+upsert does not rewrite the first family) onto the earliest date. A different
+size (`35B` and `72B`) stays its own model. `task_kind` on a release is the
+modality `task` states, and only when every model that states one agrees:
+`text` is `llm`; `audio`, `tts`, `stt`, `image` and `video` when the task says
+so; `decision` only when `task` or the name says decision. Empty or unknown
+`task` is null. `kind=llm` (the same closed set) filters in SQL.
 
 **Stories.** Not stored on the release. At read time a model joins the item
 whose url is its `weights_url` or `api_url` (the unique url index), and that

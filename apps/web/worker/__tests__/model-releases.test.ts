@@ -206,6 +206,16 @@ describe("model release facts", () => {
     ["Nano Banana 3", "Nano Banana 3"],
     ["DeepSeek-V4-Flash", "DeepSeek-V4-Flash"],
     ["7B-model", "7B-model"],
+    ["GPT-6.3 Astra (High)", "GPT-6.3 Astra"],
+    ["GPT-6.3 Astra (Low)", "GPT-6.3 Astra"],
+    ["GPT-6.3 Astra (Max)", "GPT-6.3 Astra"],
+    ["GPT-6.3 Astra (Medium)", "GPT-6.3 Astra"],
+    ["GPT-6.3 Astra (Persistent)", "GPT-6.3 Astra"],
+    ["GPT-6.3 Astra (Xhigh)", "GPT-6.3 Astra"],
+    ["Qwen4-35B", "Qwen4"],
+    ["Qwen4-72B", "Qwen4"],
+    ["Qwen3-Max", "Qwen3-Max"],
+    ["GPT-6.3 Astra (Pro)", "GPT-6.3 Astra (Pro)"],
   ])("puts %s in the %s family", (name, family) => {
     expect(modelFamily(name)).toBe(family);
   });

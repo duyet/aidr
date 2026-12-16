@@ -229,6 +229,7 @@ private struct ModelTimelineRow: View {
         }
         .padding(.vertical, Spacing.sm)
         Spacer(minLength: Spacing.sm)
+        if let taskKind = release.taskKind { ModelTaskBadge(kind: taskKind) }
         ModelKindBadge(kind: release.kind)
         Image(systemName: "chevron.right")
           .font(.system(size: 12, weight: .semibold))
@@ -240,7 +241,9 @@ private struct ModelTimelineRow: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel(
-      ([release.family, release.byline(lang), release.kind.label] + (badged ? [ModelFilter.flagshipLabel] : []))
+      ([release.family, release.byline(lang), release.taskKind?.label, release.kind.label]
+        + (badged ? [ModelFilter.flagshipLabel] : []))
+        .compactMap { $0 }
         .joined(separator: ", "))
     .accessibilityIdentifier("model-release-\(release.id)")
   }
@@ -273,6 +276,22 @@ private struct FlagshipBadge: View {
       .padding(.vertical, 2)
       .background(Palette.signal.opacity(0.16), in: Capsule())
       .accessibilityHidden(true)
+  }
+}
+
+/// "LLM", "TTS", "Decision", or another closed modality. Not Open Weight vs API.
+struct ModelTaskBadge: View {
+  let kind: ModelTaskKind
+
+  var body: some View {
+    Text(kind.label)
+      .font(.inter(11, .semibold, relativeTo: .caption2))
+      .foregroundStyle(Palette.foreground)
+      .lineLimit(1)
+      .padding(.horizontal, Spacing.sm)
+      .padding(.vertical, 3)
+      .background(Palette.foreground.opacity(0.08), in: Capsule())
+      .accessibilityIdentifier("model-task-\(kind.rawValue)")
   }
 }
 
