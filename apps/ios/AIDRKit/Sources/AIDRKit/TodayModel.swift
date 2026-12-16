@@ -131,10 +131,12 @@ public struct InterestOffer: Equatable, Sendable {
 }
 
 public enum TodayStories {
-  public static func visible(_ items: [Item], lang: Lang, bilingual: Bool = false) -> [TodayStory] {
+  public static func visible(
+    _ items: [Item], lang: Lang, bilingual: Bool = false, length: ReaderSummaryLength = .short
+  ) -> [TodayStory] {
     items.compactMap { item in
       guard let title = item.title(in: lang) else { return nil }
-      let summary = (lang == .vi ? item.summaryVi : item.summary)?.trimmingCharacters(in: .whitespacesAndNewlines)
+      let summary = StoryDetail.pickSummary(SummaryVersions(item, lang: lang), wanted: length)?.text
       let other = bilingual ? item.title(in: lang == .vi ? .en : .vi) : nil
       return TodayStory(
         item: item, title: title,
@@ -143,22 +145,26 @@ public enum TodayStories {
     }
   }
 
-  public static func today(_ feed: Feed, lang: Lang, bilingual: Bool = false) -> (date: String?, stories: [TodayStory]) {
+  public static func today(
+    _ feed: Feed, lang: Lang, bilingual: Bool = false, length: ReaderSummaryLength = .short
+  ) -> (date: String?, stories: [TodayStory]) {
     let day = feed.days.first
-    return (day?.date ?? feed.tldr?.date, visible(day?.items ?? [], lang: lang, bilingual: bilingual))
+    return (day?.date ?? feed.tldr?.date, visible(day?.items ?? [], lang: lang, bilingual: bilingual, length: length))
   }
 
   /// The newest day's stories, then the ones the brief cites from earlier days: just after midnight the day
   /// holds a few stories while the brief still cites yesterday's. Every count and filter on Today reads this set.
-  public static func scope(_ feed: Feed, lang: Lang, bilingual: Bool = false) -> [TodayStory] {
-    let day = today(feed, lang: lang, bilingual: bilingual).stories
+  public static func scope(
+    _ feed: Feed, lang: Lang, bilingual: Bool = false, length: ReaderSummaryLength = .short
+  ) -> [TodayStory] {
+    let day = today(feed, lang: lang, bilingual: bilingual, length: length).stories
     var seen = Set(day.map(\.id))
     var cited: [Item] = []
     for row in TodayDigest.unique(TodayDigest.rows(feed, lang: lang)) {
       guard let id = row.itemId, let item = feed.itemsById[id], seen.insert(id).inserted else { continue }
       cited.append(item)
     }
-    return day + visible(cited, lang: lang, bilingual: bilingual)
+    return day + visible(cited, lang: lang, bilingual: bilingual, length: length)
   }
 
   public static func hasTag(_ item: Item, _ tag: String) -> Bool {

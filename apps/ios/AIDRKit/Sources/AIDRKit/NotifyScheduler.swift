@@ -168,8 +168,10 @@ public final class NotifyScheduler {
     guard await center.authorization() == .authorized else { return }
     let content = await makeContent(notice)
     guard NotifyPrefs.enabled(defaults), allowed(defaults) else { return }
+    let when = NotifyWindow.read(defaults).nextOpen(onOrAfter: now(), calendar: calendar)
+    let trigger = trigger(at: when)
     do {
-      try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+      try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     } catch {
       Self.log.error("\(id, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
     }
@@ -276,9 +278,30 @@ public final class NotifyScheduler {
 
   func fireDates(minutes: Int, count: Int) -> [Date] {
     let minutes = NotifyPrefs.clamp(minutes)
+    let window = NotifyWindow.read(defaults)
     let time = DateComponents(hour: minutes / 60, minute: minutes % 60, second: 0)
-    guard let first = calendar.nextDate(after: now(), matching: time, matchingPolicy: .nextTime) else { return [] }
-    return (0..<count).compactMap { calendar.date(byAdding: .day, value: $0, to: first) }
+    var fires: [Date] = []
+    var cursor = now()
+    var steps = 0
+    while fires.count < count, steps < count + 14 {
+      steps += 1
+      guard let clock = calendar.nextDate(after: cursor, matching: time, matchingPolicy: .nextTime) else { break }
+      cursor = clock
+      let when = window.allows(clock, calendar: calendar) ? clock : window.nextOpen(onOrAfter: clock, calendar: calendar)
+      guard when > now() else { continue }
+      if fires.contains(where: { abs($0.timeIntervalSince(when)) < 60 }) { continue }
+      fires.append(when)
+    }
+    return fires
+  }
+
+  /// A banner inside the window goes out now. One outside waits until the window opens.
+  private func trigger(at when: Date) -> UNNotificationTrigger? {
+    guard when.timeIntervalSince(now()) >= 60 else { return nil }
+    var parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: when)
+    parts.calendar = calendar
+    parts.timeZone = calendar.timeZone
+    return UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
   }
 
   // MARK: Content

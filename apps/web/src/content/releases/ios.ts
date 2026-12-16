@@ -20,6 +20,14 @@ export const IOS_NOTES: Record<string, ChangelogItem[]> = {
       stage: "improved",
       en: "Paper of the day calls the diagram a diagram, and the note under it is four short sentences.",
     },
+    {
+      stage: "new",
+      en: "On a story, More has Length: Very short, Short or Medium. Settings, then Layout, has the same choice, and the lists follow it.",
+    },
+    {
+      stage: "new",
+      en: "Notifications can wait for Morning, Day, Evening or hours you set, and for weekdays only. A banner outside those hours waits.",
+    },
   ],
   "0.1.38": [
     {

@@ -474,7 +474,9 @@ private struct StoryContent: View {
       StoryHeader(
         item: item, isComplete: isComplete, fetchedAt: fetchedAt, isOffline: isOffline, lang: lang,
         textLang: textLang, scroll: scroll)
-      StorySummary(item: item, isComplete: isComplete, lang: textLang, scroll: scroll)
+      StorySummary(
+        item: item, isComplete: isComplete, lang: textLang,
+        length: prefsStore.prefs.summaryLength, scroll: scroll)
       if !item.tags.isEmpty { StoryTags(tags: item.tags).padding(.bottom, Spacing.md) }
       actions
       StoryReadNext(currentID: item.id, lang: lang, ids: $readNext)
@@ -602,7 +604,8 @@ private struct StoryContent: View {
       topic: meta.topic, topicColor: meta.topicColor,
       dateLine: StoryDetail.dateLine(item, lang: lang) ?? "",
       headline: headline?.text ?? item.title, tags: item.tags,
-      summary: StoryDetail.summaryText(item, lang: textLang), image: heroPicture?.image)
+      summary: StoryDetail.summaryText(item, lang: textLang, length: prefsStore.prefs.summaryLength),
+      image: heroPicture?.image)
   }
 }
 
@@ -638,7 +641,7 @@ private struct StoryReadNext: View {
     .environment(\.storyZoom, nil)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("story-read-next")
-    .task(id: "\(currentID)|\(lang.rawValue)|\(prefsStore.prefs.bilingual)") { await load() }
+    .task(id: "\(currentID)|\(lang.rawValue)|\(prefsStore.prefs.bilingual)|\(prefsStore.prefs.summaryLength.rawValue)") { await load() }
   }
 
   private func load() async {
@@ -650,7 +653,9 @@ private struct StoryReadNext: View {
       return
     }
     let ordered = feed.days.flatMap {
-      TodayStories.visible($0.items, lang: lang, bilingual: prefsStore.prefs.bilingual)
+      TodayStories.visible(
+        $0.items, lang: lang, bilingual: prefsStore.prefs.bilingual,
+        length: prefsStore.prefs.summaryLength)
     }
     let byID = Dictionary(ordered.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     let ids = appState.storyIDs

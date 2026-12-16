@@ -21,12 +21,13 @@ public struct TodayFilter: Sendable {
 
   public init(
     feed: Feed, lang: Lang, bilingual: Bool, interests: Set<ReaderInterest>, only: Set<ReaderInterest>,
-    tag requested: String?, hidden: Set<String>, extra: [Item] = []
+    tag requested: String?, hidden: Set<String>, extra: [Item] = [],
+    length: ReaderSummaryLength = .short
   ) {
-    let today = TodayStories.today(feed, lang: lang, bilingual: bilingual)
-    let scope = TodayStories.scope(feed, lang: lang, bilingual: bilingual).filter { !hidden.contains($0.id) }
+    let today = TodayStories.today(feed, lang: lang, bilingual: bilingual, length: length)
+    let scope = TodayStories.scope(feed, lang: lang, bilingual: bilingual, length: length).filter { !hidden.contains($0.id) }
     var seen = Set(scope.map(\.id))
-    let older = TodayStories.visible(extra, lang: lang, bilingual: bilingual).filter {
+    let older = TodayStories.visible(extra, lang: lang, bilingual: bilingual, length: length).filter {
       seen.insert($0.id).inserted && !hidden.contains($0.id)
     }
     let tags = TodayStories.tagChips(feed.trending, stories: scope, limit: Self.tagLimit, atLeast: Self.tagFloor)

@@ -37,17 +37,26 @@ public struct NotifyChoices: Hashable, Sendable {
   public var editionReady = true
   public var trending = true
   public var weekly = true
+  public var hours: NotifyHours = .anytime
+  public var windowStart = NotifyWindow.defaultCustomStart
+  public var windowEnd = NotifyWindow.defaultCustomEnd
+  public var weekdaysOnly = false
 
   public init() {}
 
   public static func read(_ defaults: UserDefaults) -> NotifyChoices {
     func kind(_ key: String) -> Bool { defaults.object(forKey: key) == nil ? true : defaults.bool(forKey: key) }
+    let window = NotifyWindow.read(defaults)
     var choices = NotifyChoices()
     choices.minutes = NotifyPrefs.minutes(defaults)
     choices.daily = kind(SettingsKey.notifyDaily)
     choices.editionReady = kind(SettingsKey.notifyEditionReady)
     choices.trending = kind(SettingsKey.notifyTrending)
     choices.weekly = kind(SettingsKey.notifyWeekly)
+    choices.hours = window.hours
+    choices.windowStart = window.customStart
+    choices.windowEnd = window.customEnd
+    choices.weekdaysOnly = window.weekdaysOnly
     return choices
   }
 
@@ -58,6 +67,10 @@ public struct NotifyChoices: Hashable, Sendable {
     if saved.editionReady != editionReady { defaults.set(editionReady, forKey: SettingsKey.notifyEditionReady) }
     if saved.trending != trending { defaults.set(trending, forKey: SettingsKey.notifyTrending) }
     if saved.weekly != weekly { defaults.set(weekly, forKey: SettingsKey.notifyWeekly) }
+    if saved.hours != hours { defaults.set(hours.rawValue, forKey: SettingsKey.notifyHours) }
+    if saved.windowStart != windowStart { defaults.set(windowStart, forKey: SettingsKey.notifyWindowStart) }
+    if saved.windowEnd != windowEnd { defaults.set(windowEnd, forKey: SettingsKey.notifyWindowEnd) }
+    if saved.weekdaysOnly != weekdaysOnly { defaults.set(weekdaysOnly, forKey: SettingsKey.notifyWeekdays) }
   }
 }
 
@@ -67,6 +80,10 @@ public enum SyncedPrefs {
   public static let notifyEditionReady = "notify.editionReady"
   public static let notifyTrending = "notify.trending"
   public static let notifyWeekly = "notify.weekly"
+  public static let notifyHours = "notify.hours"
+  public static let notifyWindowStart = "notify.windowStart"
+  public static let notifyWindowEnd = "notify.windowEnd"
+  public static let notifyWeekdays = "notify.weekdays"
 
   public static func values(prefs: ReaderPrefs, notify: NotifyChoices) -> [String: JSONValue] {
     var values = object(prefs)
@@ -75,6 +92,10 @@ public enum SyncedPrefs {
     values[notifyEditionReady] = .bool(notify.editionReady)
     values[notifyTrending] = .bool(notify.trending)
     values[notifyWeekly] = .bool(notify.weekly)
+    values[notifyHours] = .string(notify.hours.rawValue)
+    values[notifyWindowStart] = .int(notify.windowStart)
+    values[notifyWindowEnd] = .int(notify.windowEnd)
+    values[notifyWeekdays] = .bool(notify.weekdaysOnly)
     return values
   }
 
@@ -100,6 +121,10 @@ public enum SyncedPrefs {
     if case .bool(let on)? = values[notifyEditionReady] { newNotify.editionReady = on }
     if case .bool(let on)? = values[notifyTrending] { newNotify.trending = on }
     if case .bool(let on)? = values[notifyWeekly] { newNotify.weekly = on }
+    if case .string(let raw)? = values[notifyHours], let hours = NotifyHours(rawValue: raw) { newNotify.hours = hours }
+    if case .int(let minutes)? = values[notifyWindowStart] { newNotify.windowStart = NotifyPrefs.clamp(minutes) }
+    if case .int(let minutes)? = values[notifyWindowEnd] { newNotify.windowEnd = NotifyPrefs.clamp(minutes) }
+    if case .bool(let on)? = values[notifyWeekdays] { newNotify.weekdaysOnly = on }
     return (newPrefs, newNotify)
   }
 

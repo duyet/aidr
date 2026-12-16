@@ -7,6 +7,10 @@ public enum SettingsKey {
   public static let notifyEditionReady = "aidr.notify.editionReady"
   public static let notifyTrending = "aidr.notify.trending"
   public static let notifyWeekly = "aidr.notify.weekly"
+  public static let notifyHours = "aidr.notify.hours"
+  public static let notifyWindowStart = "aidr.notify.windowStart"
+  public static let notifyWindowEnd = "aidr.notify.windowEnd"
+  public static let notifyWeekdays = "aidr.notify.weekdays"
   public static let lastRefresh = "aidr.refresh.last"
   public static let paperCardDismissed = "aidr.paperCard.dismissed"
   public static let modelsFilter = "aidr.models.filter"
@@ -55,5 +59,106 @@ public enum NotifyPrefs {
   public static func minutes(_ defaults: UserDefaults = .standard) -> Int {
     guard let stored = defaults.object(forKey: SettingsKey.notifyMinutes) as? Int else { return defaultMinutes }
     return clamp(stored)
+  }
+}
+
+/// When banners may arrive. A missing key is any time, every day.
+public enum NotifyHours: String, Sendable, Equatable, CaseIterable {
+  case anytime
+  case morning
+  case day
+  case evening
+  case custom
+}
+
+public struct NotifyWindow: Sendable, Equatable {
+  public static let defaultCustomStart = 9 * 60
+  public static let defaultCustomEnd = 21 * 60
+
+  public var hours: NotifyHours
+  public var customStart: Int
+  public var customEnd: Int
+  public var weekdaysOnly: Bool
+
+  public init(
+    hours: NotifyHours = .anytime, customStart: Int = defaultCustomStart, customEnd: Int = defaultCustomEnd,
+    weekdaysOnly: Bool = false
+  ) {
+    self.hours = hours
+    self.customStart = customStart
+    self.customEnd = customEnd
+    self.weekdaysOnly = weekdaysOnly
+  }
+
+  /// `nil` is every hour. A custom start that equals the end is every hour too.
+  public var bounds: (start: Int, end: Int)? {
+    switch hours {
+    case .anytime:
+      return nil
+    case .morning:
+      return (7 * 60, 12 * 60)
+    case .day:
+      return (9 * 60, 21 * 60)
+    case .evening:
+      return (17 * 60, 22 * 60)
+    case .custom:
+      let start = NotifyPrefs.clamp(customStart)
+      let end = NotifyPrefs.clamp(customEnd)
+      return start == end ? nil : (start, end)
+    }
+  }
+
+  public static func read(_ defaults: UserDefaults) -> NotifyWindow {
+    let hours = defaults.string(forKey: SettingsKey.notifyHours).flatMap(NotifyHours.init(rawValue:)) ?? .anytime
+    let start = defaults.object(forKey: SettingsKey.notifyWindowStart) as? Int ?? defaultCustomStart
+    let end = defaults.object(forKey: SettingsKey.notifyWindowEnd) as? Int ?? defaultCustomEnd
+    return NotifyWindow(
+      hours: hours, customStart: start, customEnd: end, weekdaysOnly: defaults.bool(forKey: SettingsKey.notifyWeekdays))
+  }
+
+  public func allows(_ date: Date, calendar: Calendar) -> Bool {
+    if weekdaysOnly, calendar.isDateInWeekend(date) { return false }
+    guard let bounds else { return true }
+    let minute = Self.minute(date, calendar: calendar)
+    if bounds.start < bounds.end { return minute >= bounds.start && minute < bounds.end }
+    return minute >= bounds.start || minute < bounds.end
+  }
+
+  /// The next moment a banner may arrive, or `date` when it already may.
+  public func nextOpen(onOrAfter date: Date, calendar: Calendar) -> Date {
+    if allows(date, calendar: calendar) { return date }
+    var cursor = date
+    for _ in 0..<10 {
+      if let later = openLaterToday(cursor, calendar: calendar), later >= date, allows(later, calendar: calendar) {
+        return later
+      }
+      guard let nextDay = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: cursor)),
+        let candidate = Self.date(minutes: bounds?.start ?? 0, on: nextDay, calendar: calendar)
+      else { return date }
+      if allows(candidate, calendar: calendar) { return candidate }
+      cursor = candidate
+    }
+    return date
+  }
+
+  private func openLaterToday(_ date: Date, calendar: Calendar) -> Date? {
+    guard !weekdaysOnly || !calendar.isDateInWeekend(date) else { return nil }
+    guard let bounds else { return nil }
+    let minute = Self.minute(date, calendar: calendar)
+    if bounds.start < bounds.end {
+      guard minute < bounds.start else { return nil }
+      return Self.date(minutes: bounds.start, on: date, calendar: calendar)
+    }
+    guard minute >= bounds.end, minute < bounds.start else { return nil }
+    return Self.date(minutes: bounds.start, on: date, calendar: calendar)
+  }
+
+  private static func minute(_ date: Date, calendar: Calendar) -> Int {
+    let parts = calendar.dateComponents([.hour, .minute], from: date)
+    return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+  }
+
+  static func date(minutes: Int, on day: Date, calendar: Calendar) -> Date? {
+    calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day)
   }
 }

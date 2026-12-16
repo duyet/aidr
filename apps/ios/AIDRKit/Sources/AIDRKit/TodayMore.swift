@@ -14,11 +14,11 @@ public enum TodayMore {
 
   public static func earlier(
     _ days: [Day], excluding shown: Set<String>, lang: Lang, bilingual: Bool = false,
-    interests: Set<ReaderInterest> = [], tag: String? = nil
+    interests: Set<ReaderInterest> = [], tag: String? = nil, length: ReaderSummaryLength = .short
   ) -> [TodayEarlierDay] {
     var seen = shown
     return days.map { day in
-      let visible = TodayStories.visible(day.items, lang: lang, bilingual: bilingual)
+      let visible = TodayStories.visible(day.items, lang: lang, bilingual: bilingual, length: length)
       let stories = TodayStories.filter(visible, interests: interests, tag: tag).filter { seen.insert($0.id).inserted }
       return TodayEarlierDay(date: day.date, stories: stories)
     }

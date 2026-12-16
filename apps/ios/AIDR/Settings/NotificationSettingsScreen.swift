@@ -12,6 +12,10 @@ struct NotificationSettingsScreen: View {
   @AppStorage(SettingsKey.notifyEditionReady) private var notifyEditionReady = true
   @AppStorage(SettingsKey.notifyTrending) private var notifyTrending = true
   @AppStorage(SettingsKey.notifyWeekly) private var notifyWeekly = true
+  @AppStorage(SettingsKey.notifyHours) private var notifyHours = NotifyHours.anytime.rawValue
+  @AppStorage(SettingsKey.notifyWindowStart) private var notifyWindowStart = NotifyWindow.defaultCustomStart
+  @AppStorage(SettingsKey.notifyWindowEnd) private var notifyWindowEnd = NotifyWindow.defaultCustomEnd
+  @AppStorage(SettingsKey.notifyWeekdays) private var notifyWeekdays = false
 
   private var shown: Lang { prefsStore.prefs.language.resolve() }
 
@@ -19,6 +23,7 @@ struct NotificationSettingsScreen: View {
     Form {
       permissionSection
       if notifyEnabled {
+        hoursSection
         dailySection
         otherSection
       }
@@ -40,6 +45,10 @@ struct NotificationSettingsScreen: View {
     .onChange(of: notifyMinutes) {
       Task { await model.reschedule(lang: shown) }
     }
+    .onChange(of: notifyHours) { Task { await model.reschedule(lang: shown) } }
+    .onChange(of: notifyWindowStart) { Task { await model.reschedule(lang: shown) } }
+    .onChange(of: notifyWindowEnd) { Task { await model.reschedule(lang: shown) } }
+    .onChange(of: notifyWeekdays) { Task { await model.reschedule(lang: shown) } }
   }
 
   // MARK: Sections
@@ -64,6 +73,41 @@ struct NotificationSettingsScreen: View {
       } else if !notifyEnabled {
         SettingsFootnote(text: t("iPhone sẽ hỏi quyền khi bạn bật lần đầu.", "iPhone asks for permission the first time you turn this on."))
       }
+    }
+    .listRowBackground(Palette.muted)
+  }
+
+  private var hoursSection: some View {
+    Section {
+      Picker(t("Giờ nhận", "Hours"), selection: hoursBinding) {
+        Text(t("Mọi lúc", "Any time")).tag(NotifyHours.anytime)
+        Text(t("Buổi sáng", "Morning")).tag(NotifyHours.morning)
+        Text(t("Ban ngày", "Day")).tag(NotifyHours.day)
+        Text(t("Buổi tối", "Evening")).tag(NotifyHours.evening)
+        Text(t("Tự chọn", "Custom")).tag(NotifyHours.custom)
+      }
+      .accessibilityIdentifier("settings-notify-hours")
+
+      if hoursBinding.wrappedValue == .custom {
+        DatePicker(selection: minutesBinding($notifyWindowStart), displayedComponents: .hourAndMinute) {
+          Text(t("Từ", "From"))
+        }
+        .accessibilityIdentifier("settings-notify-from")
+        DatePicker(selection: minutesBinding($notifyWindowEnd), displayedComponents: .hourAndMinute) {
+          Text(t("Đến", "Until"))
+        }
+        .accessibilityIdentifier("settings-notify-until")
+      }
+
+      Toggle(isOn: $notifyWeekdays) {
+        Text(t("Chỉ ngày thường", "Weekdays only"))
+      }
+      .tint(Palette.accent)
+      .accessibilityIdentifier("settings-notify-weekdays")
+    } header: {
+      SettingsHeader(text: t("Khi nào", "When"), lang: shown)
+    } footer: {
+      SettingsFootnote(text: hoursFootnote)
     }
     .listRowBackground(Palette.muted)
   }
@@ -205,6 +249,53 @@ struct NotificationSettingsScreen: View {
     } else {
       notifyEnabled = false
     }
+  }
+
+  private var hoursBinding: Binding<NotifyHours> {
+    Binding(
+      get: { NotifyHours(rawValue: notifyHours) ?? .anytime },
+      set: { notifyHours = $0.rawValue })
+  }
+
+  private func minutesBinding(_ minutes: Binding<Int>) -> Binding<Date> {
+    Binding(
+      get: {
+        Calendar.current.date(bySettingHour: minutes.wrappedValue / 60, minute: minutes.wrappedValue % 60, second: 0, of: Date())
+          ?? Date()
+      },
+      set: { date in
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+        minutes.wrappedValue = NotifyPrefs.clamp((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
+      })
+  }
+
+  private var hoursFootnote: String {
+    let window = NotifyWindow(
+      hours: hoursBinding.wrappedValue, customStart: notifyWindowStart, customEnd: notifyWindowEnd,
+      weekdaysOnly: notifyWeekdays)
+    let range: String
+    if let bounds = window.bounds {
+      let from = clock(bounds.start)
+      let until = clock(bounds.end)
+      if bounds.start > bounds.end {
+        range = t(
+          "Từ \(from) đến \(until) hôm sau. Ngoài khoảng này thì đợi.",
+          "From \(from) until \(until) the next day. Anything outside waits.")
+      } else {
+        range = t(
+          "Từ \(from) đến \(until). Ngoài khoảng này thì đợi.",
+          "From \(from) until \(until). Anything outside waits.")
+      }
+    } else {
+      range = t("Có thể đến mọi giờ.", "Banners can arrive at any hour.")
+    }
+    guard notifyWeekdays else { return range }
+    return range + t(" Thứ Bảy và Chủ Nhật im lặng.", " Saturday and Sunday stay quiet.")
+  }
+
+  private func clock(_ minutes: Int) -> String {
+    let date = Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: Date()) ?? Date()
+    return date.formatted(.dateTime.hour().minute().locale(shown.locale))
   }
 
   private var timeBinding: Binding<Date> {

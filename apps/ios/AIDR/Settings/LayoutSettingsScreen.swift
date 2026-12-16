@@ -58,10 +58,16 @@ struct LayoutSettingsScreen: View {
       Toggle(t("Tóm tắt", "Summaries"), isOn: $store.prefs.summaries)
         .tint(Palette.accent)
         .accessibilityIdentifier("settings-summaries")
+      Picker(t("Độ dài", "Length"), selection: $store.prefs.summaryLength) {
+        Text(t("Rất ngắn", "Very short")).tag(ReaderSummaryLength.veryShort)
+        Text(t("Ngắn", "Short")).tag(ReaderSummaryLength.short)
+        Text(t("Vừa", "Medium")).tag(ReaderSummaryLength.medium)
+      }
+      .accessibilityIdentifier("settings-summary-length")
     } footer: {
       SettingsFootnote(text: t(
-        "Thêm một dòng tóm tắt dưới mỗi tiêu đề trong danh sách xếp hạng.",
-        "Adds a summary line under each title in the ranked list."))
+        "Rất ngắn là một câu. Ngắn là thẻ hiện tại. Vừa là bản dài hơn trên trang tin. Thiếu bản nào thì hiện bản ngắn.",
+        "Very short is one sentence. Short is today's card. Medium is the longer text on the story. A missing version shows the short one."))
     }
     .listRowBackground(Palette.muted)
   }

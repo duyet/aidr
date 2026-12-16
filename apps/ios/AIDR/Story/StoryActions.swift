@@ -22,6 +22,7 @@ struct StoryActions: View {
 
   @State private var copied = false
   @Environment(\.storyOpener) private var opener
+  @Environment(ReaderPrefsStore.self) private var prefsStore
 
   private static let chipHeight: CGFloat = QuietCapsule.height
 
@@ -88,6 +89,12 @@ struct StoryActions: View {
     .accessibilityIdentifier("story-read-page")
   }
 
+  private var summaryLength: Binding<ReaderSummaryLength> {
+    Binding(
+      get: { prefsStore.prefs.summaryLength },
+      set: { prefsStore.prefs.summaryLength = $0 })
+  }
+
   private var sourceHost: String {
     SourceMarks.mark(host: StoryDetail.publisherHost(StoryDetail.safeURL(item.url)))?.name ?? "aidr.today"
   }
@@ -143,6 +150,15 @@ struct StoryActions: View {
 
   private var moreMenu: some View {
     Menu {
+      Picker(selection: summaryLength) {
+        Text(lang == .vi ? "Rất ngắn" : "Very short").tag(ReaderSummaryLength.veryShort)
+        Text(lang == .vi ? "Ngắn" : "Short").tag(ReaderSummaryLength.short)
+        Text(lang == .vi ? "Vừa" : "Medium").tag(ReaderSummaryLength.medium)
+      } label: {
+        Label(lang == .vi ? "Độ dài" : "Length", systemImage: "text.alignleft")
+      }
+      .accessibilityIdentifier("story-summary-length")
+      Divider()
       if let modelReleaseID, let opener {
         Button {
           opener.open(.modelRelease(id: modelReleaseID))

@@ -5,9 +5,10 @@ struct StorySummary: View {
   let item: Item
   let isComplete: Bool
   let lang: Lang
+  let length: ReaderSummaryLength
   let scroll: StoryScroll
 
-  private var paragraphs: [String] { StoryDetail.summary(item, lang: lang) }
+  private var paragraphs: [String] { StoryDetail.summary(item, lang: lang, length: length) }
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.lg) {

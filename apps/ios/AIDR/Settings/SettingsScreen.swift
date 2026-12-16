@@ -11,6 +11,8 @@ struct SettingsScreen: View {
   @AppStorage(SettingsKey.notifyEnabled) private var notifyEnabled = false
   @AppStorage(SettingsKey.notifyDaily) private var notifyDaily = true
   @AppStorage(SettingsKey.notifyMinutes) private var notifyMinutes = NotifyPrefs.defaultMinutes
+  @AppStorage(SettingsKey.notifyHours) private var notifyHours = NotifyHours.anytime.rawValue
+  @AppStorage(SettingsKey.notifyWeekdays) private var notifyWeekdays = false
 
   private var shown: Lang { prefsStore.prefs.language.resolve() }
 
@@ -145,10 +147,21 @@ struct SettingsScreen: View {
 
   private var notifyValue: String {
     guard notifyEnabled else { return t("Tắt", "Off") }
-    guard notifyDaily,
+    var parts: [String] = []
+    if notifyDaily,
       let time = Calendar.current.date(bySettingHour: notifyMinutes / 60, minute: notifyMinutes % 60, second: 0, of: Date())
-    else { return t("Bật", "On") }
-    return time.formatted(.dateTime.hour().minute().locale(shown.locale))
+    {
+      parts.append(time.formatted(.dateTime.hour().minute().locale(shown.locale)))
+    }
+    switch NotifyHours(rawValue: notifyHours) ?? .anytime {
+    case .anytime: break
+    case .morning: parts.append(t("Sáng", "Morning"))
+    case .day: parts.append(t("Ngày", "Day"))
+    case .evening: parts.append(t("Tối", "Evening"))
+    case .custom: parts.append(t("Giờ riêng", "Custom"))
+    }
+    if notifyWeekdays { parts.append(t("Ngày thường", "Weekdays")) }
+    return parts.isEmpty ? t("Bật", "On") : parts.joined(separator: " · ")
   }
 
   private var accountValue: String {

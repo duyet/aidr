@@ -22,7 +22,7 @@ struct MoreSection: View {
     let earlier = TodayMore.earlier(
       store.earlierDays, excluding: inBrief.union(filter.stories.map(\.id)).union(LearnedTaste.shared.hidden), lang: lang,
       bilingual: prefs.bilingual,
-      interests: filter.only, tag: filter.tag)
+      interests: filter.only, tag: filter.tag, length: prefs.summaryLength)
     let ids = picks.map(\.id) + rest.map(\.id) + earlier.flatMap { $0.stories.map(\.id) }
     LazyVStack(alignment: .leading, spacing: 0) {
       if filter.noTopicMatch {

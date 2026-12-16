@@ -398,6 +398,15 @@ struct NotifyTests {
     #expect(center.pending.isEmpty)
   }
 
+  @Test func aDailyTimeOutsideTheWindowWaitsUntilTheWindowOpens() async throws {
+    let defaults = UserDefaults(suiteName: UUID().uuidString)!
+    defaults.set(NotifyHours.day.rawValue, forKey: SettingsKey.notifyHours)
+    let center = FakeCenter()
+    await scheduler(center, now: Self.date(6), defaults: defaults).scheduleDaily(feed: nil, lang: .en, minutes: 7 * 60)
+    let head = try #require(center.pending.first { $0.identifier == "aidr.daily" })
+    #expect(try day(head).hour == 9, "7:00 is before the day window, so the brief waits until 9:00")
+  }
+
   @Test func permissionIsAskedOnlyWhenNotDeterminedYet() async {
     let center = FakeCenter()
     center.status = .notDetermined

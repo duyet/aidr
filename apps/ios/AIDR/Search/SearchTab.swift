@@ -77,11 +77,12 @@ struct SearchTab: View {
       } else {
         let hits = store.search(query, lang: lang)
         let bilingual = prefsStore.prefs.bilingual
+        let length = prefsStore.prefs.summaryLength
         SearchResultsPage(
-          results: TodayStories.visible(hits, lang: lang, bilingual: bilingual),
+          results: TodayStories.visible(hits, lang: lang, bilingual: bilingual, length: length),
           similar: TodayStories.visible(
-            store.similar(query, lang: lang, to: hits), lang: lang, bilingual: bilingual),
-          top: Array(TodayStories.today(feed, lang: lang, bilingual: bilingual).stories.prefix(10)),
+            store.similar(query, lang: lang, to: hits), lang: lang, bilingual: bilingual, length: length),
+          top: Array(TodayStories.today(feed, lang: lang, bilingual: bilingual, length: length).stories.prefix(10)),
           feed: feed, query: query, lang: lang,
           refresh: { await store.refresh() }, setQuery: { model.query = $0 })
       }
@@ -173,11 +174,12 @@ struct SearchQueryScreen: View {
         let shown = q.isEmpty ? query : q
         let hits = store.search(shown, lang: lang)
         let bilingual = prefsStore.prefs.bilingual
+        let length = prefsStore.prefs.summaryLength
         SearchResultsPage(
-          results: TodayStories.visible(hits, lang: lang, bilingual: bilingual),
+          results: TodayStories.visible(hits, lang: lang, bilingual: bilingual, length: length),
           similar: TodayStories.visible(
-            store.similar(shown, lang: lang, to: hits), lang: lang, bilingual: bilingual),
-          top: Array(TodayStories.today(feed, lang: lang, bilingual: bilingual).stories.prefix(10)),
+            store.similar(shown, lang: lang, to: hits), lang: lang, bilingual: bilingual, length: length),
+          top: Array(TodayStories.today(feed, lang: lang, bilingual: bilingual, length: length).stories.prefix(10)),
           feed: feed, query: shown, lang: lang,
           refresh: { await store.refresh() }, setQuery: { text = $0 })
       } else {

@@ -165,7 +165,8 @@ private struct DayRanked: View {
           ForEach(day.stories) { story in
             RankedRow(
               story: story, item: stories.item(story.storyId), lang: lang,
-              thumbs: true, summaries: prefsStore.prefs.summaries, stories: stories)
+              thumbs: true, summaries: prefsStore.prefs.summaries,
+              length: prefsStore.prefs.summaryLength, stories: stories)
           }
         }
         if day.moreCount > 0, let url = URL(string: "https://aidr.today/date/\(day.date)?lang=\(lang.rawValue)") {
@@ -196,8 +197,17 @@ private struct RankedRow: View {
   let lang: Lang
   let thumbs: Bool
   let summaries: Bool
+  let length: ReaderSummaryLength
   let stories: ArchiveStories
   @Environment(\.storyOpener) private var opener
+
+  private var shownSummary: String? {
+    if let item {
+      let text = StoryDetail.summaryText(item, lang: lang, length: length)
+      if !text.isEmpty { return text }
+    }
+    return story.summary
+  }
 
   var body: some View {
     NavigationLink(value: Route.story(id: story.storyId)) {
@@ -211,7 +221,7 @@ private struct RankedRow: View {
           ArchiveHeadline(text: story.title, tags: item?.tags ?? [], size: 16, weight: .semibold)
             .multilineTextAlignment(.leading)
           ArchiveEyebrow(category: story.category, host: story.host, lang: lang)
-          if summaries, let summary = story.summary {
+          if summaries, let summary = shownSummary {
             Text(summary)
               .font(.inter(14, relativeTo: .subheadline))
               .foregroundStyle(Palette.body)

@@ -5,7 +5,8 @@ extension TodayFilter {
   @MainActor init(store: TodayStore, feed: Feed, lang: Lang, prefs: ReaderPrefs) {
     self.init(
       feed: feed, lang: lang, bilingual: prefs.bilingual, interests: prefs.interests, only: prefs.topicFilter,
-      tag: store.tag, hidden: LearnedTaste.shared.hidden, extra: store.filterItems)
+      tag: store.tag, hidden: LearnedTaste.shared.hidden, extra: store.filterItems,
+      length: prefs.summaryLength)
   }
 }
 
