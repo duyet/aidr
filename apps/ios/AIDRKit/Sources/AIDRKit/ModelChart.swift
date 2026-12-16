@@ -134,6 +134,15 @@ public struct ModelParetoChart: Decodable, Sendable, Equatable {
 }
 
 public enum ModelChartMath {
+  /// Shared top of a bar row. Percents stay on 0–100 so a 76 does not look like a 100,
+  /// fractions stay on 0–1, and a score past 100 uses the highest value.
+  public static func barTop(_ values: [Double]) -> Double {
+    let maxValue = values.max() ?? 0
+    if maxValue <= 1 { return 1 }
+    if maxValue <= 100 { return 100 }
+    return maxValue
+  }
+
   /// Artificial Analysis blends input and output 3:1. Nil unless both are stated.
   public static func blendedPrice(_ input: Double?, _ output: Double?) -> Double? {
     guard let input, let output, input >= 0, output >= 0 else { return nil }

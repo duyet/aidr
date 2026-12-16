@@ -438,4 +438,26 @@ struct ModelReleasesTests {
     #expect(page.releaseID(naming: ["Google releases a paper"]) == nil)
     #expect(page.releaseID(naming: ["Fern-3-80B is a different model"]) == nil)
   }
+
+  @Test func aFilterLabUsesTheCuratedMarkWhenTheServerSendsNone() throws {
+    let page = try Self.page(
+      #"{"facets":{"labs":[{"key":"google","name":"Google","count":3},{"key":"tsinghuauniversity","name":"Tsinghua University","count":1}],"context":{"known":0}},"releases":[]}"#)
+    let labs = try #require(page.facets?.labs)
+    #expect(labs[0].logoURL?.absoluteString == "https://aidr.today/media/providers/google-v1.png")
+    #expect(labs[1].logoURL == nil, "a lab with no curated file keeps a monogram, and does not request a missing image")
+  }
+
+  @Test func aFilterLabPrefersTheLogoTheServerSends() throws {
+    let page = try Self.page(
+      #"{"facets":{"labs":[{"key":"google","name":"Google","count":1,"logo":"https://cdn-avatars.huggingface.co/v1/a.png"}]},"releases":[]}"#)
+    #expect(page.facets?.labs.first?.logoURL?.absoluteString == "https://cdn-avatars.huggingface.co/v1/a.png")
+    #expect(LabMark.url(key: "not-a-lab") == nil)
+  }
+
+  @Test func percentScoresShareAHundredSoALowerBarStaysShorter() {
+    #expect(ModelChartMath.barTop([96.528, 94.386, 100, 76.4]) == 100)
+    #expect(ModelChartMath.barTop([0.2, 0.85]) == 1)
+    #expect(ModelChartMath.barTop([120, 40]) == 120)
+    #expect(ModelChartMath.barTop([]) == 1)
+  }
 }

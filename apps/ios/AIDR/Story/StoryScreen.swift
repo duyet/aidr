@@ -238,6 +238,7 @@ private struct StoryContent: View {
 
   @Environment(AppState.self) private var appState
   @Environment(ReaderPrefsStore.self) private var prefsStore
+  @Environment(\.storyOpener) private var opener
   @Environment(\.dismiss) private var dismiss
   @State private var showingWhy = false
   @State private var readNext: [String] = []
@@ -478,6 +479,7 @@ private struct StoryContent: View {
         item: item, isComplete: isComplete, lang: textLang,
         length: prefsStore.prefs.summaryLength, scroll: scroll)
       if !item.tags.isEmpty { StoryTags(tags: item.tags).padding(.bottom, Spacing.md) }
+      modelPageLink
       actions
       StoryReadNext(currentID: item.id, lang: lang, ids: $readNext)
     }
@@ -493,6 +495,27 @@ private struct StoryContent: View {
       languageSwitch.fixedSize()
       imageCredit
       Spacer(minLength: 0)
+    }
+  }
+
+  /// The menu also has this. The story itself had no way to the model page.
+  @ViewBuilder private var modelPageLink: some View {
+    if let modelReleaseID, let opener {
+      Button {
+        opener.open(.modelRelease(id: modelReleaseID))
+      } label: {
+        HStack(spacing: 4) {
+          Image(systemName: "cube")
+          Text(lang == .vi ? "Trang model" : "Model page")
+          Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .bold))
+        }
+        .font(.inter(15, .semibold, relativeTo: .subheadline))
+        .foregroundStyle(Palette.foreground)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityIdentifier("story-model-link")
     }
   }
 

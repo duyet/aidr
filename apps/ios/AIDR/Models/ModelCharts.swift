@@ -11,45 +11,25 @@ struct ModelScoreChart: View {
   let lang: Lang
 
   private var comparing: Bool { Set(bars.map(\.modelKey)).count > 1 }
-  private var rows: Int { Set(bars.map(\.benchmark)).count }
   private func t(_ vi: String, _ en: String) -> String { lang.pick(vi, en) }
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
       ModelSectionTitle(text: t("Benchmark", "Benchmarks"))
-      Chart(bars) { bar in
-        BarMark(
-          x: .value("Score", bar.value),
-          y: .value("Benchmark", bar.label)
-        )
-        .foregroundStyle(by: .value("Model", bar.modelName))
-        .position(by: .value("Model", bar.modelName))
-        .annotation(position: .trailing) {
-          if !comparing {
-            Text(ModelSpecFormat.score(bar.value))
-              .font(.inter(11, .medium, relativeTo: .caption2))
-              .foregroundStyle(Palette.mutedForeground)
+      // Names sit above the bars. A chart axis draws a long name on top of the bar.
+      VStack(alignment: .leading, spacing: Spacing.md) {
+        ForEach(groups) { group in
+          VStack(alignment: .leading, spacing: 6) {
+            Text(group.label)
+              .font(.inter(13, .medium, relativeTo: .footnote))
+              .foregroundStyle(Palette.foreground)
+              .fixedSize(horizontal: false, vertical: true)
+            ForEach(group.bars) { bar in
+              barRow(bar)
+            }
           }
         }
       }
-      .chartForegroundStyleScale(range: seriesColors)
-      .chartLegend(comparing ? .visible : .hidden)
-      .chartXAxis {
-        AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-          AxisGridLine().foregroundStyle(Palette.border)
-          AxisValueLabel()
-            .font(.inter(11, relativeTo: .caption2))
-            .foregroundStyle(Palette.quietForeground)
-        }
-      }
-      .chartYAxis {
-        AxisMarks { _ in
-          AxisValueLabel()
-            .font(.inter(12, relativeTo: .caption))
-            .foregroundStyle(Palette.foreground)
-        }
-      }
-      .frame(height: CGFloat(rows) * (comparing ? 44 : 32) + 12)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(spoken)
       .accessibilityIdentifier("model-score-chart")
@@ -57,8 +37,63 @@ struct ModelScoreChart: View {
     }
   }
 
+  private var groups: [ScoreGroup] {
+    var order: [String] = []
+    var map: [String: [ModelChartBar]] = [:]
+    for bar in bars {
+      if map[bar.benchmark] == nil { order.append(bar.benchmark) }
+      map[bar.benchmark, default: []].append(bar)
+    }
+    return order.map { key in
+      ScoreGroup(id: key, label: map[key]?.first?.label ?? key, bars: map[key] ?? [])
+    }
+  }
+
+  private var top: Double { ModelChartMath.barTop(bars.map(\.value)) }
+
+  private func barRow(_ bar: ModelChartBar) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+      if comparing {
+        Text(bar.modelName)
+          .font(.inter(11, .medium, relativeTo: .caption2))
+          .foregroundStyle(Palette.mutedForeground)
+          .lineLimit(1)
+      }
+      HStack(spacing: Spacing.sm) {
+        GeometryReader { geo in
+          let fraction = top > 0 ? min(max(bar.value, 0) / top, 1) : 0
+          ZStack(alignment: .leading) {
+            Capsule().fill(Palette.border)
+            Capsule()
+              .fill(color(bar))
+              .frame(width: max(4, geo.size.width * fraction))
+          }
+        }
+        .frame(height: 8)
+        Text(ModelSpecFormat.score(bar.value))
+          .font(.inter(12, .medium, relativeTo: .caption))
+          .monospacedDigit()
+          .foregroundStyle(Palette.foreground)
+          .fixedSize()
+      }
+    }
+  }
+
+  private func color(_ bar: ModelChartBar) -> Color {
+    guard comparing else { return Palette.accent }
+    let names = Array(Set(bars.map(\.modelName))).sorted()
+    let index = names.firstIndex(of: bar.modelName) ?? 0
+    return seriesColors[index % seriesColors.count]
+  }
+
   private var seriesColors: [Color] {
     [Palette.accent, Palette.foreground, Palette.signal, Palette.keywordNumber]
+  }
+
+  private struct ScoreGroup: Identifiable {
+    var id: String
+    var label: String
+    var bars: [ModelChartBar]
   }
 
   private var credit: String {

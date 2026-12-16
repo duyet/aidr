@@ -120,7 +120,10 @@ struct ModelFilterSheet: View {
       VStack(alignment: .leading, spacing: 0) {
         FlowLayout(spacing: Spacing.sm, lineSpacing: 0) {
           ForEach(shown) { lab in
-            chip(lab.name, count: lab.count, on: filter.labs.contains(lab.key), id: "models-filter-lab-\(lab.key)") {
+            chip(
+              lab.name, count: lab.count, mark: lab.name, logo: lab.logoURL,
+              on: filter.labs.contains(lab.key), id: "models-filter-lab-\(lab.key)"
+            ) {
               filter = filter.toggling(lab: lab.key)
             }
           }
@@ -198,11 +201,22 @@ struct ModelFilterSheet: View {
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  private func chip(_ title: String, count: Int?, on: Bool, id: String, change: @escaping () -> Void) -> some View {
+  private func chip(
+    _ title: String,
+    count: Int?,
+    mark: String? = nil,
+    logo: URL? = nil,
+    on: Bool,
+    id: String,
+    change: @escaping () -> Void
+  ) -> some View {
     Button {
       withAnimation(Motion.spring) { change() }
     } label: {
       HStack(spacing: 6) {
+        if let mark {
+          ProviderMark(org: mark, logoURL: logo, size: 18, isDecorative: true)
+        }
         Text(title)
           .font(.inter(14, .medium, relativeTo: .subheadline))
           .foregroundStyle(on ? Palette.primaryForeground : Palette.foreground)

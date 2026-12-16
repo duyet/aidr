@@ -193,22 +193,48 @@ public struct ModelLab: Decodable, Hashable, Sendable, Identifiable {
   public var key: String
   public var name: String
   public var count: Int
+  /// The server's mark, when it sends one. Nil from an older page: `logoURL` still knows a curated lab.
+  public var logo: String?
 
   public var id: String { key }
 
-  public init(key: String, name: String, count: Int) {
+  /// The mark to draw: the server's URL, else the curated file for this lab key.
+  public var logoURL: URL? { ProviderLogo.url(logo) ?? LabMark.url(key: key) }
+
+  public init(key: String, name: String, count: Int, logo: String? = nil) {
     self.key = key
     self.name = name
     self.count = count
+    self.logo = logo
   }
 
-  enum CodingKeys: String, CodingKey { case key, name, count }
+  enum CodingKeys: String, CodingKey { case key, name, count, logo }
 
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     key = try c.decode(String.self, forKey: .key)
     name = (try? c.decodeIfPresent(String.self, forKey: .name)).flatMap { $0.isEmpty ? nil : $0 } ?? key
     count = (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? 0
+    logo = try? c.decodeIfPresent(String.self, forKey: .logo)
+  }
+}
+
+/// Curated marks already published at `aidr.today/media/providers`. The filter key is `labId`
+/// (`worker/model-releases/logos.ts`), which is this slug for a major lab. An unknown key has no file,
+/// so the chip keeps a monogram instead of requesting a missing image.
+public enum LabMark {
+  public static let version = 1
+
+  public static let slugs: Set<String> = [
+    "openai", "anthropic", "google", "meta", "mistral", "xai", "deepseek", "qwen",
+    "microsoft", "nvidia", "cohere", "moonshotai", "zai", "minimax", "bytedance",
+    "tencent", "apple", "thinkingmachines", "amazon", "ai21", "reka", "ibm",
+    "stability", "blackforestlabs",
+  ]
+
+  public static func url(key: String) -> URL? {
+    guard slugs.contains(key) else { return nil }
+    return URL(string: "https://aidr.today/media/providers/\(key)-v\(version).png")
   }
 }
 

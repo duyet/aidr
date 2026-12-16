@@ -1032,14 +1032,21 @@ describe("model release filters", () => {
   it("sends facets on the first page only", async () => {
     const { db } = catalog();
     const first = await page(db, { criteria: crit("weights=closed") });
+    const mark = (slug: string) =>
+      `https://aidr.today/media/providers/${slug}-v1.png`;
     expect(first.facets).toEqual({
       labs: [
-        { key: "google", name: "Google", count: 2 },
-        { key: "acmelabs", name: "acme-labs", count: 1 },
-        { key: "anthropic", name: "Anthropic", count: 1 },
-        { key: "meta", name: "Meta", count: 1 },
-        { key: "openai", name: "OpenAI", count: 1 },
-        { key: "qwen", name: "Qwen", count: 1 },
+        { key: "google", name: "Google", count: 2, logo: mark("google") },
+        { key: "acmelabs", name: "acme-labs", count: 1, logo: null },
+        {
+          key: "anthropic",
+          name: "Anthropic",
+          count: 1,
+          logo: mark("anthropic"),
+        },
+        { key: "meta", name: "Meta", count: 1, logo: mark("meta") },
+        { key: "openai", name: "OpenAI", count: 1, logo: mark("openai") },
+        { key: "qwen", name: "Qwen", count: 1, logo: mark("qwen") },
       ],
       weights: { open: 4, closed: 3 },
       params: { known: 4, min: 7, max: 70 },
