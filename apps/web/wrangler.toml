@@ -499,8 +499,9 @@ GA4_PROPERTY_ID = ""
 # title or summary after the pipeline checks pass. Rank notes are not a kind
 # here: the next ingest recomputes rank_score, so a written rank would not last.
 CLAUDE_AGENT_AUTO_APPLY = "summary_fix"
-# "true" lets a finished news run start the content review. Off while unset.
-# CLAUDE_AGENT_ENABLED = "true"
+# A finished news run starts the content review. The kick still no-ops until
+# the Worker secret GITHUB_REVIEW_DISPATCH_TOKEN is set.
+CLAUDE_AGENT_ENABLED = "true"
 APNS_TOPIC = "oneni.aidr.app"
 # Cloudflare Email Sending. Onboard aidr.today (`wrangler email sending enable aidr.today`)
 # then these From addresses can deliver. Override with EMAIL_FROM / EMAIL_NOTES_FROM.

@@ -73,6 +73,9 @@ const WORKER_OPTIONAL = [
   "APNS_KEY_ID",
   "APNS_TEAM_ID",
   "AA_API_KEY",
+  "FIRECRAWL_API_KEY",
+  // Fine-grained PAT that starts the Claude review workflow. Empty skips it.
+  "GITHUB_REVIEW_DISPATCH_TOKEN",
 ] as const;
 
 const GITHUB_REQUIRED = [

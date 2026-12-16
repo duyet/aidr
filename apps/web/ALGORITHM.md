@@ -4916,8 +4916,10 @@ and `agent_actions` (0111).
   `gh workflow run "Claude review" --ref master` with inputs `date` and
   `days`, mode `propose` unless `--apply`. It does not call the model and it
   does not read the workflow to invent the inputs. A bad date or days exits 1.
-  The Worker secret `GITHUB_REVIEW_DISPATCH_TOKEN` kicks the job. Without it
-  the job does not start.
+  The Worker secret `GITHUB_REVIEW_DISPATCH_TOKEN` kicks the job. It is a
+  fine-grained PAT with Actions read and write on this repo only. `pnpm sync-env`
+  pushes it from `.env.local` when the value is set. Without it the job does
+  not start. `CLAUDE_AGENT_ENABLED` in `wrangler.toml` stays on across deploys.
 - **Off switches.** The job runs only while the repository variable
   `CLAUDE_AGENT_ENABLED` is `true`. The Worker starts a kick only when its
   own `CLAUDE_AGENT_ENABLED` is `true`. GitHub Actions exchanges its OIDC token
