@@ -1,3 +1,4 @@
+import { stripTitleByline } from "../src/lib/plain-text.js";
 import { llmTriesGateSql } from "./backfill.js";
 import { fenceUntrusted } from "./llm/prompt-safety.js";
 import {
@@ -6,6 +7,7 @@ import {
   EN_SUMMARY_TARGET_CHARS,
   shortenToCap,
 } from "./summary-budget.js";
+import { stripSourceBoilerplate } from "./translation-terms.js";
 
 export const BACKFILL_EN_SUMMARY_CAP = 24;
 export const EN_SUMMARY_BATCH_SIZE = 4;
@@ -28,7 +30,7 @@ export function buildMissingEnSummaryQuery(
   return `SELECT id, title, summary, source_revision FROM items
           WHERE status = 'published'
             AND source_lang = 'en'
-            AND summary IS NOT NULL AND TRIM(summary) != ''
+            AND title IS NOT NULL AND TRIM(title) != ''
             AND (summary_en IS NULL OR summary_en_revision IS NOT source_revision)
             ${llmTriesGateSql("en-summary", "items.id", nowSec)}
           ORDER BY (summary LIKE '%[…]' OR summary LIKE '%[...]' OR summary LIKE '%[&#8230;]'
@@ -37,11 +39,87 @@ export function buildMissingEnSummaryQuery(
           LIMIT ${limit}`;
 }
 
+/**
+ * One retry for a stored empty English summary whose page body is still empty.
+ * A decline of real page text stays out: this only matches a blank body or the
+ * boilerplate the no-text path used to store without asking the model. A row
+ * that has already been sent (`item_llm_tries`) is not selected again.
+ */
+export function buildEmptyPageSummaryRetryQuery(
+  limit = BACKFILL_EN_SUMMARY_CAP
+): string {
+  return `SELECT id, title, summary, source_revision FROM items
+          WHERE status = 'published'
+            AND source_lang = 'en'
+            AND title IS NOT NULL AND TRIM(title) != ''
+            AND summary_en = ''
+            AND summary_en_revision = source_revision
+            AND (
+              summary IS NULL OR TRIM(summary) = ''
+              OR summary LIKE 'By %/%'
+              OR summary LIKE '%appeared first on%'
+              OR summary LIKE '%Read more%'
+              OR summary LIKE '%Continue reading%'
+            )
+            AND NOT EXISTS (
+              SELECT 1 FROM item_llm_tries g
+              WHERE g.item_id = items.id AND g.kind = 'en-summary' AND g.tries >= 1
+            )
+          ORDER BY published_at DESC
+          LIMIT ${limit}`;
+}
+
 export const EN_SUMMARY_UPDATE_SQL = `UPDATE items
   SET summary_en = ?, summary_en_revision = ?
   WHERE id = ? AND source_revision = ?`;
 
 export const EN_SUMMARY_NO_TEXT = "";
+
+const SUMMARY_SOURCE_MAX_CHARS = 2000;
+
+function clipSource(text: string): string {
+  if (text.length <= SUMMARY_SOURCE_MAX_CHARS) return text;
+  return text.slice(0, SUMMARY_SOURCE_MAX_CHARS).trim();
+}
+
+function cleanSource(text: string | null | undefined): string {
+  return stripSourceBoilerplate(text ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** True when the fetched page body has nothing left after boilerplate. */
+export function pageHasNoText(summary: string | null | undefined): boolean {
+  return cleanSource(summary) === "";
+}
+
+/** Quotes already stored on the story. Discussion rows are included; nothing is fetched. */
+export function discussionQuotes(
+  sources: readonly { quote?: string | null }[] | null | undefined
+): string {
+  if (!sources) return "";
+  return sources
+    .map((source) => (source.quote ?? "").replace(/\s+/g, " ").trim())
+    .filter((quote) => quote.length > 0)
+    .join("\n");
+}
+
+/**
+ * What a same-language summary may use. A real page body wins. When that body
+ * is empty, the title and any discussion already stored are the source. The
+ * other language is never read.
+ */
+export function sameLanguageSummarySource(input: {
+  title: string;
+  summary?: string | null;
+  discussion?: string | null;
+}): string {
+  const body = cleanSource(input.summary);
+  if (body) return clipSource(body);
+  const discussion = cleanSource(input.discussion);
+  const title = stripTitleByline(input.title).replace(/\s+/g, " ").trim();
+  return clipSource([discussion, title].filter(Boolean).join("\n"));
+}
 
 export const EN_SUMMARY_NO_TEXT_COUNT_SQL = `SELECT COUNT(*) AS n FROM items
   WHERE status = 'published' AND source_lang = 'en'
@@ -110,14 +188,14 @@ export function enSummaryPrompt(batch: readonly EnSummaryInput[]): string {
 
 Rules:
 - Fluent, neutral English. One or two sentences, about ${EN_SUMMARY_TARGET_CHARS[0]} to ${EN_SUMMARY_TARGET_CHARS[1]} characters (25 to 30 words) in all and never over ${EN_SUMMARY_MAX_CHARS}: the most important fact first, then the one detail a reader needs next (a number, who, when, or why it matters). One sentence is enough when the text has one fact; never pad. Count the words before you answer: over 30 words, cut the least important detail. A list of specs or features is not a summary; pick the one that matters.
-- Do not restate the title; add the fact the title leaves out.
+- Do not only repeat the title. When the text has a fact the title leaves out, lead with that.
 - Use only facts in the item's title and text. Add nothing, guess nothing.
 - Keep names, product names, numbers, dates, and hedges ("may", "reportedly") exactly as written.
 - No hype or marketing words ("revolutionary", "game-changing", "exciting").
 - Leave out site navigation, bylines, counters (points, comments, views), UI text, "[…]", "Read more", "Continue reading", links, and calls to subscribe.
 - Every sentence ends with a full stop. Never end with an ellipsis.
 - Do not start with "This article" or "The post"; state the news.
-- If the text has no usable fact beyond the title, return an empty summary for that item.
+- If the title and text state no usable fact, return an empty summary for that item.
 - Never mention the input, the title, or missing content; only state the news.${fixRule}
 
 ${fenceUntrusted(

@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-16",
+    text: {
+      en: "A story whose page has no article text still gets a summary in its own language. The English step and the Vietnamese step use the headline, any short text already stored, and a discussion quote already stored. They do not copy one language into the other. A summary is saved only when it passes the same checks as every other summary.",
+      vi: "Một tin mà trang không có nội dung bài vẫn được viết bản tóm tắt bằng đúng ngôn ngữ của bản đó. Bước tiếng Anh và bước tiếng Việt dùng tiêu đề, đoạn ngắn đã lưu, và câu trích thảo luận đã lưu. Không bước nào chép ngôn ngữ này sang ngôn ngữ kia. Bản tóm tắt chỉ được lưu khi qua cùng các kiểm tra như mọi bản khác.",
+    },
+  },
+  {
     date: "2026-12-15",
     text: {
       en: "The content review uses claude-sonnet-5-5. It starts after a news run finishes, at most once every 6 hours, and reads the day that run just wrote. When a review is set to apply, it can write a summary fix onto the live edition, at most 10 a day. Until it is set to apply, it only records proposals. A fix is written only when it passes the same checks as the summary and translation steps, and only while the text is still the one it replaces. Each write is listed on the Data page with the previous text and the new text, and Undo puts the previous text back. Ranking notes are listed there too and do not move a story, because the next news run recomputes rank. The review still does not hold up ingest or publishing.",
