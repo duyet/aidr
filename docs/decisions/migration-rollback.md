@@ -1155,6 +1155,20 @@ manual `DELETE` or `UPDATE`):
   the Worker back and `DROP TABLE IF EXISTS agent_actions; DROP TABLE IF EXISTS
   agent_runs;`.
 
+## 0112_submission_anonymous_id.sql
+
+- Change: adds nullable `submissions.anonymous_id` and
+  `idx_submissions_anonymous_id`. `POST /api/contribute` stores the iPhone
+  install id on a suggestion sent without a Clerk session. A later signed-in
+  post with the same id sets `user_id` on rows that still have none.
+- Risk: additive. An old Worker ignores the column. New rows keep `user_id`
+  null until a sign-in links them. The index is only a lookup.
+- Rollback: roll the Worker back, then
+  `DROP INDEX IF EXISTS idx_submissions_anonymous_id;` and
+  `ALTER TABLE submissions DROP COLUMN anonymous_id;`.
+  Suggestions already stored stay. Dropping the column forgets which install
+  sent them, so a later sign-in cannot attach those rows.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel
