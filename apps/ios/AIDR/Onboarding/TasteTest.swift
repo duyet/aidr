@@ -88,7 +88,7 @@ struct TasteTestView: View {
   private var test: some View {
     VStack(alignment: .leading, spacing: Spacing.md) {
       VStack(alignment: .leading, spacing: Spacing.xs) {
-        heading(t("Thử gu nhanh", "Quick taste test"), id: "taste-title")
+        heading(t("Làm bài thử gu", "Quick taste test"), id: "taste-title")
         Text(TasteCopy.lead(count: stories.count, lang: lang))
           .font(.inter(15, relativeTo: .subheadline))
           .foregroundStyle(Palette.mutedForeground)
@@ -287,9 +287,9 @@ struct TasteTestView: View {
     VStack(spacing: 0) {
       ScrollView {
         VStack(alignment: .leading, spacing: Spacing.md) {
-          heading(t("Mình đoán gu của bạn thế này", "Here's my read on you"), id: "taste-result")
+          heading(t("Gu đọc, theo những tin vừa rồi", "Here's my read on you"), id: "taste-result")
           if nothing {
-            Text(t("Mình chưa đoán được gu của bạn.", "I couldn't read you yet."))
+            Text(t("Chưa đủ để đoán gu.", "I couldn't read you yet."))
               .font(.inter(16, relativeTo: .body))
               .foregroundStyle(Palette.mutedForeground)
               .accessibilityIdentifier("taste-unread")

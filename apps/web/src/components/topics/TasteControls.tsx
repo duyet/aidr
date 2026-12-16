@@ -25,7 +25,7 @@ export function TasteControls() {
           <Bi
             vi={
               taste.interviewedDay === null
-                ? "Thử gu nhanh"
+                ? "Làm bài thử gu"
                 : "Làm lại bài thử gu"
             }
             en={

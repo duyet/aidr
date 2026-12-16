@@ -60,7 +60,7 @@ export function TopicsPrompt() {
     >
       <h2 id="topics-prompt-title" className="text-[15px] font-semibold">
         {panel === "test" ? (
-          <Bi vi="Thử gu nhanh" en="Quick taste test" inline />
+          <Bi vi="Làm bài thử gu" en="Quick taste test" inline />
         ) : (
           <Bi vi="Bạn quan tâm chủ đề nào?" en="What do you follow?" inline />
         )}
@@ -84,7 +84,7 @@ export function TopicsPrompt() {
         {panel === "closed" && (
           <>
             <Button onClick={() => setPanel("test")} className="btn-soft">
-              <Bi vi="Thử gu nhanh" en="Take the taste test" inline />
+              <Bi vi="Làm bài thử gu" en="Take the taste test" inline />
             </Button>
             <Button onClick={() => setPanel("picker")} className="btn-soft">
               <Bi vi="Chọn chủ đề" en="Pick topics" inline />

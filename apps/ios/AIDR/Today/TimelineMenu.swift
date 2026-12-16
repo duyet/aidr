@@ -66,7 +66,7 @@ struct TimelineMenu: View {
     }
     .accessibilityLabel("AI;DR, \(current.title(lang))")
     .accessibilityHint(lang.pick(
-      "Chuyển giữa tin tức, paper trong ngày và model mới ra mắt.",
+      "Chuyển giữa tin tức, Paper of the day và model mới ra mắt.",
       "Switches between the news, the paper of the day and model releases."))
     .accessibilityIdentifier("timeline-menu")
     .sensoryFeedback(.selection, trigger: current)

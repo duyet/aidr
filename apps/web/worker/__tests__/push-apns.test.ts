@@ -195,7 +195,7 @@ describe("paperPush", () => {
       date: "2027-01-15",
       aps: {
         alert: {
-          title: "Paper trong ngày",
+          title: "Paper of the day",
           subtitle: "A paper",
           body: "One line.",
         },

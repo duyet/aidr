@@ -32,6 +32,18 @@ export const IOS_NOTES: Record<string, ChangelogItem[]> = {
       stage: "new",
       en: "A story about a model links to that model's page.",
     },
+    {
+      stage: "improved",
+      en: "Paper of the day keeps that English name when the app is in Vietnamese.",
+    },
+    {
+      stage: "improved",
+      en: "Settings has Run setup again, including after Skip.",
+    },
+    {
+      stage: "improved",
+      en: "The Vietnamese setup screens say what each step does, in shorter lines.",
+    },
   ],
   "0.1.47": [
     {

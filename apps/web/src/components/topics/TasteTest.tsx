@@ -46,10 +46,10 @@ export function tasteSummary(read: InterviewRead, lang: Lang): string {
   const more = names(read.more);
   const less = names(read.less);
   if (lang === "vi") {
-    if (more && less) return `Bạn nghiêng về ${more}. ${less} thì ít thôi.`;
-    if (more) return `Bạn nghiêng về ${more}.`;
-    if (less) return `Bạn muốn bớt tin về ${less}.`;
-    return "Mình chưa đoán được gu của bạn.";
+    if (more && less) return `Nghiêng về ${more}. ${less} thì ít thôi.`;
+    if (more) return `Nghiêng về ${more}.`;
+    if (less) return `${less} thì ít thôi.`;
+    return "Chưa đủ để đoán gu.";
   }
   if (more && less) return `You lean toward ${more}. ${less}, not so much.`;
   if (more) return `You lean toward ${more}.`;
@@ -174,7 +174,7 @@ export function TasteTest({
     return (
       <div className="ph-no-capture flex flex-col gap-3">
         <h3 className="text-[15px] font-semibold">
-          {t("Here's my read on you", "Mình đoán gu của bạn thế này")}
+          {t("Here's my read on you", "Gu đọc, theo những tin vừa rồi")}
         </h3>
         <p className="text-[14px] leading-snug" aria-live="polite">
           {tasteSummary(kept, lang)}

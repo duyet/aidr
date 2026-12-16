@@ -89,7 +89,7 @@ public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendabl
 
   public func blurb(_ lang: Lang) -> String {
     switch self {
-    case .papers: lang == .vi ? "arXiv, phòng lab, paper trong ngày" : "arXiv, labs, paper of the day"
+    case .papers: lang == .vi ? "arXiv, lab, Paper of the day" : "arXiv, labs, paper of the day"
     case .models: lang == .vi ? "Model mới, ra mắt" : "New models, launches"
     case .agents: lang == .vi ? "Agent, công cụ lập trình, framework" : "Agents, dev tools, frameworks"
     case .products: lang == .vi ? "Ứng dụng và tính năng" : "Apps and features"
@@ -195,7 +195,7 @@ public enum ReaderRole: String, CaseIterable, Identifiable, Sendable {
   public func title(_ lang: Lang) -> String {
     switch self {
     case .engineer: lang == .vi ? "Kỹ sư" : "Engineer"
-    case .researcher: lang == .vi ? "Nghiên cứu" : "Researcher"
+    case .researcher: lang == .vi ? "Nhà nghiên cứu" : "Researcher"
     case .finance: lang == .vi ? "Tài chính" : "Finance"
     case .legal: lang == .vi ? "Pháp lý" : "Legal"
     case .media: lang == .vi ? "Báo chí" : "Media"

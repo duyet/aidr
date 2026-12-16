@@ -105,21 +105,21 @@ describe("tasteSummary", () => {
       ["chips", "agents"],
       ["policy"],
       "You lean toward Chips & infra and Agents & tools. Policy & law, not so much.",
-      "Bạn nghiêng về Chip và hạ tầng, Agent và công cụ. Chính sách, pháp lý thì ít thôi.",
+      "Nghiêng về Chip và hạ tầng, Agent và công cụ. Chính sách, pháp lý thì ít thôi.",
     ],
     [
       ["models"],
       [],
       "You lean toward Models & releases.",
-      "Bạn nghiêng về Model và bản phát hành.",
+      "Nghiêng về Model và bản phát hành.",
     ],
     [
       [],
       ["business"],
       "You'd rather skip Business.",
-      "Bạn muốn bớt tin về Kinh doanh.",
+      "Kinh doanh thì ít thôi.",
     ],
-    [[], [], "I couldn't read you yet.", "Mình chưa đoán được gu của bạn."],
+    [[], [], "I couldn't read you yet.", "Chưa đủ để đoán gu."],
   ])("more %j, less %j", (more, less, en, vi) => {
     const read = { more, less } as Parameters<typeof tasteSummary>[0];
     expect(tasteSummary(read, "en")).toBe(en);

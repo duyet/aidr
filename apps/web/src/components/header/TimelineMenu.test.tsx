@@ -93,7 +93,7 @@ describe("TimelineMenu", () => {
     const links = within(dialog).getAllByRole("link");
     expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
       ["AI;DR", "/?lang=vi"],
-      ["Paper trong ngày", "/papers?lang=vi"],
+      ["Paper of the day", "/papers?lang=vi"],
       ["Model", "/models?lang=vi"],
     ]);
   });
@@ -115,7 +115,7 @@ describe("TimelineMenu", () => {
   it.each([
     ["en", "/", "AI;DR"],
     ["en", "/papers", "Paper of the day"],
-    ["vi", "/papers", "Paper trong ngày"],
+    ["vi", "/papers", "Paper of the day"],
     ["en", "/models", "Models"],
     ["vi", "/models", "Model"],
     ["en", "/models/openai/gpt-5", "Models"],

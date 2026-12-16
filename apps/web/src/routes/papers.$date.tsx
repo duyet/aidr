@@ -63,7 +63,7 @@ export const Route = createFileRoute("/papers/$date")({
     const explainer = paperExplainerFor(paper, lang);
     return localizedPageHead({
       path: paperPath(paper.date),
-      title: `${paperTitleFor(paper, lang)} | ${lang === "vi" ? "Bài báo của ngày" : "Paper of the day"} | AI;DR`,
+      title: `${paperTitleFor(paper, lang)} | Paper of the day | AI;DR`,
       description:
         explainer?.tldr ??
         (lang === "vi"

@@ -13,6 +13,7 @@ struct SettingsScreen: View {
   @AppStorage(SettingsKey.notifyMinutes) private var notifyMinutes = NotifyPrefs.defaultMinutes
   @AppStorage(SettingsKey.notifyHours) private var notifyHours = NotifyHours.anytime.rawValue
   @AppStorage(SettingsKey.notifyWeekdays) private var notifyWeekdays = false
+  @State private var showSetup = false
 
   private var shown: Lang { prefsStore.prefs.language.resolve() }
 
@@ -66,9 +67,13 @@ struct SettingsScreen: View {
         }
         .listRowBackground(Palette.muted)
 
+        setupSection
         resetSection
       }
       .modifier(SettingsPage(title: t("Cài đặt", "Settings"), done: t("Xong", "Done")))
+      .fullScreenCover(isPresented: $showSetup) {
+        OnboardingFlow(store: prefsStore) { _ in showSetup = false }
+      }
     }
     .tint(Palette.foreground)
     .environment(\.locale, shown.locale)
@@ -114,6 +119,19 @@ struct SettingsScreen: View {
       }
     }
     .accessibilityIdentifier(id)
+  }
+
+  private var setupSection: some View {
+    Section {
+      Button(t("Chạy lại phần thiết lập", "Run setup again")) { showSetup = true }
+        .foregroundStyle(Palette.accent)
+        .accessibilityIdentifier("settings-run-setup")
+    } footer: {
+      SettingsFootnote(text: t(
+        "Đi lại ngôn ngữ, chủ đề, giao diện và bản tin. Bỏ qua thì giữ như hiện tại.",
+        "Walks through language, interests, look and the daily brief again. Skip keeps what you have now."))
+    }
+    .listRowBackground(Palette.muted)
   }
 
   private var resetSection: some View {

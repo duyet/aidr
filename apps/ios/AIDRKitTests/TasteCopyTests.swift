@@ -7,7 +7,7 @@ struct TasteCopyTests {
     #expect(
       TasteCopy.sentence(read, lang: .en) == "You lean toward Chips & infra and AI safety. Policy & law, not so much.")
     #expect(
-      TasteCopy.sentence(read, lang: .vi) == "Bạn nghiêng về Chip và hạ tầng, An toàn AI. Chính sách, pháp lý thì ít thôi.")
+      TasteCopy.sentence(read, lang: .vi) == "Nghiêng về Chip và hạ tầng, An toàn AI. Chính sách, pháp lý thì ít thôi.")
   }
 
   @Test func theSentenceReadsOnItsOwnWhenOnlyOneSideIsLeft() {

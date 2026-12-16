@@ -12,9 +12,9 @@ enum DailyPick: String, CaseIterable, Identifiable {
     }
   }
 
-  func title(_ lang: Lang) -> String {
+  func title(_: Lang) -> String {
     switch self {
-    case .paper: lang.pick("Paper trong ngày", "Paper of the day")
+    case .paper: "Paper of the day"
     case .models: "Model releases"
     }
   }

@@ -169,7 +169,7 @@ export function trendingPush(
 const PAPER_TTL_SEC = 12 * 60 * 60;
 const PAPER_TITLE: Record<Lang, string> = {
   en: "Paper of the day",
-  vi: "Paper trong ngày",
+  vi: "Paper of the day",
 };
 
 export function paperPush(

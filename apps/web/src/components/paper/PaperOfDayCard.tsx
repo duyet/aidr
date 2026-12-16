@@ -37,7 +37,7 @@ export function PaperOfDayCard({ lang }: { lang: Lang }) {
       <span className="flex min-w-0 flex-col gap-2">
         <span className="inline-flex w-fit items-center gap-1 rounded-full bg-signal px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em] text-signal-ink">
           <FileText aria-hidden className="size-3" strokeWidth={2.5} />
-          {vi ? "Bài báo của ngày" : "Paper of the day"}
+          Paper of the day
         </span>
         <span className="text-balance text-[calc(19px*var(--reader-font-size,1))] font-medium leading-[1.3] text-foreground">
           {paperTitleFor(paper, lang)}

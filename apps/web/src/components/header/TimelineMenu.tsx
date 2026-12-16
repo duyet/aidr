@@ -26,7 +26,7 @@ const TIMELINE_LINKS = [
     id: "papers",
     href: "/papers",
     en: "Paper of the day",
-    vi: "Paper trong ngày",
+    vi: "Paper of the day",
     short: { en: "Papers", vi: "Paper" },
   },
   {

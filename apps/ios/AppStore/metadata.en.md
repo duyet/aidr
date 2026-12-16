@@ -41,13 +41,15 @@ aidr,tldr,artificial,intelligence,LLM,machine,learning,tech,headlines,digest,bri
 
 ## What's New
 
-Meet the new icon, the semicolon from the AI;DR wordmark. The launch screen wears it too.
-Try the taste test in Settings > Interests. Like or hide a few of today's stories and the Feed puts what you like first. It keeps learning from your likes, hides and opens, and all of it stays on your iPhone.
-Tap the AI;DR logo on Today to switch between News, Paper of the day and Model releases.
-Pick several topics at once, or turn on Only my topics.
-The View sheet on Today is clearer and shows where every choice stands. There are five new topics too.
-Swiping through the Feed is smoother, and the "Swipe up to read" hint pulses three times, then rests.
-Paper stories show the paper's figure above its diagram.
+On a story, Length sits under More, and the lists keep the length you pick.
+Share a story and the text starts with the title and ends with the link.
+A model that only changes its reasoning setting, such as High or Low, is listed once.
+Each model can show a kind, such as LLM, Audio or Decision, and the Models filter can keep one kind.
+Benchmark names sit above the bars, and a lab in the filter shows its logo.
+A story about a model links to that model's page.
+Paper of the day keeps that English name when the app is in Vietnamese.
+Settings has Run setup again, including after Skip.
+The Vietnamese setup screens say what each step does, in shorter lines.
 
 ## Primary category
 

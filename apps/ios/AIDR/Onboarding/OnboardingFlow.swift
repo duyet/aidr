@@ -189,7 +189,7 @@ struct OnboardingFlow: View {
       BrandMark(size: 28)
       title(t("Tin AI, đọc trong năm phút", "AI news, read in five minutes"), id: "onboarding-language")
       lead(t(
-        "Bốn lựa chọn nhanh để AI;DR hợp với bạn. Bạn đổi lại được bất cứ lúc nào trong Cài đặt.",
+        "Bốn bước để chỉnh AI;DR. Đổi lại trong Cài đặt.",
         "Four quick choices make AI;DR yours. Change any of them later in Settings."))
       label(t("Ngôn ngữ", "Language"))
       ForEach([ReaderLanguage.en, .vi, .system], id: \.self) { option in
@@ -203,7 +203,7 @@ struct OnboardingFlow: View {
         }
       }
       footnote(t(
-        "Tin, ứng dụng và thông báo cùng đổi theo. Tiếng Việt và tiếng Anh không bao giờ thay thế cho nhau.",
+        "Tin, ứng dụng và thông báo đổi cùng lúc. Tiếng Việt và tiếng Anh không dùng thay cho nhau.",
         "Stories, the app and notifications switch together. English and Vietnamese never stand in for each other."))
     }
   }
@@ -249,10 +249,10 @@ struct OnboardingFlow: View {
     VStack(alignment: .leading, spacing: Spacing.md) {
       title(t("Bạn theo dõi gì?", "What do you follow?"), id: "onboarding-interests")
       lead(t(
-        "Chọn bao nhiêu cũng được, hoặc không chọn. Tin về các chủ đề này được đưa lên cho bạn. Đổi lại lúc nào cũng được ở menu chủ đề trên Hôm nay hoặc trong Cài đặt.",
+        "Chọn một hoặc nhiều chủ đề, hoặc bỏ trống. Tin các chủ đề đó lên trước. Đổi ở menu chủ đề trên Hôm nay, hoặc trong Cài đặt.",
         "Pick any, or none. Stories on these topics move up for you. Change them any time from Today's topic menu or Settings."))
       if !deck.deck.isEmpty { tasteTestRow }
-      label(t("Chọn nhanh theo công việc", "Start from your role"))
+      label(t("Chọn theo nghề", "Start from your role"))
       FlowLayout(spacing: Spacing.sm, lineSpacing: Spacing.sm) {
         ForEach(ReaderRole.allCases) { role in
           roleChip(role)
@@ -278,7 +278,7 @@ struct OnboardingFlow: View {
           .foregroundStyle(Palette.accent)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 2) {
-          Text(t("Thử gu nhanh", "Take the taste test"))
+          Text(t("Làm bài thử gu", "Take the taste test"))
             .font(.inter(16, .semibold, relativeTo: .body))
           Text(t(
             "Khoảng 30 giây. Thích hoặc ẩn vài tin hôm nay.",
@@ -519,11 +519,11 @@ struct OnboardingFlow: View {
     }
     if denied {
       return t(
-        "Thông báo đang tắt cho AI;DR trong Cài đặt của iPhone. Bạn bật lại được sau trong Cài đặt > Thông báo.",
+        "Thông báo đang tắt cho AI;DR trong Cài đặt của iPhone. Bật lại trong Cài đặt > Thông báo.",
         "Notifications are off for AI;DR in iPhone Settings. You can turn them on later in Settings > Notifications.")
     }
     return t(
-      "iPhone chỉ hỏi quyền khi bạn chạm Nhắc tôi. Đổi giờ hoặc tắt trong Cài đặt bất cứ lúc nào.",
+      "iPhone chỉ hỏi quyền khi chạm Nhắc tôi. Đổi giờ hoặc tắt trong Cài đặt.",
       "iPhone asks for permission only if you tap Remind me. Change the time or turn it off in Settings any time.")
   }
 

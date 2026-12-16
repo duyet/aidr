@@ -20,7 +20,7 @@ Tin AI ra nhanh hơn bạn đọc. AI;DR đọc trước, xếp hạng rồi gom
 Tin AI ra cả ngày lẫn đêm, còn bạn thì cần ngủ. AI;DR đọc trước, xếp hạng các tin trong ngày rồi gom thành một bản tin, bằng tiếng Việt và tiếng Anh. Giống TL;DR, nhưng dành cho tin AI. Đọc đến cuối là xong, đi pha ly cà phê được rồi.
 
 Trong app có gì
-• Hôm nay. Bản tin gọn của ngày, đã xếp hạng. Chạm logo AI;DR để đổi giữa tin tức, paper trong ngày và model mới ra mắt.
+• Hôm nay. Bản tin gọn của ngày, đã xếp hạng. Chạm logo AI;DR để đổi giữa tin tức, Paper of the day và model mới ra mắt.
 • Chủ đề. Chọn chủ đề bạn quan tâm, tin thuộc chủ đề đó được đưa lên trước.
 • Feed. Mỗi trang một tin. Vuốt lên để sang tin kế tiếp.
 • Lưu trữ và Tìm kiếm. Các tuần trước, lịch của mọi bản tin, và tìm theo hashtag hay từ khóa. Để bù cho hôm bạn lỡ.
@@ -41,13 +41,15 @@ aidr,tldr,tuc,cong,nghe,tri,tue,nhan,tao,hoc,may,ban,LLM,ngon,ngu,hinh,nhanh
 
 ## What's New
 
-Biểu tượng mới của app là dấu chấm phẩy trong logo AI;DR, và màn hình khởi động cũng dùng dấu này.
-Làm bài thử gu nhanh ở Cài đặt > Chủ đề quan tâm. Thích hoặc ẩn vài tin hôm nay, Feed sẽ đưa những tin hợp gu lên đầu. Feed cũng học dần từ lượt thích, ẩn và mở tin của bạn. Tất cả chỉ nằm trên iPhone.
-Chạm logo AI;DR ở Hôm nay để đổi giữa Tin tức, Paper trong ngày và Model mới ra mắt.
-Chọn nhiều chủ đề cùng lúc, hoặc bật Chỉ chủ đề của tôi.
-Bảng Hiển thị ở Hôm nay rõ hơn, cho thấy trạng thái của từng lựa chọn. Có thêm năm chủ đề mới.
-Vuốt Feed mượt hơn, và dòng gợi ý "Vuốt lên để đọc" chỉ nhấp nháy ba lần rồi nghỉ.
-Tin paper hiện hình minh họa phía trên sơ đồ.
+Trên một tin, Độ dài nằm trong Thêm, và danh sách giữ độ dài đã chọn.
+Chia sẻ một tin thì chữ bắt đầu bằng tiêu đề và kết thúc bằng liên kết.
+Model chỉ khác mức suy luận, như High hoặc Low, hiện một lần.
+Mỗi model có thể có nhãn loại, như LLM, Audio hoặc Decision. Bộ lọc Model giữ một loại.
+Tên benchmark nằm trên cột, và lab trong bộ lọc hiện logo.
+Tin nói về một model có liên kết tới trang model đó.
+Paper of the day giữ nguyên tên tiếng Anh khi app đang tiếng Việt.
+Cài đặt có mục Chạy lại phần thiết lập, kể cả sau khi bấm Bỏ qua.
+Màn thiết lập tiếng Việt nói rõ từng bước, câu ngắn hơn.
 
 ## Support URL
 

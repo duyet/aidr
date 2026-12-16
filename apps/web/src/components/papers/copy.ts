@@ -165,7 +165,7 @@ const EN: PapersCopy = {
 const VI: PapersCopy = {
   title: "Bài báo",
   lede: "Mỗi bài báo bắt đầu bằng sơ đồ. Mở một bài để xem slide và thẻ ghi nhớ.",
-  pickBadge: "Bài báo của ngày",
+  pickBadge: "Paper of the day",
   ranked: "Đang được chú ý tuần này",
   earlier: "Bài báo của những ngày trước",
   empty: "Bài báo đầu tiên sẽ có vào 7:30 sáng mai (giờ Việt Nam).",

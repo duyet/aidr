@@ -13,7 +13,7 @@ public enum TasteCopy {
     var parts: [String] = []
     if !read.more.isEmpty {
       let names = list(read.more.map { $0.title(lang) }, lang)
-      parts.append(lang == .vi ? "Bạn nghiêng về \(names)." : "You lean toward \(names).")
+      parts.append(lang == .vi ? "Nghiêng về \(names)." : "You lean toward \(names).")
     }
     if !read.less.isEmpty {
       let names = list(read.less.map { $0.title(lang) }, lang)

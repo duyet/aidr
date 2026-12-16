@@ -21,7 +21,7 @@ struct PaperScreen: View {
   var body: some View {
     content
       .background(Palette.background)
-      .navigationTitle(asTimeline ? "" : t("Paper trong ngày", "Paper of the day"))
+      .navigationTitle(asTimeline ? "" : "Paper of the day")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) {
