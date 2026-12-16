@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.45](https://github.com/duyet/aidr/compare/ios-v0.1.44...ios-v0.1.45) (2026-12-15)
+
+
+### ✨ Features
+
+* **models:** add Artificial Analysis models and iOS charts ([b3e5472](https://github.com/duyet/aidr/commit/b3e54723bcdceac4ff5341c854532dccc3764117))
+
 ## [0.1.44](https://github.com/duyet/aidr/compare/ios-v0.1.43...ios-v0.1.44) (2026-12-15)
 
 

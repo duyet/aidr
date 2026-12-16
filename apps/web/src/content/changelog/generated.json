@@ -1,5 +1,18 @@
 [
   {
+    "id": "ios-0.1.45",
+    "date": "2026-12-15",
+    "product": "ios",
+    "version": "0.1.45",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Add Artificial Analysis models and iOS charts."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.44",
     "date": "2026-12-15",
     "product": "ios",
