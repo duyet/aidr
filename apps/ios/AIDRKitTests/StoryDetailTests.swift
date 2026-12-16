@@ -242,6 +242,21 @@ struct StoryDetailTests {
     #expect(StoryShare.copyText(story, lang: .en).hasSuffix("?lang=en&utm_source=share&utm_medium=social&utm_campaign=story&utm_content=aidr-138a03cd"))
   }
 
+  @Test func theSharedStringStartsWithTheHeadlineAndEndsWithTheStoryURL() throws {
+    let story = try story()
+    let shared = StoryShare.copyText(story, lang: .vi)
+    let headline = try #require(StoryDetail.headline(story, lang: .vi)).text
+    let url = StoryShare.link(story, lang: .vi, slot: "aidr").absoluteString
+    #expect(shared.hasPrefix(headline))
+    #expect(url.hasPrefix("https://aidr.today/"))
+    #expect(shared.hasSuffix(url))
+    let marked = try item(
+      #"{"id":"abcdef123456","url":"https://a.b","title":"Update: OpenAI ships a model","summary":"One line."}"#)
+    let markedText = StoryShare.copyText(marked, lang: .en)
+    #expect(markedText.hasPrefix("OpenAI ships a model"))
+    #expect(markedText.hasSuffix(StoryShare.link(marked, lang: .en, slot: "aidr").absoluteString))
+  }
+
   @Test func copyWithoutASummaryIsTitleAndLink() throws {
     let bare = try item(#"{"id":"abcdef123456","url":"https://a.b","title":"Only title","summary":null}"#)
     #expect(

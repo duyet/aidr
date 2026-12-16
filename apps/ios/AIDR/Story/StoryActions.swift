@@ -95,6 +95,22 @@ struct StoryActions: View {
       set: { prefsStore.prefs.summaryLength = $0 })
   }
 
+  /// Writes `ReaderPrefs.summaryLength`, the value Settings, then Layout, stores and the lists read.
+  private func lengthChoice(_ length: ReaderSummaryLength, _ title: String) -> some View {
+    let chosen = summaryLength.wrappedValue == length
+    return Button {
+      summaryLength.wrappedValue = length
+    } label: {
+      if chosen {
+        Label(title, systemImage: "checkmark")
+      } else {
+        Text(title)
+      }
+    }
+    .accessibilityAddTraits(chosen ? .isSelected : [])
+    .accessibilityIdentifier("story-summary-length-\(length.rawValue)")
+  }
+
   private var sourceHost: String {
     SourceMarks.mark(host: StoryDetail.publisherHost(StoryDetail.safeURL(item.url)))?.name ?? "aidr.today"
   }
@@ -127,11 +143,11 @@ struct StoryActions: View {
       action: showSources)
   }
 
+  /// The same string Copy writes. A paste from the share sheet starts with the title and ends with the story URL.
+  private var sharedText: String { StoryShare.copyText(item, lang: textLang) }
+
   private var shareButton: some View {
-    ShareLink(
-      item: StoryShare.link(item, lang: textLang, slot: "link"),
-      subject: Text(headline), message: Text(headline), preview: SharePreview(headline)
-    ) {
+    ShareLink(item: sharedText, subject: Text(headline), preview: SharePreview(headline)) {
       HStack(spacing: 6) {
         Image(systemName: "square.and.arrow.up").font(.system(size: 13, weight: .semibold))
         Text(lang == .vi ? "Chia sẻ" : "Share").lineLimit(1)
@@ -144,16 +160,17 @@ struct StoryActions: View {
     }
     .buttonStyle(.plain)
     .simultaneousGesture(TapGesture().onEnded { track(.share(.link)) })
-    .accessibilityLabel(lang == .vi ? "Chia sẻ liên kết" : "Share link")
+    .accessibilityLabel(lang == .vi ? "Chia sẻ tin" : "Share story")
     .accessibilityIdentifier("story-share")
   }
 
   private var moreMenu: some View {
     Menu {
-      Picker(selection: summaryLength) {
-        Text(lang == .vi ? "Rất ngắn" : "Very short").tag(ReaderSummaryLength.veryShort)
-        Text(lang == .vi ? "Ngắn" : "Short").tag(ReaderSummaryLength.short)
-        Text(lang == .vi ? "Vừa" : "Medium").tag(ReaderSummaryLength.medium)
+      // A Picker here is flattened into this menu on iOS 26. Buttons keep Length as its own submenu.
+      Menu {
+        lengthChoice(.veryShort, lang == .vi ? "Rất ngắn" : "Very short")
+        lengthChoice(.short, lang == .vi ? "Ngắn" : "Short")
+        lengthChoice(.medium, lang == .vi ? "Vừa" : "Medium")
       } label: {
         Label(lang == .vi ? "Độ dài" : "Length", systemImage: "text.alignleft")
       }
@@ -169,7 +186,7 @@ struct StoryActions: View {
         Divider()
       }
       Button {
-        UIPasteboard.general.string = StoryShare.copyText(item, lang: textLang)
+        UIPasteboard.general.string = sharedText
         copied = true
         track(.share(.text))
       } label: {
