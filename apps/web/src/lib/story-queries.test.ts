@@ -79,6 +79,38 @@ describe("getStory edge cases", () => {
     }
   });
 
+  it("credits a CDN picture to the blog stored with the story", async () => {
+    const item = await getStory(
+      makeDb(
+        [
+          {
+            ...base,
+            url: "https://www.techmeme.com/261215/p43",
+            image_url:
+              "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/gemini-decision-2__key-art.width-1300.png",
+          },
+        ],
+        {
+          sources: [
+            {
+              item_id: base.id,
+              kind: "source",
+              url: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/",
+            },
+            {
+              item_id: base.id,
+              kind: "source",
+              url: "https://deepmind.google/blog/gemini-decision-2-a-frontier-decision-model/",
+            },
+          ],
+        }
+      ),
+      "abcdef12"
+    );
+    expect(item?.image_url).toContain("storage.googleapis.com");
+    expect(item?.image_credit).toBe("blog.google");
+  });
+
   it("drops an unusable image instead of exposing it", async () => {
     for (const image_url of ["data:image/png;base64,AAAA", "nope", null]) {
       const item = await getStory(makeDb([{ ...base, image_url }]), "abcdef12");

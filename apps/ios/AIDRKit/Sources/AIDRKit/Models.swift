@@ -181,6 +181,8 @@ public struct Item: Decodable, Sendable, Equatable, Identifiable {
   public var sourceLang: String?
   public var tags: [String]
   public var imageUrl: String?
+  /// Blog or post the picture belongs to, from the server. Never a CDN host.
+  public var imageCredit: String?
   public var voteNet: Int?
   public var sources: [Source]
   public var permalink: String?
@@ -189,7 +191,7 @@ public struct Item: Decodable, Sendable, Equatable, Identifiable {
   enum CodingKeys: String, CodingKey {
     case id, url, title, titleVi, summary, summaryVi, summaryVeryShort, summaryVeryShortVi, summaryMedium
     case summaryMediumVi, summaryLengthsV, category, publishedAt, points, comments
-    case rankScore, sourceId, sourceLang, tags, imageUrl, voteNet, sources, permalink, mediaManifest
+    case rankScore, sourceId, sourceLang, tags, imageUrl, imageCredit, voteNet, sources, permalink, mediaManifest
   }
 
   public init(from decoder: Decoder) throws {
@@ -214,6 +216,7 @@ public struct Item: Decodable, Sendable, Equatable, Identifiable {
     sourceLang = try c.decodeIfPresent(String.self, forKey: .sourceLang)
     tags = try c.decodeLossy(String.self, forKey: .tags)
     imageUrl = try c.decodeIfPresent(String.self, forKey: .imageUrl)
+    imageCredit = try c.decodeIfPresent(String.self, forKey: .imageCredit)
     voteNet = try c.decodeIfPresent(Int.self, forKey: .voteNet)
     sources = try c.decodeLossy(Source.self, forKey: .sources)
     permalink = try c.decodeIfPresent(String.self, forKey: .permalink)

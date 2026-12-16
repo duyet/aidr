@@ -1,3 +1,4 @@
+import { imageCredit } from "../../worker/image-credit.js";
 import { canonicalizeMediaUrl, publicStoryMedia } from "../../worker/media.js";
 import { VOTE_NET_COLUMN, VOTE_NET_JOIN_I } from "../../worker/ranking.js";
 import type { DbReader } from "./db";
@@ -110,6 +111,11 @@ export function mapStoryRow(
             : null,
       };
     });
+  item.image_credit = imageCredit({
+    picture: item.image_url,
+    article: item.url,
+    sources: item.sources.map((source) => source.url),
+  });
   return item;
 }
 

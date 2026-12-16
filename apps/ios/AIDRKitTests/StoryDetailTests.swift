@@ -259,6 +259,12 @@ struct StoryDetailTests {
     #expect(StoryShare.link(story, lang: .vi, slot: "link").absoluteString.hasSuffix("utm_content=link-138a03cd"))
   }
 
+  @Test func aServerCreditReplacesTheFileHost() throws {
+    let story = try item(
+      #"{"id":"abcdef123","url":"https://www.techmeme.com/x","title":"T","image_credit":"blog.google","image_url":"https://storage.googleapis.com/bucket/plain.png"}"#)
+    #expect(StoryDetail.imageCredit(story) == "blog.google")
+  }
+
   @Test func aCdnPictureIsCreditedToTheBlogNotTheFileHost() throws {
     let story = try item(
       #"""

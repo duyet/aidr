@@ -90,6 +90,7 @@ export function StoryMedia({
   const copy = MEDIA_COPY[lang];
   const assets = withoutTwitterCard(visibleMediaAssets(item.media_manifest));
   const host = publisherHost(item.url);
+  const credit = item.image_credit || host;
   const fallback = resizeCdnImageUrl(sanitizeImageUrl(item.image_url), "card");
   const [first, ...rest] = assets;
   const total = assets.length || 1;
@@ -116,9 +117,9 @@ export function StoryMedia({
           onFail={() => setHeroFailed(true)}
         />
       )}
-      {host && !heroFailed && (
+      {credit && !heroFailed && (
         <figcaption className="text-[12.5px] text-muted-foreground">
-          <Bi vi={`Ảnh: ${host}`} en={`Image: ${host}`} />
+          <Bi vi={`Ảnh: ${credit}`} en={`Image: ${credit}`} />
         </figcaption>
       )}
       {rest.length > 0 && (

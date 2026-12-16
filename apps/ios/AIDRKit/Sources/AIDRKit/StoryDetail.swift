@@ -236,7 +236,8 @@ public enum StoryDetail {
   }
 
   public static func imageCredit(_ item: Item) -> String? {
-    imageCredit(
+    if let credit = trimmed(item.imageCredit) { return credit }
+    return imageCredit(
       picture: safeURL(item.imageUrl), article: safeURL(item.url),
       sources: (sources(item).main + sources(item).more).compactMap(\.url))
   }
