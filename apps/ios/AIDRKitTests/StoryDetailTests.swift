@@ -278,6 +278,19 @@ struct StoryDetailTests {
     #expect(StoryDetail.imageCredit(story) == "blog.google")
   }
 
+  @Test func aMirroredTweetFileIsCreditedToTheStatus() throws {
+    let story = try item(
+      #"""
+      {"id":"abcdef123","url":"https://marketbrief.now/ai/tesla","title":"T",
+       "image_url":"https://static.marketbrief.now/story-media/2132280676263026901/pic-large.jpg",
+       "sources":[
+         {"kind":"source","url":"https://x.com/SawyerMerritt/status/2132253126686110085"},
+         {"kind":"source","url":"https://x.com/elonmusk/status/2132280676263026901"}
+       ]}
+      """#)
+    #expect(StoryDetail.imageCredit(story) == "x.com/elonmusk")
+  }
+
   @Test func aTwitterCdnPictureIsCreditedToTheAccount() throws {
     let story = try item(
       #"""

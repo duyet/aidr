@@ -198,11 +198,20 @@ public enum StoryDetail {
   static let imageCDNSuffixes = [
     "twimg.com", "googleapis.com", "googleusercontent.com", "gstatic.com",
     "cloudfront.net", "wp.com", "fbcdn.net", "akamaihd.net", "imgur.com",
+    "bwbx.io", "ctfassets.net", "substackcdn.com", "githubassets.com",
+    "ytimg.com", "ggpht.com", "cnbcfm.com", "mediacdn.vn",
   ]
+  static let imageHostPrefixes = [
+    "static.", "images.", "image.", "img.", "cdn.", "cdn-", "media.", "assets.",
+    "imageio.", "opengraph.", "platform.", "thumbnails.",
+  ]
+  /// Republishers. A picture on one of these is credited to the original post.
+  static let aggregatorHosts: Set<String> = ["marketbrief.now", "huggingnews.com", "techmeme.com"]
 
   public static func isImageCDN(_ host: String) -> Bool {
     let host = host.lowercased()
-    return imageCDNSuffixes.contains { host == $0 || host.hasSuffix(".\($0)") }
+    if imageCDNSuffixes.contains(where: { host == $0 || host.hasSuffix(".\($0)") }) { return true }
+    return imageHostPrefixes.contains { host.hasPrefix($0) }
   }
 
   static func isTwitterCDN(_ host: String) -> Bool {
@@ -227,7 +236,7 @@ public enum StoryDetail {
 
   /// A picture on a CDN is credited to the account (`x.com/name`), not the CDN host or the status id.
   public static func creditLabel(_ url: URL?) -> String? {
-    guard let url, let host = publisherHost(url), !isImageCDN(host) else { return nil }
+    guard let url, let host = publisherHost(url), !isImageCDN(host), !isAggregator(host) else { return nil }
     let parts = url.path.split(separator: "/").map(String.init)
     if (host == "x.com" || host == "twitter.com"), let name = parts.first, !name.isEmpty {
       return "\(host)/\(name)"
@@ -242,34 +251,57 @@ public enum StoryDetail {
       sources: (sources(item).main + sources(item).more).compactMap(\.url))
   }
 
-  /// The picture's credit. A CDN file is credited to the status post, or to the blog whose path shares the file's name, never to the CDN host.
+  static func isAggregator(_ host: String) -> Bool { aggregatorHosts.contains(host.lowercased()) }
+
+  static func isContentHost(_ host: String?) -> Bool {
+    guard let host else { return false }
+    return !isImageCDN(host) && !isAggregator(host)
+  }
+
+  /// A 15–22 digit id in the file URL that is also a status id.
+  static func statusCredit(picture: URL?, sources: [URL]) -> String? {
+    guard let picture else { return nil }
+    let ids = Set(picture.absoluteString.matches(of: /\d{15,22}/).map(\.output))
+    guard !ids.isEmpty else { return nil }
+    let matched = sources.first { url in
+      let parts = url.path.split(separator: "/").map(String.init)
+      guard let index = parts.firstIndex(of: "status"), parts.indices.contains(index + 1) else { return false }
+      return ids.contains(Substring(parts[index + 1]))
+    }
+    return creditLabel(matched)
+  }
+
+  static func looksLikeTweetFile(_ picture: URL?, host: String?) -> Bool {
+    if let host, isTwitterCDN(host) { return true }
+    guard let picture else { return false }
+    let path = picture.path
+    return path.contains("/story-media/") || path.contains("/card_img/")
+  }
+
+  /// The picture's credit. A file host or an aggregator card is credited to the post, never to the CDN.
   public static func imageCredit(picture: URL?, article: URL?, sources: [URL]) -> String? {
     let pictureHost = publisherHost(picture)
-    let pictureIsCDN = pictureHost.map(isImageCDN) == true
-    let articleIsCDN = article.map { isImageCDN(publisherHost($0) ?? "") } == true
-    if pictureIsCDN || articleIsCDN {
-      let twitter =
-        pictureHost.map(isTwitterCDN) == true || article.map { isTwitterCDN(publisherHost($0) ?? "") } == true
-      if twitter {
-        let post = sources.first(where: isStatusPost) ?? (isStatusPost(article) ? article : nil)
-        if let post, let label = creditLabel(post) { return label }
-      }
-      if pictureIsCDN, let slug = pictureSlug(picture) {
-        let blog = sources.first { url in
-          guard let host = publisherHost(url), !isImageCDN(host), !isStatusPost(url) else { return false }
-          return url.path.lowercased().contains(slug)
-        }
-        if let blog, let label = creditLabel(blog) { return label }
-      }
-      if let article, let label = creditLabel(article) { return label }
-      let other = sources.first { url in
-        guard let host = publisherHost(url) else { return false }
-        return !isImageCDN(host)
-      }
-      if let other, let label = creditLabel(other) { return label }
-      return nil
+    let articleHost = publisherHost(article)
+    let needsPost = pictureHost.map { isImageCDN($0) || isAggregator($0) } ?? true
+    if !needsPost { return pictureHost }
+    if let posted = statusCredit(picture: picture, sources: sources) { return posted }
+    let twitter =
+      looksLikeTweetFile(picture, host: pictureHost) || articleHost.map(isTwitterCDN) == true
+    if twitter {
+      let post = sources.first(where: isStatusPost) ?? (isStatusPost(article) ? article : nil)
+      if let post, let label = creditLabel(post) { return label }
     }
-    return pictureHost ?? publisherHost(article)
+    if let slug = pictureSlug(picture) {
+      let blog = sources.first { url in
+        guard let host = publisherHost(url), isContentHost(host), !isStatusPost(url) else { return false }
+        return url.path.lowercased().contains(slug)
+      }
+      if let blog, let label = creditLabel(blog) { return label }
+    }
+    if isContentHost(articleHost) { return articleHost }
+    let other = sources.first { url in isContentHost(publisherHost(url)) }
+    if let other, let label = creditLabel(other) { return label }
+    return nil
   }
 
   public static func byline(_ item: Item, lang: Lang) -> String? {

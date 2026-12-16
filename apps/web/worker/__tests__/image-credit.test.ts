@@ -36,6 +36,41 @@ describe("imageCredit", () => {
     ).toBe("blog.google");
   });
 
+  it("credits a mirrored tweet file to the account in the status id", () => {
+    expect(
+      imageCredit({
+        picture:
+          "https://static.marketbrief.now/story-media/2132280676263026901/EafwgivgrYVijWAu-large.jpg",
+        article:
+          "https://marketbrief.now/ai/tesla-integrates-grok-ai-bots-into-vehicles",
+        sources: [
+          "https://x.com/SawyerMerritt/status/2132253126686110085",
+          "https://x.com/elonmusk/status/2132280676263026901",
+        ],
+      })
+    ).toBe("x.com/elonmusk");
+  });
+
+  it("credits a publisher image subdomain to the posting site", () => {
+    expect(
+      imageCredit({
+        picture: "https://images.ft.com/photo.jpg",
+        article: "https://www.ft.com/content/oracle-refund",
+        sources: ["https://marketbrief.now/earnings/oracle"],
+      })
+    ).toBe("ft.com");
+  });
+
+  it("leaves a picture on the publisher's own site alone", () => {
+    expect(
+      imageCredit({
+        picture: "https://the-decoder.com/wp-content/uploads/story.png",
+        article: "https://the-decoder.com/story",
+        sources: [],
+      })
+    ).toBe("the-decoder.com");
+  });
+
   it("does not invent a CDN host when nothing else is known", () => {
     expect(
       imageCredit({
