@@ -69,8 +69,8 @@ struct PaperScreen: View {
               PaperNotReady(lang: lang)
             }
             Text(t(
-              "Bản preprint, chưa qua bình duyệt. Toàn văn và hình ảnh thuộc về các tác giả. Sơ đồ do AI;DR vẽ từ phần tóm tắt của mình.",
-              "A preprint, not peer reviewed. The full text and figures belong to the authors. AI;DR drew this diagram from its own summary."))
+              "Đây là bản preprint. Bài chưa qua bình duyệt. Toàn văn và hình ảnh thuộc về các tác giả. AI;DR vẽ sơ đồ từ bản tóm tắt mà AI;DR đã viết.",
+              "This is a preprint. It has not been peer reviewed. The full text and the figures belong to the authors. AI;DR drew this diagram from the summary it wrote."))
               .font(.inter(12.5, relativeTo: .caption))
               .foregroundStyle(Palette.mutedForeground)
               .padding(.top, Spacing.lg)
@@ -169,7 +169,7 @@ private struct PaperExplainerView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       VStack(alignment: .leading, spacing: Spacing.xs) {
-        Text(lang.pick("Tóm tắt một câu", "In one line"))
+        Text(lang.pick("Tóm tắt một câu", "One sentence"))
           .font(.inter(13, .semibold, relativeTo: .footnote))
           .foregroundStyle(Palette.mutedForeground)
         Text(explainer.tldr)
@@ -185,7 +185,7 @@ private struct PaperExplainerView: View {
       .accessibilityIdentifier("paper-tldr")
       .padding(.top, Spacing.lg)
 
-      Text(lang.pick("Tóm tắt trực quan", "Visual summary"))
+      Text(lang.pick("Sơ đồ", "Diagram"))
         .font(.headline(20, .semibold, relativeTo: .title3))
         .foregroundStyle(Palette.foreground)
         .accessibilityAddTraits(.isHeader)

@@ -30,7 +30,7 @@ struct PaperDiagram: View {
         .padding(.top, Spacing.md)
     }
     .accessibilityElement(children: .contain)
-    .accessibilityLabel(lang.pick("Tóm tắt trực quan của paper", "Visual summary of the paper"))
+    .accessibilityLabel(lang.pick("Sơ đồ của bài báo", "Diagram of the paper"))
     .accessibilityIdentifier("paper-diagram")
   }
 }

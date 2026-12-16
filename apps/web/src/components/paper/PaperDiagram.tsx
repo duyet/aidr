@@ -14,7 +14,7 @@ import { PaperFigure } from "./PaperFigure";
 
 const LABELS = {
   en: {
-    figure: "Visual summary of the paper",
+    figure: "Diagram of the paper",
     problem: "Problem",
     idea: "Key idea",
     how: "How it works",
@@ -22,7 +22,7 @@ const LABELS = {
     limits: "Limits",
   },
   vi: {
-    figure: "Tóm tắt trực quan của bài báo",
+    figure: "Sơ đồ của bài báo",
     problem: "Vấn đề",
     idea: "Ý tưởng chính",
     how: "Cách hoạt động",

@@ -42,7 +42,7 @@ struct PaperCard: View {
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .accessibilityLabel(lang.pick("Ẩn paper hôm nay", "Hide today's paper"))
+      .accessibilityLabel(lang.pick("Ẩn bài báo hôm nay", "Hide today's paper"))
       .accessibilityIdentifier("paper-card-close")
     }
     .padding(.leading, Spacing.md)

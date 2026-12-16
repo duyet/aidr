@@ -7,6 +7,20 @@
 import type { ChangelogItem } from "../../lib/changelog/types";
 
 export const IOS_NOTES: Record<string, ChangelogItem[]> = {
+  "0.1.47": [
+    {
+      stage: "new",
+      en: "Tap a link to aidr.today in Messages or Mail and the app opens that story, day, papers page or model list.",
+    },
+    {
+      stage: "fixed",
+      en: "A picture is credited to the site that posted it, not the address of the image file.",
+    },
+    {
+      stage: "improved",
+      en: "Paper of the day calls the diagram a diagram, and the note under it is four short sentences.",
+    },
+  ],
   "0.1.38": [
     {
       stage: "improved",

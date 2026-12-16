@@ -72,7 +72,7 @@ export interface PapersCopy {
 
 const EN: PapersCopy = {
   title: "Papers",
-  lede: "Every paper opens with its diagram. Open one for the slides and flash cards.",
+  lede: "Every paper starts with a diagram. Open one to see the slides and the flash cards.",
   pickBadge: "Paper of the day",
   ranked: "Trending this week",
   earlier: "Earlier papers of the day",
@@ -83,7 +83,7 @@ const EN: PapersCopy = {
   slides: "The slides",
   slidesHint: "Scroll sideways for the next slide.",
   section: {
-    "big-picture": "Big picture",
+    "big-picture": "Overview",
     problem: "Problem",
     method: "Method",
     trick: "The trick",
@@ -164,7 +164,7 @@ const EN: PapersCopy = {
 
 const VI: PapersCopy = {
   title: "Bài báo",
-  lede: "Mỗi bài báo mở đầu bằng sơ đồ của nó. Mở một bài để xem các slide và thẻ ghi nhớ.",
+  lede: "Mỗi bài báo bắt đầu bằng sơ đồ. Mở một bài để xem slide và thẻ ghi nhớ.",
   pickBadge: "Bài báo của ngày",
   ranked: "Đang được chú ý tuần này",
   earlier: "Bài báo của những ngày trước",
@@ -175,10 +175,10 @@ const VI: PapersCopy = {
   slides: "Các slide",
   slidesHint: "Cuộn ngang để xem slide tiếp theo.",
   section: {
-    "big-picture": "Bức tranh chung",
+    "big-picture": "Tổng quan",
     problem: "Vấn đề",
     method: "Phương pháp",
-    trick: "Mẹo then chốt",
+    trick: "Mẹo",
     result: "Kết quả",
     limits: "Giới hạn",
     use: "Ứng dụng",

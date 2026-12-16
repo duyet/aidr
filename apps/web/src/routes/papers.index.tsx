@@ -54,8 +54,8 @@ export const Route = createFileRoute("/papers/")({
           : "AI paper of the day | AI;DR",
       description:
         lang === "vi"
-          ? "Bài báo AI đang được chú ý, mỗi bài mở đầu bằng một sơ đồ: các slide, thẻ ghi nhớ, nguồn và xu hướng."
-          : "The AI papers people are talking about, each led by a diagram: slides, flash cards, sources and trend.",
+          ? "Bài báo AI đang được chú ý. Mỗi bài bắt đầu bằng sơ đồ, rồi đến slide, thẻ ghi nhớ, nguồn và xu hướng."
+          : "The AI papers people are talking about. Each one starts with a diagram, then the slides, flash cards, sources and trend.",
       lang,
       route: headRouteInput(match),
     });

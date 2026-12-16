@@ -419,8 +419,8 @@ function FeatureBody({
           {card?.deck
             ? t.aiNote
             : vi
-              ? "AI viết phần giải thích chỉ từ tiêu đề và tóm tắt (abstract) của bài báo; câu nào có con số không có trong tóm tắt đều bị loại. Sơ đồ do AI;DR vẽ. Toàn văn và hình ảnh thuộc về nhóm tác giả."
-              : "An AI wrote this explanation from the paper's title and abstract only, and any number the abstract does not state is rejected. The diagram is drawn by AI;DR. The full text and figures belong to the authors."}
+              ? "AI viết phần giải thích chỉ từ tiêu đề và abstract của bài báo. Phần kiểm tra loại câu nào có số mà abstract không nêu. AI;DR vẽ sơ đồ. Toàn văn và hình ảnh thuộc về các tác giả."
+              : "An AI wrote this explanation from the paper's title and abstract only. The check rejects any number the abstract does not state. AI;DR draws the diagram. The full text and the figures belong to the authors."}
         </p>
       </footer>
     </div>

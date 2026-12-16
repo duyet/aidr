@@ -48,7 +48,7 @@ export function PaperOfDayCard({ lang }: { lang: Lang }) {
           </span>
         ) : null}
         <span className="inline-flex items-center gap-1 text-[13px] font-medium text-accent">
-          {vi ? "Xem sơ đồ giải thích" : "See the visual summary"}
+          {vi ? "Xem sơ đồ" : "See the diagram"}
           <ArrowRight
             aria-hidden
             className="size-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
