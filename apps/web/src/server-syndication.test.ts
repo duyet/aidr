@@ -90,6 +90,7 @@ function fakeDb(
   const items = options.items ?? itemRows();
   const dispatch = (sql: string): unknown[] => {
     if (options.failOn?.test(sql)) throw new Error("D1 unavailable");
+    if (sql.includes("FROM items i")) return items;
     if (sql.includes("item_sources")) return [];
     if (sql.includes("learned_keywords")) return [];
     if (sql.includes("topic_daily")) return [];
@@ -100,7 +101,6 @@ function fakeDb(
       return [{ name: "Models", count: 1 }];
     if (sql.includes("COUNT(*) AS count"))
       return [{ month: "2026-08", count: 2, newest: PUBLISHED_AT }];
-    if (sql.includes("FROM items i")) return items;
     return [];
   };
   const prepare = (sql: string): Stmt => {

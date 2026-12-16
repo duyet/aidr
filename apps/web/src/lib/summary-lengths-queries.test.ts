@@ -49,6 +49,7 @@ beforeAll(async () => {
   const dir = path.resolve(import.meta.dirname, "../../migrations");
   for (const name of [
     "0001_init.sql",
+    "0002_item_sources.sql",
     "0003_llm_tokens.sql",
     "0006_item_content.sql",
     "0024_item_media_manifest.sql",
