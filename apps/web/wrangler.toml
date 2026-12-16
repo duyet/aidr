@@ -502,6 +502,9 @@ CLAUDE_AGENT_AUTO_APPLY = "summary_fix"
 # A finished news run starts the content review. The kick still no-ops until
 # the Worker secret GITHUB_REVIEW_DISPATCH_TOKEN is set.
 CLAUDE_AGENT_ENABLED = "true"
+# The kick asks the job to write. Only summary_fix is in CLAUDE_AGENT_AUTO_APPLY,
+# and only after the pipeline checks pass. Rank notes stay notes.
+CLAUDE_AGENT_MODE = "apply"
 APNS_TOPIC = "oneni.aidr.app"
 # Cloudflare Email Sending. Onboard aidr.today (`wrangler email sending enable aidr.today`)
 # then these From addresses can deliver. Override with EMAIL_FROM / EMAIL_NOTES_FROM.

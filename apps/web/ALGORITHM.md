@@ -4904,9 +4904,10 @@ and `agent_actions` (0111).
   run), the Worker starts this job and passes the ICT calendar day that run
   wrote, so the review reads that day and not yesterday. A row in `agent_runs`
   for that day whose start is less than 6 hours ago skips the kick. Another
-  finish inside 6 hours does not start a review. The kick sends mode `apply`
-  only when the Worker `CLAUDE_AGENT_MODE` is `apply`, and `propose`
-  otherwise. `workflow_dispatch` takes `mode` (propose | apply), `date`, and
+  finish inside 6 hours does not start a review. The Worker
+  `CLAUDE_AGENT_MODE` is `apply`, so the kick asks the job to write a
+  `summary_fix` that passes the checks. Rank notes stay notes. A missing or
+  other value sends `propose`. `workflow_dispatch` takes `mode` (propose | apply), `date`, and
   an optional string `days`. Empty `days` runs the review script once for
   `date` (yesterday in Asia/Ho_Chi_Minh when `date` is empty). A `days` value
   from 1 to 14 loops that many ICT days ending on `date`, or ending today in
