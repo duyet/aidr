@@ -33,6 +33,13 @@ struct RootHost: View {
           dismissPresented { app.storyRequest = id }
         }
       }
+      .onOpenURL { url in
+        openSiteLink(url)
+      }
+      .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+        guard let url = activity.webpageURL else { return }
+        openSiteLink(url)
+      }
       .task { await BackgroundRefresh.foreground() }
       .onChange(of: Clerk.shared.user?.id, initial: true) { _, id in
         if let id {
@@ -66,6 +73,33 @@ struct RootHost: View {
         default: break
         }
       }
+  }
+
+  private func openSiteLink(_ url: URL) {
+    guard let link = SiteLink(url) else { return }
+    if case .home = link { return }
+    let apply: @MainActor () -> Void = {
+      switch link {
+      case .home:
+        break
+      case .story(let id):
+        app.storyRequest = id
+      case .day(let date):
+        app.routeRequest = .day(date: date)
+      case .week(let id):
+        app.routeRequest = .week(id: id)
+      case .papers(let date):
+        app.routeRequest = .paper(date: date)
+      case .models:
+        app.routeRequest = .models
+      }
+    }
+    if app.showSettings {
+      app.showSettings = false
+      apply()
+    } else {
+      dismissPresented(then: apply)
+    }
   }
 
   private func dismissPresented(then: @escaping @MainActor () -> Void) {

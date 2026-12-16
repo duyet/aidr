@@ -9,6 +9,11 @@ export function iosOgImageUrl(lang: Lang): string {
   return `${SITE_URL}${iosOgImagePath(lang)}`;
 }
 
-export function iosSmartBannerMeta(): { name: string; content: string }[] {
-  return [{ name: "apple-itunes-app", content: `app-id=${IOS_APP_STORE_ID}` }];
+export function iosSmartBannerMeta(
+  pageURL?: string
+): { name: string; content: string }[] {
+  const content = pageURL
+    ? `app-id=${IOS_APP_STORE_ID}, app-argument=${pageURL}`
+    : `app-id=${IOS_APP_STORE_ID}`;
+  return [{ name: "apple-itunes-app", content }];
 }

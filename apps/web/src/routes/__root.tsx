@@ -142,7 +142,7 @@ export const Route = createRootRoute({
           name: "description",
           content: SITE_DESCRIPTION,
         },
-        ...iosSmartBannerMeta(),
+        ...iosSmartBannerMeta(`${SITE_URL}${activeMatch?.pathname ?? "/"}`),
       ],
       links: [
         { rel: "icon", href: "/favicon.ico", sizes: "16x16 32x32 48x48" },

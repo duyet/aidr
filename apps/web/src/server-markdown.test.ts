@@ -167,9 +167,17 @@ describe("Apple App Site Association", () => {
     );
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/json");
-    expect(await res.json()).toEqual({
-      webcredentials: { apps: ["P4A6CR6C3X.oneni.aidr.app"] },
+    const body = (await res.json()) as {
+      webcredentials: { apps: string[] };
+      applinks: { apps: string[]; details: { appIDs: string[] }[] };
+    };
+    expect(body.webcredentials).toEqual({
+      apps: ["P4A6CR6C3X.oneni.aidr.app"],
     });
+    expect(body.applinks.apps).toEqual([]);
+    expect(body.applinks.details[0]?.appIDs).toEqual([
+      "P4A6CR6C3X.oneni.aidr.app",
+    ]);
     expect(handler.fetch).not.toHaveBeenCalled();
   });
 });

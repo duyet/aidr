@@ -56,6 +56,15 @@ describe("iPhone app page", () => {
     ]);
   });
 
+  it("passes the page URL so the banner Open button can land in the app", () => {
+    expect(iosSmartBannerMeta("https://aidr.today/a1b2c3d4")).toEqual([
+      {
+        name: "apple-itunes-app",
+        content: "app-id=6840882766, app-argument=https://aidr.today/a1b2c3d4",
+      },
+    ]);
+  });
+
   it("lists the 0.1.22 and 0.1.23 features in both languages", () => {
     const names = FEATURES.map((f) => f.en[0]);
     expect(names).toEqual(
