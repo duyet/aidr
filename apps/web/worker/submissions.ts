@@ -100,6 +100,7 @@ interface SubmitStoryInput {
   userId?: string;
   userName?: string;
   ip?: string;
+  anonymousId?: string | null;
 }
 
 type SubmitStoryResult =
@@ -150,8 +151,8 @@ export async function submitStory(
   try {
     inserted = await db
       .prepare(
-        `INSERT INTO submissions (id, url, title, note, user_id, user_name, ip_hash, created_at, status)
-         SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'pending'
+        `INSERT INTO submissions (id, url, title, note, user_id, user_name, anonymous_id, ip_hash, created_at, status)
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending'
          WHERE ${guard.sql}`
       )
       .bind(
@@ -161,6 +162,7 @@ export async function submitStory(
         nn(input.note),
         nn(input.userId),
         nn(input.userName),
+        nn(input.anonymousId),
         nn(ipHash),
         nn(Date.now()),
         ...guard.params
