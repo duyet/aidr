@@ -11,7 +11,9 @@ describe("aidr.today/app", () => {
     const res = appShortLinkResponse();
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe(IOS_APP_STORE_URL);
-    expect(IOS_APP_STORE_URL).toBe("https://apps.apple.com/app/id6840882766");
+    expect(IOS_APP_STORE_URL).toBe(
+      "https://apps.apple.com/us/app/ai-dr-daily-ai-news/id6840882766"
+    );
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(res.headers.get("X-Robots-Tag")).toBe("noindex");
   });

@@ -44,9 +44,9 @@ function metaContent(tags: HeadTags, key: string): string | undefined {
 }
 
 describe("iPhone app page", () => {
-  it("links the country-neutral App Store listing, so every storefront resolves", () => {
+  it("links the live App Store listing", () => {
     expect(IOS_APP_STORE_URL).toBe(
-      `https://apps.apple.com/app/id${IOS_APP_STORE_ID}`
+      `https://apps.apple.com/us/app/ai-dr-daily-ai-news/id${IOS_APP_STORE_ID}`
     );
   });
 

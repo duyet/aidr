@@ -1,6 +1,6 @@
 # AI;DR for iPhone
 
-Native SwiftUI app for [aidr.today](https://aidr.today). It reads the public JSON API (`/api/feed`, `/api/public`, `/api/story/:id`, `/api/week/:week`), paints the last good edition from disk at launch, then refreshes. Plan: [`plans/ios-app.md`](../../plans/ios-app.md). [App Store](https://apps.apple.com/app/id6840882766), [TestFlight](https://testflight.apple.com/join/PJHB5ReB), showcase page [aidr.today/ios](https://aidr.today/ios). Release notes: [`CHANGELOG.md`](CHANGELOG.md).
+Native SwiftUI app for [aidr.today](https://aidr.today). It reads the public JSON API (`/api/feed`, `/api/public`, `/api/story/:id`, `/api/week/:week`), paints the last good edition from disk at launch, then refreshes. Plan: [`plans/ios-app.md`](../../plans/ios-app.md). [App Store](https://apps.apple.com/us/app/ai-dr-daily-ai-news/id6840882766), [TestFlight](https://testflight.apple.com/join/PJHB5ReB), showcase page [aidr.today/ios](https://aidr.today/ios). Release notes: [`CHANGELOG.md`](CHANGELOG.md).
 
 The showcase pictures in `apps/web/public/media/ios/` are live-edition captures from `ios-screenshots.yml` (guideline 5.2 risk in `AppStore/screenshots.md`). Refresh them from the `appstore-screenshots` artifact with `python3 apps/ios/scripts/make-site-shots.py <artifact dir>`.
 

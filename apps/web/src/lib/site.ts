@@ -42,7 +42,9 @@ export const EXTENSION_PATH = "/subscribe";
 
 export const IOS_TESTFLIGHT_URL = "https://testflight.apple.com/join/PJHB5ReB";
 export const IOS_APP_STORE_ID = "6840882766";
-export const IOS_APP_STORE_URL = `https://apps.apple.com/app/id${IOS_APP_STORE_ID}`;
+/** The live listing. The short `/app/id` form does not open this app. */
+export const IOS_APP_STORE_URL =
+  "https://apps.apple.com/us/app/ai-dr-daily-ai-news/id6840882766";
 export const APP_SHORT_PATH = "/app";
 export const APP_SHORT_URL = `${SITE_URL}${APP_SHORT_PATH}`;
 
