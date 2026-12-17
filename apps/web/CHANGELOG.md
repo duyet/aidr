@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.1.25](https://github.com/duyet/aidr/compare/web-v0.1.24...web-v0.1.25) (2026-12-17)
+
+
+### ✨ Features
+
+* **ios:** choose a summary length and when notifications arrive ([21836a9](https://github.com/duyet/aidr/commit/21836a963de14915f11a2c12237f24ea4a36431a))
+* **ios:** group model settings and badge the kind ([5507270](https://github.com/duyet/aidr/commit/55072702c29ecda13f11c0d24cda8b60f0364bcd))
+* **models:** add Artificial Analysis models and iOS charts ([b3e5472](https://github.com/duyet/aidr/commit/b3e54723bcdceac4ff5341c854532dccc3764117))
+* suggest a story from the iPhone without signing in ([faab212](https://github.com/duyet/aidr/commit/faab212259be4cc6544bc744e5d2a20012b4cdbb))
+* **web:** serve summary lengths and keep review lessons ([5bd0a1f](https://github.com/duyet/aidr/commit/5bd0a1f1cd326aa40266bff4bcf6cca71354591b))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** keep Paper of the day in Vietnamese, and reopen setup after Skip ([82f54f8](https://github.com/duyet/aidr/commit/82f54f8610c259724bd135dd262bb330f186b512))
+* **ios:** open aidr.today links in the app and plain the paper diagram ([c6818c1](https://github.com/duyet/aidr/commit/c6818c1c4d4115a84d9f9d8169c6aa960d9bb056))
+* **models:** credit the blog for a CDN image and unblock AA types ([dfd0fb4](https://github.com/duyet/aidr/commit/dfd0fb48d2c6c6a5e1f3fe2fe5023d62646b3b74))
+* **review:** run the content agent three times a day within $150 ([c89a248](https://github.com/duyet/aidr/commit/c89a248a599cfe82c7c5c58502ab59ded0a1ad65))
+* **web:** drop Models from the timeline menu ([7e8772c](https://github.com/duyet/aidr/commit/7e8772cde821ffba51014510288faac9ed12539e))
+* **web:** keep the chrome preview uncached and refresh the analytics doc ([2f34afb](https://github.com/duyet/aidr/commit/2f34afb7e2ca8157cb5c228a037808cf92c60b32))
+* **web:** let the content review write summary fixes ([9e5a634](https://github.com/duyet/aidr/commit/9e5a6341aa1868c49c5e1a6a89b443e64c926202))
+* **web:** show the article host and the Hacker News thread separately ([8c08966](https://github.com/duyet/aidr/commit/8c089662a862e1fef8ddee030435ea71613e1ec1))
+* **web:** summarize a titled story when the page body is empty ([b977db4](https://github.com/duyet/aidr/commit/b977db464272ced135f2ad30f787c9602f09a501))
+* **web:** tidy the home chrome and the story page ([85bb1d1](https://github.com/duyet/aidr/commit/85bb1d13baaae2183678949b1039cec21c34f1c8))
+
 ## [0.1.24](https://github.com/duyet/aidr/compare/web-v0.1.23...web-v0.1.24) (2026-12-14)
 
 
