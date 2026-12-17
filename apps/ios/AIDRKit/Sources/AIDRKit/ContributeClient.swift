@@ -49,6 +49,10 @@ public struct ContributeClient: Sendable {
   }
 
   public func send(url: URL, anonymousID: String, token: String?) async -> ContributionResult {
+    #if DEBUG
+    // UI tests pass this so the sheet can show a sent confirmation without the live API.
+    if ProcessInfo.processInfo.arguments.contains("-aidr.contribute.stub") { return .sent }
+    #endif
     guard let request = request(url: url, anonymousID: anonymousID, token: token) else {
       return .rejected("invalid_url")
     }

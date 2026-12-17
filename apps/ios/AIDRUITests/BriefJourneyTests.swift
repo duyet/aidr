@@ -110,7 +110,7 @@ final class BriefJourneyTests: XCTestCase {
 
   @MainActor
   func testContributeFromTheCover() {
-    let app = launch(language: "vi", locale: "vi_VN")
+    let app = launch(language: "vi", locale: "vi_VN", extra: ["-aidr.contribute.stub"])
     let button = element(app, "brief-contribute")
     XCTAssertTrue(button.waitForExistence(timeout: 10), "no Contribute on the cover")
     button.tap()
@@ -121,8 +121,12 @@ final class BriefJourneyTests: XCTestCase {
     Thread.sleep(forTimeInterval: 1)
     capture(app, "brief-contribute-vi")
     app.buttons["contribute-send"].tap()
-    XCTAssertTrue(Driver.poll(timeout: 15) { !field.isHittable }, "Send did not open the submit page")
-    captureSafari(app, "brief-contribute-safari-vi")
+    let status = element(app, "contribute-status")
+    XCTAssertTrue(
+      Driver.poll(timeout: 10) { status.label.contains("Đã gửi") },
+      "Send did not confirm in the app")
+    XCTAssertTrue(field.exists, "Suggest a story left the app")
+    capture(app, "brief-contribute-sent-vi")
   }
 
   @MainActor
@@ -250,10 +254,11 @@ final class BriefJourneyTests: XCTestCase {
   @MainActor
   private func launch(
     language: String, locale: String, env: [String: String] = [:], dark: Bool = false,
-    prefs: String? = nil, fixture: Bool = false
+    prefs: String? = nil, fixture: Bool = false, extra: [String] = []
   ) -> XCUIApplication {
     let app = XCUIApplication()
     var args = ["-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+    args += extra
     if fixture { args += ["-AIDR_FIXTURE", "appstore"] }
     args += ["-brief.finishedDays", "(\"\(day(offset: -2))\",\"\(day(offset: -1))\")"]
     args += ["-aidr.ui.tab", "feed", "-aidr.read.reset", "YES"]

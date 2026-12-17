@@ -308,20 +308,16 @@ final class InteractionTests: XCTestCase {
 
   @MainActor
   func testLoadEarlierDay() {
-    savedPrefs = true
     let app = launchToday()
-    let chips = openTopicMenu(app)
-    XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "topic items")
-    func count(_ label: String) -> Int { Int(label.split { !$0.isNumber }.last ?? "") ?? Int.max }
-    guard let fewest = chips.allElementsBoundByIndex.min(by: { count($0.label) < count($1.label) }) else {
-      return XCTFail("no topic chip")
+    // Only-my-topics pulls older stories into the list and buries this button. Scroll the unfiltered day instead.
+    let button = Driver.element(app, "earlier-more")
+    var found = button.exists
+    for _ in 0..<24 where !found {
+      app.swipeUp(velocity: .fast)
+      found = button.exists && !button.frame.isEmpty
     }
-    let fewestId = fewest.identifier
-    Driver.tap(app, Driver.element(app, fewestId).firstMatch)
-    XCTAssertTrue(Driver.element(app, "topic-sheet").firstMatch.exists, "tapping \(fewestId) left the topic sheet open")
-    Driver.flip(app, "topic-sheet-only-mine")
-    Driver.closeTopicSheet(app)
-    Driver.tap(app, Driver.element(app, "earlier-more"))
+    XCTAssertTrue(found, "the earlier-day button never reached the list")
+    Driver.tap(app, button)
     let day = app.descendants(matching: .any)
       .matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-day-'")).firstMatch
     XCTAssertTrue(day.waitForExistence(timeout: 30), "the earlier day")
