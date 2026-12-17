@@ -182,6 +182,12 @@ describe("modelIdentity", () => {
     expect(modelIdentity("OpenAI", "GPT-4")).not.toBe(
       modelIdentity("Anthropic", "GPT-4")
     );
+    expect(modelIdentity("OpenAI", "GPT-6.3 Astra (High)")).toBe(
+      modelIdentity("OpenAI", "GPT-6.3 Astra")
+    );
+    expect(modelIdentity("DeepSeek", "DeepSeek V4.1 Flash 1214")).toBe(
+      modelIdentity("deepseek-ai", "DeepSeek-V4.1-Flash-1214")
+    );
   });
 });
 

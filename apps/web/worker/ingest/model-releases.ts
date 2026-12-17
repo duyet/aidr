@@ -1,5 +1,6 @@
 import { resolveAnnouncements } from "../model-releases/announcements.js";
 import { resolveAnyRouter } from "../model-releases/anyrouter.js";
+import { discoverNewModels } from "../model-releases/discover.js";
 import {
   describeModelSpecs,
   EMPTY_MODEL_SPECS,
@@ -31,6 +32,14 @@ export async function collectModelReleases(
     { steps }
   );
   recordStep(steps, "model-releases", `${written} upserted`);
+  const discovered = await safeStep(
+    step,
+    "model-discover",
+    0,
+    () => discoverNewModels(env.DB, Math.floor(Date.now() / 1000)),
+    { steps }
+  );
+  recordStep(steps, "model-discover", `${discovered} new`);
   const avatars = await safeStep(
     step,
     "model-org-avatars",

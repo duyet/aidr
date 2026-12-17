@@ -2723,6 +2723,11 @@ that API. Three sources already in the catalog are the listing inputs:
 the trending list, any organization) and `openrouter` (new API listings).
 Artificial Analysis is a fourth input, and only for a model none of those
 (and none of the Epoch history) already names: see Benchmarks.
+`model-discover` then reads the OpenRouter and AnyRouter catalogs in full,
+merges them on lab plus normalized name, and inserts a model from the last
+21 days that no stored row already names. A failed catalog is skipped. A
+name that differs only by a settings suffix (`(High)`) or by spaces versus
+hyphens is the same model, so the list shows it once.
 The derivative filter (`isReleaseRepo`: quantized, adapter, merge, GGUF,
 draft repos) and `:variant` skip already apply. A fine-tune of another
 organization's model that keeps its name (`jesdga/Qwen4-35B-A3B-Basalt`) is

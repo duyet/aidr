@@ -410,6 +410,50 @@ describe("getModelReleases", () => {
     ]);
   });
 
+  it("lists one model when the bare name, a setting and another spelling are stored", async () => {
+    const { raw, db } = database();
+    release(raw, "openrouter:openai/gpt-6.3-astra", {
+      name: "GPT-6.3 Astra",
+      family: "GPT-6.3 Astra",
+      org: "OpenAI",
+      released_at: NOW_SEC,
+    });
+    release(raw, "openrouter:openai/gpt-6.3-astra-high", {
+      name: "GPT-6.3 Astra (High)",
+      family: "GPT-6.3 Astra (High)",
+      org: "OpenAI",
+      released_at: NOW_SEC - HOUR,
+    });
+    release(raw, "hf:deepseek-ai/DeepSeek-V4.1-Flash-1214", {
+      name: "DeepSeek-V4.1-Flash-1214",
+      family: "DeepSeek-V4.1-Flash-1214",
+      org: "deepseek-ai",
+      released_at: NOW_SEC - 2 * HOUR,
+    });
+    release(raw, "openrouter:deepseek/deepseek-v4.1", {
+      name: "DeepSeek V4.1 Flash 1214 (Max)",
+      family: "DeepSeek V4.1 Flash 1214 (Max)",
+      org: "DeepSeek",
+      released_at: NOW_SEC,
+    });
+    const { releases } = await getModelReleases(db, {
+      lang: "en",
+      nowMs: NOW_SEC * 1000,
+    });
+    const astraReleases = releases.filter((r) => r.family === "GPT-6.3 Astra");
+    expect(astraReleases).toHaveLength(1);
+    const astra = astraReleases[0];
+    const deepseekReleases = releases.filter(
+      (r) => r.org === "deepseek-ai" || r.org === "DeepSeek"
+    );
+    expect(deepseekReleases).toHaveLength(1);
+    const deepseek = deepseekReleases[0];
+    expect(astra?.models.map((model) => model.name)).toEqual(["GPT-6.3 Astra"]);
+    expect(deepseek?.models.map((model) => model.name)).toEqual([
+      "DeepSeek V4.1 Flash 1214",
+    ]);
+  });
+
   it("keeps rows outside the window out", async () => {
     const { raw, db } = database();
     release(raw, "old", { released_at: NOW_SEC - 20 * 24 * HOUR });

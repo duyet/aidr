@@ -1,0 +1,120 @@
+import { describe, expect, it } from "vitest";
+import { mergeDiscovered, unseenModels } from "../model-releases/discover.js";
+import type { ModelReleaseFacts } from "../model-releases/facts.js";
+import {
+  anyRouterReleaseFacts,
+  openRouterReleaseFacts,
+} from "../model-releases/facts.js";
+
+function facts(
+  over: Partial<ModelReleaseFacts> &
+    Pick<ModelReleaseFacts, "key" | "name" | "org">
+): ModelReleaseFacts {
+  return {
+    releasedAt: 1_700_000_000,
+    weightsUrl: null,
+    apiUrl: null,
+    license: null,
+    params: null,
+    contextTokens: null,
+    priceInPerM: null,
+    priceOutPerM: null,
+    task: null,
+    paperIds: [],
+    benchmarks: [],
+    sourceUrl: null,
+    openWeights: null,
+    baseModel: null,
+    notable: false,
+    ...over,
+  };
+}
+
+describe("mergeDiscovered", () => {
+  it("keeps one row when OpenRouter and AnyRouter name the same model", () => {
+    const merged = mergeDiscovered([
+      [
+        facts({
+          key: "openrouter:openai/gpt-6.3-astra",
+          name: "GPT-6.3 Astra",
+          org: "OpenAI",
+          releasedAt: 200,
+          priceInPerM: 1,
+        }),
+      ],
+      [
+        facts({
+          key: "anyrouter:openai/gpt-6.3-astra",
+          name: "GPT-6.3 Astra (High)",
+          org: "OpenAI",
+          releasedAt: 100,
+          priceOutPerM: 2,
+        }),
+      ],
+    ]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]?.key).toBe("openrouter:openai/gpt-6.3-astra");
+    expect(merged[0]?.name).toBe("GPT-6.3 Astra");
+    expect(merged[0]?.releasedAt).toBe(100);
+    expect(merged[0]?.priceInPerM).toBe(1);
+    expect(merged[0]?.priceOutPerM).toBe(2);
+  });
+});
+
+describe("unseenModels", () => {
+  const now = 1_800_000_000;
+
+  it("drops a model the database already names, and one older than the window", () => {
+    const recent = facts({
+      key: "anyrouter:lab/new",
+      name: "New Model",
+      org: "Lab",
+      releasedAt: now - 86_400,
+    });
+    const known = facts({
+      key: "openrouter:openai/gpt-6.3-astra-high",
+      name: "GPT-6.3 Astra (High)",
+      org: "OpenAI",
+      releasedAt: now - 86_400,
+    });
+    const old = facts({
+      key: "anyrouter:lab/old",
+      name: "Old Model",
+      org: "Lab",
+      releasedAt: now - 40 * 86_400,
+    });
+    expect(
+      unseenModels(
+        [recent, known, old],
+        [
+          {
+            key: "openrouter:openai/gpt-6.3-astra",
+            org: "OpenAI",
+            name: "GPT-6.3 Astra",
+          },
+        ],
+        now
+      ).map((row) => row.key)
+    ).toEqual(["anyrouter:lab/new"]);
+  });
+});
+
+describe("catalog facts", () => {
+  const entry = {
+    id: "openai/gpt-6.3-astra",
+    name: "OpenAI: GPT-6.3 Astra",
+    created: 1_700_000_000,
+    context_length: 128_000,
+    pricing: { prompt: "0.000001", completion: "0.000002" },
+  };
+
+  it("reads an OpenRouter entry and an AnyRouter-only entry under different keys", () => {
+    expect(openRouterReleaseFacts(entry)?.key).toBe(
+      "openrouter:openai/gpt-6.3-astra"
+    );
+    expect(anyRouterReleaseFacts(entry)?.key).toBe(
+      "anyrouter:openai/gpt-6.3-astra"
+    );
+    expect(anyRouterReleaseFacts(entry)?.name).toBe("GPT-6.3 Astra");
+  });
+});

@@ -3,6 +3,7 @@
  * (ALGORITHM.md, "Model releases"). A curated table, read at write time and
  * by the backfill's reclassify pass; nothing here calls a model.
  */
+import { stripSettingSuffix } from "./facts.js";
 import { labOf, orgKey } from "./logos.js";
 
 interface FlagshipLine {
@@ -105,7 +106,8 @@ export function statedParams(name: string): number | null {
  *  letters and digits, so `Llama 3.1-405B` by `Meta AI` and
  *  `Llama-3.1-405B` by `meta-llama` are one model. */
 export function modelIdentity(org: string, name: string): string {
-  return `${labId(org)}/${name.toLowerCase().replace(/[^a-z0-9]+/g, "")}`;
+  const base = stripSettingSuffix(name);
+  return `${labId(org)}/${base.toLowerCase().replace(/[^a-z0-9]+/g, "")}`;
 }
 
 export interface FlagshipInput {

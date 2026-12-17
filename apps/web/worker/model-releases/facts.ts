@@ -279,6 +279,23 @@ export function openRouterReleaseFacts(
   };
 }
 
+/** Facts for one AnyRouter catalog entry. The body matches OpenRouter's.
+ *  A Hugging Face repo keeps that key. Anything else is `anyrouter:<id>`,
+ *  so a model only AnyRouter lists is still one row. */
+export function anyRouterReleaseFacts(
+  entry: Record<string, unknown>
+): ModelReleaseFacts | null {
+  const facts = openRouterReleaseFacts(entry);
+  if (!facts) return null;
+  if (facts.key.startsWith("hf:")) return facts;
+  const id = str(entry.id);
+  return {
+    ...facts,
+    key: `anyrouter:${id}`,
+    apiUrl: `https://anyrouter.dev/models/${id}`,
+  };
+}
+
 /** A size (`35B`, `A3B`, `8x7B`, `E4B`) or a build word ends the family. */
 const FAMILY_STOP =
   /^(?:\d+(?:\.\d+)?[bmkt]|a\d+(?:\.\d+)?b|e\d+b|\d+x\d+(?:\.\d+)?b|instruct|base|chat|it|thinking|reasoning|preview|exp|experimental)$/i;
@@ -299,6 +316,20 @@ export function stripSettingSuffix(name: string): string {
     if (!next || next === current) return current;
     current = next;
   }
+}
+
+/** The name to show when two listings are the same model. A bare name beats a
+ *  settings suffix, and a spaced name beats a hyphenated spelling. */
+export function preferredModelName(current: string, next: string): string {
+  const a = stripSettingSuffix(current);
+  const b = stripSettingSuffix(next);
+  const aBare = a === current.trim();
+  const bBare = b === next.trim();
+  if (!aBare && bBare) return a.includes(" ") ? a : b;
+  if (aBare && !bBare) return b.includes(" ") ? b : a;
+  if (a.includes(" ") && !b.includes(" ")) return a;
+  if (b.includes(" ") && !a.includes(" ")) return b;
+  return a.length <= b.length ? a : b;
 }
 
 /**

@@ -20,10 +20,11 @@ import {
   modelFamily,
   modelKind,
   modelTaskKind,
+  preferredModelName,
   stripSettingSuffix,
   TASK_KIND_SQL,
 } from "../../worker/model-releases/facts.js";
-import { labId } from "../../worker/model-releases/lines.js";
+import { labId, modelIdentity } from "../../worker/model-releases/lines.js";
 import { LAB_NAMES, modelOrgLogo } from "../../worker/model-releases/logos.js";
 import { archiveDateOfSec, dayBoundsSec } from "./day-archive";
 import type { DbReader } from "./db";
@@ -533,7 +534,28 @@ export function groupModelReleases(
     const listed = modelListIdentity(row);
     if (!listed) continue;
     const id = listed.id;
+    const identity = modelIdentity(row.org, row.name);
+    const settingName = (name: string) =>
+      stripSettingSuffix(name) !== name.trim();
     let group = groups.get(id);
+    if (!group) {
+      for (const existing of groups.values()) {
+        const named = existing.models.some(
+          (m) => modelIdentity(existing.org, m.name) === identity
+        );
+        if (!named) continue;
+        const eitherSetting =
+          settingName(row.name) ||
+          existing.models.some((m) => settingName(m.name));
+        const sameFamily =
+          modelIdentity(existing.org, existing.family) ===
+          modelIdentity(row.org, listed.family);
+        if (eitherSetting || sameFamily) {
+          group = existing;
+          break;
+        }
+      }
+    }
     if (!group) {
       group = {
         id,
@@ -552,7 +574,16 @@ export function groupModelReleases(
       };
       groups.set(id, group);
     }
-    if (!group.models.some((m) => m.key === row.key)) {
+    const setting = (name: string) => stripSettingSuffix(name) !== name.trim();
+    const sameName = group.models.find(
+      (m) =>
+        modelIdentity(group.org, m.name) === modelIdentity(row.org, row.name)
+    );
+    const bothSettings =
+      sameName !== undefined && setting(sameName.name) && setting(row.name);
+    if (sameName && !bothSettings) {
+      sameName.name = preferredModelName(sameName.name, row.name);
+    } else if (!group.models.some((m) => m.key === row.key)) {
       group.models.push({
         key: row.key,
         name: row.name,
@@ -1023,7 +1054,14 @@ export async function getModelReleases(
   const taken = new Set(page.releases.map((r) => r.id));
   const pageRows = rows.filter((r) => {
     const listed = modelListIdentity(r);
-    return listed !== null && taken.has(listed.id);
+    if (!listed) return false;
+    if (taken.has(listed.id)) return true;
+    const identity = modelIdentity(r.org, r.name);
+    return page.releases.some((release) =>
+      release.models.some(
+        (model) => modelIdentity(release.org, model.name) === identity
+      )
+    );
   });
   const times = pageRows.map((r) => r.released_at);
   const releases = times.length
