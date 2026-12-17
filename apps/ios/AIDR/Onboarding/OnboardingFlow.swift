@@ -8,10 +8,12 @@ enum OnboardingStep: Int, CaseIterable {
 
 struct OnboardingFlow: View {
   @Bindable var store: ReaderPrefsStore
+  var start: OnboardingStep = .language
+  var interestsOnly: Bool = false
   let close: (OnboardingState) -> Void
 
-  @State private var step = OnboardingStep.language
-  @State private var original: ReaderPrefs?
+  @State private var step: OnboardingStep
+  @State private var original: ReaderPrefs? = nil
   @State private var model = SettingsModel()
   @State private var asking = false
   @State private var denied = false
@@ -20,6 +22,17 @@ struct OnboardingFlow: View {
   @AppStorage(SettingsKey.notifyEnabled) private var notifyEnabled = false
   @AppStorage(SettingsKey.notifyDaily) private var notifyDaily = true
   @AppStorage(SettingsKey.notifyMinutes) private var notifyMinutes = NotifyPrefs.defaultMinutes
+
+  init(
+    store: ReaderPrefsStore, start: OnboardingStep = .language, interestsOnly: Bool = false,
+    close: @escaping (OnboardingState) -> Void
+  ) {
+    self.store = store
+    self.start = start
+    self.interestsOnly = interestsOnly
+    self.close = close
+    _step = State(initialValue: start)
+  }
 
   private var prefs: ReaderPrefs { store.prefs }
   private var lang: Lang { prefs.language.resolve() }
@@ -69,7 +82,7 @@ struct OnboardingFlow: View {
   private var topBar: some View {
     HStack {
       Button {
-        go(OnboardingStep(rawValue: step.rawValue - 1))
+        if interestsOnly { close(.finished) } else { go(OnboardingStep(rawValue: step.rawValue - 1)) }
       } label: {
         Image(systemName: "chevron.left")
           .font(.system(size: 18, weight: .semibold))
@@ -77,33 +90,41 @@ struct OnboardingFlow: View {
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .opacity(step == .language ? 0 : 1)
-      .disabled(step == .language)
+      .opacity(interestsOnly || step != .language ? 1 : 0)
+      .disabled(!interestsOnly && step == .language)
       .accessibilityLabel(t("Quay lại", "Back"))
       .accessibilityIdentifier("onboarding-back")
       Spacer()
-      HStack(spacing: 6) {
-        ForEach(OnboardingStep.allCases, id: \.self) { item in
-          Capsule()
-            .fill(item.rawValue <= step.rawValue ? Palette.foreground : Palette.border)
-            .frame(width: 22, height: 4)
+      if !interestsOnly {
+        HStack(spacing: 6) {
+          ForEach(OnboardingStep.allCases, id: \.self) { item in
+            Capsule()
+              .fill(item.rawValue <= step.rawValue ? Palette.foreground : Palette.border)
+              .frame(width: 22, height: 4)
+          }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(t("Bước \(step.rawValue + 1) trên 4", "Step \(step.rawValue + 1) of 4"))
       }
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(t("Bước \(step.rawValue + 1) trên 4", "Step \(step.rawValue + 1) of 4"))
       Spacer()
-      Button(t("Bỏ qua", "Skip")) { skip() }
-        .font(.inter(16, .medium, relativeTo: .body))
-        .foregroundStyle(Palette.mutedForeground)
-        .frame(minWidth: 44, minHeight: 44)
-        .accessibilityIdentifier("onboarding-skip")
+      if interestsOnly {
+        Color.clear.frame(width: 44, height: 44)
+      } else {
+        Button(t("Bỏ qua", "Skip")) { skip() }
+          .font(.inter(16, .medium, relativeTo: .body))
+          .foregroundStyle(Palette.mutedForeground)
+          .frame(minWidth: 44, minHeight: 44)
+          .accessibilityIdentifier("onboarding-skip")
+      }
     }
     .padding(.horizontal, Spacing.md)
   }
 
   @ViewBuilder private var bottomBar: some View {
     VStack(spacing: Spacing.xs) {
-      if step == .brief {
+      if interestsOnly {
+        primary(t("Xong", "Done"), id: "onboarding-interests-done") { close(.finished) }
+      } else if step == .brief {
         if notifyEnabled {
           primary(t("Xong", "Done"), id: "onboarding-done") { Task { await saveTime() } }
         } else if denied {
@@ -265,6 +286,7 @@ struct OnboardingFlow: View {
       }
       .padding(.top, Spacing.xs)
       footnote(InterestsSettingsScreen.explainer(lang))
+      if interestsOnly { InterestsReplayExtras(store: store, lang: lang, close: close) }
     }
   }
 
@@ -304,7 +326,7 @@ struct OnboardingFlow: View {
     .buttonStyle(.plain)
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isButton)
-    .accessibilityIdentifier("onboarding-taste-test")
+    .accessibilityIdentifier(interestsOnly ? "settings-redo-taste" : "onboarding-taste-test")
   }
 
   private func roleChip(_ role: ReaderRole) -> some View {
@@ -575,5 +597,76 @@ struct OnboardingFlow: View {
   private func saveTime() async {
     await model.reschedule(lang: lang)
     close(.finished)
+  }
+}
+
+/// The interests step opened again from Settings. The tiles stay the onboarding ones.
+/// Only-my-topics, daily picks and the learned taste stay on this same screen.
+private struct InterestsReplayExtras: View {
+  @Bindable var store: ReaderPrefsStore
+  let lang: Lang
+  let close: (OnboardingState) -> Void
+
+  @Environment(AppState.self) private var app
+  @State private var deck = TasteDeckLoader()
+
+  private func t(_ vi: String, _ en: String) -> String { lang.pick(vi, en) }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Spacing.md) {
+      Toggle(t("Chỉ chủ đề của tôi", "Only my topics"), isOn: $store.prefs.onlyMyTopics)
+        .tint(Palette.signal)
+        .accessibilityIdentifier("settings-only-my-topics")
+      Text(t(
+        "Các danh sách tin ở Hôm nay chỉ còn các chủ đề đã chọn. Bản tin vẫn giống với mọi người, và Feed không đổi.",
+        "Today’s story lists keep only the topics you picked. The brief stays the same for everyone, and Feed does not change."))
+        .font(.inter(13, relativeTo: .footnote))
+        .foregroundStyle(Palette.mutedForeground)
+        .fixedSize(horizontal: false, vertical: true)
+
+      ForEach(DailyPick.allCases) { pick in
+        Button {
+          app.showSettings = false
+          app.routeRequest = pick.route
+          close(.finished)
+        } label: {
+          HStack(spacing: Spacing.md) {
+            Image(systemName: pick.symbol)
+              .font(.system(size: 16, weight: .medium))
+              .frame(width: 24)
+              .accessibilityHidden(true)
+            Text(pick.title(lang))
+            Spacer()
+            Image(systemName: "chevron.right")
+              .font(.system(size: 13, weight: .semibold))
+              .foregroundStyle(Palette.mutedForeground)
+              .accessibilityHidden(true)
+          }
+          .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+          .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Palette.foreground)
+        .accessibilityIdentifier("settings-daily-pick-\(pick.rawValue)")
+      }
+
+      if hiddenCount > 0 {
+        Button(unhideTitle) { LearnedTaste.shared.unhideAll(known: deck.stories) }
+          .foregroundStyle(Palette.accent)
+          .accessibilityIdentifier("settings-unhide-stories")
+      }
+      Button(t("Xóa những gì AI;DR đã học", "Reset what AI;DR learned")) { LearnedTaste.shared.reset() }
+        .foregroundStyle(Palette.accent)
+        .accessibilityIdentifier("settings-reset-taste")
+    }
+    .padding(.top, Spacing.lg)
+    .task(id: lang) { await deck.load(lang: lang) }
+  }
+
+  private var hiddenCount: Int { LearnedTaste.shared.profile.hidden.count }
+
+  private var unhideTitle: String {
+    let count = hiddenCount
+    return t("Bỏ ẩn \(count) tin", "Unhide \(count) \(count == 1 ? "story" : "stories")")
   }
 }

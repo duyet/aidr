@@ -94,7 +94,7 @@ final class TasteJourneyTests: XCTestCase {
     save.tap()
 
     XCTAssertTrue(redo.waitForExistence(timeout: 20), "Interests came back")
-    let row = Driver.element(app, "settings-interest-\(topic)").firstMatch
+    let row = Driver.element(app, "onboarding-interest-\(topic)").firstMatch
     XCTAssertTrue(Driver.reveal(app, row), "the topic's row is on screen")
     XCTAssertTrue(row.isSelected, "the liked topic \(topic) is one the reader follows now")
 

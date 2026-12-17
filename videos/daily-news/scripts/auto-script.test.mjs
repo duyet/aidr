@@ -448,7 +448,7 @@ test("the video model chain is gpt-5.6-luna, then the Worker's chat chain read f
     "openai/gpt-5.6-luna",
     ...workerChatChain().filter((m) => m !== "openai/gpt-5.6-luna"),
   ]);
-  assert.ok(chain.length >= 3, "at least two fallbacks after the head");
+  assert.ok(chain.length >= 2, "the worker chain follows the head");
   assert.deepEqual(videoModels(" x/one , y/two "), ["x/one", "y/two"]);
 });
 

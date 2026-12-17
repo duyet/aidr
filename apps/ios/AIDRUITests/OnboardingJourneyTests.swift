@@ -128,9 +128,10 @@ final class OnboardingJourneyTests: XCTestCase {
       return failWithScreen(again, "topics-settings", "the Settings sheet never appeared")
     }
     tap(again, "settings-row-interests")
-    XCTAssertTrue(Driver.element(again, "settings-interest-models").firstMatch.isSelected, "Settings shows the first topic")
-    XCTAssertTrue(Driver.element(again, "settings-interest-agents").firstMatch.isSelected, "Settings shows the second topic")
-    XCTAssertFalse(Driver.element(again, "settings-interest-papers").firstMatch.isSelected)
+    step(again, "onboarding-interests")
+    XCTAssertTrue(Driver.element(again, "onboarding-interest-models").firstMatch.isSelected, "Settings shows the first topic")
+    XCTAssertTrue(Driver.element(again, "onboarding-interest-agents").firstMatch.isSelected, "Settings shows the second topic")
+    XCTAssertFalse(Driver.element(again, "onboarding-interest-papers").firstMatch.isSelected)
     let only = Driver.element(again, "settings-only-my-topics").firstMatch
     Driver.reveal(again, only)
     XCTAssertEqual(only.value as? String, "1", "Settings shows Only my topics on: the same switch")
@@ -157,15 +158,19 @@ final class OnboardingJourneyTests: XCTestCase {
     }
     XCTAssertFalse(Driver.element(app, "onboarding-skip").firstMatch.exists, "a launch hook keeps the setup shut")
     tap(app, "settings-row-interests")
-    tap(app, "settings-interest-marketing")
-    XCTAssertTrue(Driver.element(app, "settings-interest-marketing").firstMatch.isSelected)
-    tap(app, "settings-rerun-setup")
+    step(app, "onboarding-interests")
+    tap(app, "onboarding-interest-marketing")
+    XCTAssertTrue(Driver.element(app, "onboarding-interest-marketing").firstMatch.isSelected)
+    tap(app, "onboarding-interests-done")
+    let rerun = Driver.element(app, "settings-run-setup").firstMatch
+    XCTAssertTrue(rerun.waitForExistence(timeout: 20), "Done went back to Settings")
+    tap(app, "settings-run-setup")
     step(app, "onboarding-language")
     tap(app, "onboarding-skip")
-    let rerun = Driver.element(app, "settings-rerun-setup").firstMatch
     XCTAssertTrue(rerun.waitForExistence(timeout: 20), "Skip went back to Settings")
-    let picked = Driver.element(app, "settings-interest-marketing").firstMatch
-    XCTAssertTrue(Driver.reveal(app, picked), "the topic row is still there")
+    tap(app, "settings-row-interests")
+    let picked = Driver.element(app, "onboarding-interest-marketing").firstMatch
+    XCTAssertTrue(picked.waitForExistence(timeout: 20), "the topic tile is still there")
     XCTAssertTrue(picked.isSelected, "Skip kept the topics the reader had")
   }
 }

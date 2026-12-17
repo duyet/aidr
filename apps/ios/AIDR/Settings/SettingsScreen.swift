@@ -14,6 +14,7 @@ struct SettingsScreen: View {
   @AppStorage(SettingsKey.notifyHours) private var notifyHours = NotifyHours.anytime.rawValue
   @AppStorage(SettingsKey.notifyWeekdays) private var notifyWeekdays = false
   @State private var showSetup = false
+  @State private var showInterests = false
 
   private var shown: Lang { prefsStore.prefs.language.resolve() }
 
@@ -25,10 +26,7 @@ struct SettingsScreen: View {
             t("Ngôn ngữ", "Language"), "globe",
             value: LanguageSettingsScreen.name(prefsStore.prefs.language, in: shown),
             id: "settings-row-language", page: LanguageSettingsScreen(store: prefsStore))
-          pageRow(
-            t("Chủ đề quan tâm", "Interests"), "square.grid.2x2",
-            value: InterestsSettingsScreen.summary(prefsStore.prefs.interests, lang: shown),
-            id: "settings-row-interests", page: InterestsSettingsScreen(store: prefsStore))
+          interestsRow
         }
         .listRowBackground(Palette.muted)
 
@@ -74,6 +72,9 @@ struct SettingsScreen: View {
       .fullScreenCover(isPresented: $showSetup) {
         OnboardingFlow(store: prefsStore) { _ in showSetup = false }
       }
+      .fullScreenCover(isPresented: $showInterests) {
+        OnboardingFlow(store: prefsStore, start: .interests, interestsOnly: true) { _ in showInterests = false }
+      }
     }
     .tint(Palette.foreground)
     .environment(\.locale, shown.locale)
@@ -100,6 +101,23 @@ struct SettingsScreen: View {
   }
 
   // MARK: Rows
+
+  private var interestsRow: some View {
+    Button {
+      showInterests = true
+    } label: {
+      LabeledContent {
+        Text(InterestsSettingsScreen.summary(prefsStore.prefs.interests, lang: shown))
+          .font(.inter(14, relativeTo: .callout))
+          .foregroundStyle(Palette.mutedForeground)
+          .lineLimit(1)
+      } label: {
+        Label(t("Chủ đề quan tâm", "Interests"), systemImage: "square.grid.2x2")
+      }
+    }
+    .foregroundStyle(Palette.foreground)
+    .accessibilityIdentifier("settings-row-interests")
+  }
 
   private func pageRow<Page: View>(
     _ title: String, _ symbol: String, value: String? = nil, id: String, page: Page

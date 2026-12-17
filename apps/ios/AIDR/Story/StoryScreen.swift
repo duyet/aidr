@@ -10,6 +10,7 @@ struct StoryScreen: View {
   @State private var parked: String
   @State private var ids: [String]
   @State private var chrome = StoryChrome()
+  @State private var rising: String?
   @State private var pulled: Route?
   @Environment(AppState.self) private var appState
 
@@ -37,28 +38,21 @@ struct StoryScreen: View {
   }
 
   var body: some View {
-    ScrollViewReader { proxy in
-      ScrollView(.horizontal) {
-        HStack(spacing: 0) {
-          ForEach(ids, id: \.self) { storyID in
-            Group {
-              if nearIDs.contains(storyID) {
-                StoryPage(id: storyID, lang: lang, isCurrent: storyID == focus, chrome: chrome, openNext: openNext)
-              } else {
-                Palette.background
-              }
-            }
-            .containerRelativeFrame(.horizontal)
-            .id(storyID)
-          }
+    GeometryReader { geo in
+      let height = max(geo.size.height, 1)
+      ZStack(alignment: .top) {
+        storyPager
+          .frame(width: geo.size.width, height: height)
+          .offset(y: rising == nil ? 0 : -height)
+          .accessibilityHidden(rising != nil)
+        if let rising {
+          StoryPage(id: rising, lang: lang, isCurrent: true, chrome: chrome, openNext: openNext)
+            .frame(width: geo.size.width, height: height)
+            .transition(.move(edge: .bottom))
         }
-        .scrollTargetLayout()
       }
-      .scrollTargetBehavior(.paging)
-      .scrollPosition(id: $shownID)
-      .scrollIndicators(.hidden)
-      .onAppear { reveal(proxy) }
-      .onChange(of: ids) { _, _ in reveal(proxy) }
+      .frame(width: geo.size.width, height: height, alignment: .top)
+      .clipped()
     }
     .onChange(of: shownID) { _, next in
       if let next { parked = next }
@@ -83,11 +77,62 @@ struct StoryScreen: View {
     .accessibilityAction(named: Text(lang == .vi ? "Tin trước" : "Previous story")) { turn(-1) }
   }
 
+  private var storyPager: some View {
+    ScrollViewReader { proxy in
+      ScrollView(.horizontal) {
+        HStack(spacing: 0) {
+          ForEach(ids, id: \.self) { storyID in
+            Group {
+              if nearIDs.contains(storyID) {
+                StoryPage(id: storyID, lang: lang, isCurrent: storyID == focus, chrome: chrome, openNext: openNext)
+              } else {
+                Palette.background
+              }
+            }
+            .containerRelativeFrame(.horizontal)
+            .id(storyID)
+          }
+        }
+        .scrollTargetLayout()
+      }
+      .scrollTargetBehavior(.paging)
+      .scrollPosition(id: $shownID)
+      .scrollIndicators(.hidden)
+      .onAppear { reveal(proxy) }
+      .onChange(of: ids) { _, _ in reveal(proxy) }
+    }
+  }
+
+  /// A hard pull at the end of a story lifts this page away and brings the next one up from the bottom.
   private func openNext(_ next: String, neighbors: [String]) {
     appState.storyIDs = neighbors
-    var transaction = Transaction()
-    transaction.disablesAnimations = !Motion.enabled
-    withTransaction(transaction) { pulled = .story(id: next) }
+    var pages = Self.pages(neighbors, opening: focus)
+    if !pages.contains(next) {
+      if let index = pages.firstIndex(of: focus) {
+        pages.insert(next, at: pages.index(after: index))
+      } else {
+        pages.append(next)
+      }
+    }
+    let landed = pages
+    guard Motion.enabled else {
+      ids = landed
+      shownID = next
+      return
+    }
+    withAnimation(.spring(response: 0.46, dampingFraction: 0.9)) {
+      rising = next
+    } completion: {
+      Task { @MainActor in
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+          ids = landed
+          shownID = next
+          rising = nil
+        }
+      }
+    }
   }
 
   private func adopt(_ list: [String]) {
@@ -242,6 +287,7 @@ private struct StoryContent: View {
   @Environment(\.dismiss) private var dismiss
   @State private var showingWhy = false
   @State private var readNext: [String] = []
+  @State private var openedNext = false
   @State private var hero: HeroState
   @State private var heroURL: URL?
   @State private var heroHeight: CGFloat = 0
@@ -345,7 +391,8 @@ private struct StoryContent: View {
       let dragging = new == .interacting
       if scroll.dragging != dragging { scroll.dragging = dragging }
       if isCurrent, new == .idle { ContinueMarks.shared.record(item.id, step: readCursor.step) }
-      if old == .interacting, new != .interacting, isCurrent, StoryPull.opens(scroll.endPull) {
+      if old == .interacting, new != .interacting, isCurrent, !openedNext, StoryPull.opens(scroll.endPull) {
+        openedNext = true
         openReadNext()
       }
     }
