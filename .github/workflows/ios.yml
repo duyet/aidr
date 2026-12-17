@@ -607,7 +607,9 @@ jobs:
       issues: write
     if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (inputs.upload_only == 'true' || startsWith(inputs.release_tag, 'ios-v')) }}
     runs-on: xcode-27
-    timeout-minutes: 80
+    # Archive, three upload attempts, then a 45 minute confirm. 0.1.48's
+    # build record appeared 24 minutes after "Upload succeeded".
+    timeout-minutes: 120
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -708,7 +710,10 @@ jobs:
               -authenticationKeyPath "$ASC_KEY_PATH" \
               -authenticationKeyID "$ASC_KEY_ID" \
               -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee "build/upload-${attempt}.log"; then
-              ok=1
+              # Exit 0 is not enough: only "Upload succeeded" means Apple took the package.
+              if grep -q "Upload succeeded" "build/upload-${attempt}.log"; then
+                ok=1
+              fi
             elif grep -q "Redundant Binary Upload" "build/upload-${attempt}.log" || node scripts/testflight-confirm.mjs exists; then
               echo "Attempt ${attempt}: App Store Connect already has build $BUILD_NUMBER." >> "$GITHUB_STEP_SUMMARY"
               ok=1

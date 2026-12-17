@@ -24,10 +24,12 @@ import { marketingVersion, versionFromTag } from "./testflight-notes.mjs";
 const APP_ID = "6840882766";
 const REPO = "duyet/aidr";
 const BAD = new Set(["FAILED", "INVALID"]);
-// Successful confirms took 1.5 to 2.6 minutes. The uploads of 0.1.5, 0.1.7
-// and 0.1.10 succeeded and a shorter check reported them missing (builds 166
-// and 213 were in App Store Connect later), so wait well past that.
-export const POLLS = 40;
+// Successful confirms used to take 1.5 to 2.6 minutes. The uploads of 0.1.5,
+// 0.1.7 and 0.1.10 succeeded and a shorter check reported them missing.
+// 0.1.48 (build 628, 2026-12-17) said "Upload succeeded" and the build record
+// appeared 24 minutes later, four minutes after a 20 minute wait had given
+// up, so the job never sent What to Test. Wait 45 minutes.
+export const POLLS = 90;
 export const POLL_SECONDS = 30;
 export const WAIT_MINUTES = (POLLS * POLL_SECONDS) / 60;
 

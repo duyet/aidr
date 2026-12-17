@@ -50,9 +50,10 @@ test("a build that appears after the upload returns is accepted", async () => {
 });
 
 // 0.1.5, 0.1.7 and 0.1.10 uploaded fine, and a 3 minute confirm reported
-// them missing, which skipped What to Test and the tester groups.
-test("the confirm waits well past the three minutes Apple has needed", () => {
-  assert.ok(WAIT_MINUTES >= 15, `waits only ${WAIT_MINUTES} minutes`);
+// them missing. 0.1.48's build record appeared 24 minutes after the upload
+// returned, so the wait has to cover that.
+test("the confirm waits well past the time Apple has needed", () => {
+  assert.ok(WAIT_MINUTES >= 45, `waits only ${WAIT_MINUTES} minutes`);
 });
 
 test("an App Store Connect error mid-wait is asked again, not fatal", async () => {
