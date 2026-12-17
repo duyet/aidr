@@ -8,7 +8,10 @@ import {
   planKick,
   reviewDates,
 } from "../../scripts/review-kick.js";
-import { planReviewRun } from "../review-agent/run-config.js";
+import {
+  pendingContentFixes,
+  planReviewRun,
+} from "../review-agent/run-config.js";
 import {
   REVIEW_BUILTIN_TOOLS,
   REVIEW_DISALLOWED_TOOLS,
@@ -38,6 +41,18 @@ describe("claude-review script", () => {
     expect(run.status).toBe(0);
     expect(run.stdout.trim()).toBe("skipped: no key");
   }, 70_000);
+
+  it("keeps only this run's accepted fixes the run is allowed to write", () => {
+    const actions = [
+      { id: 1, run_id: "gh-1", kind: "summary_fix", status: "proposed" },
+      { id: 2, run_id: "gh-1", kind: "rank_feedback", status: "proposed" },
+      { id: 3, run_id: "gh-1", kind: "summary_fix", status: "applied" },
+      { id: 4, run_id: "gh-2", kind: "summary_fix", status: "proposed" },
+    ];
+    expect(pendingContentFixes(actions, "gh-1", ["summary_fix"])).toEqual([
+      actions[0],
+    ]);
+  });
 
   it("reviews yesterday's Asia/Ho_Chi_Minh day by default, propose-only", () => {
     const plan = planReviewRun(

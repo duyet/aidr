@@ -20,6 +20,33 @@ export const REVIEW_MONTHLY_BUDGET_USD = 150;
 
 export type ReviewMode = "propose" | "apply";
 
+/** A stored fix the runner can still write after the model stops. */
+export interface PendingFix {
+  id: number;
+  run_id: string;
+  kind: string;
+  status: string;
+}
+
+/**
+ * Accepted proposals from this run whose kind the run may write. The model is
+ * told to call apply_fix itself; this is what is left when it does not.
+ */
+export function pendingContentFixes(
+  actions: readonly PendingFix[],
+  runId: string,
+  kinds: readonly string[]
+): PendingFix[] {
+  const allowed = new Set(kinds);
+  return actions.filter(
+    (action) =>
+      action.run_id === runId &&
+      action.status === "proposed" &&
+      allowed.has(action.kind) &&
+      Number.isInteger(action.id)
+  );
+}
+
 export type ReviewPlan =
   | { kind: "skip"; reason: string }
   | { kind: "error"; reason: string }

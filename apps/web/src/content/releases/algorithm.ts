@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-17",
     text: {
+      en: "A content review set to apply now writes each accepted summary fix after the model stops, when the model proposed it and did not apply it. The daily cap of 10 still holds. A fix is still written only while the text is the one it replaces.",
+      vi: "Một lượt đọc lại nội dung được đặt để ghi sửa giờ tự ghi mỗi bản sửa tóm tắt đã được chấp nhận sau khi model dừng, nếu model đã đề xuất mà chưa ghi. Giới hạn 10 bản mỗi ngày vẫn giữ. Bản sửa chỉ được ghi khi đoạn văn vẫn là đoạn nó định thay.",
+    },
+  },
+  {
+    date: "2026-12-17",
+    text: {
       en: "Story grouping, the scoring backup, topic names, the reader-submission check backup and the short story summaries in social posts no longer call anthropic/claude-haiku-5-5. That model sat between deepseek/deepseek-v4-flash and openai/gpt-5.6-luna, and cluster calls timed out on it, so a failed DeepSeek call waited out its whole time slice before luna. The chain is now deepseek/deepseek-v4-flash, then openai/gpt-5.6-luna.",
       vi: "Việc gom tin trùng, bước chấm điểm dự phòng, đặt tên chủ đề, bước duyệt bài độc giả gửi (dự phòng) và đoạn tóm tắt ngắn trong bài đăng mạng xã hội không còn gọi anthropic/claude-haiku-5-5. Model này đứng giữa deepseek/deepseek-v4-flash và openai/gpt-5.6-luna, và các lần gom tin bị hết thời gian chờ trên model đó, nên mỗi lần DeepSeek lỗi phải chờ hết phần thời gian của nó rồi mới tới luna. Chuỗi giờ là deepseek/deepseek-v4-flash, rồi openai/gpt-5.6-luna.",
     },

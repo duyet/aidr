@@ -5013,7 +5013,9 @@ and `agent_actions` (0111).
   mode, the kind is in the Worker var `CLAUDE_AGENT_AUTO_APPLY`
   (`summary_fix`), fewer than 10 fixes were applied in the last 24 hours (undone ones
   count), and the columns still hold "before". The claim and the write are one
-  D1 batch. `undo_fix` (owner only, Undo in /data) writes "before" back only
+  D1 batch. When the model stops with an accepted `summary_fix` still
+  proposed, the runner calls `apply_fix` for it under the same rules.
+  `undo_fix` (owner only, Undo in /data) writes "before" back only
   while the columns still hold "after". Apply and undo write `admin_audit`,
   purge the story's cached HTML and bump the content version.
 - **Logs.** The repository is public, so its Actions logs are public: the

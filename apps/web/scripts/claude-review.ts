@@ -35,6 +35,7 @@ import {
 } from "@anthropic-ai/claude-agent-sdk";
 import { standingLessons } from "../worker/review-agent/memory";
 import {
+  pendingContentFixes,
   planReviewRun,
   REVIEW_EFFORT,
   REVIEW_MAX_BUDGET_USD,
@@ -93,6 +94,44 @@ async function pastLessons(
     return standingLessons((body.runs ?? []).map((run) => run.report));
   } catch {
     return [];
+  }
+}
+
+async function applyLeftoverFixes(
+  baseUrl: string,
+  adminToken: string,
+  runId: string,
+  kinds: readonly string[],
+  operator: (name: string, args: Record<string, unknown>) => Promise<unknown>
+): Promise<void> {
+  let actions: {
+    id: number;
+    run_id: string;
+    kind: string;
+    status: string;
+  }[] = [];
+  try {
+    const res = await fetch(`${baseUrl}/api/admin/agent/review?limit=8`, {
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    if (!res.ok) {
+      console.log("leftover apply skipped: review list unavailable");
+      return;
+    }
+    const body = (await res.json()) as { actions?: typeof actions };
+    actions = body.actions ?? [];
+  } catch {
+    console.log("leftover apply skipped: review list unavailable");
+    return;
+  }
+  const pending = pendingContentFixes(actions, runId, kinds);
+  for (const fix of pending) {
+    try {
+      await operator("apply_fix", { id: fix.id, run_id: runId });
+      console.log(`applied leftover ${fix.kind} ${fix.id}`);
+    } catch {
+      console.log(`leftover apply refused ${fix.kind} ${fix.id}`);
+    }
   }
 }
 
@@ -162,7 +201,7 @@ async function main(): Promise<number> {
     `Review the AI;DR edition of ${plan.day} in English and Vietnamese.`,
     "Follow the aidr-edition-review skill. Cover every pass before you stop.",
     autoApply.length && left > 0
-      ? `This run may apply ${autoApply.join(", ")} with apply_fix after propose_fix; ${left} applies are left in the daily cap.`
+      ? `This run must apply each accepted ${autoApply.join(", ")} with apply_fix right after propose_fix accepts it. ${left} applies are left in the daily cap. A proposal you leave unapplied is still written after you stop, while the cap and the unchanged-text check hold.`
       : "This run is propose-only: never call apply_fix or decide_reader_reports.",
     lessons.length
       ? `Lessons from earlier reviews. Follow them. Do not repeat one already here.\n${lessons.map((lesson) => `- ${lesson}`).join("\n")}`
@@ -249,6 +288,16 @@ async function main(): Promise<number> {
       (usage.cache_read_input_tokens ?? 0) +
       (usage.cache_creation_input_tokens ?? 0)
     : null;
+  if (plan.mode === "apply" && autoApply.length > 0) {
+    await applyLeftoverFixes(
+      baseUrl,
+      adminToken,
+      plan.runId,
+      autoApply,
+      operator
+    );
+  }
+
   const finished = await operator("finish_agent_run", {
     run_id: plan.runId,
     status: ok ? "done" : "failed",
