@@ -1,6 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EDGE_CACHE_STALE_S } from "./edge-cache-window";
-import { globalHtmlCache, isGloballyCachedKey } from "./global-html-cache";
+import {
+  globalHtmlCache,
+  isGloballyCachedKey,
+  purgeStoryHtml,
+} from "./global-html-cache";
+import { staticOffKey } from "./static-pages";
 
 const HOME = "https://aidr.today/?lang=en&__v=2";
 
@@ -26,11 +31,17 @@ function fakeR2() {
       async (
         key: string,
         body: string | ArrayBuffer,
-        options: { customMetadata: Record<string, string> }
+        options?: { customMetadata?: Record<string, string> }
       ) => {
-        objects.set(key, { body, customMetadata: options.customMetadata });
+        objects.set(key, {
+          body,
+          customMetadata: options?.customMetadata ?? {},
+        });
       }
     ),
+    delete: vi.fn(async (keys: string[]) => {
+      for (const key of keys) objects.delete(key);
+    }),
   };
   return { r2, objects, binding: r2 as unknown as R2Bucket };
 }
@@ -47,41 +58,38 @@ function entry(body = "<html>a</html>"): Response {
   });
 }
 
-describe("globalHtmlCache", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-10-01T00:00:00Z"));
-  });
-  afterEach(() => vi.useRealTimers());
+function htmlKeys(objects: Map<string, unknown>): string[] {
+  return [...objects.keys()].filter((key) => key.startsWith("html/"));
+}
 
+describe("globalHtmlCache", () => {
   it("is off without the R2 binding or the version id", () => {
-    const { binding } = fakeR2();
+    const { binding, r2 } = fakeR2();
     expect(globalHtmlCache({})).toBeNull();
     expect(globalHtmlCache({ OG_CACHE: binding })).toBeNull();
     expect(
       globalHtmlCache({ CF_VERSION_METADATA: { id: "build-a" } })
     ).toBeNull();
+    expect(r2.put).not.toHaveBeenCalled();
+    expect(r2.get).not.toHaveBeenCalled();
   });
 
-  it("never returns a copy written by another build", async () => {
-    const { binding } = fakeR2();
-    const a = globalHtmlCache({
+  it("does not write or read HTML when the bucket and version are present", async () => {
+    const { binding, r2, objects } = fakeR2();
+    const cache = globalHtmlCache({
       OG_CACHE: binding,
       CF_VERSION_METADATA: { id: "build-a" },
     });
-    const b = globalHtmlCache({
-      OG_CACHE: binding,
-      CF_VERSION_METADATA: { id: "build-b" },
-    });
-    await a?.put(new Request(HOME), entry(), 300);
-    expect(await b?.get(new Request(HOME))).toBeNull();
-    expect(await (await a?.get(new Request(HOME)))?.text()).toBe(
-      "<html>a</html>"
-    );
+    expect(cache).toBeNull();
+    await cache?.put(new Request(HOME), entry(), 300);
+    expect(await cache?.get(new Request(HOME))).toBeUndefined();
+    expect(r2.put).not.toHaveBeenCalled();
+    expect(r2.get).not.toHaveBeenCalled();
+    expect(htmlKeys(objects)).toEqual([]);
   });
 
-  it("serves a settled copy to a later build until its expiry", async () => {
-    const { binding } = fakeR2();
+  it("does not store a settled story or a later build's copy", async () => {
+    const { binding, r2, objects } = fakeR2();
     const a = globalHtmlCache({
       OG_CACHE: binding,
       CF_VERSION_METADATA: { id: "build-a" },
@@ -92,149 +100,69 @@ describe("globalHtmlCache", () => {
     });
     const story = new Request("https://aidr.today/74c9e10c?lang=en&__v=3");
     await a?.put(story, entry("<html>old</html>"), 3600, true);
-    expect(await (await b?.get(story))?.text()).toBe("<html>old</html>");
-    vi.advanceTimersByTime((3600 + EDGE_CACHE_STALE_S) * 1000);
-    expect(await b?.get(story)).toBeNull();
+    await b?.put(new Request(HOME), entry("<html>b</html>"), 300);
+    expect(await a?.get(story)).toBeUndefined();
+    expect(await b?.get(new Request(HOME))).toBeUndefined();
+    expect(r2.put).not.toHaveBeenCalled();
+    expect(r2.get).not.toHaveBeenCalled();
+    expect(objects.size).toBe(0);
   });
 
-  it("drops a settled story copy once the story's text changes, and only then", async () => {
-    const { binding } = fakeR2();
-    const edits: { itemId: string; createdAt: number }[] = [];
-    const db = {
-      prepare: vi.fn(() => ({
-        bind: (from: string, to: string, since: number) => ({
-          first: async () =>
-            edits.some(
-              (e) => e.itemId >= from && e.itemId < to && e.createdAt >= since
-            )
-              ? { 1: 1 }
-              : null,
-        }),
-      })),
-    };
-    const cache = globalHtmlCache({
-      OG_CACHE: binding,
-      CF_VERSION_METADATA: { id: "build-a" },
-      DB: db as unknown as D1Database,
-    });
-    const story = new Request("https://aidr.today/74c9e10c?lang=en&__v=3");
-    const day = new Request("https://aidr.today/date/2026-01-01?lang=en&__v=3");
-    await cache?.put(story, entry("<html>story</html>"), 3600, true);
-    await cache?.put(day, entry("<html>day</html>"), 3600, true);
-    edits.push({ itemId: "0000aaaa", createdAt: 1792108800 + 10 });
-    edits.push({ itemId: "74c9e10cffff", createdAt: 1792108800 - 10 });
-    expect(await (await cache?.get(story))?.text()).toBe("<html>story</html>");
-    edits.push({ itemId: "74c9e10cffff", createdAt: 1792108800 + 5 });
-    expect(await cache?.get(story)).toBeNull();
-    expect(await (await cache?.get(day))?.text()).toBe("<html>day</html>");
-  });
-
-  it("stores the entry gzipped and still reads a plain one", async () => {
-    const { binding, objects } = fakeR2();
-    const cache = globalHtmlCache({
-      OG_CACHE: binding,
-      CF_VERSION_METADATA: { id: "build-a" },
-    });
-    const body = `<html>${"story ".repeat(2000)}</html>`;
-    await cache?.put(new Request(HOME), entry(body), 300);
-    const [object] = [...objects.values()];
-    expect(object?.body).toBeInstanceOf(ArrayBuffer);
-    expect(
-      (object?.body as ArrayBuffer | undefined)?.byteLength ?? Infinity
-    ).toBeLessThan(body.length / 10);
-    expect(await (await cache?.get(new Request(HOME)))?.text()).toBe(body);
-
-    const head = JSON.stringify({ headers: [...entry().headers] });
-    objects.set(`html/${encodeURIComponent(HOME)}`, {
-      body: `${head}\n<html>plain</html>`,
+  it("does not read a seeded html/ object or write over it", async () => {
+    const { binding, r2, objects } = fakeR2();
+    const key = `html/${encodeURIComponent(HOME)}`;
+    objects.set(key, {
+      body: "<html>plain</html>",
       customMetadata: {
         version: "build-a",
         expiresAt: String(Math.floor(Date.now() / 1000) + 100),
+        encoding: "gzip",
       },
     });
-    expect(await (await cache?.get(new Request(HOME)))?.text()).toBe(
-      "<html>plain</html>"
-    );
-  });
-
-  it("keeps one object per key under html/, overwritten by the next build", async () => {
-    const { binding, objects } = fakeR2();
-    const a = globalHtmlCache({
-      OG_CACHE: binding,
-      CF_VERSION_METADATA: { id: "build-a" },
-    });
-    const b = globalHtmlCache({
-      OG_CACHE: binding,
-      CF_VERSION_METADATA: { id: "build-b" },
-    });
-    await a?.put(new Request(HOME), entry("<html>a</html>"), 300);
-    await b?.put(new Request(HOME), entry("<html>b</html>"), 300);
-    expect([...objects.keys()]).toEqual([`html/${encodeURIComponent(HOME)}`]);
-    expect(await (await b?.get(new Request(HOME)))?.text()).toBe(
-      "<html>b</html>"
-    );
-  });
-
-  it("stamps version and expiry, and reads a copy past its expiry as absent", async () => {
-    const { binding, objects } = fakeR2();
     const cache = globalHtmlCache({
       OG_CACHE: binding,
       CF_VERSION_METADATA: { id: "build-a" },
+      DB: {
+        prepare: vi.fn(),
+      } as unknown as D1Database,
     });
-    await cache?.put(new Request(HOME), entry(), 300);
-    const [object] = [...objects.values()];
-    expect(object?.customMetadata).toEqual({
-      version: "build-a",
-      expiresAt: String(
-        Math.floor(Date.now() / 1000) + 300 + EDGE_CACHE_STALE_S
-      ),
-      encoding: "gzip",
-    });
-    vi.advanceTimersByTime((300 + EDGE_CACHE_STALE_S - 1) * 1000);
-    expect(await cache?.get(new Request(HOME))).not.toBeNull();
-    vi.advanceTimersByTime(1000);
-    expect(await cache?.get(new Request(HOME))).toBeNull();
+    await cache?.put(new Request(HOME), entry("<html>next</html>"), 300, true);
+    expect(await cache?.get(new Request(HOME))).toBeUndefined();
+    expect(r2.get).not.toHaveBeenCalled();
+    expect(r2.put).not.toHaveBeenCalled();
+    expect(objects.get(key)?.body).toBe("<html>plain</html>");
   });
 
-  it("round-trips the stored entry's headers and body", async () => {
-    const { binding } = fakeR2();
-    const cache = globalHtmlCache({
-      OG_CACHE: binding,
-      CF_VERSION_METADATA: { id: "build-a" },
-    });
-    const body = "<html>line one\nline two</html>";
-    await cache?.put(new Request(HOME), entry(body), 300);
-    const copy = await cache?.get(new Request(HOME));
-    expect(Object.fromEntries(copy?.headers ?? [])).toEqual(
-      Object.fromEntries(entry().headers)
-    );
-    expect(await copy?.text()).toBe(body);
-  });
-
-  it("reads a failure or a malformed object as absent and never throws on put", async () => {
-    const { binding, r2, objects } = fakeR2();
-    const cache = globalHtmlCache({
-      OG_CACHE: binding,
-      CF_VERSION_METADATA: { id: "build-a" },
-    });
-    const k = `html/${encodeURIComponent(HOME)}`;
-    const meta = {
-      version: "build-a",
-      expiresAt: String(Math.floor(Date.now() / 1000) + 100),
-    };
-    objects.set(k, { body: "no header line", customMetadata: meta });
-    expect(await cache?.get(new Request(HOME))).toBeNull();
-    objects.set(k, {
-      body: "{not json\n<html></html>",
-      customMetadata: meta,
-    });
-    expect(await cache?.get(new Request(HOME))).toBeNull();
+  it("does not throw when the bucket would fail, because it never calls it", async () => {
+    const { binding, r2 } = fakeR2();
     r2.get.mockRejectedValueOnce(new Error("R2 unavailable"));
-    expect(await cache?.get(new Request(HOME))).toBeNull();
     r2.put.mockRejectedValueOnce(new Error("R2 write failed"));
-    await expect(
-      cache?.put(new Request(HOME), entry(), 300)
-    ).resolves.toBeUndefined();
+    const cache = globalHtmlCache({
+      OG_CACHE: binding,
+      CF_VERSION_METADATA: { id: "build-a" },
+    });
+    expect(cache).toBeNull();
+    expect(r2.get).not.toHaveBeenCalled();
+    expect(r2.put).not.toHaveBeenCalled();
+  });
+});
+
+describe("purgeStoryHtml", () => {
+  it("does not write or delete html/ keys", async () => {
+    const { binding, r2, objects } = fakeR2();
+    const htmlKey = `html/${encodeURIComponent("https://aidr.today/74c9e10c?lang=en&__v=3")}`;
+    objects.set(htmlKey, {
+      body: "<html>story</html>",
+      customMetadata: {},
+    });
+    const id = "74c9e10cffff";
+    await purgeStoryHtml({ OG_CACHE: binding }, [id]);
+    expect(r2.delete).not.toHaveBeenCalled();
+    expect(r2.get).not.toHaveBeenCalled();
+    expect(objects.get(htmlKey)?.body).toBe("<html>story</html>");
+    expect(r2.put).toHaveBeenCalledTimes(1);
+    expect(r2.put).toHaveBeenCalledWith(staticOffKey(id), "");
+    expect(htmlKeys(objects)).toEqual([htmlKey]);
   });
 });
 
@@ -268,8 +196,8 @@ describe("isGloballyCachedKey", () => {
     }
   });
 
-  it("keeps one object per edition page and serves it only for its content version", async () => {
-    const { binding, objects } = fakeR2();
+  it("admits an edition page key and does not store an HTML object for it", async () => {
+    const { binding, objects, r2 } = fakeR2();
     const cache = globalHtmlCache({
       OG_CACHE: binding,
       CF_VERSION_METADATA: { id: "build-a" },
@@ -278,12 +206,11 @@ describe("isGloballyCachedKey", () => {
     expect(isGloballyCachedKey(at(7))).toBe(true);
 
     await cache?.put(at(7), entry("<html>seven</html>"), 300);
-    expect(await (await cache?.get(at(7)))?.text()).toBe("<html>seven</html>");
-    expect(await cache?.get(at(8))).toBeNull();
-
     await cache?.put(at(8), entry("<html>eight</html>"), 300);
-    expect(objects.size).toBe(1);
-    expect(await (await cache?.get(at(8)))?.text()).toBe("<html>eight</html>");
-    expect(await cache?.get(at(7))).toBeNull();
+    expect(await cache?.get(at(7))).toBeUndefined();
+    expect(await cache?.get(at(8))).toBeUndefined();
+    expect(objects.size).toBe(0);
+    expect(r2.put).not.toHaveBeenCalled();
+    expect(r2.get).not.toHaveBeenCalled();
   });
 });

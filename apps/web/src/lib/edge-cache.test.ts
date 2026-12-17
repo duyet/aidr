@@ -15,11 +15,7 @@ import {
   EDGE_FRESH_HINT_HEADER,
   STORY_SETTLED_FRESH_S,
 } from "./edge-cache-window";
-import {
-  type GlobalHtmlCache,
-  globalHtmlCache,
-  purgeStoryHtml,
-} from "./global-html-cache";
+import { globalHtmlCache, purgeStoryHtml } from "./global-html-cache";
 import { hasCanonicalLocaleQuery } from "./locale-url";
 import {
   markStage,
@@ -927,11 +923,16 @@ describe("global R2 tier", () => {
       put: vi.fn(
         async (
           key: string,
-          body: ArrayBuffer,
-          options: { customMetadata: Record<string, string> }
+          body: ArrayBuffer | string,
+          options?: { customMetadata?: Record<string, string> }
         ) => {
-          objects.set(key, { body, customMetadata: options.customMetadata });
-          metadata.push(options.customMetadata);
+          const customMetadata = options?.customMetadata ?? {};
+          const encoded =
+            typeof body === "string"
+              ? new TextEncoder().encode(body).buffer
+              : body;
+          objects.set(key, { body: encoded, customMetadata });
+          metadata.push(customMetadata);
         }
       ),
       delete: vi.fn(async (keys: string[]) => {
@@ -941,19 +942,8 @@ describe("global R2 tier", () => {
     const tier = globalHtmlCache({
       OG_CACHE: kv as unknown as R2Bucket,
       CF_VERSION_METADATA: { id: "build-a" },
-    }) as GlobalHtmlCache;
+    });
     return { kv, metadata, objects, tier };
-  }
-
-  async function renderElsewhere(
-    tier: GlobalHtmlCache,
-    ctx: { waitUntil: (p: Promise<unknown>) => void },
-    pending: Promise<unknown>[],
-    render: () => Promise<Response> = v1
-  ) {
-    await cachedSsrResponse(get(HOME), ctx, render, tier);
-    await Promise.all(pending);
-    store.clear();
   }
 
   function storedAt(url: string): string | null | undefined {
@@ -962,69 +952,53 @@ describe("global R2 tier", () => {
       .headers.get("x-aidr-stored-at");
   }
 
-  it("serves a cold colo from R2 without rendering and keeps it locally", async () => {
-    const { ctx, pending } = setup();
-    const { tier } = kvTier();
-    await renderElsewhere(tier, ctx, pending);
-    advance(120);
+  function htmlObjectKeys(objects: Map<string, unknown>): string[] {
+    return [...objects.keys()].filter((key) => key.startsWith("html/"));
+  }
 
-    const render = vi.fn(v2);
+  it("renders a cold colo and does not store the page in R2", async () => {
+    const { ctx, pending } = setup();
+    const { tier, kv, objects } = kvTier();
+    const render = vi.fn(v1);
     const out = await cachedSsrResponse(get(HOME), ctx, render, tier);
     await Promise.all(pending);
-    expect(out.headers.get(EDGE_CACHE_HEADER)).toBe("R2");
-    expect(out.headers.get("server-timing")).toBe("aidr-cache;desc=R2");
-    expect(render).not.toHaveBeenCalled();
+    expect(out.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
+    expect(out.headers.get("server-timing")).toBe("aidr-cache;desc=MISS");
+    expect(render).toHaveBeenCalledOnce();
     expect(await out.text()).toBe("<html></html>");
     expect(out.headers.get("cache-control")).toBe(PUBLIC);
     expect(out.headers.get("vary")).toBe("Cookie, Accept-Language");
-    expect(out.headers.get("content-type")).toBe("text/html");
-    expect(
-      [...out.headers.keys()].filter((h) => h.startsWith("x-aidr-"))
-    ).toEqual([EDGE_CACHE_HEADER]);
-    expect(console.log).toHaveBeenLastCalledWith({
-      event: "html-cache",
-      state: "R2",
-      path: "/",
-      lang: "en",
-      age: 120,
-      global: true,
-    });
+    expect(kv.put).not.toHaveBeenCalled();
+    expect(kv.get).not.toHaveBeenCalled();
+    expect(htmlObjectKeys(objects)).toEqual([]);
 
     const again = await cachedSsrResponse(get(HOME), ctx, render, tier);
     expect(again.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
-    expect(render).not.toHaveBeenCalled();
+    expect(render).toHaveBeenCalledOnce();
+    expect(kv.put).not.toHaveBeenCalled();
   });
 
-  it("keeps the copy's original stored-at in the local cache", async () => {
+  it("keeps the colo copy's stored-at and does not write R2", async () => {
     const { ctx, pending } = setup();
-    const { tier } = kvTier();
-    await renderElsewhere(tier, ctx, pending);
+    const { tier, kv } = kvTier();
+    await cachedSsrResponse(get(HOME), ctx, v1, tier);
+    await Promise.all(pending);
     const renderedAt = String(T0.getTime() / 1000);
-    advance(200);
-    await cachedSsrResponse(get(HOME), ctx, vi.fn(v2), tier);
-    await Promise.all(pending);
     expect(storedAt(HOME)).toBe(renderedAt);
-
-    advance(101);
-    const render = vi.fn(v2);
-    const later = await cachedSsrResponse(get(HOME), ctx, render, tier);
-    expect(later.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
-    await Promise.all(pending);
+    advance(200);
+    const hit = await cachedSsrResponse(get(HOME), ctx, vi.fn(v2), tier);
+    expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    expect(storedAt(HOME)).toBe(renderedAt);
+    expect(kv.put).not.toHaveBeenCalled();
+    expect(kv.get).not.toHaveBeenCalled();
   });
 
-  it("renders over a R2 copy past the stale window and stamps an expiry of fresh + stale", async () => {
+  it("re-renders past the colo stale window and writes no R2 object", async () => {
     const { ctx, pending } = setup();
-    const { tier, metadata } = kvTier();
-    await renderElsewhere(tier, ctx, pending);
-    expect(metadata).toEqual([
-      {
-        version: "build-a",
-        expiresAt: String(
-          Math.floor(Date.now() / 1000) + 300 + EDGE_CACHE_STALE_S
-        ),
-        encoding: "gzip",
-      },
-    ]);
+    const { tier, metadata, kv } = kvTier();
+    await cachedSsrResponse(get(HOME), ctx, v1, tier);
+    await Promise.all(pending);
+    expect(metadata).toEqual([]);
     advance(300 + EDGE_CACHE_STALE_S + 1);
 
     const render = vi.fn(v2);
@@ -1033,58 +1007,54 @@ describe("global R2 tier", () => {
     expect(out.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
     expect(await out.text()).toBe("<html>v2</html>");
     expect(render).toHaveBeenCalledOnce();
+    expect(kv.put).not.toHaveBeenCalled();
   });
 
-  it("refreshes a stale local entry from a fresh R2 copy without rendering", async () => {
+  it("re-renders a stale colo entry instead of reading R2", async () => {
     const { ctx, pending } = setup();
-    const { tier } = kvTier();
+    const { tier, kv } = kvTier();
     await cachedSsrResponse(get(HOME), ctx, v1, tier);
     await Promise.all(pending);
-    const oldColo = new Map(store);
-    store.clear();
-
-    advance(610);
-    await cachedSsrResponse(get(HOME), ctx, v2, tier);
-    await Promise.all(pending);
-    for (const [k, v] of oldColo) store.set(k, v);
-
-    advance(90);
+    advance(301);
     const render = vi.fn(v2);
     const stale = await cachedSsrResponse(get(HOME), ctx, render, tier);
     expect(stale.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
     expect(await stale.text()).toBe("<html></html>");
     await Promise.all(pending);
-    expect(render).not.toHaveBeenCalled();
+    expect(render).toHaveBeenCalledOnce();
     const hit = await cachedSsrResponse(get(HOME), ctx, render, tier);
     expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
     expect(await hit.text()).toBe("<html>v2</html>");
+    expect(kv.get).not.toHaveBeenCalled();
+    expect(kv.put).not.toHaveBeenCalled();
   });
 
-  it("refreshes R2 on every storable render and never on a hit", async () => {
+  it("does not write R2 on a render or a hit", async () => {
     const { ctx, pending } = setup();
     const { tier, kv } = kvTier();
     const render = vi.fn(v2);
     await cachedSsrResponse(get(HOME), ctx, render, tier);
     await Promise.all(pending);
-    expect(kv.put).toHaveBeenCalledTimes(1);
+    expect(kv.put).not.toHaveBeenCalled();
 
     await cachedSsrResponse(get(HOME), ctx, render, tier);
     await Promise.all(pending);
     expect(render).toHaveBeenCalledTimes(1);
-    expect(kv.put).toHaveBeenCalledTimes(1);
+    expect(kv.put).not.toHaveBeenCalled();
 
     advance(301);
     await cachedSsrResponse(get(HOME), ctx, render, tier);
     await Promise.all(pending);
     expect(render).toHaveBeenCalledTimes(2);
-    expect(kv.put).toHaveBeenCalledTimes(2);
+    expect(kv.put).not.toHaveBeenCalled();
 
     store.clear();
     advance(10);
     const cold = await cachedSsrResponse(get(HOME), ctx, render, tier);
     await Promise.all(pending);
-    expect(cold.headers.get(EDGE_CACHE_HEADER)).toBe("R2");
-    expect(render).toHaveBeenCalledTimes(2);
+    expect(cold.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
+    expect(render).toHaveBeenCalledTimes(3);
+    expect(kv.put).not.toHaveBeenCalled();
   });
 
   it("never sends a response the local cache would refuse to R2", async () => {
@@ -1136,9 +1106,9 @@ describe("global R2 tier", () => {
     expect(kv.put).not.toHaveBeenCalled();
   });
 
-  it("shares story pages and every tag view of the homepage through R2", async () => {
+  it("caches story pages and tag views in the colo and not in R2", async () => {
     const { ctx, pending } = setup();
-    const { tier, kv } = kvTier();
+    const { tier, kv, objects } = kvTier();
     await cachedSsrResponse(
       get("https://aidr.today/74c9e10c?lang=en"),
       ctx,
@@ -1152,8 +1122,8 @@ describe("global R2 tier", () => {
       tier
     );
     await Promise.all(pending);
-    expect(kv.put).toHaveBeenCalledTimes(2);
-    store.clear();
+    expect(kv.put).not.toHaveBeenCalled();
+    expect(htmlObjectKeys(objects)).toEqual([]);
     const render = vi.fn(v2);
     const story = await cachedSsrResponse(
       get("https://aidr.today/74c9e10c?lang=en&utm_source=x"),
@@ -1167,33 +1137,36 @@ describe("global R2 tier", () => {
       render,
       tier
     );
-    await Promise.all(pending);
-    expect(story.headers.get(EDGE_CACHE_HEADER)).toBe("R2");
-    expect(otherTag.headers.get(EDGE_CACHE_HEADER)).toBe("R2");
+    expect(story.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    expect(otherTag.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
     expect(render).not.toHaveBeenCalled();
+    expect(kv.put).not.toHaveBeenCalled();
   });
 
-  it("never serves a settled story that older story page code rendered", async () => {
+  it("renders a cold settled story instead of reading an older html/ object", async () => {
     const { ctx, pending } = setup();
-    const { tier, objects } = kvTier();
+    const { tier, objects, kv } = kvTier();
     const url = "https://aidr.today/74c9e10c?lang=en";
+    objects.set("html/older-render", {
+      body: new ArrayBuffer(0),
+      customMetadata: {},
+    });
     await cachedSsrResponse(get(url), ctx, settledPage, tier);
     await Promise.all(pending);
-    expect(objects.size).toBe(1);
-    for (const [name, object] of [...objects]) {
-      objects.delete(name);
-      objects.set(name.replace("test-render", "older-render"), object);
-    }
+    expect(htmlObjectKeys(objects)).toEqual(["html/older-render"]);
+    expect(kv.get).not.toHaveBeenCalled();
+    expect(kv.put).not.toHaveBeenCalled();
     store.clear();
     const render = vi.fn(v2);
     const res = await cachedSsrResponse(get(url), ctx, render, tier);
     expect(res.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
     expect(render).toHaveBeenCalledOnce();
+    expect(kv.get).not.toHaveBeenCalled();
   });
 
-  it("writes a story to R2 only once settled, and marks it settled", async () => {
+  it("does not write a story to R2, settled or not", async () => {
     const { ctx, pending } = setup();
-    const { tier, metadata } = kvTier();
+    const { tier, metadata, kv } = kvTier();
     await cachedSsrResponse(
       get("https://aidr.today/74c9e10c?lang=en"),
       ctx,
@@ -1207,16 +1180,17 @@ describe("global R2 tier", () => {
       tier
     );
     await Promise.all(pending);
-    expect(metadata.map((m) => m.settled)).toEqual(["1"]);
-    expect(Number(metadata[0]?.expiresAt)).toBe(
-      Math.floor(Date.now() / 1000) + STORY_SETTLED_FRESH_S + EDGE_CACHE_STALE_S
-    );
+    expect(metadata).toEqual([]);
+    expect(kv.put).not.toHaveBeenCalled();
+    expect(fake.put).toHaveBeenCalled();
   });
 
-  it("keeps a settled story an hour per colo and re-renders it after a purge", async () => {
+  it("keeps a settled story in the colo past an hour and does not purge html/ keys", async () => {
     const { ctx, pending } = setup();
     const { tier, objects, kv } = kvTier();
-    const STORY = "https://aidr.today/74c9e10c0123?lang=en";
+    const id = "74c9e10c0123";
+    const htmlKey = "html/story";
+    objects.set(htmlKey, { body: new ArrayBuffer(0), customMetadata: {} });
     await cachedSsrResponse(
       get("https://aidr.today/74c9e10c?lang=en"),
       ctx,
@@ -1232,19 +1206,10 @@ describe("global R2 tier", () => {
       tier
     );
     await Promise.all(pending);
-    expect(objects.size).toBe(2);
+    expect(kv.put).not.toHaveBeenCalled();
 
     advance(3601);
     const render = vi.fn(v2);
-    const stale = await cachedSsrResponse(
-      get("https://aidr.today/74c9e10c?lang=en"),
-      ctx,
-      render,
-      tier
-    );
-    await Promise.all(pending);
-    expect(stale.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
-    expect(render).not.toHaveBeenCalled();
     const hit = await cachedSsrResponse(
       get("https://aidr.today/74c9e10c?lang=en"),
       ctx,
@@ -1252,20 +1217,24 @@ describe("global R2 tier", () => {
       tier
     );
     expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    expect(render).not.toHaveBeenCalled();
 
-    await purgeStoryHtml({ OG_CACHE: kv as unknown as R2Bucket }, [
-      STORY.slice(19, 31),
+    await purgeStoryHtml({ OG_CACHE: kv as unknown as R2Bucket }, [id]);
+    expect(kv.delete).not.toHaveBeenCalled();
+    expect(htmlObjectKeys(objects)).toEqual([htmlKey]);
+    expect(kv.put.mock.calls.map(([key]) => key)).toEqual([
+      "static-off/74c9e10c",
     ]);
-    expect(objects.size).toBe(0);
+
     advance(3601);
-    await cachedSsrResponse(
+    const still = await cachedSsrResponse(
       get("https://aidr.today/74c9e10c?lang=en"),
       ctx,
       render,
       tier
     );
-    await Promise.all(pending);
-    expect(render).toHaveBeenCalledOnce();
+    expect(still.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    expect(render).not.toHaveBeenCalled();
   });
 
   it("holds a tag view for 30 minutes and the plain homepage for its 300s", async () => {
@@ -1314,17 +1283,17 @@ describe("global R2 tier", () => {
       );
     await serve(bare);
     await Promise.all(pending);
-    expect(kv.put).toHaveBeenCalledOnce();
-    store.clear();
+    expect(kv.put).not.toHaveBeenCalled();
+    expect(kv.get).not.toHaveBeenCalled();
     const render = vi.fn(bare);
     const out = await serve(render);
-    await Promise.all(pending);
-    expect(out.headers.get(EDGE_CACHE_HEADER)).toBe("R2");
+    expect(out.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
     expect(out.headers.get("cache-control")).toBe("private, no-store");
     expect(render).not.toHaveBeenCalled();
+    expect(kv.put).not.toHaveBeenCalled();
   });
 
-  it("renders through a failed R2 read and keeps the local copy on a failed write", async () => {
+  it("keeps the colo copy when R2 reads and writes are not used", async () => {
     const { ctx, pending } = setup();
     const { tier, kv } = kvTier();
     kv.get.mockRejectedValueOnce(new Error("R2 unavailable"));
@@ -1333,7 +1302,8 @@ describe("global R2 tier", () => {
     await Promise.all(pending);
     expect(out.status).toBe(200);
     expect(out.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
-    expect(kv.put).toHaveBeenCalledOnce();
+    expect(kv.put).not.toHaveBeenCalled();
+    expect(kv.get).not.toHaveBeenCalled();
     expect(fake.put).toHaveBeenCalledOnce();
     const hit = await cachedSsrResponse(get(HOME), ctx, v1, tier);
     expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
