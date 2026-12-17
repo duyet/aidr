@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.48](https://github.com/duyet/aidr/compare/ios-v0.1.47...ios-v0.1.48) (2026-12-17)
+
+
+### ✨ Features
+
+* **ios:** group model settings and badge the kind ([5507270](https://github.com/duyet/aidr/commit/55072702c29ecda13f11c0d24cda8b60f0364bcd))
+* suggest a story from the iPhone without signing in ([faab212](https://github.com/duyet/aidr/commit/faab212259be4cc6544bc744e5d2a20012b4cdbb))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** expect an in-app suggestion, and reach the earlier day ([57da5b4](https://github.com/duyet/aidr/commit/57da5b40817e83b7d0a215cf3cd3369c03b694dc))
+* **ios:** keep Paper of the day in Vietnamese, and reopen setup after Skip ([82f54f8](https://github.com/duyet/aidr/commit/82f54f8610c259724bd135dd262bb330f186b512))
+* **ios:** keep the model kind fixture valid JSON ([821a9cd](https://github.com/duyet/aidr/commit/821a9cdc4c20b8de9f301ab00d21d78d09b1ae13))
+* **ios:** tuck story length under Length and share the story text ([a5bcdd2](https://github.com/duyet/aidr/commit/a5bcdd2df223770aaec44cfa0e98e161e711d04b))
+
 ## [0.1.47](https://github.com/duyet/aidr/compare/ios-v0.1.46...ios-v0.1.47) (2026-12-16)
 
 
