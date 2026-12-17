@@ -2,19 +2,6 @@ import AIDRKit
 import ClerkKit
 import SwiftUI
 
-enum ContributeLink {
-  static func parse(_ text: String) -> URL? {
-    let tokens = text.split(whereSeparator: \.isWhitespace).map(String.init)
-    let token = tokens.first(where: { $0.lowercased().hasPrefix("http") }) ?? (tokens.count == 1 ? tokens[0] : "")
-    guard !token.isEmpty else { return nil }
-    let candidate = token.contains("://") ? token : "https://" + token
-    guard let url = URL(string: candidate), let scheme = url.scheme?.lowercased(),
-      scheme == "http" || scheme == "https", let host = url.host(), host.contains(".")
-    else { return nil }
-    return url
-  }
-}
-
 @MainActor
 @Observable
 final class ContributeDraft {

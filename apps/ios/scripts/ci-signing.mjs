@@ -16,12 +16,18 @@
 // lacks one of their entitlements. `capabilities` runs only the first step
 // (it needs the three ASC_* variables, nothing else).
 //
+// The share extension (oneni.aidr.app.share) is a second bundle in the same
+// archive. Its App ID is created once if it is missing. It gets no push,
+// associated domains, or Sign in with Apple capability, and its own App Store
+// profile from the same certificate. Export options name both profiles.
+//
 //   node scripts/ci-signing.mjs setup     (sets the "profile" step output)
 //   node scripts/ci-signing.mjs capabilities
 //   node scripts/ci-signing.mjs cleanup
 //
 // Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH, APPLE_TEAM_ID, IOS_DIST_P12
 // (base64), IOS_DIST_P12_PASSWORD. BUNDLE_ID and PROFILE_NAME default to AIDR's.
+// SHARE_BUNDLE_ID and SHARE_PROFILE_NAME default to the extension's.
 
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -34,15 +40,20 @@ import {
 } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { ascClient, signAppStoreJwt } from "./asc-client.mjs";
 
-const BUNDLE_ID = process.env.BUNDLE_ID || "oneni.aidr.app";
-const PROFILE_NAME = process.env.PROFILE_NAME || "AIDR App Store CI";
+export const APP_BUNDLE_ID = "oneni.aidr.app";
+export const APP_PROFILE_NAME = "AIDR App Store CI";
+export const SHARE_BUNDLE_ID = "oneni.aidr.app.share";
+export const SHARE_BUNDLE_NAME = "AIDR Share";
+export const SHARE_PROFILE_NAME = "AIDR Share App Store CI";
+
 const WWDR = "https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer";
 const TEMP = process.env.RUNNER_TEMP || "build";
 const KEYCHAIN = join(TEMP, "ci-sign.keychain-db");
 /** Each App ID capability the Release entitlements need, and the key it puts in a profile. */
-const CAPABILITIES = [
+export const APP_CAPABILITIES = [
   { type: "PUSH_NOTIFICATIONS", entitlement: "aps-environment" },
   {
     type: "APPLE_ID_AUTH",
@@ -59,6 +70,88 @@ const CAPABILITIES = [
     entitlement: "com.apple.developer.associated-domains",
   },
 ];
+/** The extension asks for none of those. */
+export const SHARE_CAPABILITIES = [];
+
+/**
+ * The bundles a signed archive must provision. The app id already exists.
+ * The extension id is created on the first run.
+ */
+export function signingTargets({
+  appBundleId = APP_BUNDLE_ID,
+  appProfileName = APP_PROFILE_NAME,
+  shareBundleId = SHARE_BUNDLE_ID,
+  shareProfileName = SHARE_PROFILE_NAME,
+} = {}) {
+  return [
+    {
+      bundleId: appBundleId,
+      profileName: appProfileName,
+      bundleName: "AIDR",
+      capabilities: APP_CAPABILITIES,
+      createIfMissing: false,
+    },
+    {
+      bundleId: shareBundleId,
+      profileName: shareProfileName,
+      bundleName: SHARE_BUNDLE_NAME,
+      capabilities: SHARE_CAPABILITIES,
+      createIfMissing: true,
+    },
+  ];
+}
+
+export function bundleIdBody(identifier, name) {
+  return {
+    data: {
+      type: "bundleIds",
+      attributes: { identifier, name, platform: "IOS" },
+    },
+  };
+}
+
+/** True when the profile was made after every listed capability was on. An empty list passes. */
+export function profileIncludesEntitlements(content, capabilities) {
+  return capabilities.every(({ entitlement }) =>
+    content.includes(`<key>${entitlement}</key>`)
+  );
+}
+
+export function exportOptionsPlist(teamId, targets) {
+  const profiles = targets
+    .map(
+      ({ bundleId, profileName }) =>
+        `    <key>${bundleId}</key><string>${profileName}</string>`
+    )
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>method</key><string>app-store-connect</string>
+  <key>destination</key><string>upload</string>
+  <key>signingStyle</key><string>manual</string>
+  <key>signingCertificate</key><string>Apple Distribution</string>
+  <key>provisioningProfiles</key>
+  <dict>
+${profiles}
+  </dict>
+  <key>teamID</key><string>${teamId}</string>
+  <key>manageAppVersionAndBuildNumber</key><false/>
+  <key>uploadSymbols</key><true/>
+</dict>
+</plist>
+`;
+}
+
+function targetsFromEnv() {
+  return signingTargets({
+    appBundleId: process.env.BUNDLE_ID || APP_BUNDLE_ID,
+    appProfileName: process.env.PROFILE_NAME || APP_PROFILE_NAME,
+    shareBundleId: process.env.SHARE_BUNDLE_ID || SHARE_BUNDLE_ID,
+    shareProfileName: process.env.SHARE_PROFILE_NAME || SHARE_PROFILE_NAME,
+  });
+}
 
 const asc = ascClient(() =>
   signAppStoreJwt(readFileSync(process.env.ASC_KEY_PATH, "utf8"), {
@@ -127,27 +220,50 @@ async function certificateId(p12, password) {
   return match.id;
 }
 
-async function bundleRecord() {
+async function findBundle(identifier) {
   const bundles = await asc(
     "GET",
-    `/v1/bundleIds?filter[identifier]=${BUNDLE_ID}&limit=20`
+    `/v1/bundleIds?filter[identifier]=${encodeURIComponent(identifier)}&limit=20`
   );
-  const bundle = bundles.data.find(
-    (b) => b.attributes.identifier === BUNDLE_ID
+  return (
+    bundles.data.find((b) => b.attributes.identifier === identifier) ?? null
   );
+}
+
+async function bundleRecord(identifier) {
+  const bundle = await findBundle(identifier);
   if (!bundle)
-    throw new Error(`No bundle id ${BUNDLE_ID} in App Store Connect`);
+    throw new Error(`No bundle id ${identifier} in App Store Connect`);
   return bundle;
 }
 
+async function ensureBundle(identifier, name) {
+  const existing = await findBundle(identifier);
+  if (existing) return existing;
+  try {
+    const made = await asc(
+      "POST",
+      "/v1/bundleIds",
+      bundleIdBody(identifier, name)
+    );
+    summary(`Registered App ID ${identifier}.`);
+    return made.data;
+  } catch (error) {
+    const again = await findBundle(identifier);
+    if (again) return again;
+    throw error;
+  }
+}
+
 /** Turns on each capability the App ID lacks. Reads first, so a second run changes nothing. */
-async function ensureCapabilities(bundle) {
+async function ensureCapabilities(bundle, capabilities) {
+  if (capabilities.length === 0) return;
   const { data } = await asc(
     "GET",
     `/v1/bundleIds/${bundle.id}/bundleIdCapabilities`
   );
   const enabled = new Set(data.map((c) => c.attributes.capabilityType));
-  for (const { type, settings } of CAPABILITIES) {
+  for (const { type, settings } of capabilities) {
     if (enabled.has(type)) continue;
     await asc("POST", "/v1/bundleIdCapabilities", {
       data: {
@@ -158,46 +274,44 @@ async function ensureCapabilities(bundle) {
         },
       },
     });
-    summary(`Enabled ${type} on ${BUNDLE_ID}.`);
+    summary(`Enabled ${type} on ${bundle.attributes.identifier}.`);
   }
   console.log(
-    `${BUNDLE_ID} has ${CAPABILITIES.map((c) => c.type).join(" and ")}.`
+    `${bundle.attributes.identifier} has ${capabilities.map((c) => c.type).join(" and ")}.`
   );
 }
 
-/** Whether the profile was made after every capability was on: its embedded entitlements name each one. */
-function hasEntitlements(p) {
-  const content = Buffer.from(p.attributes.profileContent, "base64").toString(
-    "latin1"
-  );
-  return CAPABILITIES.every(({ entitlement }) =>
-    content.includes(`<key>${entitlement}</key>`)
-  );
+function profileContent(p) {
+  return Buffer.from(p.attributes.profileContent, "base64").toString("latin1");
 }
 
-/** This app's App Store profile with that certificate, made once and reused. */
-async function profile(certId, bundle) {
+function sameBundle(p, bundle) {
+  const id = p.relationships?.bundleId?.data?.id;
+  return !id || id === bundle.id;
+}
+
+/** This bundle's App Store profile with that certificate, made once and reused. */
+async function ensureProfile(certId, bundle, name, capabilities) {
   const found = await asc(
     "GET",
-    `/v1/profiles?filter[name]=${encodeURIComponent(PROFILE_NAME)}&include=certificates,bundleId&limit=20`
+    `/v1/profiles?filter[name]=${encodeURIComponent(name)}&include=certificates,bundleId&limit=20`
   );
-  for (const p of found.data.filter(
-    (p) => p.attributes.name === PROFILE_NAME
-  )) {
+  for (const p of found.data.filter((p) => p.attributes.name === name)) {
     const certs = p.relationships?.certificates?.data?.map((c) => c.id) ?? [];
     if (
       p.attributes.profileState === "ACTIVE" &&
       certs.includes(certId) &&
-      hasEntitlements(p)
+      sameBundle(p, bundle) &&
+      profileIncludesEntitlements(profileContent(p), capabilities)
     )
       return p;
-    // Expired, invalid, made for another certificate, or older than a capability: replace it.
+    // Expired, invalid, made for another certificate or bundle, or older than a capability: replace it.
     await asc("DELETE", `/v1/profiles/${p.id}`);
   }
   const made = await asc("POST", "/v1/profiles", {
     data: {
       type: "profiles",
-      attributes: { name: PROFILE_NAME, profileType: "IOS_APP_STORE" },
+      attributes: { name, profileType: "IOS_APP_STORE" },
       relationships: {
         bundleId: { data: { type: "bundleIds", id: bundle.id } },
         certificates: { data: [{ type: "certificates", id: certId }] },
@@ -205,21 +319,12 @@ async function profile(certId, bundle) {
     },
   });
   summary(
-    `Made the App Store profile "${PROFILE_NAME}" (first run, or the old one was replaced).`
+    `Made the App Store profile "${name}" (first run, or the old one was replaced).`
   );
   return made.data;
 }
 
-async function setup() {
-  mkdirSync("build", { recursive: true });
-  const password = process.env.IOS_DIST_P12_PASSWORD;
-  const p12 = join(TEMP, "ci-sign.p12");
-  writeFileSync(p12, Buffer.from(process.env.IOS_DIST_P12, "base64"));
-
-  const bundle = await bundleRecord();
-  await ensureCapabilities(bundle);
-  const certId = await certificateId(p12, password);
-  const p = await profile(certId, bundle);
+function installProvision(p) {
   const content = Buffer.from(p.attributes.profileContent, "base64");
   for (const folder of [
     join(homedir(), "Library/MobileDevice/Provisioning Profiles"),
@@ -231,6 +336,26 @@ async function setup() {
       content
     );
   }
+}
+
+async function provision(certId, target) {
+  const bundle = target.createIfMissing
+    ? await ensureBundle(target.bundleId, target.bundleName)
+    : await bundleRecord(target.bundleId);
+  await ensureCapabilities(bundle, target.capabilities);
+  return ensureProfile(certId, bundle, target.profileName, target.capabilities);
+}
+
+async function setup() {
+  mkdirSync("build", { recursive: true });
+  const password = process.env.IOS_DIST_P12_PASSWORD;
+  const p12 = join(TEMP, "ci-sign.p12");
+  writeFileSync(p12, Buffer.from(process.env.IOS_DIST_P12, "base64"));
+  const targets = targetsFromEnv();
+  const certId = await certificateId(p12, password);
+  const profiles = [];
+  for (const target of targets) profiles.push(await provision(certId, target));
+  for (const p of profiles) installProvision(p);
 
   const keychainPassword = randomBytes(18).toString("base64url");
   if (process.env.GITHUB_ACTIONS)
@@ -272,29 +397,18 @@ async function setup() {
 
   writeFileSync(
     "build/ExportOptions.plist",
-    `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>method</key><string>app-store-connect</string>
-  <key>destination</key><string>upload</string>
-  <key>signingStyle</key><string>manual</string>
-  <key>signingCertificate</key><string>Apple Distribution</string>
-  <key>provisioningProfiles</key>
-  <dict><key>${BUNDLE_ID}</key><string>${PROFILE_NAME}</string></dict>
-  <key>teamID</key><string>${process.env.APPLE_TEAM_ID}</string>
-  <key>manageAppVersionAndBuildNumber</key><false/>
-  <key>uploadSymbols</key><true/>
-</dict>
-</plist>
-`
+    exportOptionsPlist(process.env.APPLE_TEAM_ID, targets)
   );
+  const app = targets[0];
+  const share = targets[1];
   if (process.env.GITHUB_OUTPUT)
-    writeFileSync(process.env.GITHUB_OUTPUT, `profile=${PROFILE_NAME}\n`, {
-      flag: "a",
-    });
+    writeFileSync(
+      process.env.GITHUB_OUTPUT,
+      `profile=${app.profileName}\nshare_profile=${share.profileName}\n`,
+      { flag: "a" }
+    );
   summary(
-    `Signing with the team's Apple Distribution certificate and the profile "${PROFILE_NAME}".`
+    `Signing with the team's Apple Distribution certificate and the profiles "${app.profileName}" and "${share.profileName}".`
   );
 }
 
@@ -306,12 +420,21 @@ function cleanup() {
   }
 }
 
-const command = process.argv[2];
-if (command === "setup") await setup();
-else if (command === "capabilities")
-  await ensureCapabilities(await bundleRecord());
-else if (command === "cleanup") cleanup();
-else {
-  console.error("usage: ci-signing.mjs setup|capabilities|cleanup");
-  process.exit(2);
+async function main() {
+  const command = process.argv[2];
+  if (command === "setup") await setup();
+  else if (command === "capabilities") {
+    const app = targetsFromEnv()[0];
+    await ensureCapabilities(
+      await bundleRecord(app.bundleId),
+      app.capabilities
+    );
+  } else if (command === "cleanup") cleanup();
+  else {
+    console.error("usage: ci-signing.mjs setup|capabilities|cleanup");
+    process.exit(2);
+  }
 }
+
+const entry = process.argv[1];
+if (entry && import.meta.url === pathToFileURL(entry).href) await main();

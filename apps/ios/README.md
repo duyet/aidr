@@ -26,6 +26,10 @@ Signing in is optional. Every screen works signed out. Settings, Privacy holds D
 - **Associated Domains.** `AIDR.entitlements` asks for `webcredentials:aidr.today/__clerk`. Apple's format is a host with no path, so iOS may never match it. This affects only password AutoFill and passkeys. The entitlement and `aps-environment` apply to Release only, so Debug stays unsigned for simulator tests. The TestFlight job checks the capability (`node scripts/ci-signing.mjs capabilities`).
 - **Sign-in methods.** Email code, password, GitHub and X. Sign in with Apple is missing, and guideline 4.8 asks for it next to GitHub and X.
 
+## Share sheet
+
+`AIDRShare` is the share extension. In another app it is named "AI;DR Suggestion". It posts one shared http(s) link to `POST /api/contribute` and shows a single line: sent, rate limited, could not be sent, or not a link. The anonymous id is the extension's own. There is no App Group and no second review screen.
+
 ## TestFlight
 
 A tagged release uploads, not every master push. release-please keeps the app on its own config (`.github/release-please-ios.json`) and manifest, apart from `web-v*`, `aidr-v*` and `email-v*`, and the app stays on 0.1.x. Merging `chore(ios): release 0.1.x` tags `ios-v0.1.x`, writes `apps/ios/CHANGELOG.md` and dispatches `ios.yml` on the tag. Its `testflight` job archives, signs, uploads and files the build with testers, and opens one `[testflight-upload <build>] <tag> did not land` issue when the build is missing or rejected. Beta App Review is submitted only when the GitHub secret `ASC_CONTACT_PHONE` is set in international form. The number stays out of git. Push Notifications is enabled on the App ID, and the app registers no device token yet.
@@ -35,7 +39,7 @@ Once that build is with testers, `ios-review-gate.yml` waits 30 minutes. If no t
 One-time setup, by the owner:
 
 1. Join the Apple Developer Program as an individual with a two-factor Apple ID.
-2. Register the explicit App ID `oneni.aidr.app`.
+2. Register the explicit App ID `oneni.aidr.app`. The share extension id `oneni.aidr.app.share` is created by `scripts/ci-signing.mjs` on the first signed archive. It gets no push, associated domains, or Sign in with Apple.
 3. Create the app record in App Store Connect (iOS, SKU `aidr-ios`, bundle id `oneni.aidr.app`, which cannot change later).
 4. Make an App Store Connect API team key with access **Admin**, because cloud signing creates the distribution certificate and profile. Download the `.p8` once and note the Key ID and Issuer ID.
 5. Set `ASC_KEY_ID`, `ASC_ISSUER_ID`, `APPLE_TEAM_ID` and `ASC_KEY_P8` as GitHub secrets, with `pnpm sync-env --github` from `.env.local` or `gh secret set`.

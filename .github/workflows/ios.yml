@@ -61,7 +61,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: TestFlight notes
-        run: node --test scripts/testflight-notes.test.mjs scripts/testflight-crashes.test.mjs scripts/testflight-confirm.test.mjs scripts/testflight-review-gate.test.mjs scripts/asc-listing.test.mjs scripts/asc-assets.test.mjs scripts/asc-submit.test.mjs scripts/asc-client.test.mjs
+        run: node --test scripts/testflight-notes.test.mjs scripts/testflight-crashes.test.mjs scripts/testflight-confirm.test.mjs scripts/testflight-review-gate.test.mjs scripts/asc-listing.test.mjs scripts/asc-assets.test.mjs scripts/asc-submit.test.mjs scripts/asc-client.test.mjs scripts/ci-signing.test.mjs
 
       - name: App Store pack checks
         run: python3 -m unittest discover -s AppStore -p "test_*.py"
@@ -675,8 +675,9 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         run: node scripts/testflight-confirm.mjs preflight
 
-      # One team certificate from the secrets, and this app's reused App Store
-      # profile. Automatic signing made a new certificate on every runner.
+      # One team certificate from the secrets, and the reused App Store
+      # profiles for the app and the share extension. Automatic signing made a
+      # new certificate on every runner.
       - name: Signing
         id: signing
         if: steps.secrets.outputs.ready == 'true' && steps.preflight.outputs.uploaded != 'true'
@@ -692,7 +693,7 @@ jobs:
           xcodebuild archive -project AIDR.xcodeproj -scheme AIDR \
             -configuration Release -destination "generic/platform=iOS" \
             -archivePath build/AIDR.xcarchive \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" AIDR_PROFILE="${{ steps.signing.outputs.profile }}" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" AIDR_PROFILE="${{ steps.signing.outputs.profile }}" AIDR_SHARE_PROFILE="${{ steps.signing.outputs.share_profile }}" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" SWIFT_OPTIMIZATION_LEVEL=-Osize -quiet 2>&1 | tee build/archive.log
 
       # An attempt can time out after Apple took the file. "Redundant Binary

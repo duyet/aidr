@@ -1,0 +1,101 @@
+import AIDRKit
+import UIKit
+import UniformTypeIdentifiers
+
+final class ShareViewController: UIViewController {
+  private let status = UILabel()
+  private let done = UIButton(type: .system)
+  private var closed = false
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    preferredContentSize = CGSize(width: 0, height: 180)
+    view.backgroundColor = .systemBackground
+    status.font = .preferredFont(forTextStyle: .body)
+    status.adjustsFontForContentSizeCategory = true
+    status.textAlignment = .center
+    status.numberOfLines = 0
+    status.text = "Sending."
+    done.setTitle("Done", for: .normal)
+    done.titleLabel?.font = .preferredFont(forTextStyle: .headline)
+    done.addAction(UIAction { [weak self] _ in self?.finish() }, for: .touchUpInside)
+    let stack = UIStackView(arrangedSubviews: [status, done])
+    stack.axis = .vertical
+    stack.alignment = .fill
+    stack.spacing = 24
+    stack.translatesAutoresizingMaskIntoConstraints = false
+    view.addSubview(stack)
+    NSLayoutConstraint.activate([
+      stack.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
+      stack.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
+      stack.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+    ])
+    Task { await deliver() }
+  }
+
+  private func deliver() async {
+    guard let link = await offer() else {
+      show("Not a link.")
+      return
+    }
+    // No App Group: this id lives in the extension's defaults, not the app's.
+    let result = await ContributeClient.live.send(
+      url: link, anonymousID: AnonymousInstallID.current(), token: nil)
+    show(line(for: result))
+  }
+
+  private func offer() async -> URL? {
+    let providers =
+      extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem }.flatMap { $0.attachments ?? [] } ?? []
+    var urls: [String] = []
+    var texts: [String] = []
+    for provider in providers {
+      if let value = await load(provider, conformingTo: .url) { urls.append(value) }
+    }
+    for provider in providers {
+      if let value = await load(provider, conformingTo: .plainText) ?? await load(provider, conformingTo: .text) {
+        texts.append(value)
+      }
+    }
+    return ContributeLink.choose(urls: urls, texts: texts)
+  }
+
+  private func load(_ provider: NSItemProvider, conformingTo parent: UTType) async -> String? {
+    let type = provider.registeredTypeIdentifiers.first { UTType($0)?.conforms(to: parent) == true }
+    guard let type else { return nil }
+    do {
+      return text(from: try await provider.loadItem(forTypeIdentifier: type, options: nil))
+    } catch {
+      return nil
+    }
+  }
+
+  private func text(from item: Any) -> String? {
+    if let url = item as? URL { return url.absoluteString }
+    if let text = item as? String { return text }
+    if let data = item as? Data { return String(data: data, encoding: .utf8) }
+    return nil
+  }
+
+  private func line(for result: ContributionResult) -> String {
+    switch result {
+    case .sent:
+      "Sent."
+    case .rejected(let code) where code == "rate_limited":
+      "Rate limited."
+    default:
+      "Could not be sent."
+    }
+  }
+
+  private func show(_ text: String) {
+    guard !closed else { return }
+    status.text = text
+  }
+
+  private func finish() {
+    guard !closed else { return }
+    closed = true
+    extensionContext?.completeRequest(returningItems: nil)
+  }
+}

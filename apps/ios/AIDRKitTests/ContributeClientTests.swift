@@ -44,4 +44,14 @@ struct ContributeClientTests {
     #expect(ContributeLink.parse("not a link") == nil)
     #expect(ContributeLink.parse("ftp://example.com/file") == nil)
   }
+
+  @Test func theShareExtensionPrefersAPublicURLThenText() {
+    let link = "https://example.com/story"
+    #expect(ContributeLink.choose(urls: [link], texts: ["not a link"])?.absoluteString == link)
+    #expect(
+      ContributeLink.choose(urls: ["ftp://example.com/file"], texts: ["see https://example.com/a"])?.absoluteString
+        == "https://example.com/a")
+    #expect(ContributeLink.choose(urls: [], texts: ["not a link"]) == nil)
+    #expect(ContributeLink.choose(urls: ["http://localhost/x"], texts: []) == nil)
+  }
 }

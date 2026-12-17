@@ -3,5 +3,6 @@ build/
 DerivedData/
 .swiftpm/
 .build/
-# xcodegen writes it from project.yml
+# xcodegen writes these from project.yml
 AIDR/Info.plist
+AIDRShare/Info.plist

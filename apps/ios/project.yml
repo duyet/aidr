@@ -31,6 +31,10 @@ targets:
         product: ClerkKit
       - package: Clerk
         product: ClerkKitUI
+      - target: AIDRShare
+        embed: true
+        codeSign: true
+        link: false
     info:
       path: AIDR/Info.plist
       properties:
@@ -72,6 +76,42 @@ targets:
           PROVISIONING_PROFILE_SPECIFIER: $(AIDR_PROFILE)
           # The screenshot fixture and its video clip are for the Debug test runs only.
           EXCLUDED_SOURCE_FILE_NAMES: appstore.json gallery-clip.mp4
+  AIDRShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: AIDRShare
+    dependencies:
+      - package: AIDRKit
+    info:
+      path: AIDRShare/Info.plist
+      properties:
+        CFBundleDisplayName: "AI;DR Suggestion"
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        ITSAppUsesNonExemptEncryption: false
+        NSExtension:
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: AIDRShare.ShareViewController
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: oneni.aidr.app.share
+        PRODUCT_MODULE_NAME: AIDRShare
+        TARGETED_DEVICE_FAMILY: "1"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+      configs:
+        Release:
+          # Signed with AIDR_SHARE_PROFILE (scripts/ci-signing.mjs). No
+          # entitlements: no push, associated domains, or Sign in with Apple.
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: Apple Distribution
+          PROVISIONING_PROFILE_SPECIFIER: $(AIDR_SHARE_PROFILE)
   AIDRKitTests:
     type: bundle.unit-test
     platform: iOS
