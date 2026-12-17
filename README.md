@@ -22,15 +22,15 @@
 
 ## Get AI;DR
 
-| Channel | Link |
-|---|---|
-| Website | [aidr.today](https://aidr.today) |
-| iPhone app | [App Store](https://apps.apple.com/us/app/ai-dr-daily-ai-news/id6840882766) ([aidr.today/ios](https://aidr.today/ios); upcoming builds on [TestFlight](https://testflight.apple.com/join/PJHB5ReB)) |
-| Chrome new tab | [Chrome Web Store](https://chromewebstore.google.com/detail/aidr/cagjehdlblcobkghgbbilnpefelbmpcg) |
-| Telegram (Vietnamese) | [@aihomnay](https://t.me/aihomnay) |
-| Telegram (English) | [@aidr_today](https://t.me/aidr_today) |
-| Email digest | [aidr.today/subscribe](https://aidr.today/subscribe?tab=email) |
-| RSS | [aidr.today/subscribe?tab=rss](https://aidr.today/subscribe?tab=rss): [English](https://aidr.today/feed.xml?lang=en), [Vietnamese](https://aidr.today/feed.xml?lang=vi) |
+| Channel               | Link                                                                                                                                                                                                |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Website               | [aidr.today](https://aidr.today)                                                                                                                                                                    |
+| iPhone app            | [App Store](https://apps.apple.com/us/app/ai-dr-daily-ai-news/id6840882766) ([aidr.today/ios](https://aidr.today/ios); upcoming builds on [TestFlight](https://testflight.apple.com/join/PJHB5ReB)) |
+| Chrome new tab        | [Chrome Web Store](https://chromewebstore.google.com/detail/aidr/cagjehdlblcobkghgbbilnpefelbmpcg)                                                                                                  |
+| Telegram (Vietnamese) | [@aihomnay](https://t.me/aihomnay)                                                                                                                                                                  |
+| Telegram (English)    | [@aidr_today](https://t.me/aidr_today)                                                                                                                                                              |
+| Email digest          | [aidr.today/subscribe](https://aidr.today/subscribe?tab=email)                                                                                                                                      |
+| RSS                   | [aidr.today/subscribe?tab=rss](https://aidr.today/subscribe?tab=rss): [English](https://aidr.today/feed.xml?lang=en), [Vietnamese](https://aidr.today/feed.xml?lang=vi)                             |
 
 ## iPhone app
 
@@ -50,19 +50,19 @@ Cloudflare Worker (`aidr`), TanStack Start frontend, D1 as the primary store.
 
 ## Layout
 
-| Path | Role |
-|------|------|
-| `apps/web` | Site, API, ingest workflow (`@aidr/web`) |
-| `apps/extension` | Chrome MV3 new-tab (`@aidr/extension`) |
-| `apps/ios` | Native iPhone app (SwiftUI, XcodeGen) |
-| `apps/email` | Email Worker for `submit@aidr.today` (`@aidr/email`) |
-| `packages/*` | Shared libs, UI, and tsconfig bases |
-| `scripts` | Operator scripts run from the root (`sync-env`, Facebook token) |
-| `docs` | Decision records and analytics event list |
-| `plans` | Self-contained implementation plans for agents |
-| `videos` | Video sources, built with HyperFrames ([`videos/README.md`](videos/README.md)) |
-| `agents` | Managed-agent definitions (`aidr-daily-video`) |
-| `.agents/skills` | Agent skills for this repo |
+| Path             | Role                                                                           |
+| ---------------- | ------------------------------------------------------------------------------ |
+| `apps/web`       | Site, API, ingest workflow (`@aidr/web`)                                       |
+| `apps/extension` | Chrome MV3 new-tab (`@aidr/extension`)                                         |
+| `apps/ios`       | Native iPhone app (SwiftUI, XcodeGen)                                          |
+| `apps/email`     | Email Worker for `submit@aidr.today` (`@aidr/email`)                           |
+| `packages/*`     | Shared libs, UI, and tsconfig bases                                            |
+| `scripts`        | Operator scripts run from the root (`sync-env`, Facebook token)                |
+| `docs`           | Decision records and analytics event list                                      |
+| `plans`          | Self-contained implementation plans for agents                                 |
+| `videos`         | Video sources, built with HyperFrames ([`videos/README.md`](videos/README.md)) |
+| `agents`         | Managed-agent definitions (`aidr-daily-video`)                                 |
+| `.agents/skills` | Agent skills for this repo                                                     |
 
 ## Pipeline
 
@@ -105,15 +105,15 @@ pnpm run cf:deploy:prod      # production env, then deploy and smoke
 
 CI, all in `.github/workflows/`:
 
-| Workflow | Runs |
-|---|---|
-| `ci.yml` | Lint, tests, and types on pushes and PRs to `main`/`master`. |
-| `validate.yml` | `validate:deploy-artifact` (a production build and Worker checks) on PRs and on pushes that touch app code. |
-| `deploy-web.yml` | Deploys the Worker on a push to `main`/`master` that touches `apps/web`, `apps/extension`, `packages`, `package.json`, `pnpm-workspace.yaml`, or the lockfile. |
-| `migrate-d1.yml` | Applies pending D1 migrations. `deploy-web.yml` calls it as its first job, and it also runs by hand. No push trigger. |
-| `ingest.yml` | Watchdog for the 30-minute ingest (see Ingest). |
-| `release-please.yml` | Opens release PRs and attaches the extension zips. |
-| `live-budget.yml`, `daily-reel.yml`, `secret-scan.yml` | Live performance budget, the daily video, and Gitleaks. |
+| Workflow                                               | Runs                                                                                                                                                           |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`                                               | Lint, tests, and types on pushes and PRs to `main`/`master`.                                                                                                   |
+| `validate.yml`                                         | `validate:deploy-artifact` (a production build and Worker checks) on PRs and on pushes that touch app code.                                                    |
+| `deploy-web.yml`                                       | Deploys the Worker on a push to `main`/`master` that touches `apps/web`, `apps/extension`, `packages`, `package.json`, `pnpm-workspace.yaml`, or the lockfile. |
+| `migrate-d1.yml`                                       | Applies pending D1 migrations. `deploy-web.yml` calls it as its first job, and it also runs by hand. No push trigger.                                          |
+| `ingest.yml`                                           | Watchdog for the 30-minute ingest (see Ingest).                                                                                                                |
+| `release-please.yml`                                   | Opens release PRs and attaches the extension zips.                                                                                                             |
+| `live-budget.yml`, `daily-reel.yml`, `secret-scan.yml` | Live performance budget, the daily video, and Gitleaks.                                                                                                        |
 
 GitHub secrets: `CLOUDFLARE_API_TOKEN`, `VITE_CLERK_PUBLISHABLE_KEY`. Account ID comes from `apps/web/wrangler.toml` (and the workflow env). D1 queries and secret sync use `cf`, not Wrangler.
 
