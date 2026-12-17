@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-17",
+    text: {
+      en: "Story grouping, the scoring backup, topic names, the reader-submission check backup and the short story summaries in social posts no longer call anthropic/claude-haiku-5-5. That model sat between deepseek/deepseek-v4-flash and openai/gpt-5.6-luna, and cluster calls timed out on it, so a failed DeepSeek call waited out its whole time slice before luna. The chain is now deepseek/deepseek-v4-flash, then openai/gpt-5.6-luna.",
+      vi: "Việc gom tin trùng, bước chấm điểm dự phòng, đặt tên chủ đề, bước duyệt bài độc giả gửi (dự phòng) và đoạn tóm tắt ngắn trong bài đăng mạng xã hội không còn gọi anthropic/claude-haiku-5-5. Model này đứng giữa deepseek/deepseek-v4-flash và openai/gpt-5.6-luna, và các lần gom tin bị hết thời gian chờ trên model đó, nên mỗi lần DeepSeek lỗi phải chờ hết phần thời gian của nó rồi mới tới luna. Chuỗi giờ là deepseek/deepseek-v4-flash, rồi openai/gpt-5.6-luna.",
+    },
+  },
+  {
     date: "2026-12-16",
     text: {
       en: "A story whose page has no article text still gets a summary in its own language. The English step and the Vietnamese step use the headline, any short text already stored, and a discussion quote already stored. They do not copy one language into the other. A summary is saved only when it passes the same checks as every other summary.",

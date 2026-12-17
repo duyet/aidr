@@ -14,6 +14,7 @@ import {
   stuckSendKey,
   TELEGRAM_QUIET_MS,
 } from "../health.js";
+import { deckStepLine } from "../ingest/paper-deck.js";
 import { emptySourceHealth } from "../source-health.js";
 
 const NOW = Date.UTC(2026, 8, 29, 7, 0, 0);
@@ -147,6 +148,70 @@ describe("evaluateHealth", () => {
     expect(
       keys({
         steps: [{ name: "score", action: "failed", reason: "timeout" }],
+      })
+    ).toEqual(["step-failed"]);
+  });
+
+  it("does not page a paper deck that kept one language", () => {
+    const shared = {
+      pool: 8,
+      due: 1,
+      today: 1,
+      tokens: 100,
+      subrequests: 1,
+      allowance: { papers: 1, tokens: 40_000, subrequests: 4 },
+      notes: [],
+      ms: 1000,
+    };
+    const lang = {
+      calls: 1,
+      model: "openai/gpt-6-luna",
+      tokens: 50,
+      ms: 500,
+      written: 1,
+      deck: null,
+    };
+    const partial = deckStepLine({
+      ...shared,
+      langs: [
+        {
+          ...lang,
+          paperId: "p1",
+          lang: "en",
+          ok: true,
+          reason: null,
+        },
+        {
+          ...lang,
+          paperId: "p1",
+          lang: "vi",
+          ok: false,
+          written: 0,
+          reason: "draft check",
+        },
+      ],
+    });
+    expect(
+      keys({
+        steps: [{ name: "paper-deck", action: "generated", reason: partial }],
+      })
+    ).toEqual([]);
+    const none = deckStepLine({
+      ...shared,
+      langs: [
+        {
+          ...lang,
+          paperId: "p1",
+          lang: "en",
+          ok: false,
+          written: 0,
+          reason: "timeout",
+        },
+      ],
+    });
+    expect(
+      keys({
+        steps: [{ name: "paper-deck", action: "skipped", reason: none }],
       })
     ).toEqual(["step-failed"]);
   });
