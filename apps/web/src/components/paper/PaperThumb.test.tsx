@@ -144,6 +144,7 @@ describe("the paper of the day's picture", () => {
     related_news: [],
     models: [],
     lead_figure: { en: null, vi: null },
+    abstract: "",
   };
 
   it("leads with the thumbnail when there is no deck figure and no diagram", () => {

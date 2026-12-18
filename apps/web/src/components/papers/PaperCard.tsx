@@ -7,6 +7,7 @@ import {
   paperPath,
   paperTitleFor,
   rankedPaperPath,
+  readableAbstract,
 } from "../../lib/paper";
 import {
   type PaperCard as Card,
@@ -282,18 +283,36 @@ export function PaperCard({ card, lang }: { card: Card; lang: Lang }) {
   );
 }
 
+function PaperAbstract({ text }: { text: string }) {
+  const body = readableAbstract(text);
+  if (!body) return null;
+  return (
+    <section data-paper-abstract className="flex flex-col gap-1.5 pt-1">
+      <h2 className="text-[13px] font-semibold text-muted-foreground">
+        Abstract
+      </h2>
+      <p className="text-pretty text-[calc(15.5px*var(--reader-font-size,1))] leading-[1.55] text-body">
+        {body}
+      </p>
+    </section>
+  );
+}
+
 function FeatureFace({
   pick,
   card,
   lang,
   headingLevel,
   cue,
+  showAbstract = false,
 }: {
   pick: PaperOfDay;
   card: Card | null;
   lang: Lang;
   headingLevel: "h1" | "h2";
   cue: boolean;
+  /** The paper page only. The board card stays a short link. */
+  showAbstract?: boolean;
 }) {
   const t = PAPERS_COPY[lang];
   const Heading = headingLevel;
@@ -340,6 +359,7 @@ function FeatureFace({
         {authors ? (
           <p className="text-[13.5px] text-muted-foreground">{authors}</p>
         ) : null}
+        {showAbstract ? <PaperAbstract text={pick.abstract} /> : null}
         {slide && card?.deck ? (
           <p className="text-pretty text-[16px] leading-[1.45] text-body">
             <Rich text={slide.idea} glossary={card.deck.glossary} />
@@ -478,6 +498,7 @@ export function PaperDetail({
           lang={lang}
           headingLevel="h1"
           cue={false}
+          showAbstract
         />
       </div>
       <FeatureBody pick={pick} card={card} lang={lang} />

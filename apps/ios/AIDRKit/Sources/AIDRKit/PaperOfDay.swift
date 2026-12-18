@@ -125,6 +125,9 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
   /// The paper's picture: a path on the server's proxy. Nil when it has none
   /// and from an older server; the screens draw a tile then.
   public var thumbnailUrl: String?
+  /// The paper's own abstract. Nil from a server that does not send it.
+  /// A stub shorter than a sentence is not shown; the explainer never stands in.
+  public var abstract: String?
   public var explainerEn: PaperExplainer?
   public var explainerVi: PaperExplainer?
   /// Published AI;DR stories that link or name the paper; empty on older servers.
@@ -135,7 +138,8 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
   public var id: String { date }
 
   enum CodingKeys: String, CodingKey {
-    case date, itemId, paperId, title, titleVi, authors, paperUrl, thumbnailUrl, explainerEn, explainerVi, relatedNews, models
+    case date, itemId, paperId, title, titleVi, authors, paperUrl, thumbnailUrl, abstract
+    case explainerEn, explainerVi, relatedNews, models
   }
 
   public init(from decoder: Decoder) throws {
@@ -148,6 +152,7 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
     authors = (try? c.decodeIfPresent([String].self, forKey: .authors)) ?? []
     paperUrl = try c.decode(String.self, forKey: .paperUrl)
     thumbnailUrl = try? c.decodeIfPresent(String.self, forKey: .thumbnailUrl)
+    abstract = try? c.decodeIfPresent(String.self, forKey: .abstract)
     explainerEn = try? c.decodeIfPresent(PaperExplainer.self, forKey: .explainerEn)
     explainerVi = try? c.decodeIfPresent(PaperExplainer.self, forKey: .explainerVi)
     relatedNews = (try? c.decodeLossy(PaperStory.self, forKey: .relatedNews)) ?? []
@@ -156,6 +161,24 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
 
   public func explainer(_ lang: Lang) -> PaperExplainer? {
     lang == .vi ? explainerVi : explainerEn
+  }
+
+  /// The stored abstract when it is at least one sentence (three words and a stop).
+  public var readableAbstract: String? { Self.readableAbstract(abstract) }
+
+  /// First lines for the document preview: the abstract, else the one-sentence explainer.
+  public func previewExcerpt(_ lang: Lang) -> String? {
+    if let readableAbstract { return readableAbstract }
+    let line = explainer(lang)?.tldr.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    return line.isEmpty ? nil : line
+  }
+
+  public static func readableAbstract(_ raw: String?) -> String? {
+    guard let raw else { return nil }
+    let text = raw.split { $0.isWhitespace }.joined(separator: " ")
+    let words = text.split { $0.isWhitespace }
+    guard words.count >= 3, text.contains(where: { ".!?…".contains($0) }) else { return nil }
+    return text
   }
 
   public func title(_ lang: Lang) -> String {

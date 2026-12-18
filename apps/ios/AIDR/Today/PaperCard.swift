@@ -9,25 +9,17 @@ struct PaperCard: View {
   @Environment(\.storyOpener) private var opener
 
   var body: some View {
-    HStack(spacing: Spacing.md) {
+    HStack(alignment: .top, spacing: Spacing.xs) {
       Button {
         opener?.open(.paper(date: paper.date))
       } label: {
-        HStack(spacing: Spacing.md) {
-          PaperThumbView(spec: paper.thumb, radius: Radius.mark * 2)
-            .frame(width: 72)
-          VStack(alignment: .leading, spacing: 2) {
-            Text("Paper of the day")
-              .font(.inter(12.5, .semibold, relativeTo: .caption))
-              .foregroundStyle(Palette.mutedForeground)
-            Text(paper.title(lang))
-              .font(.headline(15.5, .semibold, relativeTo: .subheadline))
-              .foregroundStyle(Palette.foreground)
-              .lineLimit(2)
-              .multilineTextAlignment(.leading)
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+          Text("Paper of the day")
+            .font(.inter(12.5, .semibold, relativeTo: .caption))
+            .foregroundStyle(Palette.mutedForeground)
+          PaperDocPreview(title: paper.title(lang), excerpt: paper.previewExcerpt(lang))
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)

@@ -107,6 +107,8 @@ export interface PaperOfDay {
   paper_url: string;
   /** The picture: a path on this site's proxy, or null when the client draws a tile. */
   thumbnail_url: string | null;
+  /** The paper's own abstract (English). Empty or a stub is not shown. */
+  abstract: string;
   signals: PaperSignals;
   explainer_en: PaperExplainer | null;
   explainer_vi: PaperExplainer | null;
@@ -172,6 +174,21 @@ export function paperExplainerFor(
 
 export function paperTitleFor(paper: PaperOfDay, lang: Lang): string {
   return lang === "vi" && paper.title_vi ? paper.title_vi : paper.title;
+}
+
+/**
+ * The paper's own abstract when it is at least one sentence, else null.
+ * A stub ("abs", a title with no stop) is shorter than a sentence and stays
+ * hidden. The explainer is never a stand-in for this text.
+ */
+export function readableAbstract(
+  raw: string | null | undefined
+): string | null {
+  if (!raw) return null;
+  const text = raw.replace(/\s+/g, " ").trim();
+  const words = text.split(" ").filter(Boolean);
+  if (words.length < 3 || !/[.!?…]/.test(text)) return null;
+  return text;
 }
 
 function flat(value: unknown, max: number): string | null {

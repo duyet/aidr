@@ -66,7 +66,14 @@ struct PaperScreen: View {
             if let explainer = paper.explainer(lang) {
               PaperExplainerView(explainer: explainer, lang: lang)
             } else {
-              PaperNotReady(lang: lang)
+              PaperNotReady(
+                lang: lang, pdfURL: paper.pdfURL, paperURL: paper.paperURL,
+                didRead: {
+                  track(.readOriginal)
+                  LearnedTaste.shared.record(.open, id: paper.itemId)
+                },
+                openReader: { reader = PaperPDFTarget(pdfURL: $0, title: paper.title(lang)) },
+                openWeb: { web = StoryLink(url: $0) })
             }
             Text(t(
               "Đây là bản preprint. Bài chưa qua bình duyệt. Toàn văn và hình ảnh thuộc về các tác giả. AI;DR vẽ sơ đồ từ bản tóm tắt mà AI;DR đã viết.",
@@ -111,8 +118,11 @@ private struct PaperHeader: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
-      PaperThumbView(spec: paper.thumb, maxPixel: ImagePipeline.card)
-        .frame(maxWidth: .infinity)
+      if paper.thumbnailURL != nil {
+        PaperThumbView(spec: paper.thumb, maxPixel: ImagePipeline.card)
+          .frame(maxWidth: .infinity)
+      }
+      PaperDocPreview(title: paper.title(lang), excerpt: paper.previewExcerpt(lang), decorative: true)
         .padding(.bottom, Spacing.xs)
       HStack(spacing: Spacing.sm) {
         Text(TodayFormat.dayTitle(paper.date, lang: lang) ?? paper.date)
@@ -158,6 +168,22 @@ private struct PaperHeader: View {
       }
       .font(.inter(14, .medium, relativeTo: .subheadline))
       .padding(.top, Spacing.xs)
+      if let abstract = paper.readableAbstract {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+          Text("Abstract")
+            .font(.inter(13, .semibold, relativeTo: .footnote))
+            .foregroundStyle(Palette.mutedForeground)
+          Text(abstract)
+            .font(.inter(15.5, relativeTo: .body))
+            .foregroundStyle(Palette.body)
+            .fixedSize(horizontal: false, vertical: true)
+            .textSelection(.enabled)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, Spacing.lg)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("paper-abstract-text")
+      }
     }
   }
 }
@@ -198,25 +224,64 @@ private struct PaperExplainerView: View {
 
 private struct PaperNotReady: View {
   let lang: Lang
+  let pdfURL: URL?
+  let paperURL: URL?
+  let didRead: () -> Void
+  let openReader: (URL) -> Void
+  let openWeb: (URL) -> Void
+
+  private var canOpen: Bool { pdfURL != nil || paperURL != nil }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.xs) {
-      Label(lang.pick("Chưa sẵn sàng", "Not ready yet"), systemImage: "clock")
-        .font(.inter(13, .semibold, relativeTo: .footnote))
-        .foregroundStyle(Palette.mutedForeground)
-      Text(lang.pick(
-        "Phần giải thích tiếng Việt cho paper này chưa viết xong. Bạn vẫn có thể đọc paper gốc.",
-        "The English explainer for this paper is not written yet. You can still read the paper."))
-        .font(.inter(15.5, relativeTo: .body))
-        .foregroundStyle(Palette.body)
-        .fixedSize(horizontal: false, vertical: true)
+    Group {
+      if canOpen {
+        Button(action: open) { face }
+          .buttonStyle(PressableRowStyle())
+      } else {
+        face
+      }
     }
-    .padding(Spacing.lg)
-    .frame(maxWidth: .infinity, alignment: .leading)
     .background(Palette.muted, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
     .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(canOpen ? .isButton : AccessibilityTraits())
     .accessibilityIdentifier("paper-not-ready")
     .padding(.top, Spacing.lg)
+  }
+
+  private var face: some View {
+    HStack(alignment: .center, spacing: Spacing.sm) {
+      VStack(alignment: .leading, spacing: Spacing.xs) {
+        Label(lang.pick("Chưa sẵn sàng", "Not ready yet"), systemImage: "clock")
+          .font(.inter(13, .semibold, relativeTo: .footnote))
+          .foregroundStyle(Palette.mutedForeground)
+        Text(lang.pick(
+          "Phần giải thích tiếng Việt cho paper này chưa viết xong. Bạn vẫn có thể đọc paper gốc.",
+          "The English explainer for this paper is not written yet. You can still read the paper."))
+          .font(.inter(15.5, relativeTo: .body))
+          .foregroundStyle(Palette.body)
+          .multilineTextAlignment(.leading)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      if canOpen {
+        Image(systemName: "chevron.right")
+          .font(.system(size: 12, weight: .semibold))
+          .foregroundStyle(Palette.mutedForeground)
+          .accessibilityHidden(true)
+      }
+    }
+    .padding(Spacing.lg)
+    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+    .contentShape(Rectangle())
+  }
+
+  private func open() {
+    didRead()
+    if let pdfURL {
+      openReader(pdfURL)
+    } else if let paperURL {
+      openWeb(paperURL)
+    }
   }
 }
 

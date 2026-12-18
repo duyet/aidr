@@ -178,6 +178,13 @@ describe("lead_figure on /api/papers", () => {
     );
     expect(pick.lead_figure.vi).toBeNull();
   });
+
+  it("returns the stored abstract on the same payload as the explainers", async () => {
+    const [pick] = await listPapers(db as never, 1);
+    expect(pick.abstract).toBe("abs");
+    expect(pick).toHaveProperty("explainer_en");
+    expect(pick).toHaveProperty("explainer_vi");
+  });
 });
 
 describe("loadPaperBoard", () => {

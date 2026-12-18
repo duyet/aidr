@@ -117,6 +117,26 @@ struct PaperOfDayTests {
     #expect(paper.relatedNews[1].thumbURL(base: base) == nil)
   }
 
+  /// The public payload carries the paper's own abstract. A stub is kept on the
+  /// model and hidden; a missing field (an older server) reads as nil.
+  @Test func anAbstractDecodesAndAShortOneStaysHidden() throws {
+    let sentence = "We train a tiny model that routes each token before the decoder runs."
+    let row = String(Self.paper(date: "2026-12-10").dropLast()) + #","abstract":"  \#(sentence)  "}"#
+    let paper = try #require(try Self.page(#"{"papers":[\#(row)]}"#).papers.first)
+    #expect(paper.abstract == "  \(sentence)  ")
+    #expect(paper.readableAbstract == sentence)
+    #expect(paper.previewExcerpt(.en) == sentence)
+    let stub = String(Self.paper(date: "2026-12-09").dropLast()) + #","abstract":"abs"}"#
+    let short = try #require(try Self.page(#"{"papers":[\#(stub)]}"#).papers.first)
+    #expect(short.abstract == "abs")
+    #expect(short.readableAbstract == nil)
+    #expect(short.previewExcerpt(.en) == "T", "with no sentence, the preview uses the one-line explainer")
+    #expect(short.previewExcerpt(.vi) == nil, "and never the other language")
+    let older = try #require(try Self.page(#"{"papers":[\#(Self.paper(date: "2026-12-08"))]}"#).papers.first)
+    #expect(older.abstract == nil)
+    #expect(older.readableAbstract == nil)
+  }
+
   /// A server from before the catalog sends neither field: nothing is lost.
   @Test func anOlderResponseHasNoRelationsAndNoCatalog() throws {
     let page = try APIClient.decode(PapersPage.self, from: Fixtures.data("papers"))

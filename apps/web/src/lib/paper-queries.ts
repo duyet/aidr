@@ -19,7 +19,7 @@ export const PAPERS_LIST_DEFAULT = 14;
 export const PAPERS_LIST_MAX = 60;
 
 const SELECT = `SELECT p.date, p.item_id, p.paper_id, p.title, tr.title AS title_vi,
-    p.authors, p.paper_url, p.signals, p.explainer_en, p.explainer_vi,
+    p.authors, p.paper_url, p.abstract, p.signals, p.explainer_en, p.explainer_vi,
     pp.thumbnail_url AS thumb_source
   FROM paper_of_day p
   LEFT JOIN translations tr ON tr.item_id = p.item_id AND tr.lang = 'vi'
@@ -33,6 +33,7 @@ interface PaperRow {
   title_vi: string | null;
   authors: string;
   paper_url: string;
+  abstract: string;
   signals: string;
   explainer_en: string | null;
   explainer_vi: string | null;
@@ -61,6 +62,7 @@ function toPaper(row: PaperRow): PaperOfDay {
       : [],
     paper_url: row.paper_url,
     thumbnail_url: paperThumbPath(row.paper_id, row.thumb_source),
+    abstract: row.abstract,
     signals: {
       upvotes: signals.upvotes ?? 0,
       mentions: signals.mentions ?? 0,

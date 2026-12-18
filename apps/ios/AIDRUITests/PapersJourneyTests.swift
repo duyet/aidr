@@ -522,7 +522,9 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertFalse(element(app, "paper-news-1").exists || element(app, "paper-model-1").exists, "this paper has no news or models")
     XCTAssertTrue(Driver.reveal(app, element(app, "paper-more-1")), "more papers under a paper with nothing related")
     attachShot(app, "papers-listing-more-en")
-    XCTAssertTrue(element(app, "paper-listing-abstract").exists, "the abstract page keeps its own button")
+    let abstract = element(app, "paper-listing-abstract")
+    XCTAssertTrue(abstract.exists, "Abstract keeps its own button")
+    XCTAssertEqual(abstract.label, "Abstract", "both languages use the English word, got: \(abstract.label)")
 
     Driver.tap(app, element(app, "paper-listing-open"))
     guard waitFor(app, "paper-pdf-view", "the reader did not open the PDF", timeout: 30) else { return }

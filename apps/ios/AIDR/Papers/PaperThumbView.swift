@@ -90,3 +90,43 @@ struct PaperThumbView: View {
     }
   }
 }
+
+/// A paper as a document thumbnail: a page of its title and opening lines, then
+/// the title again as the caption. No picture. The page is not a link.
+struct PaperDocPreview: View {
+  let title: String
+  var excerpt: String?
+  /// The paper screen already shows the title as a heading.
+  var decorative = false
+
+  var body: some View {
+    let page = RoundedRectangle(cornerRadius: Radius.picture, style: .continuous)
+    VStack(alignment: .leading, spacing: Spacing.xs) {
+      VStack(alignment: .leading, spacing: Spacing.sm) {
+        Text(title)
+          .font(.headline(16, .semibold, relativeTo: .subheadline))
+          .foregroundStyle(Palette.foreground)
+          .lineLimit(2)
+          .multilineTextAlignment(.leading)
+        if let excerpt, !excerpt.isEmpty {
+          Text(excerpt)
+            .font(.inter(13, relativeTo: .footnote))
+            .foregroundStyle(Palette.mutedForeground)
+            .lineLimit(4)
+            .multilineTextAlignment(.leading)
+        }
+      }
+      .padding(Spacing.md)
+      .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
+      .background(Palette.card, in: page)
+      .overlay { page.strokeBorder(Palette.border, lineWidth: 0.5) }
+      .accessibilityHidden(true)
+      Text(title)
+        .font(.inter(13.5, .medium, relativeTo: .footnote))
+        .foregroundStyle(Palette.foreground)
+        .lineLimit(2)
+        .multilineTextAlignment(.leading)
+    }
+    .accessibilityHidden(decorative)
+  }
+}

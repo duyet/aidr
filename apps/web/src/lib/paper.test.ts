@@ -7,6 +7,7 @@ import {
   paperListDate,
   paperWindow,
   parsePaperExplainer,
+  readableAbstract,
   unsourcedNumbers,
 } from "./paper";
 
@@ -138,5 +139,25 @@ describe("explainer gate", () => {
 
   it("keeps abstract in English copy", () => {
     expect(parsePaperExplainer(EN, "en", SOURCE).ok).toBe(true);
+  });
+});
+
+describe("readableAbstract", () => {
+  const sentence =
+    "We train a tiny model that routes each token before the decoder runs.";
+
+  it("keeps a sentence and collapses whitespace", () => {
+    expect(readableAbstract(`  ${sentence}\nMore follows.`)).toBe(
+      `${sentence} More follows.`
+    );
+  });
+
+  it("hides a stub, a fragment, and an empty value", () => {
+    expect(readableAbstract("abs")).toBeNull();
+    expect(readableAbstract("Not ready yet")).toBeNull();
+    expect(readableAbstract("No.")).toBeNull();
+    expect(readableAbstract("")).toBeNull();
+    expect(readableAbstract(null)).toBeNull();
+    expect(readableAbstract(undefined)).toBeNull();
   });
 });

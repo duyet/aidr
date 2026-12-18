@@ -269,6 +269,7 @@ const pick: PaperOfDay = {
   related_news: [],
   models: [],
   lead_figure: { en: null, vi: null },
+  abstract: "",
 };
 
 describe("English and Vietnamese", () => {
@@ -362,5 +363,55 @@ describe("English and Vietnamese", () => {
     expect(
       container.querySelector('a[href="https://arxiv.org/abs/2612.11844"]')
     ).not.toBeNull();
+  });
+
+  it("shows the paper's own abstract in English and hides a fragment", () => {
+    const sentence =
+      "We train a tiny model that routes each token before the decoder runs.";
+    const tldr = "An AI one-liner that must not be labeled the abstract.";
+    const shown = render(
+      <PaperDetail
+        pick={{
+          ...pick,
+          abstract: `  ${sentence}  `,
+          explainer_vi: {
+            tldr,
+            problem: "P",
+            idea: "I",
+            steps: ["S1", "S2"],
+            result: "R",
+            limits: "L",
+          },
+        }}
+        card={null}
+        lang="vi"
+      />
+    );
+    const section = shown.container.querySelector("[data-paper-abstract]");
+    expect(section?.querySelector("h2")?.textContent).toBe("Abstract");
+    expect(section?.textContent).toContain(sentence);
+    expect(section?.textContent).not.toContain(tldr);
+    cleanup();
+
+    const hidden = render(
+      <PaperDetail
+        pick={{
+          ...pick,
+          abstract: "abs",
+          explainer_en: {
+            tldr,
+            problem: "P",
+            idea: "I",
+            steps: ["S1", "S2"],
+            result: "R",
+            limits: "L",
+          },
+        }}
+        card={null}
+        lang="en"
+      />
+    );
+    expect(hidden.container.querySelector("[data-paper-abstract]")).toBeNull();
+    expect(hidden.container.textContent).toContain(tldr);
   });
 });

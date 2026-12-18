@@ -2,8 +2,8 @@ import AIDRKit
 import SwiftUI
 
 /// The buttons under a paper's title. An arXiv paper opens in the in-app PDF
-/// reader, with its abstract page in the browser beside it. Any other paper
-/// has no PDF address we can know, so its one button opens its own page.
+/// reader, with Abstract beside it (that English word in every language). Any
+/// other paper has no PDF address we can know, so its one button opens its page.
 struct PaperActions<Extra: View>: View {
   let paperURL: URL?
   let pdfURL: URL?
@@ -46,7 +46,7 @@ struct PaperActions<Extra: View>: View {
             didRead()
             openURL(paperURL)
           } label: {
-            Label(lang.pick("Trang tóm tắt", "Abstract page"), systemImage: "arrow.up.right")
+            Label("Abstract", systemImage: "arrow.up.right")
           }
           .buttonStyle(QuietButtonStyle())
           .accessibilityHint(lang.pick("Mở trong trình duyệt", "Opens in the browser"))
