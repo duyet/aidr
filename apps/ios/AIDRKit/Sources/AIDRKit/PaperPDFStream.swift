@@ -41,6 +41,9 @@ extension PaperPDFLoader {
     let (notes, continuation) = AsyncThrowingStream<Void, Error>.makeStream()
     let pull = PDFPull(cap: cap, store: store, continuation: continuation)
     let task = session.dataTask(with: request)
+    // The session has no delegate of its own; this task's pull receives its
+    // data and completion. Without it the stream never yields or finishes.
+    task.delegate = pull
     pull.attach(task)
     continuation.onTermination = { @Sendable _ in task.cancel() }
     task.resume()
@@ -227,6 +230,7 @@ private final class PDFPull: NSObject, URLSessionDataDelegate, @unchecked Sendab
     let (notes, continuation) = AsyncThrowingStream<Void, Error>.makeStream()
     let pull = PDFPull(cap: cap, store: nil, continuation: continuation)
     let task = session.dataTask(with: request)
+    task.delegate = pull
     pull.attach(task)
     continuation.onTermination = { @Sendable _ in task.cancel() }
     task.resume()
