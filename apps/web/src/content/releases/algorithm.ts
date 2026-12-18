@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-18",
+    text: {
+      en: "The models list now treats (Reasoning), (Non-reasoning) and fallback notes such as (High, Default Fallback) as settings of one model, not as separate models. Rows already stored are grouped the same way, and ingest no longer adds them again under those names. Names such as (Pro), (Preview) or (64K Context) stay separate.",
+      vi: "Danh sách model giờ coi (Reasoning), (Non-reasoning) và các ghi chú fallback như (High, Default Fallback) là thiết lập của cùng một model, không phải các model riêng. Các dòng đã lưu cũng được gom theo cách này, và bước thu thập không thêm lại chúng dưới những tên đó. Các tên như (Pro), (Preview) hay (64K Context) vẫn được tách riêng.",
+    },
+  },
+  {
     date: "2026-12-17",
     text: {
       en: "A content review set to apply now writes each accepted summary fix after the model stops, when the model proposed it and did not apply it. The daily cap of 10 still holds. A fix is still written only while the text is the one it replaces.",

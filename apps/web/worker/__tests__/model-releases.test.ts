@@ -216,6 +216,15 @@ describe("model release facts", () => {
     ["Qwen4-72B", "Qwen4"],
     ["Qwen3-Max", "Qwen3-Max"],
     ["GPT-6.3 Astra (Pro)", "GPT-6.3 Astra (Pro)"],
+    ["MiniCPM5-1B (Reasoning)", "MiniCPM5"],
+    ["GPT-6.1 Terra (Non-reasoning)", "GPT-6.1 Terra"],
+    ["Claude Opus 5.5 (High, Default Fallback)", "Claude Opus 5.5"],
+    ["Claude Fable 5 (Max, Opus 4.8 Fallback)", "Claude Fable 5"],
+    ["Claude Sonnet 4.6 (Non-reasoning, Low)", "Claude Sonnet 4.6"],
+    ["Gemini 2.5 Flash Preview (Sep '25) (Non-reasoning)", "Gemini 2.5 Flash"],
+    ["Beam 2.0 (Pre-RL Checkpoint)", "Beam 2.0 (Pre-RL Checkpoint)"],
+    ["Nemotron (Q4_K_M) (64K Context)", "Nemotron (Q4_K_M) (64K Context)"],
+    ["GPT-6 Sol (Daybreak Blue, max)", "GPT-6 Sol (Daybreak Blue, max)"],
   ])("puts %s in the %s family", (name, family) => {
     expect(modelFamily(name)).toBe(family);
   });
