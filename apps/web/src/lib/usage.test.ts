@@ -363,7 +363,9 @@ describe("recordRequestUsage", () => {
         }),
         new Response(null, { status: 304 })
       );
-      expect(USAGE.writeDataPoint.mock.calls.map((call) => call[0].blobs)).toEqual([
+      expect(
+        USAGE.writeDataPoint.mock.calls.map((call) => call[0].blobs)
+      ).toEqual([
         ["api", "/api/models", "", "ios-app", "0.1.48+628", "n"],
         ["api", "/api/paper-thumb/:id", "", "ios-app", "0.1.48+628", "d"],
       ]);

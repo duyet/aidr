@@ -37,8 +37,8 @@ import {
   cachedLocaleResponse,
   cachedSsrResponse,
 } from "./lib/edge-cache";
-import { edgeLangRedirect } from "./lib/edge-lang-redirect";
 import { STORY_SSR_PATH } from "./lib/edge-cache-routes";
+import { edgeLangRedirect } from "./lib/edge-lang-redirect";
 import {
   isEditionDocumentPath,
   isEditionPath,
