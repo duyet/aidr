@@ -1,0 +1,86 @@
+[
+  {
+    "id": "w0",
+    "text": "This",
+    "start": 0,
+    "end": 0.197
+  },
+  {
+    "id": "w1",
+    "text": "is",
+    "start": 0.255,
+    "end": 0.325
+  },
+  {
+    "id": "w2",
+    "text": "AI",
+    "start": 0.383,
+    "end": 0.592
+  },
+  {
+    "id": "w3",
+    "text": "DR",
+    "start": 0.662,
+    "end": 0.964
+  },
+  {
+    "id": "w4",
+    "text": "for",
+    "start": 1.045,
+    "end": 1.149
+  },
+  {
+    "id": "w5",
+    "text": "iPhone.",
+    "start": 1.219,
+    "end": 1.649
+  },
+  {
+    "id": "w6",
+    "text": "It",
+    "start": 1.672,
+    "end": 1.776
+  },
+  {
+    "id": "w7",
+    "text": "reads",
+    "start": 1.892,
+    "end": 2.159
+  },
+  {
+    "id": "w8",
+    "text": "them",
+    "start": 2.206,
+    "end": 2.345
+  },
+  {
+    "id": "w9",
+    "text": "all,",
+    "start": 2.392,
+    "end": 2.647
+  },
+  {
+    "id": "w10",
+    "text": "and",
+    "start": 2.67,
+    "end": 2.786
+  },
+  {
+    "id": "w11",
+    "text": "gives",
+    "start": 2.844,
+    "end": 3.007
+  },
+  {
+    "id": "w12",
+    "text": "you",
+    "start": 3.042,
+    "end": 3.123
+  },
+  {
+    "id": "w13",
+    "text": "fifteen.",
+    "start": 3.193,
+    "end": 4.04
+  }
+]

@@ -1,0 +1,74 @@
+[
+  {
+    "id": "w0",
+    "text": "Tap",
+    "start": 0,
+    "end": 0.244
+  },
+  {
+    "id": "w1",
+    "text": "a",
+    "start": 0.29,
+    "end": 0.313
+  },
+  {
+    "id": "w2",
+    "text": "story",
+    "start": 0.36,
+    "end": 0.604
+  },
+  {
+    "id": "w3",
+    "text": "to",
+    "start": 0.639,
+    "end": 0.685
+  },
+  {
+    "id": "w4",
+    "text": "read",
+    "start": 0.731,
+    "end": 0.882
+  },
+  {
+    "id": "w5",
+    "text": "it.",
+    "start": 0.906,
+    "end": 0.998
+  },
+  {
+    "id": "w6",
+    "text": "Pull",
+    "start": 1.045,
+    "end": 1.219
+  },
+  {
+    "id": "w7",
+    "text": "up",
+    "start": 1.265,
+    "end": 1.335
+  },
+  {
+    "id": "w8",
+    "text": "for",
+    "start": 1.37,
+    "end": 1.451
+  },
+  {
+    "id": "w9",
+    "text": "the",
+    "start": 1.498,
+    "end": 1.567
+  },
+  {
+    "id": "w10",
+    "text": "next",
+    "start": 1.614,
+    "end": 1.823
+  },
+  {
+    "id": "w11",
+    "text": "one.",
+    "start": 1.892,
+    "end": 2.368
+  }
+]

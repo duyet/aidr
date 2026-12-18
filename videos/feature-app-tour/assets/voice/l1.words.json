@@ -1,0 +1,44 @@
+[
+  {
+    "id": "w0",
+    "text": "A",
+    "start": 0,
+    "end": 0.081
+  },
+  {
+    "id": "w1",
+    "text": "hundred",
+    "start": 0.139,
+    "end": 0.348
+  },
+  {
+    "id": "w2",
+    "text": "and",
+    "start": 0.372,
+    "end": 0.441
+  },
+  {
+    "id": "w3",
+    "text": "twenty-eight",
+    "start": 0.464,
+    "end": 0.836
+  },
+  {
+    "id": "w4",
+    "text": "AI",
+    "start": 0.882,
+    "end": 1.126
+  },
+  {
+    "id": "w5",
+    "text": "stories",
+    "start": 1.196,
+    "end": 1.498
+  },
+  {
+    "id": "w6",
+    "text": "today.",
+    "start": 1.533,
+    "end": 2.183
+  }
+]
