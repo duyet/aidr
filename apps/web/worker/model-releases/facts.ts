@@ -83,8 +83,9 @@ export function statedDescription(value: unknown): string | null {
   if (text.length <= DESCRIPTION_MAX) return text;
   const cut = text.slice(0, DESCRIPTION_MAX + 1);
   const space = cut.lastIndexOf(" ");
-  const clipped = (space > 160 ? cut.slice(0, space) : text.slice(0, DESCRIPTION_MAX))
-    .replace(/[.,;: ]+$/, "");
+  const clipped = (
+    space > 160 ? cut.slice(0, space) : text.slice(0, DESCRIPTION_MAX)
+  ).replace(/[.,;: ]+$/, "");
   return clipped.length >= 12 ? clipped : null;
 }
 

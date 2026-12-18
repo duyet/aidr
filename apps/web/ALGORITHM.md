@@ -2755,17 +2755,17 @@ There is no LLM call: every spec is a field the API returned, and a spec the
 API does not give stays null. The adapters attach a `modelRelease` facts
 object to the item they already emit, so the feed costs no fetch.
 
-| field                               | Hugging Face                                                                 | OpenRouter                                  |
-| ----------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------- |
-| `released_at`                       | `createdAt`                                                                  | `created`                                   |
-| `license`                           | `cardData.license` (`license_name` when `other`), else the `license:` tag    | none                                        |
-| `params`                            | `safetensors.total` (every tensor, so `Qwen4-35B-A3B` reads 57B)             | none                                        |
-| `context_tokens`                    | none (filled from `config.json`, see "Context window and price")             | `context_length`                            |
-| `price_in_per_m`, `price_out_per_m` | none                                                                         | `pricing.prompt`, `pricing.completion` x 1M |
-| `task`                              | `pipeline_tag`                                                               | `architecture.modality`                     |
-| `description`                       | none                                                                         | `description`, clipped to 240 characters    |
+| field                               | Hugging Face                                                                 | OpenRouter                                     |
+| ----------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------- |
+| `released_at`                       | `createdAt`                                                                  | `created`                                      |
+| `license`                           | `cardData.license` (`license_name` when `other`), else the `license:` tag    | none                                           |
+| `params`                            | `safetensors.total` (every tensor, so `Qwen4-35B-A3B` reads 57B)             | none                                           |
+| `context_tokens`                    | none (filled from `config.json`, see "Context window and price")             | `context_length`                               |
+| `price_in_per_m`, `price_out_per_m` | none                                                                         | `pricing.prompt`, `pricing.completion` x 1M    |
+| `task`                              | `pipeline_tag`                                                               | `architecture.modality`                        |
+| `description`                       | none                                                                         | `description`, clipped to 240 characters       |
 | `reasoning`                         | none                                                                         | a level in a settings suffix, such as `(High)` |
-| `benchmarks`                        | `cardData["model-index"]` results, only registry benchmarks (see Benchmarks) | none                                        |
+| `benchmarks`                        | `cardData["model-index"]` results, only registry benchmarks (see Benchmarks) | none                                           |
 
 `expand[]` on the Hugging Face list API replaces the default field set, so
 `HF_MODEL_EXPAND` names every field the two HF adapters read, `likes`,

@@ -31,9 +31,9 @@ import {
 import { labId, modelIdentity } from "../../worker/model-releases/lines.js";
 import { LAB_NAMES, modelOrgLogo } from "../../worker/model-releases/logos.js";
 import { archiveDateOfSec, dayBoundsSec } from "./day-archive";
-import { labColor } from "./lab-colors";
 import type { DbReader } from "./db";
 import { localizedTitle } from "./display-title";
+import { labColor } from "./lab-colors";
 import {
   type BenchmarkCatalog,
   benchmarkCatalog,
