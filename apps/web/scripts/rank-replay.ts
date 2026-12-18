@@ -55,7 +55,7 @@ import { findSourceSpec } from "../worker/sources/catalog";
 import { deriveFacets } from "../worker/tag-facets";
 import { cf, D1_DATABASE_ID, d1ResultRows, wranglerSelect } from "./cf-d1";
 
-const ACCOUNT_ID = "7df185a18b98382c3240fa7ac4a37075";
+const ACCOUNT_ID = "18bb51bef63a88086717388ed7f3008e";
 
 function admissionFloor(sourceId: string): number {
   const floor = findSourceSpec(sourceId)?.config.popularMinPoints;

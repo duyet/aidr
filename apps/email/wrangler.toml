@@ -7,7 +7,7 @@
 # submit@aidr.today → Send to a Worker → aidr-email.
 # See docs/decisions/email-contributions.md.
 name = "aidr-email"
-account_id = "7df185a18b98382c3240fa7ac4a37075"
+account_id = "18bb51bef63a88086717388ed7f3008e"
 main = "src/index.ts"
 compatibility_date = "2026-05-14"
 compatibility_flags = ["nodejs_compat"]
@@ -18,8 +18,8 @@ preview_urls = false
 # live in apps/web/migrations.
 [[d1_databases]]
 binding = "DB"
-database_name = "aidr"
-database_id = "0c8f3efe-0427-4268-8d9f-bb1a4bcbe427"
+database_name = "aidr-next"
+database_id = "15bbc406-13ed-4c0d-94f8-1fef4d01f51b"
 
 [observability]
 enabled = true

@@ -33,7 +33,7 @@ import {
 import { benchEnv, stubDb } from "./bench-env";
 import { cf, D1_DATABASE_ID, d1ResultRows } from "./cf-d1";
 
-process.env.CLOUDFLARE_ACCOUNT_ID ??= "7df185a18b98382c3240fa7ac4a37075";
+process.env.CLOUDFLARE_ACCOUNT_ID ??= "18bb51bef63a88086717388ed7f3008e";
 
 const apply = process.argv.includes("--apply");
 const limitArg = process.argv.indexOf("--limit");

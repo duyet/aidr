@@ -50,7 +50,7 @@ import {
 import type { Env } from "../worker/types";
 import { cf, D1_DATABASE_ID, d1ResultRows } from "./cf-d1";
 
-const ACCOUNT_ID = "7df185a18b98382c3240fa7ac4a37075";
+const ACCOUNT_ID = "18bb51bef63a88086717388ed7f3008e";
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_GOLD = path.join(here, "fixtures/rank-kinds/gold.json");
