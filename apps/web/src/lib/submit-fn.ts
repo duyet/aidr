@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireClerkUser } from "./clerk-auth-fn";
+import { resolveContributionOrigin } from "../../worker/contribution-origin.js";
 
 export type SubmitVia = "web" | "agent";
 
@@ -61,6 +62,10 @@ export const submitStory = createServerFn({ method: "POST" })
     const ip = getRequest().cf
       ? (getRequest().headers.get("CF-Connecting-IP") ?? null)
       : null;
+    const source = resolveContributionOrigin({
+      channel: "http",
+      claimed: data.via === "agent" ? "agent" : "web",
+    });
     const result = await submitStoryToDb(db, {
       url: data.url,
       title: data.title,
@@ -68,6 +73,8 @@ export const submitStory = createServerFn({ method: "POST" })
       userId,
       userName,
       ip: ip ?? undefined,
+      origin: source.origin,
+      originDetail: source.detail,
     });
     if (!result.ok) throw new Error(result.error);
     return { id: result.id };

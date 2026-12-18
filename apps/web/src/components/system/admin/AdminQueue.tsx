@@ -124,6 +124,7 @@ export function AdminQueue({
                   <tr className="border-b border-border text-left text-muted-foreground">
                     <th className="py-1 pr-2 font-normal">title</th>
                     <th className="py-1 pr-2 font-normal">url</th>
+                    <th className="py-1 pr-2 font-normal">from</th>
                     <th className="py-1 pr-2 font-normal">user</th>
                     <th className="py-1 pr-2 font-normal text-right">rating</th>
                     <th className="py-1 pr-2 font-normal">actions</th>
@@ -149,6 +150,12 @@ export function AdminQueue({
                         >
                           {row.url}
                         </a>
+                      </td>
+                      <td
+                        className="py-1 pr-2 font-mono"
+                        title={row.origin_detail ?? undefined}
+                      >
+                        {row.origin || "—"}
                       </td>
                       <td className="py-1 pr-2">{row.user_name ?? "—"}</td>
                       <td className="py-1 pr-2 text-right tabular-nums">

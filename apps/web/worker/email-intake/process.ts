@@ -1,4 +1,8 @@
 import { truncateUtf16 } from "../../src/lib/truncate.js";
+import {
+  emailDomain,
+  resolveContributionOrigin,
+} from "../contribution-origin.js";
 import { nn } from "../d1-bind.js";
 import { MAX_NOTE_LENGTH, submitStory } from "../submissions.js";
 import { submitSuggestion } from "../suggestions.js";
@@ -107,12 +111,19 @@ async function decide(env: Env, row: InboundRow): Promise<Outcome> {
   });
 
   if (intent.kind === "submission") {
+    const source = resolveContributionOrigin({
+      channel: "email",
+      forwarded: row.is_forward === 1,
+      fromDomain: emailDomain(row.sender_email),
+    });
     const result = await submitStory(db, {
       url: intent.url,
       title: intent.title.length >= 5 ? truncateUtf16(intent.title, 300) : "",
       note: truncateUtf16(intent.note, MAX_NOTE_LENGTH) || undefined,
       userId: row.user_id,
       userName,
+      origin: source.origin,
+      originDetail: source.detail,
     });
     return result.ok
       ? {

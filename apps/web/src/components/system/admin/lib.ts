@@ -78,6 +78,8 @@ export interface QueueSubmission {
   rating: number | null;
   created_at: number;
   review_attempts: number;
+  origin?: string | null;
+  origin_detail?: string | null;
 }
 
 export interface AuditRow {

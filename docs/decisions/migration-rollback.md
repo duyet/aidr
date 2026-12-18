@@ -1184,6 +1184,23 @@ manual `DELETE` or `UPDATE`):
   That can also remove a later ingest row that happens to match. Prefer leaving
   the rows: they are the real comment threads.
 
+## 0114_submission_origin.sql
+
+- Change: adds `submissions.origin` (`TEXT NOT NULL DEFAULT ''`), nullable
+  `origin_detail` and `idx_submissions_origin`. Each suggestion records the
+  surface it came from as a dotted path (`ios.share`, `web`, `email.forward`),
+  and the server-written detail (client, version, mailbox, from domain) as
+  JSON.
+- Risk: additive. An old Worker ignores the columns and the default keeps
+  every insert valid. The index is only a lookup. The admin queue reads both
+  columns, so it shows `—` for rows written before the migration.
+- Rollback: roll the Worker back, then
+  `DROP INDEX IF EXISTS idx_submissions_origin;`,
+  `ALTER TABLE submissions DROP COLUMN origin_detail;` and
+  `ALTER TABLE submissions DROP COLUMN origin;`.
+  Suggestions already stored stay; dropping the columns forgets where they
+  came from.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel
