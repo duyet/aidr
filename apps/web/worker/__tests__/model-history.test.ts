@@ -172,6 +172,15 @@ describe("isFlagship", () => {
 });
 
 describe("modelIdentity", () => {
+  it("keeps a plus model apart from its base and equal to its catalog slug", () => {
+    expect(modelIdentity("Cohere", "Command A+")).not.toBe(
+      modelIdentity("Cohere", "Command A")
+    );
+    expect(modelIdentity("Cohere", "Command A+")).toBe(
+      modelIdentity("cohere", "command-a-plus")
+    );
+  });
+
   it("is one id for the same model named by Epoch and by Hugging Face", () => {
     expect(modelIdentity("Meta AI", "Llama 3.1-405B")).toBe(
       modelIdentity("meta-llama", "Llama-3.1-405B")

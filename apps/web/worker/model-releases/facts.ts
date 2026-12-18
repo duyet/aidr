@@ -279,12 +279,20 @@ export function openRouterReleaseFacts(
   };
 }
 
+/** A rolling alias (`minimax-latest`) or a router (`arena-auto`, and all of
+ *  AnyRouter's `anyrouter/` and `openrouter/` ids), not a model of its own. */
+const ALIAS_OR_ROUTER_ID =
+  /^(?:anyrouter|openrouter)\/|[-/]latest$|[-/]auto(?:-|$)/;
+
 /** Facts for one AnyRouter catalog entry. The body matches OpenRouter's.
  *  A Hugging Face repo keeps that key. Anything else is `anyrouter:<id>`,
- *  so a model only AnyRouter lists is still one row. */
+ *  so a model only AnyRouter lists is still one row. Null for an alias or a
+ *  router. */
 export function anyRouterReleaseFacts(
   entry: Record<string, unknown>
 ): ModelReleaseFacts | null {
+  if (entry.alias === true || ALIAS_OR_ROUTER_ID.test(str(entry.id)))
+    return null;
   const facts = openRouterReleaseFacts(entry);
   if (!facts) return null;
   if (facts.key.startsWith("hf:")) return facts;

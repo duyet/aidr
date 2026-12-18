@@ -104,10 +104,15 @@ export function statedParams(name: string): number | null {
 
 /** One model's identity across sources: its lab and its name with only
  *  letters and digits, so `Llama 3.1-405B` by `Meta AI` and
- *  `Llama-3.1-405B` by `meta-llama` are one model. */
+ *  `Llama-3.1-405B` by `meta-llama` are one model. A `+` reads as `plus`:
+ *  `Command A+` is `command-a-plus`, not `Command A`. */
 export function modelIdentity(org: string, name: string): string {
   const base = stripSettingSuffix(name);
-  return `${labId(org)}/${base.toLowerCase().replace(/[^a-z0-9]+/g, "")}`;
+  const squashed = base
+    .toLowerCase()
+    .replace(/\+/g, "plus")
+    .replace(/[^a-z0-9]+/g, "");
+  return `${labId(org)}/${squashed}`;
 }
 
 export interface FlagshipInput {
