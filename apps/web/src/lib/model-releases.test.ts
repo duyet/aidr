@@ -454,6 +454,31 @@ describe("getModelReleases", () => {
     ]);
   });
 
+  it("lists one model across reasoning and fallback settings", async () => {
+    const { raw, db } = database();
+    const names = [
+      "Claude Opus 5.5",
+      "Claude Opus 5.5 (High, Default Fallback)",
+      "Claude Opus 5.5 (Low, Default Fallback)",
+      "Claude Opus 5.5 (Non-reasoning)",
+    ];
+    for (const [i, name] of names.entries()) {
+      release(raw, `aa:anthropic/opus-${i}`, {
+        name,
+        family: name,
+        org: "Anthropic",
+        released_at: NOW_SEC - i * 24 * HOUR,
+      });
+    }
+    const { releases } = await getModelReleases(db, {
+      lang: "en",
+      nowMs: NOW_SEC * 1000,
+    });
+    expect(releases.map((r) => r.family)).toEqual(["Claude Opus 5.5"]);
+    expect(releases[0]?.released_at).toBe(NOW_SEC - 3 * 24 * HOUR);
+    expect(releases[0]?.models.map((m) => m.name)).toEqual(["Claude Opus 5.5"]);
+  });
+
   it("keeps rows outside the window out", async () => {
     const { raw, db } = database();
     release(raw, "old", { released_at: NOW_SEC - 20 * 24 * HOUR });

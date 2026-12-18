@@ -300,13 +300,21 @@ export function anyRouterReleaseFacts(
 const FAMILY_STOP =
   /^(?:\d+(?:\.\d+)?[bmkt]|a\d+(?:\.\d+)?b|e\d+b|\d+x\d+(?:\.\d+)?b|instruct|base|chat|it|thinking|reasoning|preview|exp|experimental)$/i;
 
+/** A reasoning effort, the reasoning mode, or what a run falls back to. */
+const SETTING_WORD =
+  "(?:high|low|medium|min|minimal|max|xhigh|x-high|none|persistent|(?:non-)?reasoning|[^(),]*\\bfallback)";
+
 /**
- * A trailing parenthesis that is a reasoning effort or a listing setting,
- * not a different model. `(Pro)` and `(Flash)` stay: they name a model.
- * `Qwen3-Max` stays too: `Max` there is the product, not `(Max)`.
+ * A trailing parenthesis that holds only reasoning or listing settings
+ * (`(High, Default Fallback)`), so not a different model. `(Pro)` and
+ * `(Flash)` stay: they name a model. So does a parenthesis that mixes in
+ * anything else (`(Daybreak Blue, max)`). `Qwen3-Max` stays too: `Max` there
+ * is the product, not `(Max)`.
  */
-const SETTING_SUFFIX =
-  /\s*\((?:high|low|medium|min|minimal|max|xhigh|x-high|none|persistent)\)\s*$/i;
+const SETTING_SUFFIX = new RegExp(
+  `\\s*\\(${SETTING_WORD}(?:\\s*,\\s*${SETTING_WORD})*\\)\\s*$`,
+  "i"
+);
 
 /** `GPT-6.3 Astra (High)` and `(Low)` are `GPT-6.3 Astra`. A size is kept. */
 export function stripSettingSuffix(name: string): string {
