@@ -25,7 +25,9 @@ struct StoryScreen: View {
   static func pages(_ list: [String], opening id: String) -> [String] {
     var seen = Set<String>()
     let unique = list.filter { seen.insert($0).inserted }
-    return unique.contains(id) ? unique : [id]
+    // Opening a story outside the list keeps the list after it, or every
+    // other read-next story would be unreachable.
+    return unique.contains(id) ? unique : [id] + unique
   }
 
   private var focus: String { shownID ?? parked }
@@ -46,7 +48,8 @@ struct StoryScreen: View {
           .offset(y: rising == nil ? 0 : -height)
           .accessibilityHidden(rising != nil)
         if let rising {
-          StoryPage(id: rising, lang: lang, isCurrent: true, chrome: chrome, openNext: openNext)
+          StoryPage(
+            id: rising, lang: lang, isCurrent: true, countsAsOpen: false, chrome: chrome, openNext: openNext)
             .frame(width: geo.size.width, height: height)
             .transition(.move(edge: .bottom))
         }
@@ -211,6 +214,9 @@ private struct StoryPage: View {
   let id: String
   let lang: Lang
   let isCurrent: Bool
+  /// The rising page loads as current, but the pager's page is the one that
+  /// counts as opened: marking here too would count the open twice.
+  let countsAsOpen: Bool
   let chrome: StoryChrome
   let openNext: @MainActor (String, [String]) -> Void
 
@@ -219,13 +225,14 @@ private struct StoryPage: View {
   @Environment(\.storySurface) private var surface
 
   init(
-    id: String, lang: Lang, isCurrent: Bool, chrome: StoryChrome,
+    id: String, lang: Lang, isCurrent: Bool, countsAsOpen: Bool = true, chrome: StoryChrome,
     openNext: @escaping @MainActor (String, [String]) -> Void
   ) {
     self.openNext = openNext
     self.id = id
     self.lang = lang
     self.isCurrent = isCurrent
+    self.countsAsOpen = countsAsOpen
     self.chrome = chrome
     _store = State(initialValue: StoryStore(id: id))
   }
@@ -234,7 +241,7 @@ private struct StoryPage: View {
     content
       .task { await store.load() }
       .onChange(of: isCurrent, initial: true) { _, current in
-        if current {
+        if current, countsAsOpen {
           ReadingMarks.shared.markRead(id)
           track(.storyOpen(surface))
         }
@@ -392,8 +399,7 @@ private struct StoryContent: View {
       if scroll.dragging != dragging { scroll.dragging = dragging }
       if isCurrent, new == .idle { ContinueMarks.shared.record(item.id, step: readCursor.step) }
       if old == .interacting, new != .interacting, isCurrent, !openedNext, StoryPull.opens(scroll.endPull) {
-        openedNext = true
-        openReadNext()
+        openedNext = openReadNext()
       }
     }
     .onDisappear {
@@ -461,9 +467,12 @@ private struct StoryContent: View {
     withTransaction(transaction) { showingMedia = true }
   }
 
-  private func openReadNext() {
-    guard let next = readNext.first else { return }
+  /// True when a page was actually opened, so a pull with nothing to open does
+  /// not latch `openedNext` and stop every later pull.
+  @discardableResult private func openReadNext() -> Bool {
+    guard let next = readNext.first else { return false }
     openNext(next, appState.storyIDs.contains(next) ? appState.storyIDs : readNext)
+    return true
   }
 
   // MARK: Hero
