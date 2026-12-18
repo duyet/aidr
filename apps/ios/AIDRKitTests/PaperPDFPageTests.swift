@@ -24,7 +24,7 @@ struct PaperPDFPageTests {
 
   private func events(_ loader: PaperPDFLoader, _ url: URL, limit: Int? = nil) async throws -> [PaperPDFEvent] {
     var out: [PaperPDFEvent] = []
-    for try await event in loader.read(url, limit: limit) { out.append(event) }
+    for try await event in await loader.read(url, limit: limit) { out.append(event) }
     return out
   }
 
@@ -113,7 +113,7 @@ struct PaperPDFPageTests {
     let url = URL(string: "https://\(host)/pdf/hang")!
     let task = Task {
       var out: [PaperPDFEvent] = []
-      for try await event in loader.read(url) { out.append(event) }
+      for try await event in await loader.read(url) { out.append(event) }
       return out
     }
     defer {
@@ -135,7 +135,7 @@ struct PaperPDFPageTests {
     let loader = PaperPDFLoader(session: SplitPDF.session())
     let seen = OSAllocatedUnfairLock(initialState: [PaperPDFPageDocument]())
     let task = Task {
-      for try await event in loader.read(URL(string: "https://\(host)/pdf/lin")!) {
+      for try await event in await loader.read(URL(string: "https://\(host)/pdf/lin")!) {
         if case .opened(let doc) = event { seen.withLock { $0.append(doc) } }
       }
     }
@@ -164,7 +164,7 @@ struct PaperPDFPageTests {
     let loader = PaperPDFLoader(session: SplitPDF.session())
     let seen = OSAllocatedUnfairLock(initialState: [PaperPDFPageDocument]())
     let task = Task {
-      for try await event in loader.read(URL(string: "https://\(host)/pdf/classic")!) {
+      for try await event in await loader.read(URL(string: "https://\(host)/pdf/classic")!) {
         if case .opened(let doc) = event { seen.withLock { $0.append(doc) } }
       }
     }
