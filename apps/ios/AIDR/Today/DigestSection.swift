@@ -119,6 +119,7 @@ private struct DigestLink<Row: View>: View {
 
   @Environment(\.storyOpener) private var opener
   @Environment(AppState.self) private var appState
+  @State private var pressBegan: Date?
 
   private func open() {
     switch row.target(day: day) {
@@ -132,11 +133,14 @@ private struct DigestLink<Row: View>: View {
 
   var body: some View {
     Button {
+      let held = pressBegan.map { Date().timeIntervalSince($0) } ?? 0
+      pressBegan = nil
+      guard RowActivation.opens(held: held) else { return }
       open()
     } label: {
       label.contentShape(Rectangle())
     }
-    .buttonStyle(PressableRowStyle())
+    .buttonStyle(MenuRowStyle(began: $pressBegan))
     .modifier(ZoomSource(id: zoomSource ? (row.itemId ?? "digest-\(row.rank)") : nil))
     .storyPeek(id: row.itemId.flatMap { $0.isEmpty ? nil : $0 }, lang: lang, title: row.text, thumbURL: thumb,
       open: { open() })

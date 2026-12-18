@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.54](https://github.com/duyet/aidr/compare/ios-v0.1.53...ios-v0.1.54) (2026-12-18)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** a long press on the lead row keeps the menu ([b2eb661](https://github.com/duyet/aidr/commit/b2eb6615c244fad42ab916e4c321921f876a832d))
+
 ## [0.1.53](https://github.com/duyet/aidr/compare/ios-v0.1.52...ios-v0.1.53) (2026-12-18)
 
 
