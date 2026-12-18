@@ -58,7 +58,8 @@ final class PaperPDFModel {
     picture = nil
     let focusBox = focusBox
     do {
-      for try await event in loader.read(url, focus: { focusBox.withLock { $0 } }) {
+      let pages = await loader.read(url, focus: { focusBox.withLock { $0 } })
+      for try await event in pages {
         if ticket != self.ticket { return }
         switch event {
         case .progress(let value):
