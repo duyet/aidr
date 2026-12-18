@@ -99,6 +99,31 @@ describe("unseenModels", () => {
   });
 });
 
+describe("unseenModels with a plus model", () => {
+  it("discovers Command A+ when only Command A is stored", () => {
+    const now = 1_800_000_000;
+    const plus = facts({
+      key: "anyrouter:cohere/command-a-plus",
+      name: "Command A+",
+      org: "cohere",
+      releasedAt: now - 86_400,
+    });
+    expect(
+      unseenModels(
+        [plus],
+        [
+          {
+            key: "openrouter:cohere/command-a",
+            org: "Cohere",
+            name: "Command A",
+          },
+        ],
+        now
+      )
+    ).toEqual([plus]);
+  });
+});
+
 describe("catalog facts", () => {
   const entry = {
     id: "openai/gpt-6.3-astra",
@@ -116,5 +141,16 @@ describe("catalog facts", () => {
       "anyrouter:openai/gpt-6.3-astra"
     );
     expect(anyRouterReleaseFacts(entry)?.name).toBe("GPT-6.3 Astra");
+  });
+
+  it.each([
+    ["minimax/minimax-latest", true],
+    ["openai/codex-mini-latest", undefined],
+    ["vendor/newest", true],
+    ["arena/arena-auto", null],
+    ["anyrouter/coding", undefined],
+    ["openrouter/fusion", undefined],
+  ])("reads no release from the alias or router %s", (id, alias) => {
+    expect(anyRouterReleaseFacts({ ...entry, id, alias })).toBeNull();
   });
 });
