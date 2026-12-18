@@ -192,7 +192,10 @@ jobs:
   ui:
     needs: build
     # A red unit test fails the build job but must not skip the journey.
-    if: ${{ !cancelled() && needs.build.outputs.built == 'success' && needs.build.outputs.ui == 'true' }}
+    # The journey runs on demand: on a push the macOS runner pool is too small
+    # for the unit build, the archive and three shards at once, and queued
+    # shards were cancelled. Run `gh workflow run ios.yml --ref master` for it.
+    if: ${{ !cancelled() && needs.build.outputs.built == 'success' && needs.build.outputs.ui == 'true' && github.event_name == 'workflow_dispatch' }}
     runs-on: macos-26
     # A shard the runner queue cancels (macOS capacity) is not a test failure.
     # A real failure still turns the run red in the report job below.
@@ -537,7 +540,9 @@ jobs:
   # The only launch of the Release configuration: it proves the Debug-only
   # hooks are compiled out, which the Debug jobs above cannot.
   release-smoke:
-    if: ${{ inputs.upload_only != 'true' && !inputs.release_tag }}
+    # On demand for the same reason as the UI journey: a push keeps build and
+    # archive, which is what a red run was actually about.
+    if: ${{ inputs.upload_only != 'true' && !inputs.release_tag && github.event_name == 'workflow_dispatch' }}
     runs-on: macos-26
     timeout-minutes: 40
     env:
