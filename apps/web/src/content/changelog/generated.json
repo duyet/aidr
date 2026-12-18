@@ -1,5 +1,42 @@
 [
   {
+    "id": "ios-0.1.49",
+    "date": "2026-12-18",
+    "product": "ios",
+    "version": "0.1.49",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Suggest a link from the share sheet."
+      },
+      {
+        "stage": "fixed",
+        "en": "Accept a story whose two headlines match."
+      },
+      {
+        "stage": "fixed",
+        "en": "Plainer Vietnamese in setup, a readable Remind button, X photo credit."
+      },
+      {
+        "stage": "fixed",
+        "en": "Reach the rows the failing UI journeys tap."
+      },
+      {
+        "stage": "fixed",
+        "en": "Read share-sheet text without two awaits."
+      },
+      {
+        "stage": "fixed",
+        "en": "Reopen onboarding for interests, and slide to the next story."
+      },
+      {
+        "stage": "fixed",
+        "en": "Wait longer for a TestFlight build to appear."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.48",
     "date": "2026-12-17",
     "product": "ios",
