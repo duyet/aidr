@@ -127,7 +127,7 @@ struct PaperPDFPageTests {
     #expect(await loader.cached(url) == nil)
   }
 
-  @Test(.disabled("Hangs; see #1454")) func theReaderSeesPageOneBeforeTheDownloadFinishes() async throws {
+  @Test func theReaderSeesPageOneBeforeTheDownloadFinishes() async throws {
     let file = try Self.file(Self.linearizedB64)
     let at = try #require(Self.earliestPageOne(file))
     let gate = SplitGate()
@@ -212,6 +212,17 @@ final class SplitGate: @unchecked Sendable {
   private let stopped = DispatchSemaphore(value: 0)
   private let proceed = DispatchSemaphore(value: 0)
   private let flags = OSAllocatedUnfairLock(initialState: (cancelled: false, rest: false))
+  private let mains = OSAllocatedUnfairLock(initialState: 0)
+
+  /// True for the first full-body request only. A second one would block on
+  /// the same gate forever, so the stub answers it with an error the test
+  /// reports by name instead of hanging.
+  func claimMain() -> Bool {
+    mains.withLock { count in
+      count += 1
+      return count == 1
+    }
+  }
 
   func markStarted() { started.signal() }
   func markStopped() { stopped.signal() }
@@ -333,6 +344,11 @@ final class SplitPDF: URLProtocol, @unchecked Sendable {
       } else {
         client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
       }
+      return
+    }
+    guard script.gate.claimMain() else {
+      // A second full-body request would wait on the gate the first one holds.
+      client?.urlProtocol(self, didFailWithError: URLError(.resourceUnavailable))
       return
     }
     let headers = [
