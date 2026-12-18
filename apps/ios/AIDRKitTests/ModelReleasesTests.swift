@@ -108,7 +108,7 @@ struct ModelReleasesTests {
     #expect(models[0].publishedSpecRows(.en).map(\.id) == ["weights", "params", "license"])
     #expect(models[0].publishedSpecRows(.en).allSatisfy { $0.value != nil })
     #expect(models[1].publishedSpecRows(.vi).map(\.id) == ["weights"], "a bare model keeps its kind, which is always known")
-    #expect(models[0].specRows(.en).count == 6, "Compare still has every row")
+    #expect(models[0].specRows(.en).count == 7, "Compare still has every row")
   }
 
   /// Owner's note, build 544: "Link to anyrouter.dev if existing". The server sends the page only for a
@@ -129,9 +129,11 @@ struct ModelReleasesTests {
     let right = #","context_tokens":131072,"price_in_per_m":0.15,"price_out_per_m":0.6,"api_url":"https://labwire.news/a","benchmarks":[{"dataset":"reasonbench","metric":"accuracy","value":58.9},{"dataset":"CodeSet","metric":"Pass","value":40}]"#
     let models = try Self.models("\(Self.model("a", extra: left)),\(Self.model("b", extra: right))")
     let both = ModelComparison(models[0], models[1], lang: .en)
-    #expect(both.specs.map(\.label) == ["Weights", "Parameters", "Context", "Input / 1M tokens", "Output / 1M tokens", "License"])
-    #expect(both.specs.map(\.left) == ["Open Weight", "8B", nil, nil, nil, "open-weights-1.0"])
-    #expect(both.specs.map(\.right) == ["API", nil, "128K", "$0.15", "$0.6", nil])
+    #expect(
+      both.specs.map(\.label)
+        == ["Weights", "Parameters", "Context", "Input / 1M tokens", "Output / 1M tokens", "License", "Reasoning"])
+    #expect(both.specs.map(\.left) == ["Open Weight", "8B", nil, nil, nil, "open-weights-1.0", nil])
+    #expect(both.specs.map(\.right) == ["API", nil, "128K", "$0.15", "$0.6", nil, nil])
     #expect(both.benchmarks.map(\.label) == ["ReasonBench · Accuracy", "MathSet · Accuracy", "CodeSet · Pass"])
     #expect(both.benchmarks.map(\.left) == ["71.2", "64.5", nil])
     #expect(both.benchmarks.map(\.right) == ["58.9", nil, "40"])
