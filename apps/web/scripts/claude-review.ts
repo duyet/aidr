@@ -288,7 +288,7 @@ async function main(): Promise<number> {
       (usage.cache_read_input_tokens ?? 0) +
       (usage.cache_creation_input_tokens ?? 0)
     : null;
-  if (plan.mode === "apply" && autoApply.length > 0) {
+  if (ok && plan.mode === "apply" && autoApply.length > 0) {
     await applyLeftoverFixes(
       baseUrl,
       adminToken,
