@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.53](https://github.com/duyet/aidr/compare/ios-v0.1.52...ios-v0.1.53) (2026-12-18)
+
+
+### ✨ Features
+
+* **ios:** open a link in an app-owned web sheet ([8446161](https://github.com/duyet/aidr/commit/8446161418e71b73e0480e20d11e4adfe3508bc7))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** box the PDF stream's state for Swift 6 ([6a41fd2](https://github.com/duyet/aidr/commit/6a41fd2ffd50d2bc1f389d1d9be6adad09c30c87))
+* **ios:** pull to next story keeps working, counts once, reaches the list ([478f73d](https://github.com/duyet/aidr/commit/478f73db23271a811f5379b672cc0bf662bc2af0)), refs [#1424](https://github.com/duyet/aidr/issues/1424)
+
 ## [0.1.52](https://github.com/duyet/aidr/compare/ios-v0.1.51...ios-v0.1.52) (2026-12-18)
 
 
