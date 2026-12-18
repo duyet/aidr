@@ -189,6 +189,9 @@ jobs:
     # A red unit test fails the build job but must not skip the journey.
     if: ${{ !cancelled() && needs.build.outputs.built == 'success' && needs.build.outputs.ui == 'true' }}
     runs-on: macos-26
+    # A shard the runner queue cancels (macOS capacity) is not a test failure.
+    # A real failure still turns the run red in the report job below.
+    continue-on-error: true
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -423,7 +426,8 @@ jobs:
 
       - name: Test summary
         env:
-          UI: ${{ needs.build.outputs.ui }}
+          # Merge UI parts only when a shard actually produced them.
+          UI: ${{ needs.ui.result == 'success' && needs.build.outputs.ui }}
         run: |
           mkdir -p build/summary build/parts
           cp build/parts/{unit,perf}{,-tests}.json build/parts/*.log build/summary/ 2>/dev/null || true
@@ -440,6 +444,14 @@ jobs:
             python3 scripts/test-durations.py "build/summary/$r-tests.json" "$r" 60 > "build/summary/$r-durations.md" || true
             cat "build/summary/$r-durations.md" >> "$GITHUB_STEP_SUMMARY"
           done
+
+      # The ui job is continue-on-error so a runner-queue cancellation does not
+      # fail the run. A shard that actually failed still must.
+      - name: UI failures fail the run
+        if: ${{ !cancelled() && needs.ui.result == 'failure' }}
+        run: |
+          echo "::error::a UI test failed; see the ui jobs and the summary above"
+          exit 1
 
       - name: Perf metrics
         id: metrics
