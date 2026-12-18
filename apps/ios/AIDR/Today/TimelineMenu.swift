@@ -72,9 +72,10 @@ struct TimelineMenu: View {
 }
 
 /// The three timelines. Used by the masthead menu, its long-press menu, and the Today tab's long-press menu.
+@MainActor
 @ViewBuilder func timelineChoices(
   lang: Lang, current: TodayTimeline, idPrefix: String = "timeline",
-  select: @escaping (TodayTimeline) -> Void
+  select: @escaping @MainActor (TodayTimeline) -> Void
 ) -> some View {
   ForEach(TodayTimeline.allCases, id: \.self) { mode in
     Button {
