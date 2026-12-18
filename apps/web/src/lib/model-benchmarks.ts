@@ -24,7 +24,7 @@ import {
   benchmarkDef,
   benchmarkDefinitions,
 } from "../../worker/model-benchmarks/registry.js";
-import { labId } from "../../worker/model-releases/lines.js";
+import { labId, modelIdentity } from "../../worker/model-releases/lines.js";
 import { LAB_NAMES, modelOrgLogo } from "../../worker/model-releases/logos.js";
 import type { DbReader } from "./db";
 import { type LabColor, labColors } from "./lab-colors";
@@ -327,12 +327,20 @@ export async function getPareto(
     PARETO_X_KINDS.find((k) => k === opts.x && x_kinds.includes(k)) ??
     x_kinds[0] ??
     "cost_per_task";
-  const plotted = rows.flatMap((r) => {
+  // One point per model: two listings of it (another day, another key) would
+  // draw it twice at different prices. The best score wins, then the cheaper.
+  const onePerModel = new Map<string, ParetoEntry>();
+  for (const r of rows) {
     const x = xOf(r, x_kind);
-    return x === null || x <= 0
-      ? []
-      : [{ model: chartModel(r), x, y: r.value, as_of: r.as_of, url: r.url }];
-  });
+    if (x === null || x <= 0) continue;
+    const point = { model: chartModel(r), x, y: r.value, as_of: r.as_of, url: r.url, frontier: false };
+    const id = modelIdentity(r.org, r.name);
+    const held = onePerModel.get(id);
+    if (!held || point.y > held.y || (point.y === held.y && point.x < held.x)) {
+      onePerModel.set(id, point);
+    }
+  }
+  const plotted = [...onePerModel.values()];
   const onFrontier = new Set(paretoFrontier(plotted, def.higherIsBetter));
   return {
     ...benchmarkCatalog(),

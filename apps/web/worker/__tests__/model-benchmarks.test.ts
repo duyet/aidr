@@ -919,4 +919,24 @@ describe("benchmark readers over D1", () => {
       "GPT-5.5",
     ]);
   });
+
+  it("plots one point for a model listed twice, at its best score then its price", async () => {
+    const { db, raw } = await filled();
+    addModel(raw, "epoch:openai/gpt55-alt", "OpenAI", "GPT-5.5", [9, 90]);
+    raw
+      .prepare(
+        `INSERT INTO model_benchmarks (release_id, benchmark, source, value, as_of, url, cost)
+         SELECT ?, benchmark, source, value, as_of, url, cost
+         FROM model_benchmarks WHERE release_id = ?`
+      )
+      .run("epoch:openai/gpt55-alt", "epoch:openai/gpt55");
+    const chart = await getPareto(db, {
+      benchmark: "gpqa_diamond",
+      x: "price_per_m",
+    });
+    const names = chart?.points.map((p) => p.model.name) ?? [];
+    expect(new Set(names).size).toBe(names.length);
+    const gpt = chart?.points.find((p) => p.model.name === "GPT-5.5");
+    expect(gpt?.x).toBe(blendedPrice(1.25, 10));
+  });
 });

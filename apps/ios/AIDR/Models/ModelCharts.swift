@@ -149,6 +149,9 @@ struct ModelParetoView: View {
           ModelSectionTitle(text: t("Điểm và giá", "Score and price"))
           chart
             .frame(height: 220)
+            // The axis label sits under the plot; without this the footnote
+            // is drawn over it.
+            .padding(.bottom, Spacing.md)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(label). \(spoken)")
             .accessibilityIdentifier("model-pareto-chart")
