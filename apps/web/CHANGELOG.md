@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.26](https://github.com/duyet/aidr/compare/web-v0.1.25...web-v0.1.26) (2026-12-18)
+
+
+### 🐛 Bug Fixes
+
+* drop Haiku from the AnyRouter chain ([b32d7bd](https://github.com/duyet/aidr/commit/b32d7bd9b35a6cf489f87bbadad1f5956b245c07))
+* **web:** collapse duplicate model names and discover new listings ([429c8c5](https://github.com/duyet/aidr/commit/429c8c541f8e5c0a4db98449cf356069dde01b6e))
+* **web:** group reasoning and fallback settings as one model ([#1425](https://github.com/duyet/aidr/issues/1425)) ([9c894ab](https://github.com/duyet/aidr/commit/9c894ab86213c2cd60359ed88e6a66e508551f54)), refs [#1387](https://github.com/duyet/aidr/issues/1387)
+* **web:** list one entry per model in a release ([#1426](https://github.com/duyet/aidr/issues/1426)) ([c597fb2](https://github.com/duyet/aidr/commit/c597fb2e6e5718a61d79b153cdac315b052983e6)), refs [#1387](https://github.com/duyet/aidr/issues/1387)
+* **web:** point App Store links at the live listing ([5543353](https://github.com/duyet/aidr/commit/55433536cf2327902e46b18410ccd217b974c9ca))
+* write summary fixes the content review leaves proposed ([16ac016](https://github.com/duyet/aidr/commit/16ac016638d6470edc82ed926a46484c27353304))
+
 ## [0.1.25](https://github.com/duyet/aidr/compare/web-v0.1.24...web-v0.1.25) (2026-12-17)
 
 
