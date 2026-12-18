@@ -195,8 +195,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/tsconfig
       '@cloudflare/workers-types':
-        specifier: 5.20261214.1
-        version: 5.20261214.1
+        specifier: 5.20261216.1
+        version: 5.20261216.1
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -255,7 +255,7 @@ importers:
         version: 0.8.4
       lucide-react:
         specifier: ^1.90.0
-        version: 1.93.0(@types/react@19.3.4)(react@19.3.1)
+        version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
       motion:
         specifier: ^15.0.0
         version: 15.0.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -291,8 +291,8 @@ importers:
         specifier: ^1.60.2
         version: 1.72.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))(workerd@1.20261210.1)(wrangler@4.175.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))))
       '@cloudflare/workers-types':
-        specifier: 5.20261214.1
-        version: 5.20261214.1
+        specifier: 5.20261216.1
+        version: 5.20261216.1
       '@dotenvx/dotenvx':
         specifier: ^2.28.0
         version: 2.38.2
@@ -387,7 +387,7 @@ importers:
         version: 0.7.1
       lucide-react:
         specifier: ^1.90.0
-        version: 1.93.0(@types/react@19.3.4)(react@19.3.1)
+        version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
       next-themes:
         specifier: ^0.4.0
         version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -850,8 +850,8 @@ packages:
   '@cloudflare/workers-types@5.20261210.1':
     resolution: {integrity: sha512-Vd0mQBI15mjxeXNt8Md6pALkdVQmVoMzN96TEFQscaku8O//kbYFBQI9KDLMPFNZs2sEFutGhwWgYiS0sfgsGg==}
 
-  '@cloudflare/workers-types@5.20261214.1':
-    resolution: {integrity: sha512-31ZwUWHenjsDI5VVOqv3BGbgHbxw6GKOLrE9udoIhUAIOFbC9dbnt+zFc+nqtDGWd7hDV8xGu0ZJTCc05GEpSA==}
+  '@cloudflare/workers-types@5.20261216.1':
+    resolution: {integrity: sha512-/mL94z0tfDmCqzcRegW8hJ/O8R8qMXXcTISmmmbWWVg7+t3m9O7s4h9o+NeIES5ZQH1i7C/rx6jg4Z4W5AgATw==}
 
   '@cloudflare/workers-utils@0.66.0':
     resolution: {integrity: sha512-2klezv/NMCoPS1wwHNhBFigKkp/ChoYrUIYZZrcZl4nvfTYIBmlkzTWuCeKYjgpdhJ9+Rc9S93Zk1ikqN2BRwg==}
@@ -3757,8 +3757,8 @@ packages:
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
-  lucide-react@1.93.0:
-    resolution: {integrity: sha512-/G3G0jHhAYLAvx693YoDupWHSZlheTIF66t25dnhxi8vfd2DrT6DcsuF1toZyst6iQLLGDp15Q6PKDb7tdwoyQ==}
+  lucide-react@1.94.0:
+    resolution: {integrity: sha512-24k8ZpNKUwjFWDVjNwywaE6Do7tWZNidqAk2oRWxvRd8u6xVOnmrcqUHpnwAJey76Kv3HHGZb0F/doLvuunJSQ==}
     peerDependencies:
       '@types/react': '*'
       react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -5257,7 +5257,7 @@ snapshots:
 
   '@cloudflare/workers-types@5.20261210.1': {}
 
-  '@cloudflare/workers-types@5.20261214.1': {}
+  '@cloudflare/workers-types@5.20261216.1': {}
 
   '@cloudflare/workers-utils@0.66.0(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)))':
     dependencies:
@@ -7926,7 +7926,7 @@ snapshots:
     dependencies:
       yallist: 3.1.1
 
-  lucide-react@1.93.0(@types/react@19.3.4)(react@19.3.1):
+  lucide-react@1.94.0(@types/react@19.3.4)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:
