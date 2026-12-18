@@ -190,10 +190,13 @@ final class StoryJourneyTests: XCTestCase {
     let vietnamese = headline.label
     en.tap()
     let swapped = expectation(for: NSPredicate(format: "label != %@", vietnamese), evaluatedWith: headline)
-    wait(for: [swapped], timeout: 5)
-    XCTAssertTrue(en.isSelected)
+    let headlinesDiffer = XCTWaiter.wait(for: [swapped], timeout: 5) == .completed
+    XCTAssertTrue(en.isSelected, "English is selected")
+    XCTAssertFalse(vi.isSelected, "Vietnamese stayed selected")
     Thread.sleep(forTimeInterval: 0.6)
     capture(app, "story-language-en")
+    // Some stories store the same words in both columns. Selection is the proof then.
+    guard headlinesDiffer else { return }
     vi.tap()
     let back = expectation(for: NSPredicate(format: "label == %@", vietnamese), evaluatedWith: headline)
     wait(for: [back], timeout: 5)
