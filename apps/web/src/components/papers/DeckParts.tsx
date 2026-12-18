@@ -50,7 +50,7 @@ function useFitActiveSlide(strip: React.RefObject<HTMLOListElement | null>) {
     const el = strip.current;
     if (!el) return;
     let frame = 0;
-    const fit = () => {
+    const measure = () => {
       const view = el.getBoundingClientRect();
       let tallest = 0;
       for (const slide of el.children as HTMLCollectionOf<HTMLElement>) {
@@ -65,9 +65,9 @@ function useFitActiveSlide(strip: React.RefObject<HTMLOListElement | null>) {
     };
     const queue = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(fit);
+      frame = requestAnimationFrame(measure);
     };
-    fit();
+    measure();
     el.addEventListener("scroll", queue, { passive: true });
     window.addEventListener("resize", queue);
     const sizes =

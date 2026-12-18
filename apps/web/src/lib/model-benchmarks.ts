@@ -333,7 +333,14 @@ export async function getPareto(
   for (const r of rows) {
     const x = xOf(r, x_kind);
     if (x === null || x <= 0) continue;
-    const point = { model: chartModel(r), x, y: r.value, as_of: r.as_of, url: r.url, frontier: false };
+    const point = {
+      model: chartModel(r),
+      x,
+      y: r.value,
+      as_of: r.as_of,
+      url: r.url,
+      frontier: false,
+    };
     const id = modelIdentity(r.org, r.name);
     const held = onePerModel.get(id);
     if (!held || point.y > held.y || (point.y === held.y && point.x < held.x)) {

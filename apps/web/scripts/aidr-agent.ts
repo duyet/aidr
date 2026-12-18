@@ -675,7 +675,9 @@ async function backfillPapersCommand(args: Args): Promise<void> {
     from <= today;
     from = shift(from, 10)
   ) {
-    const to = shift(from, 9) < today ? shift(from, 9) : today;
+    // A date string, so not Math.min: the window ends at today at most.
+    const end = shift(from, 9);
+    const to = end < today ? end : today;
     const r = await api<{
       fetched: number;
       papers: number;

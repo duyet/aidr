@@ -5,7 +5,6 @@ import { CHANGELOG_ENTRIES } from "./entries";
 import {
   CHANGELOG_FEED_CACHE_CONTROL,
   CHANGELOG_FEED_CONTENT_TYPE,
-  CHANGELOG_FEED_PATH,
   CHANGELOG_FEED_URL,
 } from "./feed-path";
 import { PRODUCT_LABEL } from "./taxonomy";
