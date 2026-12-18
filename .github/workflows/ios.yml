@@ -266,7 +266,9 @@ jobs:
   # skips it. A failing perf test must not fail the run.
   perf:
     needs: build
-    if: ${{ !cancelled() && needs.build.outputs.built == 'success' && needs.build.outputs.ui == 'true' && (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch') }}
+    # On demand, like the UI journey: a cancelled job still fails the run, and
+    # the runner pool cannot hold it with the unit build and the archive.
+    if: ${{ !cancelled() && needs.build.outputs.built == 'success' && needs.build.outputs.ui == 'true' && github.event_name == 'workflow_dispatch' }}
     continue-on-error: true
     runs-on: macos-26
     timeout-minutes: 40
