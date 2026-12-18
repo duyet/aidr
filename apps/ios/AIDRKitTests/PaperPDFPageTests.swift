@@ -150,12 +150,11 @@ struct PaperPDFPageTests {
     #expect(doc.pdf.range(of: Data("PAGE-ONE".utf8)) != nil)
     #expect(doc.pdf.range(of: Data("PAGE-TWO".utf8)) == nil)
     gate.allow()
-    // Bounded on purpose: if the stream never finishes, the message says what
-    // it did deliver instead of hanging the whole unit job (#1454).
-    let finished = await Self.waitFor(seen, seconds: 10) { $0.complete }
-    #expect(
-      finished != nil,
-      "no complete page 10 s after the body was released; seen: \(Self.described(seen))")
+    // Bounded on purpose: if the stream never finishes, the message says how
+    // the task ended and what it delivered instead of hanging the job (#1454).
+    let outcome = await Self.outcome(seconds: 10) { try await task.value }
+    #expect(outcome == "finished", "\(outcome); seen: \(Self.described(seen))")
+    #expect(seen.withLock { $0.contains { $0.complete && $0.pages.isEmpty } })
   }
 
   /// An ordinary file has nothing useful at the front. The tail is fetched by
@@ -212,6 +211,29 @@ struct PaperPDFPageTests {
   private static func described(_ seen: OSAllocatedUnfairLock<[PaperPDFPageDocument]>) -> String {
     seen.withLock { docs in
       docs.map { "pages \($0.pages) complete \($0.complete)" }.joined(separator: "; ")
+    }
+  }
+
+  /// How `work` ended within `seconds`: finished, threw, or still running.
+  private static func outcome(
+    seconds: Int, _ work: @escaping @Sendable () async throws -> Void
+  ) async -> String {
+    await withTaskGroup(of: String.self) { group in
+      group.addTask {
+        do {
+          try await work()
+          return "finished"
+        } catch {
+          return "threw \(error)"
+        }
+      }
+      group.addTask {
+        try? await Task.sleep(for: .seconds(seconds))
+        return "still running after \(seconds) s"
+      }
+      let first = await group.next() ?? "no outcome"
+      group.cancelAll()
+      return first
     }
   }
 }
