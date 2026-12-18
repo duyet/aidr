@@ -51,7 +51,14 @@ struct ModelReleaseScreen: View {
       ScrollView {
         VStack(alignment: .leading, spacing: Spacing.xl) {
           head(release)
-          announcementPicture(release)
+          if let summary = release.summary {
+            Text(summary)
+              .font(.inter(15, relativeTo: .subheadline))
+              .foregroundStyle(Palette.foreground)
+              .fixedSize(horizontal: false, vertical: true)
+              .accessibilityIdentifier("model-summary")
+          }
+          gallery(release)
           actions(release)
           if release.models.contains(where: { !$0.publishedSpecRows(lang).isEmpty }) { specs(release) }
           charts(release)
@@ -95,6 +102,15 @@ struct ModelReleaseScreen: View {
             .font(.inter(13.5, relativeTo: .footnote))
             .foregroundStyle(Palette.mutedForeground)
           ModelKindBadge(kind: release.kind)
+          if let reasoning = release.reasoning {
+            Text(reasoning.label)
+              .font(.inter(13.5, .medium, relativeTo: .footnote))
+              .foregroundStyle(Palette.foreground)
+              .padding(.horizontal, Spacing.sm)
+              .padding(.vertical, 3)
+              .background(Palette.foreground.opacity(0.08), in: Capsule())
+              .accessibilityIdentifier("model-reasoning")
+          }
         }
       }
     }
@@ -104,17 +120,32 @@ struct ModelReleaseScreen: View {
     .accessibilityIdentifier("model-release-head")
   }
 
-  /// The announcement's own picture. The tap opens the announcement, not the image file. Nothing here when we have no picture.
-  @ViewBuilder private func announcementPicture(_ release: ModelRelease) -> some View {
-    if let model = release.models.first(where: { $0.announcementImageURL != nil }),
-      let image = model.announcementImageURL, let credit = model.announcementURL
-    {
-      AnnouncementPicture(imageURL: image, creditURL: credit, caption: t(
+  /// One picture stays full width. Several sit in a strip that fits the screen, each opening its post.
+  @ViewBuilder private func gallery(_ release: ModelRelease) -> some View {
+    let shots = release.shots
+    if shots.isEmpty {
+      EmptyView()
+    } else if shots.count == 1, case .web(let credit) = shots[0].credit {
+      AnnouncementPicture(imageURL: shots[0].imageURL, creditURL: credit, caption: t(
         "Ảnh từ bài công bố", "Picture from the lab's announcement")) { web = StoryLink(url: $0) }
+    } else {
+      VStack(alignment: .leading, spacing: Spacing.xs) {
+        ScrollView(.horizontal, showsIndicators: false) {
+          HStack(spacing: Spacing.sm) {
+            ForEach(shots) { shot in
+              GalleryShot(shot: shot) { web = StoryLink(url: $0) }
+            }
+          }
+        }
+        .accessibilityIdentifier("model-gallery")
+        Text(t("Ảnh từ bài công bố và các tin liên quan", "Pictures from the announcement and related posts"))
+          .font(.inter(12.5, relativeTo: .caption))
+          .foregroundStyle(Palette.mutedForeground)
+      }
     }
   }
 
-  /// Compare first, then the links out: the lab's announcement, one X post, "Weights", "API page" and "AnyRouter".
+    /// Compare first, then the links out: the lab's announcement, one X post, "Weights", "API page" and "AnyRouter".
   private func actions(_ release: ModelRelease) -> some View {
     FlowLayout(spacing: Spacing.sm, lineSpacing: Spacing.xs) {
       Button { comparing = true } label: {
@@ -313,6 +344,52 @@ struct ModelFootnote: View {
 }
 
 /// The lab announcement's picture. Hidden when the file does not load, so a dead CDN is not a box.
+/// One picture in the release strip. A fixed height, so a tall file cannot push the page. The tap opens the post.
+private struct GalleryShot: View {
+  let shot: ReleaseShot
+  let openWeb: (URL) -> Void
+  @State private var picture: PipelineImage?
+
+  var body: some View {
+    Group {
+      switch shot.credit {
+      case .web(let url):
+        Button { openWeb(url) } label: { card }
+      case .story(let id):
+        NavigationLink(value: Route.story(id: id)) { card }
+      }
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("Picture")
+    .task(id: shot.imageURL) { await load() }
+  }
+
+  private var card: some View {
+    Group {
+      if let picture, !picture.isBlank {
+        Image(uiImage: picture.image).resizable().scaledToFill()
+      } else {
+        Palette.muted
+      }
+    }
+    .frame(height: 168)
+    .containerRelativeFrame(.horizontal) { width, _ in max(200, width * 0.78) }
+    .clipped()
+    .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+  }
+
+  private func load() async {
+    let pipeline = ImagePipeline.shared
+    if let hit = pipeline.cached(shot.imageURL, maxPixel: ImagePipeline.row) {
+      picture = hit
+      return
+    }
+    let loaded = await pipeline.load(shot.imageURL, maxPixel: ImagePipeline.row)
+    if Task.isCancelled { return }
+    if let loaded, !loaded.isBlank { picture = loaded }
+  }
+}
+
 private struct AnnouncementPicture: View {
   let imageURL: URL
   let creditURL: URL

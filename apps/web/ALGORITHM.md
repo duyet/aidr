@@ -2738,7 +2738,13 @@ Artificial Analysis is a fourth input, and only for a model none of those
 merges them on lab plus normalized name, and inserts a model from the last
 21 days that no stored row already names. A failed catalog is skipped. A
 name that differs only by a settings suffix (`(High)`) or by spaces versus
-hyphens is the same model, so the list shows it once.
+hyphens is the same model, so the list shows it once. The suffix is kept as
+`reasoning` when it is a level (`high`, `low`, `medium`, `minimal`, `max`,
+`xhigh`, `none`). `(Reasoning)` and a product word such as `Qwen3-Max` are
+not a level. `description` is the listing's own text. `model-discover` writes
+both onto a new row and, on a row already stored, fills only a blank. A value
+already stored is not replaced. The release's `accent_light` and `accent_dark`
+are the lab's chart colour (`lab-colors.ts`), not a colour a listing stated.
 The derivative filter (`isReleaseRepo`: quantized, adapter, merge, GGUF,
 draft repos) and `:variant` skip already apply. A fine-tune of another
 organization's model that keeps its name (`jesdga/Qwen4-35B-A3B-Basalt`) is
@@ -2757,6 +2763,8 @@ object to the item they already emit, so the feed costs no fetch.
 | `context_tokens`                    | none (filled from `config.json`, see "Context window and price")             | `context_length`                            |
 | `price_in_per_m`, `price_out_per_m` | none                                                                         | `pricing.prompt`, `pricing.completion` x 1M |
 | `task`                              | `pipeline_tag`                                                               | `architecture.modality`                     |
+| `description`                       | none                                                                         | `description`, clipped to 240 characters    |
+| `reasoning`                         | none                                                                         | a level in a settings suffix, such as `(High)` |
 | `benchmarks`                        | `cardData["model-index"]` results, only registry benchmarks (see Benchmarks) | none                                        |
 
 `expand[]` on the Hugging Face list API replaces the default field set, so

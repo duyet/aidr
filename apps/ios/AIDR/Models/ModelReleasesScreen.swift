@@ -213,24 +213,39 @@ private struct ModelTimelineRow: View {
       HStack(spacing: Spacing.md) {
         rail
         ProviderMark(org: release.org, logoURL: release.logoURL, size: 32)
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 2) {
           Text(release.family)
             .font(.inter(16, release.flagship ? .bold : .semibold, relativeTo: .body))
             .foregroundStyle(Palette.foreground)
-            .lineLimit(2)
+            .lineLimit(1)
             .multilineTextAlignment(.leading)
-          HStack(spacing: Spacing.xs) {
-            Text(release.byline(lang))
+          if let summary = release.summary {
+            Text(summary)
               .font(.inter(12.5, relativeTo: .caption))
               .foregroundStyle(Palette.mutedForeground)
               .lineLimit(1)
+          }
+          Text(release.byline(lang))
+            .font(.inter(12.5, relativeTo: .caption))
+            .foregroundStyle(Palette.mutedForeground)
+            .lineLimit(1)
+          FlowLayout(spacing: Spacing.xs, lineSpacing: Spacing.xs) {
             if badged { FlagshipBadge() }
+            if let reasoning = release.reasoning {
+              Text(reasoning.label)
+                .font(.inter(10.5, .semibold, relativeTo: .caption2))
+                .foregroundStyle(Palette.foreground)
+                .lineLimit(1)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(Palette.foreground.opacity(0.08), in: Capsule())
+            }
+            if let taskKind = release.taskKind { ModelTaskBadge(kind: taskKind) }
+            ModelKindBadge(kind: release.kind)
           }
         }
         .padding(.vertical, Spacing.sm)
-        Spacer(minLength: Spacing.sm)
-        if let taskKind = release.taskKind { ModelTaskBadge(kind: taskKind) }
-        ModelKindBadge(kind: release.kind)
+        Spacer(minLength: 0)
         Image(systemName: "chevron.right")
           .font(.system(size: 12, weight: .semibold))
           .foregroundStyle(Palette.quietForeground)
@@ -241,7 +256,7 @@ private struct ModelTimelineRow: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel(
-      ([release.family, release.byline(lang), release.taskKind?.label, release.kind.label]
+      ([release.family, release.summary, release.byline(lang), release.reasoning?.label, release.taskKind?.label, release.kind.label]
         + (badged ? [ModelFilter.flagshipLabel] : []))
         .compactMap { $0 }
         .joined(separator: ", "))
@@ -250,6 +265,17 @@ private struct ModelTimelineRow: View {
 
   private var badged: Bool { release.flagship && showsFlagship }
 
+  /// Flagship stays on the signal colour. Every other lab uses its chart colour, the same one on every chart.
+  private var dot: Color {
+    if release.flagship { return Palette.signal }
+    if let light = release.accentLight, let dark = release.accentDark,
+      light.hasPrefix("#"), dark.hasPrefix("#")
+    {
+      return Color(light: light, dark: dark)
+    }
+    return Palette.mutedForeground
+  }
+
   private var rail: some View {
     ZStack {
       VStack(spacing: 0) {
@@ -257,7 +283,7 @@ private struct ModelTimelineRow: View {
         Rectangle().fill(isLast ? Color.clear : Palette.border)
       }
       .frame(width: 1.5)
-      Circle().fill(release.flagship ? Palette.signal : Palette.mutedForeground).frame(width: 7, height: 7)
+      Circle().fill(dot).frame(width: 7, height: 7)
     }
     .frame(width: 12)
     .frame(maxHeight: .infinity)

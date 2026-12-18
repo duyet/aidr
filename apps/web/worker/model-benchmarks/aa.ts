@@ -184,6 +184,8 @@ export function unmatchedAaFacts(
       openWeights: null,
       baseModel: null,
       notable: false,
+      description: null,
+      reasoning: null,
     });
   }
   return out;

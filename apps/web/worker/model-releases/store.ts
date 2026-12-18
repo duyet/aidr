@@ -5,8 +5,8 @@ import { isFlagship, modelIdentity } from "./lines.js";
 export const UPSERT_MODEL_RELEASE_SQL = `INSERT INTO model_releases (
   key, name, family, org, released_at, weights_url, api_url, license, params,
   context_tokens, price_in_per_m, price_out_per_m, task, first_seen_at, updated_at,
-  source_url, open_weights, base_model, notable, flagship
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  source_url, open_weights, base_model, notable, flagship, description, reasoning
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(key) DO UPDATE SET
   released_at = MIN(model_releases.released_at, excluded.released_at),
   weights_url = COALESCE(model_releases.weights_url, excluded.weights_url),
@@ -22,6 +22,8 @@ ON CONFLICT(key) DO UPDATE SET
   base_model = COALESCE(model_releases.base_model, excluded.base_model),
   notable = MAX(model_releases.notable, excluded.notable),
   flagship = MAX(model_releases.flagship, excluded.flagship),
+  description = COALESCE(excluded.description, model_releases.description),
+  reasoning = COALESCE(excluded.reasoning, model_releases.reasoning),
   updated_at = excluded.updated_at`;
 
 export function releaseFactsOf(
@@ -57,6 +59,8 @@ export function modelReleaseBindArgs(
     facts.baseModel,
     facts.notable ? 1 : 0,
     isFlagship(facts) ? 1 : 0,
+    facts.description,
+    facts.reasoning,
   ];
 }
 

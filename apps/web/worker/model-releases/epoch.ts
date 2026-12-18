@@ -175,6 +175,8 @@ export function epochReleaseFacts(
       openWeights,
       baseModel,
       notable,
+      description: null,
+      reasoning: null,
     });
   }
   return out;

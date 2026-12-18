@@ -455,6 +455,19 @@ struct ModelReleasesTests {
     #expect(LabMark.url(key: "not-a-lab") == nil)
   }
 
+  @Test func aReleaseKeepsTheListingDescriptionReasoningAndPictures() throws {
+    let json = """
+    {"releases":[{"id":"r","family":"GPT-6.3 Astra","org":"OpenAI","date":"2026-12-10","kind":"api","accent_light":"#1d1d1f","accent_dark":"#ececec","models":[{"key":"a","name":"GPT-6.3 Astra","description":"A stated listing description.","reasoning":"high","announcement_url":"https://openai.com/index/gpt","announcement_image_url":"https://openai.com/a.png"},{"key":"b","name":"GPT-6.3 Astra","description":"A stated listing description.","reasoning":"low"}],"stories":[{"id":"s1","title":"Post","image_url":"https://cdn.example/p.png"},{"id":"s2","title":"Again","image_url":"https://cdn.example/p.png"}]}]}
+    """
+    let release = try #require(Self.page(json).releases.first)
+    #expect(release.summary == "A stated listing description.")
+    #expect(release.reasoning == nil, "two levels do not collapse into one")
+    #expect(release.models[1].reasoning == .low)
+    #expect(release.accentLight == "#1d1d1f")
+    #expect(release.shots.count == 2, "the announcement and one post, not the repeated post")
+    #expect(release.models[0].publishedSpecRows(.en).contains { $0.id == "reasoning" && $0.value == "High" })
+  }
+
   @Test func percentScoresShareAHundredSoALowerBarStaysShorter() {
     #expect(ModelChartMath.barTop([96.528, 94.386, 100, 76.4]) == 100)
     #expect(ModelChartMath.barTop([0.2, 0.85]) == 1)

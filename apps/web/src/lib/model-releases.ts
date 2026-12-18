@@ -31,6 +31,7 @@ import {
 import { labId, modelIdentity } from "../../worker/model-releases/lines.js";
 import { LAB_NAMES, modelOrgLogo } from "../../worker/model-releases/logos.js";
 import { archiveDateOfSec, dayBoundsSec } from "./day-archive";
+import { labColor } from "./lab-colors";
 import type { DbReader } from "./db";
 import { localizedTitle } from "./display-title";
 import {
@@ -201,6 +202,10 @@ export interface ModelReleaseModel {
    * Never a story thumbnail.
    */
   announcement_image_url: string | null;
+  /** The listing's own description. Null when no listing stated one. */
+  description: string | null;
+  /** A reasoning level the listing stated. Null when it stated none. */
+  reasoning: string | null;
   /**
    * One stored X post that names this model, linked on x.com. Null when no
    * stored post does. Not a CDN URL.
@@ -274,6 +279,9 @@ export interface ModelRelease {
   upstream: boolean;
   /** A model in it is the lab's top line. */
   flagship: boolean;
+  /** The lab's chart colour, light and dark. The same colour on every chart. */
+  accent_light: string;
+  accent_dark: string;
   /** Highest scorer importance (0-10) of its items and stories; null when none was scored. */
   importance: number | null;
   models: ModelReleaseModel[];
@@ -316,6 +324,8 @@ export interface ModelReleaseRow {
   source_url: string | null;
   announcement_url: string | null;
   announcement_image_url: string | null;
+  description: string | null;
+  reasoning: string | null;
   /** The id AnyRouter's catalog lists the model under, matched at ingest. */
   anyrouter_id: string | null;
   open_weights: number | null;
@@ -399,7 +409,8 @@ export function modelReleasesSql(
 )
 SELECT r.key, r.name, r.family, r.org, o.avatar_url AS org_avatar_url, r.released_at, r.weights_url, r.api_url,
        r.license, r.params, r.context_tokens, r.price_in_per_m, r.price_out_per_m,
-       r.task, r.source_url, r.announcement_url, r.announcement_image_url, r.anyrouter_id, r.open_weights, r.base_model, r.flagship,
+       r.task, r.source_url, r.announcement_url, r.announcement_image_url, r.description, r.reasoning,
+       r.anyrouter_id, r.open_weights, r.base_model, r.flagship,
        CASE WHEN e.status IN ('published', 'merged') THEN e.llm_importance END AS item_importance,
        s.id AS story_id, s.title AS story_title, t.title AS story_title_vi,
        s.source_lang AS story_source_lang, s.published_at AS story_published_at,
@@ -694,6 +705,8 @@ function listedModel(
     source_url: stated(rows, "source_url"),
     announcement_url: stated(rows, "announcement_url"),
     announcement_image_url: stated(rows, "announcement_image_url") ?? null,
+    description: stated(rows, "description") ?? null,
+    reasoning: stated(rows, "reasoning") ?? null,
     x_post_url: null,
     anyrouter_url: anyRouterUrl(stated(rows, "anyrouter_id")),
     scores: merged,
@@ -754,6 +767,8 @@ export function groupModelReleases(
         upstream: true,
         flagship: false,
         importance: null,
+        accent_light: labColor(labId(row.org)).light,
+        accent_dark: labColor(labId(row.org)).dark,
         models: [],
         stories: [],
       };

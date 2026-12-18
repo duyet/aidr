@@ -89,8 +89,23 @@ interface Fact {
   value: string;
 }
 
+const REASONING_LABELS: Record<string, string> = {
+  none: "None",
+  minimal: "Minimal",
+  low: "Low",
+  medium: "Medium",
+  high: "High",
+  xhigh: "Extra high",
+  max: "Max",
+};
+
+function reasoningLabel(level: string | null): string | null {
+  return level ? (REASONING_LABELS[level] ?? null) : null;
+}
+
 function facts({ model, release }: ModelDetail, lang: Lang): Fact[] {
   const vi = lang === "vi";
+  const reasoning = reasoningLabel(model.reasoning);
   const out: (Fact | null)[] = [
     {
       label: vi ? "Phát hành" : "Released",
@@ -128,6 +143,7 @@ function facts({ model, release }: ModelDetail, lang: Lang): Fact[] {
     model.license
       ? { label: vi ? "Giấy phép" : "License", value: model.license }
       : null,
+    reasoning ? { label: "Reasoning", value: reasoning } : null,
     model.task
       ? { label: vi ? "Tác vụ" : "Task", value: formatTask(model.task) }
       : null,
@@ -216,6 +232,34 @@ function xPostHref(raw: string | null): string | null {
   return new URL(url).hostname === "x.com" ? url : null;
 }
 
+function releaseShots(
+  model: ModelDetail["model"],
+  release: ModelDetail["release"]
+): { key: string; href: string; image: string; external: boolean }[] {
+  const shots: {
+    key: string;
+    href: string;
+    image: string;
+    external: boolean;
+  }[] = [];
+  const picture = announcementPicture(model);
+  if (picture) {
+    shots.push({
+      key: picture.image,
+      href: picture.credit,
+      image: picture.image,
+      external: true,
+    });
+  }
+  for (const story of release.stories) {
+    const image = thumbRouteUrl(story.id, story.image_url);
+    if (!image || shots.some((shot) => shot.image === image)) continue;
+    shots.push({ key: story.id, href: story.path, image, external: false });
+    if (shots.length >= 8) break;
+  }
+  return shots;
+}
+
 /** The announcement's own picture, credited to the announcement. No picture, no row. */
 function announcementPicture(
   model: ModelDetail["model"]
@@ -244,6 +288,7 @@ function ModelPage() {
     : [];
   const out = links(data, lang);
   const picture = announcementPicture(model);
+  const shots = releaseShots(model, release);
   return (
     <div className="mx-auto w-full min-w-0 max-w-3xl pt-5 pb-10 max-sm:pt-4">
       <p className={EYEBROW}>
@@ -280,7 +325,42 @@ function ModelPage() {
         </div>
       </header>
 
-      {picture ? (
+      {model.description ? (
+        <p className="mt-4 max-w-prose text-[15px] leading-[1.45] text-foreground">
+          {model.description}
+        </p>
+      ) : null}
+
+      {shots.length > 1 ? (
+        <div className="mt-6">
+          <div className="flex gap-3 overflow-x-auto pb-1">
+            {shots.map((shot) => (
+              <a
+                key={shot.key}
+                href={shot.href}
+                {...(shot.external
+                  ? { target: "_blank", rel: "noopener noreferrer" }
+                  : {})}
+                className="w-[78%] max-w-sm shrink-0"
+              >
+                <img
+                  src={shot.image}
+                  alt=""
+                  width={480}
+                  height={270}
+                  loading="lazy"
+                  className="h-44 w-full rounded-lg border border-border bg-muted object-cover"
+                />
+              </a>
+            ))}
+          </div>
+          <p className="mt-2 text-[13px] text-muted-foreground">
+            {vi
+              ? "Ảnh từ bài công bố và các tin liên quan"
+              : "Pictures from the announcement and related posts"}
+          </p>
+        </div>
+      ) : picture ? (
         <figure className="mt-6">
           <a href={picture.credit} target="_blank" rel="noopener noreferrer">
             <img

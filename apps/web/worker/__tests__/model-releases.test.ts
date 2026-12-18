@@ -8,6 +8,8 @@ import {
   type ModelReleaseFacts,
   modelFamily,
   openRouterReleaseFacts,
+  statedDescription,
+  statedReasoning,
 } from "../model-releases/facts.js";
 import { releaseFactsOf, writeModelReleases } from "../model-releases/store.js";
 import { hfModelsAdapter } from "../sources/hfmodels.js";
@@ -68,6 +70,8 @@ describe("model release facts", () => {
       openWeights: null,
       baseModel: null,
       notable: false,
+      description: null,
+      reasoning: null,
     });
   });
 
@@ -169,6 +173,26 @@ describe("model release facts", () => {
       priceInPerM: 0.024,
       priceOutPerM: 0.144,
     });
+  });
+
+  it("keeps a listing description and a reasoning level, and invents neither", () => {
+    const description =
+      "Step 5 Preview is StepFun's flagship model for agentic work, built to go on well past the point where a listing blurb would rather stop.";
+    const facts = openRouterReleaseFacts({
+      ...OR_BANANA,
+      name: "OpenAI: GPT-6.3 Astra (High, Default Fallback)",
+      description: `${description} And then some more that should be cut.`,
+    });
+    expect(facts?.reasoning).toBe("high");
+    expect(facts?.description?.startsWith("Step 5 Preview")).toBe(true);
+    expect(facts?.description?.length).toBeLessThanOrEqual(240);
+    expect(statedReasoning("Qwen3-Max")).toBeNull();
+    expect(statedReasoning("MiniCPM5-1B (Reasoning)")).toBeNull();
+    expect(statedReasoning("GPT-6.3 Astra (x-high)")).toBe("xhigh");
+    expect(statedDescription("too short")).toBeNull();
+    expect(statedDescription("   spaced   listing   text  ")).toBe(
+      "spaced listing text"
+    );
   });
 
   it("keys an API-only model to its OpenRouter id and drops the provider prefix", () => {
@@ -308,6 +332,12 @@ function database() {
       "utf8"
     )
   );
+  raw.exec(
+    readFileSync(
+      new URL("../../migrations/0116_model_profile.sql", import.meta.url),
+      "utf8"
+    )
+  );
   const db = {
     prepare: (sql: string) => ({
       bind: (...args: never[]) => ({ sql, args }),
@@ -356,6 +386,8 @@ describe("writeModelReleases", () => {
         base_model: null,
         notable: 0,
         flagship: 0,
+        description: null,
+        reasoning: null,
       },
     ]);
   });

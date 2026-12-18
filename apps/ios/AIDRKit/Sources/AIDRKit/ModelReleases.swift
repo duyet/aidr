@@ -229,11 +229,14 @@ public struct ModelRelease: Decodable, Sendable, Equatable, Identifiable {
   public var upstream: Bool
   /// The lab's top model line. False when the server does not say.
   public var flagship: Bool
+  /// The lab's chart colour. Nil from a server that does not send it: the rail keeps its neutral dot.
+  public var accentLight: String?
+  public var accentDark: String?
   public var models: [ReleasedModel]
   public var stories: [ModelReleaseStory]
 
   enum CodingKeys: String, CodingKey {
-    case id, family, org, logo, date, kind, taskKind, upstream, flagship, models, stories
+    case id, family, org, logo, date, kind, taskKind, upstream, flagship, accentLight, accentDark, models, stories
   }
 
   public init(from decoder: Decoder) throws {
@@ -250,6 +253,8 @@ public struct ModelRelease: Decodable, Sendable, Equatable, Identifiable {
     }
     upstream = (try? c.decodeIfPresent(Bool.self, forKey: .upstream)) ?? true
     flagship = (try? c.decodeIfPresent(Bool.self, forKey: .flagship)) ?? false
+    accentLight = try? c.decodeIfPresent(String.self, forKey: .accentLight)
+    accentDark = try? c.decodeIfPresent(String.self, forKey: .accentDark)
     models = try c.decodeLossy(ReleasedModel.self, forKey: .models)
     stories = try c.decodeLossy(ModelReleaseStory.self, forKey: .stories)
   }
@@ -262,6 +267,37 @@ public struct ModelRelease: Decodable, Sendable, Equatable, Identifiable {
   public var storyIDs: [String] { stories.map(\.id) }
 
   /// "fernlab" or "fernlab · 2 models": the line under the family in the timeline.
+  /// The first listing description that was stated. Nil when none was.
+  public var summary: String? {
+    models.compactMap(\.summary).first { !$0.isEmpty }
+  }
+
+  /// The reasoning level, when every model that states one states the same. Nil when they disagree or none states one.
+  public var reasoning: ReasoningLevel? {
+    let levels = Set(models.compactMap(\.reasoning))
+    return levels.count == 1 ? levels.first : nil
+  }
+
+  /// The announcement picture, then each related post's picture, once. At most eight.
+  public var shots: [ReleaseShot] {
+    var seen = Set<String>()
+    var out: [ReleaseShot] = []
+    func push(_ raw: String, _ url: URL, _ credit: ReleaseShot.Credit) {
+      guard seen.insert(raw).inserted, out.count < 8 else { return }
+      out.append(ReleaseShot(imageURL: url, credit: credit))
+    }
+    for model in models {
+      if let image = model.announcementImageURL, let raw = model.announcementImageUrl, let credit = model.announcementURL {
+        push(raw, image, .web(credit))
+      }
+    }
+    for story in stories {
+      guard let raw = story.imageUrl, let thumb = story.thumbURL() else { continue }
+      push(raw, thumb, .story(story.id))
+    }
+    return out
+  }
+
   public func byline(_ lang: Lang) -> String {
     guard models.count > 1 else { return org }
     return "\(org) · \(models.count) \(lang == .vi ? "model" : "models")"
@@ -299,6 +335,36 @@ public struct ProviderMonogram: Sendable, Equatable {
   }
 }
 
+/// A reasoning level a listing stated on the model's name. Unknown text is not a level.
+public enum ReasoningLevel: String, Decodable, Sendable, Equatable {
+  case none, minimal, low, medium, high, xhigh, max
+
+  /// English in both languages: model terms stay untranslated.
+  public var label: String {
+    switch self {
+    case .none: "None"
+    case .minimal: "Minimal"
+    case .low: "Low"
+    case .medium: "Medium"
+    case .high: "High"
+    case .xhigh: "Extra high"
+    case .max: "Max"
+    }
+  }
+}
+
+/// One picture on a release page: the lab's announcement, or a related post. The credit is where a tap goes.
+public struct ReleaseShot: Sendable, Equatable, Identifiable {
+  public enum Credit: Sendable, Equatable {
+    case web(URL)
+    case story(String)
+  }
+
+  public var imageURL: URL
+  public var credit: Credit
+  public var id: String { imageURL.absoluteString }
+}
+
 /// One result a model's own card states (Hugging Face `model-index`).
 public struct ModelBenchmark: Decodable, Sendable, Equatable, Identifiable {
   public var dataset: String
@@ -328,6 +394,10 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
   public var announcementUrl: String?
   /// The announcement page's og:image. Nil when the server has no picture.
   public var announcementImageUrl: String?
+  /// The listing's own description. Nil when the server has none.
+  public var summary: String?
+  /// A reasoning level the listing stated. Nil when it stated none, or stated a word this build does not know.
+  public var reasoning: ReasoningLevel?
   /// One stored X post that names the model, on x.com. Nil when there is none.
   public var xPostUrl: String?
   /// Empty when the card states none.
@@ -340,7 +410,7 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
   public var id: String { key }
 
   enum CodingKeys: String, CodingKey {
-    case key, name, license, params, contextTokens, priceInPerM, priceOutPerM, weightsUrl, apiUrl, anyrouterUrl, sourceUrl, announcementUrl, announcementImageUrl, xPostUrl, benchmarks, scores, related
+    case key, name, license, params, contextTokens, priceInPerM, priceOutPerM, weightsUrl, apiUrl, anyrouterUrl, sourceUrl, announcementUrl, announcementImageUrl, summary = "description", reasoning, xPostUrl, benchmarks, scores, related
   }
 
   public init(from decoder: Decoder) throws {
@@ -358,6 +428,8 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
     sourceUrl = try? c.decodeIfPresent(String.self, forKey: .sourceUrl)
     announcementUrl = try? c.decodeIfPresent(String.self, forKey: .announcementUrl)
     announcementImageUrl = try? c.decodeIfPresent(String.self, forKey: .announcementImageUrl)
+    summary = (try? c.decodeIfPresent(String.self, forKey: .summary)).flatMap { $0.isEmpty ? nil : $0 }
+    reasoning = (try? c.decodeIfPresent(String.self, forKey: .reasoning)).flatMap(ReasoningLevel.init(rawValue:))
     xPostUrl = try? c.decodeIfPresent(String.self, forKey: .xPostUrl)
     benchmarks = (try? c.decodeLossy(ModelBenchmark.self, forKey: .benchmarks)) ?? []
     scores = (try? c.decodeLossy(ModelScore.self, forKey: .scores)) ?? []
@@ -374,6 +446,7 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
       ModelSpecRow(id: "price-in", label: vi ? "Giá vào / 1 triệu token" : "Input / 1M tokens", value: priceInPerM.map(ModelSpecFormat.usd)),
       ModelSpecRow(id: "price-out", label: vi ? "Giá ra / 1 triệu token" : "Output / 1M tokens", value: priceOutPerM.map(ModelSpecFormat.usd)),
       ModelSpecRow(id: "license", label: vi ? "Giấy phép" : "License", value: license),
+      ModelSpecRow(id: "reasoning", label: "Reasoning", value: reasoning?.label),
     ]
   }
 

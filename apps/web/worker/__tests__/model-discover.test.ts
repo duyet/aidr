@@ -26,11 +26,40 @@ function facts(
     openWeights: null,
     baseModel: null,
     notable: false,
+    description: null,
+    reasoning: null,
     ...over,
   };
 }
 
 describe("mergeDiscovered", () => {
+  it("keeps a description and a reasoning level from the listing that states them", () => {
+    const merged = mergeDiscovered([
+      [
+        facts({
+          key: "hf:openai/gpt",
+          name: "GPT-6.3 Astra",
+          org: "OpenAI",
+        }),
+      ],
+      [
+        facts({
+          key: "openrouter:openai/gpt",
+          name: "GPT-6.3 Astra (High)",
+          org: "OpenAI",
+          description: "A listing description that is long enough to keep.",
+          reasoning: "high",
+        }),
+      ],
+    ]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({
+      key: "hf:openai/gpt",
+      description: "A listing description that is long enough to keep.",
+      reasoning: "high",
+    });
+  });
+
   it("keeps one row when OpenRouter and AnyRouter name the same model", () => {
     const merged = mergeDiscovered([
       [

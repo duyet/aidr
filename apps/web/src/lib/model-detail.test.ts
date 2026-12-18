@@ -25,6 +25,7 @@ function database() {
   raw.exec(migration("0103_model_announcement.sql"));
   raw.exec(migration("0105_model_benchmarks.sql"));
   raw.exec(migration("0115_model_announcement_image.sql"));
+  raw.exec(migration("0116_model_profile.sql"));
   const statement = (sql: string, args: never[] = []) => ({
     bind: (...next: never[]) => statement(sql, next),
     all: async () => ({ results: raw.prepare(sql).all(...args) }),

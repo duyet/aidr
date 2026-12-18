@@ -57,6 +57,7 @@ const MIGRATIONS = [
   "0101_model_release_history.sql",
   "0108_paper_thumbnails.sql",
   "0109_paper_trend_days.sql",
+  "0116_model_profile.sql",
 ];
 const fixture = (name: string) =>
   readFileSync(path.join(ROOT, "worker/sources/__fixtures__", name), "utf8");

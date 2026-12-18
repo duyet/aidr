@@ -41,6 +41,8 @@ function fill(
     priceOutPerM: primary.priceOutPerM ?? other.priceOutPerM,
     task: primary.task ?? other.task,
     sourceUrl: primary.sourceUrl ?? other.sourceUrl,
+    description: primary.description ?? other.description,
+    reasoning: primary.reasoning ?? other.reasoning,
   };
 }
 
@@ -106,13 +108,47 @@ async function listed(
   }
 }
 
-/** Inserts models the listings name that this database does not. Returns how
- *  many rows were written. */
+const PROFILE_UPDATE_SQL = `UPDATE model_releases
+SET description = COALESCE(description, ?),
+    reasoning = COALESCE(reasoning, ?)
+WHERE key = ?
+  AND ((description IS NULL AND ? IS NOT NULL) OR (reasoning IS NULL AND ? IS NOT NULL))`;
+
+/** Fills a blank description or reasoning level on a row the listings name.
+ *  A value already stored is left as it is. Returns how many rows changed. */
+export async function applyListingProfiles(
+  db: D1Database,
+  facts: readonly ModelReleaseFacts[]
+): Promise<number> {
+  const pending = facts.filter((fact) => fact.description || fact.reasoning);
+  let changed = 0;
+  for (let i = 0; i < pending.length; i += HISTORY_BATCH_MAX) {
+    const batch = pending.slice(i, i + HISTORY_BATCH_MAX);
+    const results = await db.batch(
+      batch.map((fact) =>
+        db
+          .prepare(PROFILE_UPDATE_SQL)
+          .bind(
+            fact.description,
+            fact.reasoning,
+            fact.key,
+            fact.description,
+            fact.reasoning
+          )
+      )
+    );
+    for (const result of results) changed += result.meta?.changes ?? 0;
+  }
+  return changed;
+}
+
+/** Inserts models the listings name that this database does not, and fills
+ *  description and reasoning on rows those listings already match. */
 export async function discoverNewModels(
   db: D1Database,
   nowSec: number,
   fetcher: typeof fetch = fetch
-): Promise<number> {
+): Promise<{ inserted: number; profiled: number }> {
   const [openrouter, anyrouter] = await Promise.all([
     listed(
       "openrouter",
@@ -125,17 +161,17 @@ export async function discoverNewModels(
       anyRouterReleaseFacts
     ),
   ]);
-  if (openrouter.length === 0 && anyrouter.length === 0) return 0;
+  if (openrouter.length === 0 && anyrouter.length === 0) {
+    return { inserted: 0, profiled: 0 };
+  }
+  const merged = mergeDiscovered([openrouter, anyrouter]);
   const { results } = await db
     .prepare("SELECT key, org, name FROM model_releases")
     .all<{ key: string; org: string; name: string }>();
-  const fresh = unseenModels(
-    mergeDiscovered([openrouter, anyrouter]),
-    results ?? [],
-    nowSec
-  );
+  const fresh = unseenModels(merged, results ?? [], nowSec);
   for (let i = 0; i < fresh.length; i += HISTORY_BATCH_MAX) {
     await writeModelReleases(db, fresh.slice(i, i + HISTORY_BATCH_MAX), nowSec);
   }
-  return fresh.length;
+  const profiled = await applyListingProfiles(db, merged);
+  return { inserted: fresh.length, profiled };
 }

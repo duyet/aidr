@@ -38,11 +38,15 @@ export async function collectModelReleases(
   const discovered = await safeStep(
     step,
     "model-discover",
-    0,
+    { inserted: 0, profiled: 0 },
     () => discoverNewModels(env.DB, Math.floor(Date.now() / 1000)),
     { steps }
   );
-  recordStep(steps, "model-discover", `${discovered} new`);
+  recordStep(
+    steps,
+    "model-discover",
+    `${discovered.inserted} new, ${discovered.profiled} profiles`
+  );
   const avatars = await safeStep(
     step,
     "model-org-avatars",

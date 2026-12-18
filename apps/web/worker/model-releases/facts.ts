@@ -43,6 +43,68 @@ export interface ModelReleaseFacts {
   baseModel: string | null;
   /** The history source marks the model notable. */
   notable: boolean;
+  /** The listing's own description, clipped. Null when the listing states none. */
+  description: string | null;
+  /** A reasoning level the listing puts on the name. Null when it states none. */
+  reasoning: ReasoningLevel | null;
+}
+
+/** Levels a listing states in a settings suffix. Not read from a description. */
+export const REASONING_LEVELS = [
+  "none",
+  "minimal",
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+] as const;
+export type ReasoningLevel = (typeof REASONING_LEVELS)[number];
+
+const REASONING_WORD: Readonly<Record<string, ReasoningLevel>> = {
+  none: "none",
+  min: "minimal",
+  minimal: "minimal",
+  low: "low",
+  medium: "medium",
+  high: "high",
+  xhigh: "xhigh",
+  "x-high": "xhigh",
+  max: "max",
+};
+
+const DESCRIPTION_MAX = 240;
+
+/** The listing's description, as one line, clipped at a word. Null when it
+ *  states none or only a stub. Nothing is rewritten. */
+export function statedDescription(value: unknown): string | null {
+  const text = str(value).replace(/\s+/g, " ");
+  if (text.length < 12) return null;
+  if (text.length <= DESCRIPTION_MAX) return text;
+  const cut = text.slice(0, DESCRIPTION_MAX + 1);
+  const space = cut.lastIndexOf(" ");
+  const clipped = (space > 160 ? cut.slice(0, space) : text.slice(0, DESCRIPTION_MAX))
+    .replace(/[.,;: ]+$/, "");
+  return clipped.length >= 12 ? clipped : null;
+}
+
+/** The first reasoning level in a trailing settings suffix (`(High, Default
+ *  Fallback)` is `high`). `Qwen3-Max` is not `max`: Max there is the product.
+ *  `(Reasoning)` states no level. */
+export function statedReasoning(name: string): ReasoningLevel | null {
+  let current = name.trim();
+  let found: ReasoningLevel | null = null;
+  for (;;) {
+    const match = SETTING_SUFFIX.exec(current);
+    if (!match) return found;
+    for (const part of match[0].replace(/[()]/g, "").split(",")) {
+      const level = REASONING_WORD[part.trim().toLowerCase()];
+      if (level && !found) found = level;
+    }
+    const next = current.replace(SETTING_SUFFIX, "").trim();
+    if (!next || next === current) return found;
+    current = next;
+  }
 }
 
 /** One result a model card states for a benchmark in the registry
@@ -216,6 +278,8 @@ export function hfReleaseFacts(
     openWeights: null,
     baseModel: hfBaseModel(id, tags),
     notable: false,
+    description: null,
+    reasoning: null,
   };
 }
 
@@ -276,6 +340,8 @@ export function openRouterReleaseFacts(
     openWeights: null,
     baseModel: null,
     notable: false,
+    description: statedDescription(entry.description),
+    reasoning: statedReasoning(fullName),
   };
 }
 

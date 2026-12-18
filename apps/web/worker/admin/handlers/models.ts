@@ -74,6 +74,8 @@ export function parseHistoryFact(
     openWeights: typeof v.openWeights === "boolean" ? v.openWeights : null,
     baseModel: text(v.baseModel, 200),
     notable: v.notable === true,
+    description: null,
+    reasoning: null,
   };
 }
 
