@@ -55,7 +55,7 @@ const LLM_TASK_FAILING_MIN_ATTEMPTS = 3;
 
 const HOME_IDENTITY = [
   "AI;DR",
-  "Hôm nay AI có gì mới?",
+  "tin AI xếp hạng mỗi 30 phút",
   "aidr.today",
   "AI News",
   "AI;DR | ranked AI digest | aidr.today",
