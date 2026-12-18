@@ -13,11 +13,11 @@ public enum TasteCopy {
     var parts: [String] = []
     if !read.more.isEmpty {
       let names = list(read.more.map { $0.title(lang) }, lang)
-      parts.append(lang == .vi ? "Nghiêng về \(names)." : "You lean toward \(names).")
+      parts.append(lang == .vi ? "Bạn thiên về \(names)." : "You lean toward \(names).")
     }
     if !read.less.isEmpty {
       let names = list(read.less.map { $0.title(lang) }, lang)
-      parts.append(lang == .vi ? "\(names) thì ít thôi." : "\(names), not so much.")
+      parts.append(lang == .vi ? "Ít quan tâm \(names) hơn." : "\(names), not so much.")
     }
     return parts.isEmpty ? nil : parts.joined(separator: " ")
   }
@@ -35,10 +35,10 @@ public enum TasteCopy {
           ? "Xếp thấp hơn vì bạn muốn bớt tin về \(name)." : "Lower down because you asked for less on \(name)."
       }
       return lang == .vi
-        ? "Bạn hay thích hoặc mở tin về \(name)." : "You've liked or opened stories on \(name)."
+        ? "Bạn thường thích hoặc mở tin về \(name)." : "You've liked or opened stories on \(name)."
     case .explore:
       return lang == .vi
-        ? "Ngoài chủ đề của bạn, để bạn không bỏ lỡ phần còn lại."
+        ? "Ngoài các chủ đề bạn chọn, để không bỏ lỡ tin khác."
         : "From outside your topics, so you don't miss the rest."
     case .rank:
       return lang == .vi ? "Theo thứ tự hôm nay." : "In today's order."

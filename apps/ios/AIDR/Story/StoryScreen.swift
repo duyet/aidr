@@ -658,12 +658,26 @@ private struct StoryContent: View {
 
   @ViewBuilder private var imageCredit: some View {
     if hasHero, !StoryDetail.heroSources(item).isEmpty, let host = StoryDetail.imageCredit(item) {
-      Text(lang == .vi ? "Ảnh: \(host)" : "Image: \(host)")
-        .font(.inter(12, relativeTo: .caption))
-        .foregroundStyle(Palette.mutedForeground)
-        .lineLimit(1)
-        .accessibilityIdentifier("story-image-credit")
+      HStack(spacing: 4) {
+        if let handle = xHandle(host), let mark = SourceMarks.mark(host: "x.com") {
+          SourceMarkView(mark: mark, size: 12)
+          Text(lang == .vi ? "Ảnh: @\(handle)" : "Image: @\(handle)")
+        } else {
+          Text(lang == .vi ? "Ảnh: \(host)" : "Image: \(host)")
+        }
+      }
+      .font(.inter(12, relativeTo: .caption))
+      .foregroundStyle(Palette.mutedForeground)
+      .lineLimit(1)
+      .accessibilityIdentifier("story-image-credit")
     }
+  }
+
+  /// `x.com/GoogleDeepMind` reads as the handle: the mark says which network.
+  private func xHandle(_ credit: String) -> String? {
+    let parts = credit.split(separator: "/")
+    guard parts.count == 2, ["x.com", "twitter.com"].contains(String(parts[0])) else { return nil }
+    return String(parts[1])
   }
 
   // MARK: Share card

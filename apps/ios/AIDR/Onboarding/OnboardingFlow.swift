@@ -130,10 +130,12 @@ struct OnboardingFlow: View {
         } else if denied {
           primary(t("Bắt đầu đọc", "Start reading"), id: "onboarding-done") { close(.finished) }
         } else {
+          // Not .disabled: the dimmed label turns black on a dark capsule in dark mode.
+          // The guard keeps a second tap from asking twice.
           primary(t("Nhắc tôi lúc \(timeText)", "Remind me at \(timeText)"), id: "onboarding-remind") {
+            guard !asking else { return }
             Task { await remind() }
           }
-          .disabled(asking)
           Button(t("Để sau", "Not now")) { close(.finished) }
             .font(.inter(16, .medium, relativeTo: .body))
             .foregroundStyle(Palette.foreground)
@@ -224,7 +226,7 @@ struct OnboardingFlow: View {
         }
       }
       footnote(t(
-        "Tin, ứng dụng và thông báo đổi cùng lúc. Tiếng Việt và tiếng Anh không dùng thay cho nhau.",
+        "Tin, ứng dụng và thông báo đổi cùng lúc. Tiếng Việt và tiếng Anh không thay thế nhau.",
         "Stories, the app and notifications switch together. English and Vietnamese never stand in for each other."))
     }
   }
@@ -270,7 +272,7 @@ struct OnboardingFlow: View {
     VStack(alignment: .leading, spacing: Spacing.md) {
       title(t("Bạn theo dõi gì?", "What do you follow?"), id: "onboarding-interests")
       lead(t(
-        "Chọn một hoặc nhiều chủ đề, hoặc bỏ trống. Tin các chủ đề đó lên trước. Đổi ở menu chủ đề trên Hôm nay, hoặc trong Cài đặt.",
+        "Chọn một hoặc nhiều chủ đề, hoặc bỏ trống. Tin về các chủ đề đó được đưa lên trước. Đổi lại ở menu chủ đề trên Hôm nay hoặc trong Cài đặt.",
         "Pick any, or none. Stories on these topics move up for you. Change them any time from Today's topic menu or Settings."))
       if !deck.deck.isEmpty { tasteTestRow }
       label(t("Chọn theo nghề", "Start from your role"))
@@ -300,7 +302,7 @@ struct OnboardingFlow: View {
           .foregroundStyle(Palette.accent)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 2) {
-          Text(t("Làm bài thử gu", "Take the taste test"))
+          Text(t("Thử gu đọc", "Take the taste test"))
             .font(.inter(16, .semibold, relativeTo: .body))
           Text(t(
             "Khoảng 30 giây. Thích hoặc ẩn vài tin hôm nay.",
@@ -361,7 +363,7 @@ struct OnboardingFlow: View {
 
   private var lookPage: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
-      title(t("Đọc sao cho dễ", "Make it easy to read"), id: "onboarding-look")
+      title(t("Chỉnh cho dễ đọc", "Make it easy to read"), id: "onboarding-look")
       preview
         .padding(.top, Spacing.xs)
       label(t("Giao diện", "Appearance"))
@@ -396,7 +398,7 @@ struct OnboardingFlow: View {
         "An 8B model came within 2 points of systems ten times its size"))
         .font(.headline(20, .semibold, relativeTo: .title3))
         .fixedSize(horizontal: false, vertical: true)
-      Text(t("Nhóm tác giả cho biết nó chạy được trên một GPU laptop.", "It runs on one laptop GPU, the authors say."))
+      Text(t("Theo nhóm tác giả, mô hình chạy được trên GPU của một laptop.", "It runs on one laptop GPU, the authors say."))
         .font(.inter(15, relativeTo: .body))
         .foregroundStyle(Palette.body)
         .fixedSize(horizontal: false, vertical: true)
@@ -521,7 +523,7 @@ struct OnboardingFlow: View {
         .accessibilityHidden(true)
       title(t("Nhận bản tin mỗi sáng", "Get the brief each morning"), id: "onboarding-brief")
       lead(t(
-        "Mỗi ngày một thông báo, kèm tin nổi bật nhất. Không huy hiệu, không chuỗi ngày, không gì khác.",
+        "Mỗi ngày một thông báo kèm tin nổi bật nhất. Không huy hiệu, không chuỗi ngày, không gì khác.",
         "One notification a day with the top story. No badges, no streaks, nothing else."))
       DatePicker(t("Giờ nhận", "Time"), selection: timeBinding, displayedComponents: .hourAndMinute)
         .datePickerStyle(.wheel)
@@ -536,7 +538,7 @@ struct OnboardingFlow: View {
   private var briefNote: String {
     if notifyEnabled {
       return t(
-        "Thông báo đang bật. Xong sẽ lưu giờ mới. Đổi hoặc tắt trong Cài đặt > Thông báo.",
+        "Thông báo đang bật. Bấm Xong để lưu giờ mới. Đổi hoặc tắt trong Cài đặt > Thông báo.",
         "Notifications are on. Done saves the new time. Change or turn them off in Settings > Notifications.")
     }
     if denied {

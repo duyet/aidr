@@ -88,7 +88,7 @@ struct TasteTestView: View {
   private var test: some View {
     VStack(alignment: .leading, spacing: Spacing.md) {
       VStack(alignment: .leading, spacing: Spacing.xs) {
-        heading(t("Làm bài thử gu", "Quick taste test"), id: "taste-title")
+        heading(t("Thử gu nhanh", "Quick taste test"), id: "taste-title")
         Text(TasteCopy.lead(count: stories.count, lang: lang))
           .font(.inter(15, relativeTo: .subheadline))
           .foregroundStyle(Palette.mutedForeground)

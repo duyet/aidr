@@ -7,13 +7,13 @@ struct TasteCopyTests {
     #expect(
       TasteCopy.sentence(read, lang: .en) == "You lean toward Chips & infra and AI safety. Policy & law, not so much.")
     #expect(
-      TasteCopy.sentence(read, lang: .vi) == "Nghiêng về Chip và hạ tầng, An toàn AI. Chính sách, pháp lý thì ít thôi.")
+      TasteCopy.sentence(read, lang: .vi) == "Bạn thiên về Chip và hạ tầng, An toàn AI. Ít quan tâm Chính sách, pháp lý hơn.")
   }
 
   @Test func theSentenceReadsOnItsOwnWhenOnlyOneSideIsLeft() {
     #expect(TasteCopy.sentence(TasteRead(more: [.chips], less: []), lang: .en) == "You lean toward Chips & infra.")
     #expect(TasteCopy.sentence(TasteRead(more: [], less: [.policy]), lang: .en) == "Policy & law, not so much.")
-    #expect(TasteCopy.sentence(TasteRead(more: [], less: [.policy]), lang: .vi) == "Chính sách, pháp lý thì ít thôi.")
+    #expect(TasteCopy.sentence(TasteRead(more: [], less: [.policy]), lang: .vi) == "Ít quan tâm Chính sách, pháp lý hơn.")
     #expect(TasteCopy.sentence(TasteRead(more: [], less: []), lang: .en) == nil)
   }
 
@@ -50,6 +50,6 @@ struct TasteCopyTests {
       TasteCopy.why(.learned(key: "g:nvidia", tier: .less), lang: .en)
         == "Lower down because you asked for less on nvidia.")
     #expect(
-      TasteCopy.why(.learned(key: "s:techmeme", tier: .more), lang: .vi) == "Bạn hay thích hoặc mở tin về techmeme.")
+      TasteCopy.why(.learned(key: "s:techmeme", tier: .more), lang: .vi) == "Bạn thường thích hoặc mở tin về techmeme.")
   }
 }
