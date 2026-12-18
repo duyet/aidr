@@ -53,7 +53,9 @@ final class ShareViewController: UIViewController {
       if let value = await load(provider, conformingTo: .url) { urls.append(value) }
     }
     for provider in providers {
-      if let value = await load(provider, conformingTo: .plainText) ?? await load(provider, conformingTo: .text) {
+      if let value = await load(provider, conformingTo: .plainText) {
+        texts.append(value)
+      } else if let value = await load(provider, conformingTo: .text) {
         texts.append(value)
       }
     }
