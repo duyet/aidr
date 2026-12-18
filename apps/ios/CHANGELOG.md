@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.49](https://github.com/duyet/aidr/compare/ios-v0.1.48...ios-v0.1.49) (2026-12-18)
+
+
+### ✨ Features
+
+* **ios:** suggest a link from the share sheet ([e41d3e2](https://github.com/duyet/aidr/commit/e41d3e27c8011e86731549b2aecda3f4ba93947d))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** accept a story whose two headlines match ([d20f7ec](https://github.com/duyet/aidr/commit/d20f7ec488e409fcab69f2794f6d7e097a97ea4c))
+* **ios:** plainer Vietnamese in setup, a readable Remind button, X photo credit ([b8a33a9](https://github.com/duyet/aidr/commit/b8a33a9c426b5f080c01b7db210b4e4783ec22b3))
+* **ios:** reach the rows the failing UI journeys tap ([8a7569e](https://github.com/duyet/aidr/commit/8a7569e9e9766021469cee17534a2d0550c2e2a8))
+* **ios:** read share-sheet text without two awaits ([dd60849](https://github.com/duyet/aidr/commit/dd608496d70049931a3d782f9f4d88bc29445984))
+* reopen onboarding for interests, and slide to the next story ([42d72d4](https://github.com/duyet/aidr/commit/42d72d41841a90338176a68966d46b4fa5d1a34d))
+* wait longer for a TestFlight build to appear ([5d001c1](https://github.com/duyet/aidr/commit/5d001c17f62880f9fe729002adc2175513f2403c))
+
 ## [0.1.48](https://github.com/duyet/aidr/compare/ios-v0.1.47...ios-v0.1.48) (2026-12-17)
 
 
