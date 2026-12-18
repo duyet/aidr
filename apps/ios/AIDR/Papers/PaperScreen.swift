@@ -31,7 +31,7 @@ struct PaperScreen: View {
         }
       }
       .sheet(item: $web) { link in
-        StorySafariView(url: link.url).ignoresSafeArea()
+        StorySafariView(url: link.url)
       }
       .fullScreenCover(item: $reader) { target in
         PaperPDFScreen(target: target, lang: lang)

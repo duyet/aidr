@@ -32,7 +32,7 @@ struct ModelReleaseScreen: View {
       .navigationTitle("")
       .navigationBarTitleDisplayMode(.inline)
       .sheet(item: $web) { link in
-        StorySafariView(url: link.url).ignoresSafeArea()
+        StorySafariView(url: link.url)
       }
       .sheet(isPresented: $comparing) {
         if let page = timeline.page, let release {

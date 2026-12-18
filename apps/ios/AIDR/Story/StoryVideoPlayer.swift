@@ -59,7 +59,7 @@ struct GalleryVideoPage: View {
       }
       .onDisappear { stop() }
       .fullScreenCover(item: $web) { link in
-        StorySafariView(url: link.url).ignoresSafeArea()
+        StorySafariView(url: link.url)
       }
   }
 

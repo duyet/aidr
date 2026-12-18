@@ -46,7 +46,7 @@ struct StorySourcesSheet: View {
     .presentationDetents([.medium, .large])
     .presentationDragIndicator(.visible)
     .fullScreenCover(item: $web) { link in
-      StorySafariView(url: link.url).ignoresSafeArea()
+      StorySafariView(url: link.url)
     }
   }
 

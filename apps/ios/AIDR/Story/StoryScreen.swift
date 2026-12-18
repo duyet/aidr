@@ -431,7 +431,7 @@ private struct StoryContent: View {
     .accessibilityIdentifier("story-screen")
     .task(id: heroLoadKey) { await loadHero() }
     .fullScreenCover(item: $web) { link in
-      StorySafariView(url: link.url).ignoresSafeArea()
+      StorySafariView(url: link.url)
     }
     .sheet(isPresented: $composing) {
       ShareComposer(content: cardContent, lang: lang)
