@@ -65,3 +65,9 @@ promo-ios-launch/cuts/*/.hyperframes/
 promo-ios-launch/cuts/*/cover/.hyperframes/
 # ios-cinematic: live App Store captures carry publisher photos
 ios-cinematic/assets/ui/
+# feature-app-tour, feature-paper-of-the-day: built from capture/recording.mp4 and data/ by the scripts
+feature-app-tour/assets/plate.mp4
+feature-app-tour/assets/music/bed-film.wav
+feature-app-tour/index.html
+feature-paper-of-the-day/assets/plate.mp4
+feature-paper-of-the-day/index.html

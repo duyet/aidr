@@ -1,0 +1,3657 @@
+{
+  "papers": [
+    {
+      "date": "2026-12-18",
+      "item_id": "4b5687c22306b805c80deb55890c2b92ad6d263017f59a18f30a3608dcf72e40",
+      "paper_id": "2612.25958",
+      "title": "Beyond Trial and Error: A Paradigm Shift toward Reliable Omni-Modal Video Generation",
+      "title_vi": "PixVerse-Omni: bước chuyển hướng tới tạo video đa phương thức đáng tin cậy",
+      "authors": [
+        "Lionel Deng",
+        "Muyuan Lin",
+        "Jason Chen",
+        "Muyao Chen",
+        "Xiran Chen",
+        "Yinuo Chen",
+        "Jingyi Chi",
+        "Xinyue Deng"
+      ],
+      "paper_url": "https://arxiv.org/abs/2612.25958",
+      "thumbnail_url": "/api/paper-thumb/2612.25958?v=117a64c7",
+      "signals": {
+        "upvotes": 54,
+        "mentions": 1,
+        "importance": 8.3,
+        "points": 0,
+        "score": 22.877
+      },
+      "explainer_en": {
+        "tldr": "The authors present PixVerse-Omni, a single multimodal video model that generates and edits long, high-resolution videos with lower serving compute cost.",
+        "problem": "Video systems often rely on separate specialist models, while long spatiotemporal contexts make attention expensive and multimodal control difficult.",
+        "idea": "Use one backbone with sparse attention, expert routing, progressive multimodal training, and a hardware-aware inference stack to preserve quality while reducing compute.",
+        "steps": [
+          "Accept text, images, video clips, audio clips, and multimodal references for generation or editing.",
+          "Process long contexts with Flow-Adaptive Sparse Attention and route visual tokens through Pix-MoE.",
+          "Train progressively for compositional control, perceptual fidelity, and preference alignment.",
+          "Run inference with sparse kernels, calibrated NVFP4 experts, and overlapped sequence parallelism."
+        ],
+        "result": "PixVerse-Omni reduces serving compute cost by approximately 60% versus the full-precision baseline while maintaining audiovisual quality. It ranks first on all six V-Pitfalls dimensions and achieves the highest overall score in the reported RBench comparison.",
+        "limits": "The abstract does not report failure cases or latency, and it does not provide comparisons beyond the stated full-precision baseline, leaderboards, V-Pitfalls, and RBench results.",
+        "figure": {
+          "kind": "flow",
+          "caption": "The diagram shows how multimodal references pass through PixVerse-Omni's architecture and efficient processing components to produce controlled video.",
+          "stages": [
+            [
+              {
+                "id": "inputs",
+                "label": "Multimodal references",
+                "detail": "Text, images, video clips, and audio clips"
+              }
+            ],
+            [
+              {
+                "id": "omni-one",
+                "label": "PixVerse Omni-One",
+                "detail": "One backbone for generation and editing"
+              }
+            ],
+            [
+              {
+                "id": "sparse-attn",
+                "label": "Flow-Adaptive Sparse Attention",
+                "detail": "Controls token information exchange in long contexts"
+              },
+              {
+                "id": "pix-moe",
+                "label": "Pix-MoE",
+                "detail": "Selects experts for each visual token"
+              }
+            ],
+            [
+              {
+                "id": "video",
+                "label": "Controlled video output",
+                "detail": "Generation or editing with audiovisual quality"
+              }
+            ]
+          ],
+          "edges": [
+            { "from": "inputs", "to": "omni-one" },
+            { "from": "omni-one", "to": "sparse-attn" },
+            { "from": "omni-one", "to": "pix-moe" },
+            { "from": "sparse-attn", "to": "video" },
+            { "from": "pix-moe", "to": "video" }
+          ]
+        }
+      },
+      "explainer_vi": null,
+      "related_news": [],
+      "models": [],
+      "lead_figure": {
+        "en": {
+          "kind": "compare",
+          "left": {
+            "label": "Separate routing",
+            "text": "Different tasks or modalities go to specialist models.",
+            "big": "Many models",
+            "tone": "bad"
+          },
+          "right": {
+            "label": "PixVerse-Omni",
+            "text": "Generation and editing use the same multimodal backbone.",
+            "big": "One backbone",
+            "tone": "good"
+          },
+          "caption": "One shared model handles mixed inputs and both creation tasks."
+        },
+        "vi": null
+      }
+    },
+    {
+      "date": "2026-12-17",
+      "item_id": "d0ee92a8cd06c749637b876bc54e1fa3d0e2f022283e0f6fd6dade33dcdc5990",
+      "paper_id": "2612.21257",
+      "title": "InnovatorVL-v2: A Multimodal Large Language Model for Scientific Discovery and Industry",
+      "title_vi": "InnovatorVL-v2: mô hình đa phương thức cho khám phá khoa học",
+      "authors": [
+        "Tianle Niu",
+        "Junjie Chen",
+        "Yuhang Han",
+        "Qinming Zhou",
+        "Delin Mao",
+        "Haocong He",
+        "Xi Fang",
+        "Qingyan Wei"
+      ],
+      "paper_url": "https://arxiv.org/abs/2612.21257",
+      "thumbnail_url": "/api/paper-thumb/2612.21257?v=a1fe53bd",
+      "signals": {
+        "upvotes": 36,
+        "mentions": 1,
+        "importance": 6.7,
+        "points": 0,
+        "score": 15.376
+      },
+      "explainer_en": {
+        "tldr": "InnovatorVL-v2 combines curated multimodal training data and token-level reinforcement learning to improve general, scientific, and spatial understanding.",
+        "problem": "The paper addresses how to strengthen a multimodal model’s general and scientific understanding through a training pipeline built around systematic curation of public multimodal data.",
+        "idea": "The authors curate data throughout training, use development-set errors to create evidence-grounded instructions, optimise data-mixture proportions, and redistribute reinforcement-learning credit across tokens.",
+        "steps": [
+          "Score public multimodal data and search for retention ranges to guide continued pre-training.",
+          "Use development-set errors to synthesise evidence-grounded instructions, then select them jointly with original instructions.",
+          "Use within-benchmark ranks to optimise retained-data proportions with a MergeMix model-merging proxy.",
+          "Apply VEC-RL and OVC to redistribute sequence-level advantages across tokens."
+        ],
+        "result": "Across 22 benchmarks, InnovatorVL-v2 leads all compared baselines in general, scientific, and spatial understanding, averaging 80.18, 59.71, and 61.56. Against Qwen3.5-9B, it gains 3.32 and 17.70 points in general and scientific understanding and performs better on 21 benchmarks.",
+        "limits": "The abstract does not report training or inference costs."
+      },
+      "explainer_vi": {
+        "tldr": "InnovatorVL-v2 kết hợp dữ liệu đa phương thức được tuyển chọn với reinforcement learning ở cấp token để cải thiện khả năng hiểu tổng quát, khoa học và không gian.",
+        "problem": "Nhóm tác giả muốn tăng cường khả năng hiểu tổng quát và khoa học bằng cách tuyển chọn có hệ thống dữ liệu đa phương thức công khai, đồng thời phân bổ tín hiệu học đến từng token.",
+        "idea": "Mô hình dùng tự cải thiện đệ quy để chấm điểm và giữ lại dữ liệu, tạo hướng dẫn từ lỗi trên tập phát triển, tối ưu tỷ lệ dữ liệu và dùng VEC-RL để phân bổ lại lợi thế trên từng token.",
+        "steps": [
+          "Chấm điểm và chọn dữ liệu đa phương thức công khai; dùng tự cải thiện đệ quy để tìm phạm vi giữ dữ liệu khi tiếp tục tiền huấn luyện.",
+          "Tạo hướng dẫn dựa trên bằng chứng cho các dạng bài phát hiện qua lỗi trên tập phát triển, rồi chọn chung với hướng dẫn gốc.",
+          "Dùng thứ hạng trong từng benchmark để tối ưu tỷ lệ dữ liệu, điều chỉnh proxy gộp mô hình của MergeMix.",
+          "Áp dụng VEC-RL, dùng OVC để phân bổ lại lợi thế cấp chuỗi cho từng token."
+        ],
+        "result": "Trên 22 benchmark, InnovatorVL-v2 dẫn đầu các baseline được so sánh ở cả ba hạng mục hiểu tổng quát, khoa học và không gian, với điểm trung bình lần lượt là 80,18, 59,71 và 61,56. So với Qwen3.5-9B, mô hình tăng 3,32 điểm ở mức trung bình tổng quát, 17,70 điểm ở mức trung bình khoa học và đạt kết quả cao hơn trên 21 benchmark.",
+        "limits": "Tóm tắt không nêu chi phí huấn luyện hay suy luận.",
+        "figure": {
+          "kind": "flow",
+          "caption": "Pipeline huấn luyện tuyển chọn dữ liệu, tạo và chọn hướng dẫn, tối ưu hỗn hợp, rồi áp dụng reinforcement learning ở cấp token.",
+          "stages": [
+            [
+              {
+                "id": "data-curation",
+                "label": "Tuyển chọn dữ liệu",
+                "detail": "Chấm điểm, chọn dữ liệu và xác định phạm vi giữ lại"
+              }
+            ],
+            [
+              {
+                "id": "instruction-synthesis",
+                "label": "Tổng hợp hướng dẫn",
+                "detail": "Tạo ví dụ dựa trên bằng chứng từ lỗi trên tập phát triển"
+              }
+            ],
+            [
+              {
+                "id": "mixture-optimization",
+                "label": "Tối ưu hỗn hợp",
+                "detail": "Chọn tỷ lệ dữ liệu theo thứ hạng trong từng benchmark"
+              }
+            ],
+            [
+              {
+                "id": "vec-rl",
+                "label": "VEC-RL",
+                "detail": "Dùng OVC để phân bổ lại lợi thế cho từng token"
+              }
+            ]
+          ],
+          "edges": [
+            { "from": "data-curation", "to": "instruction-synthesis" },
+            { "from": "instruction-synthesis", "to": "mixture-optimization" },
+            { "from": "mixture-optimization", "to": "vec-rl" }
+          ]
+        }
+      },
+      "related_news": [],
+      "models": [],
+      "lead_figure": { "en": null, "vi": null }
+    },
+    {
+      "date": "2026-12-16",
+      "item_id": "8b28049f5313411009f8e58d91f771072c1d08e83f03a7cb97a48b036c329605",
+      "paper_id": "2612.18501",
+      "title": "OpenPhysics-Bench: Measuring Autonomous AI Research at the Frontier of Physics",
+      "title_vi": "OpenPhysics-Bench: đo lường nghiên cứu AI tự động ở frontier vật lý",
+      "authors": [
+        "Yixiong Chen",
+        "Yue Ma",
+        "Shujia Liang",
+        "Bo Liu",
+        "Yichen Feng",
+        "Xinyi Bai",
+        "Yitong Li",
+        "Xinyang Han"
+      ],
+      "paper_url": "https://arxiv.org/abs/2612.18501",
+      "thumbnail_url": "/api/paper-thumb/2612.18501?v=92e31f70",
+      "signals": {
+        "upvotes": 95,
+        "mentions": 1,
+        "importance": 6.8,
+        "points": 0,
+        "score": 17.737
+      },
+      "explainer_en": {
+        "tldr": "OpenPhysics-Bench measures autonomous AI research on open physics problems and finds agents can advance many beyond established research references.",
+        "problem": "When a physics problem has no known optimal solution, it is hard to measure whether autonomous AI agents have made genuine scientific progress.",
+        "idea": "The authors build a benchmark of physics research tasks, each anchored to a research reference and paired with a programmatic verifier that measures progress beyond it.",
+        "steps": [
+          "Select research tasks across physics subdomains, including open problems, and set a literature-based or verified reference for each.",
+          "Validate the benchmark through expert review, adversarial verifier testing, and trajectory audits.",
+          "Evaluate model-harness configurations in autonomous research runs, with a six-hour budget per task.",
+          "Independently verify the findings and compare them with the literature."
+        ],
+        "result": "Agents advance beyond established references on 30 of 41 open problems. They do better with rigorous proofs and certified computations than with new constructions or optimization; the experiments yield 35 independently verified new results.",
+        "limits": "The abstract does not report computational cost or compare the agents’ results with those of human researchers.",
+        "figure": {
+          "kind": "flow",
+          "caption": "The benchmark moves from research tasks and references through validation and agent runs to independently checked findings.",
+          "stages": [
+            [
+              {
+                "id": "tasks",
+                "label": "Research tasks",
+                "detail": "Tasks, references, and programmatic verifiers"
+              }
+            ],
+            [
+              {
+                "id": "validation",
+                "label": "Benchmark validation",
+                "detail": "Expert review, adversarial tests, and trajectory audits"
+              }
+            ],
+            [
+              {
+                "id": "runs",
+                "label": "Agent research runs",
+                "detail": "Model-harness configurations; six-hour budget per task"
+              }
+            ],
+            [
+              {
+                "id": "verification",
+                "label": "Verified findings",
+                "detail": "Independent verification and literature comparison"
+              }
+            ]
+          ],
+          "edges": [
+            { "from": "tasks", "to": "validation" },
+            { "from": "validation", "to": "runs" },
+            { "from": "runs", "to": "verification" }
+          ]
+        }
+      },
+      "explainer_vi": {
+        "tldr": "OpenPhysics-Bench đo lường khả năng nghiên cứu vật lý tự chủ của AI và cho thấy agent có thể vượt qua nhiều mốc nghiên cứu đã xác lập.",
+        "problem": "Khi chưa biết lời giải tối ưu cho một vấn đề vật lý, rất khó đo lường liệu agent AI tự chủ có thực sự tạo ra tiến bộ khoa học hay không.",
+        "idea": "Nhóm tác giả xây dựng benchmark gồm các nhiệm vụ nghiên cứu vật lý, mỗi nhiệm vụ có mốc tham chiếu từ tài liệu hoặc kết quả đã kiểm chứng cùng bộ kiểm chứng bằng chương trình để đo tiến bộ.",
+        "steps": [
+          "Chọn nhiệm vụ thuộc nhiều phân ngành vật lý, gồm cả vấn đề mở, rồi xác lập mốc tham chiếu từ tài liệu hoặc kết quả đã kiểm chứng.",
+          "Thẩm định benchmark qua đánh giá của chuyên gia, kiểm thử đối kháng bộ kiểm chứng và rà soát quỹ đạo.",
+          "Đánh giá các cấu hình model-harness qua những lượt nghiên cứu tự chủ, với ngân sách sáu giờ cho mỗi nhiệm vụ.",
+          "Xác minh độc lập các phát hiện và đối chiếu với tài liệu nghiên cứu."
+        ],
+        "result": "Agent vượt mốc tham chiếu đã xác lập ở 30 trong 41 vấn đề mở. Chúng tiến bộ tốt hơn bằng chứng minh chặt chẽ và tính toán có chứng nhận so với tạo cấu trúc mới hoặc tối ưu hóa; thử nghiệm tạo ra 35 kết quả khoa học mới được xác minh độc lập.",
+        "limits": "Tóm tắt không nêu chi phí tính toán hay so sánh kết quả của agent với kết quả nghiên cứu do con người thực hiện.",
+        "figure": {
+          "kind": "flow",
+          "caption": "Benchmark đi từ nhiệm vụ và mốc tham chiếu, qua khâu thẩm định và các lượt nghiên cứu của agent, đến những phát hiện được kiểm chứng độc lập.",
+          "stages": [
+            [
+              {
+                "id": "tasks",
+                "label": "Nhiệm vụ nghiên cứu",
+                "detail": "Nhiệm vụ, mốc tham chiếu và bộ kiểm chứng bằng chương trình"
+              }
+            ],
+            [
+              {
+                "id": "validation",
+                "label": "Thẩm định benchmark",
+                "detail": "Đánh giá chuyên gia, kiểm thử đối kháng và rà soát quỹ đạo"
+              }
+            ],
+            [
+              {
+                "id": "runs",
+                "label": "Lượt nghiên cứu của agent",
+                "detail": "Cấu hình model-harness; ngân sách sáu giờ mỗi nhiệm vụ"
+              }
+            ],
+            [
+              {
+                "id": "verification",
+                "label": "Phát hiện đã kiểm chứng",
+                "detail": "Xác minh độc lập và đối chiếu tài liệu"
+              }
+            ]
+          ],
+          "edges": [
+            { "from": "tasks", "to": "validation" },
+            { "from": "validation", "to": "runs" },
+            { "from": "runs", "to": "verification" }
+          ]
+        }
+      },
+      "related_news": [],
+      "models": [],
+      "lead_figure": {
+        "en": {
+          "kind": "bars",
+          "unit": "%",
+          "max": 58,
+          "bars": [
+            { "label": "Certified computation", "value": 58 },
+            { "label": "Proof", "value": 54 },
+            { "label": "Construction", "value": 36.9 },
+            { "label": "Optimization", "value": 37.5 }
+          ],
+          "caption": "Share of evaluations improving on the reference, by objective"
+        },
+        "vi": {
+          "kind": "bars",
+          "unit": "%",
+          "max": 58,
+          "bars": [
+            { "label": "Phép tính được chứng nhận", "value": 58 },
+            { "label": "Chứng minh", "value": 54 },
+            { "label": "Dựng cấu hình", "value": 36.9 },
+            { "label": "Tối ưu hóa", "value": 37.5 }
+          ],
+          "caption": "Tỷ lệ lượt đánh giá vượt mốc tham chiếu, theo mục tiêu"
+        }
+      }
+    },
+    {
+      "date": "2026-12-15",
+      "item_id": "7724495c6509588416cb6ade53ab3834f69a8e4810a69686073ddbfc04a7b360",
+      "paper_id": "2612.16318",
+      "title": "LingSante-3.1-flash: Pushing the Frontier of Medical Intelligence",
+      "title_vi": "LingSante-3.1-flash: Thúc đẩy ranh giới của trí tuệ y tế",
+      "authors": ["LingSante Team"],
+      "paper_url": "https://arxiv.org/abs/2612.16318",
+      "thumbnail_url": "/api/paper-thumb/2612.16318?v=b141e334",
+      "signals": {
+        "upvotes": 114,
+        "mentions": 1,
+        "importance": 8,
+        "points": 0,
+        "score": 24.133
+      },
+      "explainer_en": {
+        "tldr": "LingSante-3.1-flash combines staged medical training with distillation to handle complex reasoning and agentic tasks in medical and general domains.",
+        "problem": "Healthcare workflows require models to interpret evolving evidence, decide what to query, and act in their environment; isolated capabilities may not be enough to deliver results.",
+        "idea": "The authors train the model to connect medical evidence, reasoning, and action, then combine specialized reinforcement learning capabilities with distillation that can preserve valid solutions the teachers did not prefer.",
+        "steps": [
+          "Pretrain on mixed medical and general corpora, including a curated 2.4T-token medical corpus.",
+          "Midtrain on diagnostic paths, case reports, and tool-use trajectories to connect evidence, diagnosis, and agent interaction.",
+          "Post-train by turning medical reasoning, behavior alignment, and long-horizon interaction into verifiable tasks.",
+          "Use MOPD to integrate specialized reinforcement learning capabilities; E-MOPD preserves valid student solutions that differ from teacher-preferred ones."
+        ],
+        "result": "Across extensive evaluations, LingSante-3.1-flash shows strong performance on complex reasoning and agentic tasks in both medical and general domains.",
+        "limits": "The abstract reports no benchmark-level scores, cost figures, or named baseline comparison.",
+        "figure": {
+          "kind": "flow",
+          "caption": "The pipeline builds medical capabilities in stages, then combines specialized reinforcement learning with distillation.",
+          "stages": [
+            [
+              {
+                "id": "pretraining",
+                "label": "Pretraining",
+                "detail": "Mixed corpora; curated 2.4T-token medical corpus"
+              }
+            ],
+            [
+              {
+                "id": "midtraining",
+                "label": "Midtraining",
+                "detail": "Diagnostic paths, case reports, and tool-use trajectories"
+              }
+            ],
+            [
+              {
+                "id": "posttraining",
+                "label": "Post-training",
+                "detail": "Verifiable reasoning, alignment, and long-horizon interaction tasks"
+              }
+            ],
+            [
+              {
+                "id": "distillation",
+                "label": "MOPD and E-MOPD",
+                "detail": "Combine specialized capabilities; preserve valid student solutions"
+              }
+            ]
+          ],
+          "edges": [
+            { "from": "pretraining", "to": "midtraining" },
+            { "from": "midtraining", "to": "posttraining" },
+            { "from": "posttraining", "to": "distillation" }
+          ]
+        }
+      },
+      "explainer_vi": {
+        "tldr": "LingSante-3.1-flash kết hợp huấn luyện theo nhiều giai đoạn với chưng cất để xử lý suy luận dựa trên bằng chứng và tác vụ agentic trong lĩnh vực y tế lẫn các lĩnh vực tổng quát.",
+        "problem": "Model dùng trong y tế cần diễn giải bằng chứng luôn thay đổi, quyết định nên truy vấn gì và hành động trong môi trường. Việc huấn luyện các năng lực riêng lẻ cũng có thể gây mất cân bằng giữa tác vụ và xung đột trong giám sát của các model hướng dẫn.",
+        "idea": "Nhóm tác giả huấn luyện model MoE open-weight có 560B tham số, với 25B tham số kích hoạt mỗi token, qua các giai đoạn nối kiến thức y khoa với hành động lâm sàng; sau đó dùng MOPD và E-MOPD để kết hợp năng lực từ reinforcement learning chuyên biệt.",
+        "steps": [
+          "Tiền huấn luyện trên dữ liệu y khoa và tổng quát, trong đó có bộ dữ liệu y khoa được tuyển chọn gồm 2.4T token.",
+          "Huấn luyện giữa kỳ bằng lộ trình chẩn đoán, báo cáo ca bệnh và chuỗi thao tác dùng công cụ để nối bằng chứng, suy luận và tương tác agent.",
+          "Hậu huấn luyện bằng cách chuyển suy luận y khoa, căn chỉnh hành vi và tương tác dài hạn thành các tác vụ có thể kiểm chứng.",
+          "Kết hợp năng lực từ reinforcement learning chuyên biệt bằng MOPD; E-MOPD giữ lại các lời giải hợp lệ của model ngay cả khi khác cách làm mà model hướng dẫn ưu tiên."
+        ],
+        "result": "Qua nhiều đợt đánh giá, LingSante-3.1-flash cho kết quả tốt trong các tác vụ suy luận phức tạp và agentic ở cả lĩnh vực y tế lẫn tổng quát.",
+        "limits": "Tóm tắt không nêu điểm đánh giá, chi phí hay kết quả so sánh với một baseline cụ thể.",
+        "figure": {
+          "kind": "flow",
+          "caption": "Pipeline huấn luyện đi từ kiến thức nền đến hành động lâm sàng, rồi kết hợp năng lực từ reinforcement learning chuyên biệt.",
+          "stages": [
+            [
+              {
+                "id": "pretrain",
+                "label": "Tiền huấn luyện",
+                "detail": "Dữ liệu tổng quát và y khoa được tuyển chọn"
+              }
+            ],
+            [
+              {
+                "id": "midtrain",
+                "label": "Huấn luyện giữa kỳ",
+                "detail": "Bằng chứng, chẩn đoán và tương tác agent"
+              }
+            ],
+            [
+              {
+                "id": "posttrain",
+                "label": "Hậu huấn luyện",
+                "detail": "Tác vụ suy luận và tương tác có thể kiểm chứng"
+              }
+            ],
+            [
+              {
+                "id": "mopd",
+                "label": "MOPD",
+                "detail": "Kết hợp năng lực từ reinforcement learning chuyên biệt"
+              }
+            ],
+            [
+              {
+                "id": "emopd",
+                "label": "E-MOPD",
+                "detail": "Giữ lại lời giải hợp lệ khác với lựa chọn của model hướng dẫn"
+              }
+            ]
+          ],
+          "edges": [
+            { "from": "pretrain", "to": "midtrain" },
+            { "from": "midtrain", "to": "posttrain" },
+            { "from": "posttrain", "to": "mopd" },
+            { "from": "mopd", "to": "emopd" }
+          ]
+        }
+      },
+      "related_news": [],
+      "models": [],
+      "lead_figure": {
+        "en": {
+          "kind": "bars",
+          "unit": "%",
+          "max": 100,
+          "bars": [
+            { "label": "All six guidance families", "value": 59.59 },
+            { "label": "Without guidance", "value": 52.16 }
+          ],
+          "caption": "MedXpertQA-Text accuracy with all MEDPAR guidance families versus none."
+        },
+        "vi": {
+          "kind": "bars",
+          "unit": "%",
+          "max": 100,
+          "bars": [
+            { "label": "Đủ sáu nhóm hướng dẫn", "value": 59.59 },
+            { "label": "Không có hướng dẫn", "value": 52.16 }
+          ],
+          "caption": "Độ chính xác trên MedXpertQA-Text khi dùng đủ hoặc không dùng nhóm hướng dẫn MEDPAR."
+        }
+      }
+    },
+    {
+      "date": "2026-12-14",
+      "item_id": "1b20f522b0e96a2b546a50f4d8f63f83995a957d481723debb12dc3b25ff43d0",
+      "paper_id": "2612.17181",
+      "title": "3D Coding: Foundations, Representations, Methods, Benchmarks, and Applications",
+      "title_vi": "3D Coding: Nền tảng, biểu diễn, phương pháp, benchmark và ứng dụng",
+      "authors": [
+        "Junwei He",
+        "Hongbo Ma",
+        "Qinfeng Xiao",
+        "Jiakui Hu",
+        "Heyuan Li",
+        "Xiangchen Yin",
+        "Meng Luo",
+        "Runyi Yang"
+      ],
+      "paper_url": "https://arxiv.org/abs/2612.17181",
+      "thumbnail_url": "/api/paper-thumb/2612.17181?v=168dfecc",
+      "signals": {
+        "upvotes": 139,
+        "mentions": 1,
+        "importance": 5.7,
+        "points": 0,
+        "score": 13.774
+      },
+      "explainer_en": {
+        "tldr": "The paper organizes 3D coding research and proposes a protocol to test whether generated programs preserve design intent after edits.",
+        "problem": "3D generative models produce realistic outputs, but those outputs lack explicit structure for editing, simulation, and manufacturing. 3D coding research is also scattered, with no shared formulation or evaluation standard.",
+        "idea": "The authors frame 3D coding as representing spatial and dynamic content with executable programs, then organize its representations, methods, benchmarks, and applications.",
+        "steps": [
+          "Define a shared formulation and taxonomy for 3D coding representations.",
+          "Connect tasks and training or search methods to multi-turn coding agents and Code World Models.",
+          "Catalog datasets and benchmarks, identify factors that hinder score comparisons, and propose a counterfactual evaluation protocol.",
+          "Review applications and open problems."
+        ],
+        "result": "The paper catalogs 50 datasets and 71 benchmarks, identifies four factors that make reported scores hard to compare, and proposes testing whether generated programs keep their design intent after edits.",
+        "limits": "The abstract names open problems but reports no cost figures or measured results for the proposed counterfactual protocol.",
+        "figure": {
+          "kind": "flow",
+          "caption": "The paper moves from a shared view of 3D coding to methods, evaluation, and applications.",
+          "stages": [
+            [
+              {
+                "id": "framework",
+                "label": "Formulation and taxonomy",
+                "detail": "Representations for spatial and dynamic content"
+              }
+            ],
+            [
+              {
+                "id": "methods",
+                "label": "Tasks and methods",
+                "detail": "Generation, reconstruction, editing, and library learning"
+              }
+            ],
+            [
+              {
+                "id": "evaluation",
+                "label": "Benchmarks and protocol",
+                "detail": "Catalog, comparison factors, and counterfactual test"
+              }
+            ],
+            [
+              {
+                "id": "applications",
+                "label": "Applications and open problems",
+                "detail": "Engineering, robotics, media, and more"
+              }
+            ]
+          ],
+          "edges": [
+            { "from": "framework", "to": "methods" },
+            { "from": "methods", "to": "evaluation" },
+            { "from": "evaluation", "to": "applications" }
+          ]
+        }
+      },
+      "explainer_vi": {
+        "tldr": "Bài báo hệ thống hóa nghiên cứu về 3D coding và đề xuất cách kiểm tra xem chương trình được tạo có giữ nguyên ý đồ thiết kế sau khi chỉnh sửa hay không.",
+        "problem": "Các mô hình tạo sinh 3D tạo ra đầu ra chân thực nhưng thiếu cấu trúc rõ ràng để chỉnh sửa, mô phỏng và sản xuất. Nghiên cứu về 3D coding còn phân tán, chưa có cách định nghĩa hay tiêu chuẩn đánh giá chung.",
+        "idea": "Nhóm tác giả xem 3D coding là cách biểu diễn nội dung không gian và động bằng chương trình có thể thực thi, rồi hệ thống hóa các dạng biểu diễn, phương pháp, benchmark và ứng dụng.",
+        "steps": [
+          "Đưa ra cách định nghĩa và phân loại chung cho các dạng biểu diễn trong 3D coding.",
+          "Kết nối các tác vụ với phương pháp huấn luyện hoặc tìm kiếm, multi-turn coding agent và Code World Models.",
+          "Tổng hợp dataset và benchmark, chỉ ra yếu tố gây khó khăn khi so sánh điểm số, rồi đề xuất quy trình đánh giá phản thực.",
+          "Khảo sát ứng dụng và các vấn đề còn bỏ ngỏ."
+        ],
+        "result": "Bài báo tổng hợp 50 dataset và 71 benchmark, nêu bốn yếu tố khiến khó so sánh điểm số được công bố, đồng thời đề xuất kiểm tra xem chương trình tạo ra có giữ ý đồ thiết kế sau khi chỉnh sửa hay không.",
+        "limits": "Tóm tắt nêu các vấn đề còn bỏ ngỏ nhưng không đưa số liệu về chi phí hay kết quả đo lường của quy trình đánh giá phản thực được đề xuất.",
+        "figure": {
+          "kind": "flow",
+          "caption": "Bài báo đi từ cách nhìn chung về 3D coding đến phương pháp, đánh giá và ứng dụng.",
+          "stages": [
+            [
+              {
+                "id": "framework",
+                "label": "Cách định nghĩa và phân loại",
+                "detail": "Các dạng biểu diễn nội dung không gian và động"
+              }
+            ],
+            [
+              {
+                "id": "methods",
+                "label": "Tác vụ và phương pháp",
+                "detail": "Tạo sinh, tái dựng, chỉnh sửa và học thư viện"
+              }
+            ],
+            [
+              {
+                "id": "evaluation",
+                "label": "Benchmark và quy trình",
+                "detail": "Tổng hợp, yếu tố so sánh và phép thử phản thực"
+              }
+            ],
+            [
+              {
+                "id": "applications",
+                "label": "Ứng dụng và vấn đề còn mở",
+                "detail": "Kỹ thuật, robotics, truyền thông và các lĩnh vực khác"
+              }
+            ]
+          ],
+          "edges": [
+            { "from": "framework", "to": "methods" },
+            { "from": "methods", "to": "evaluation" },
+            { "from": "evaluation", "to": "applications" }
+          ]
+        }
+      },
+      "related_news": [],
+      "models": [],
+      "lead_figure": {
+        "en": {
+          "kind": "compare",
+          "left": {
+            "label": "Rendered assets",
+            "text": "Meshes, radiance fields, and Gaussian splats can look realistic without exposing their construction rules.",
+            "big": "Looks only",
+            "tone": "bad"
+          },
+          "right": {
+            "label": "3D coding",
+            "text": "Executable programs describe how spatial content is built, updated, and evaluated.",
+            "big": "Editable logic",
+            "tone": "good"
+          },
+          "caption": "Programs expose construction rules that static-looking outputs may hide."
+        },
+        "vi": {
+          "kind": "compare",
+          "left": {
+            "label": "Tài sản đã kết xuất",
+            "text": "Mesh, trường bức xạ và Gaussian splat có thể trông chân thực mà không bộc lộ quy tắc tạo ra chúng.",
+            "big": "Chỉ giống thật",
+            "tone": "bad"
+          },
+          "right": {
+            "label": "3D coding",
+            "text": "Các chương trình thực thi mô tả cách nội dung không gian được tạo, cập nhật và đánh giá.",
+            "big": "Logic có thể sửa",
+            "tone": "good"
+          },
+          "caption": "Chương trình bộc lộ quy tắc tạo hình mà kết quả tĩnh có thể che giấu."
+        }
+      }
+    },
+    {
+      "date": "2026-12-13",
+      "item_id": "276049784bdb83e3dddde200cefd83d12cef7516cf10b6c8c369e583e5e959f8",
+      "paper_id": "2612.17172",
+      "title": "PyRUA-Coder 1.0: Towards a Real-Time Open-World Robot-Use Agent",
+      "title_vi": "PyRUA-Coder 1.0: Hướng tới robot-use agent trong thế giới mở thời gian thực",
+      "authors": [
+        "Ruiyang Si",
+        "Guodong Lv",
+        "Jiayu Huang",
+        "Haoqing Wang",
+        "Xiaoyi Zhang",
+        "Kewei Zhang",
+        "Feixiang Ruan",
+        "Yintianrun Zhang"
+      ],
+      "paper_url": "https://arxiv.org/abs/2612.17172",
+      "thumbnail_url": "/api/paper-thumb/2612.17172?v=5c0ad44a",
+      "signals": {
+        "upvotes": 98,
+        "mentions": 1,
+        "importance": 6.2,
+        "points": 0,
+        "score": 14.907
+      },
+      "explainer_en": {
+        "tldr": "The paper shows that code plus residual context can support real-time, open-world robot use with lower token use and strong zero-shot transfer.",
+        "problem": "Robot-use agents must balance real-time execution with open-world generalization. Text-based actions require explicit reasoning, while conventional EEF actions capture only isolated motions.",
+        "idea": "The authors use executable code as a shared representation for action, reasoning, and memory, then add line-level residual context to preserve task-relevant information not expressed by the code.",
+        "steps": [
+          "Represent direct EEF control and high-level function calls as executable code.",
+          "Add line-level semantic annotations through Residual Contextual Reasoning.",
+          "Train PyRUA-Coder 1.0 exclusively in simulation with Residual Context Distillation and reinforcement learning.",
+          "Run the same policy zero-shot and in real time on unseen robots, including a physical dual-arm robot."
+        ],
+        "result": "Across five simulation benchmarks, it beats an equally sized reasoning agent with 18–45× lower token use and about 1 s per turn. RCR adds 6.6 and 12.1 points on unseen benchmarks; on RoboTwin 2.0 it reaches 57.1%, 3.8× the strongest evaluated model.",
+        "limits": "The model is trained exclusively in simulation. The abstract does not report training or deployment cost, or compare against other model sizes.",
+        "figure": {
+          "kind": "flow",
+          "caption": "The diagram shows how robot controls become shared code, gain residual context, and reach trained robot use.",
+          "stages": [
+            [
+              {
+                "id": "eef",
+                "label": "Direct EEF control",
+                "detail": "Encodes direct robot motions"
+              },
+              {
+                "id": "calls",
+                "label": "High-level function calls",
+                "detail": "Expresses higher-level actions"
+              }
+            ],
+            [
+              {
+                "id": "code",
+                "label": "Shared executable code",
+                "detail": "Combines action, reasoning, and memory"
+              }
+            ],
+            [
+              {
+                "id": "rcr",
+                "label": "Residual Contextual Reasoning",
+                "detail": "Adds line-level task-relevant semantics"
+              }
+            ],
+            [
+              {
+                "id": "train",
+                "label": "Simulation training",
+                "detail": "Uses distillation and reinforcement learning"
+              }
+            ],
+            [
+              {
+                "id": "deploy",
+                "label": "Zero-shot robot use",
+                "detail": "Runs in real time on unseen robots"
+              }
+            ]
+          ],
+          "edges": [
+            { "from": "eef", "to": "code" },
+            { "from": "calls", "to": "code" },
+            { "from": "code", "to": "rcr" },
+            { "from": "rcr", "to": "train" },
+            { "from": "train", "to": "deploy" }
+          ]
+        }
+      },
+      "explainer_vi": {
+        "tldr": "Bài báo cho thấy code kèm ngữ cảnh dư có thể giúp robot hoạt động thời gian thực trong thế giới mở, dùng ít token hơn và chuyển giao zero-shot tốt.",
+        "problem": "Robot-use agent phải cân bằng khả năng chạy thời gian thực với khả năng tổng quát hóa trong thế giới mở. Action dạng văn bản cần suy luận rõ ràng, còn EEF chỉ mô tả các chuyển động riêng lẻ.",
+        "idea": "Nhóm tác giả dùng code thực thi được làm biểu diễn chung cho action, suy luận và bộ nhớ, rồi thêm chú thích ngữ nghĩa theo từng dòng để giữ lại ngữ cảnh liên quan mà code chưa thể hiện.",
+        "steps": [
+          "Biểu diễn điều khiển EEF trực tiếp và các function call cấp cao bằng code thực thi được.",
+          "Thêm chú thích ngữ nghĩa theo từng dòng bằng Residual Contextual Reasoning.",
+          "Huấn luyện PyRUA-Coder 1.0 hoàn toàn trong mô phỏng bằng Residual Context Distillation và reinforcement learning.",
+          "Chạy cùng policy theo cách zero-shot và trong thời gian thực trên robot chưa từng gặp, gồm cả robot hai tay vật lý."
+        ],
+        "result": "Trên năm benchmark mô phỏng, mô hình vượt reasoning agent cùng kích thước với lượng token thấp hơn 18–45 lần và khoảng 1 giây mỗi lượt. RCR tăng 6,6 và 12,1 điểm trên benchmark chưa gặp; trên RoboTwin 2.0, mô hình đạt 57,1%, gấp 3,8 lần model mạnh nhất được đánh giá.",
+        "limits": "Mô hình chỉ được huấn luyện trong mô phỏng. Tóm tắt không nêu chi phí huấn luyện hoặc triển khai, cũng không so sánh với các model có kích thước khác.",
+        "figure": {
+          "kind": "flow",
+          "caption": "Sơ đồ cho thấy cách điều khiển robot trở thành code dùng chung, được bổ sung ngữ cảnh dư rồi dẫn tới việc dùng robot sau huấn luyện.",
+          "stages": [
+            [
+              {
+                "id": "eef",
+                "label": "Điều khiển EEF trực tiếp",
+                "detail": "Mô tả các chuyển động trực tiếp của robot"
+              },
+              {
+                "id": "calls",
+                "label": "Function call cấp cao",
+                "detail": "Thể hiện các action cấp cao hơn"
+              }
+            ],
+            [
+              {
+                "id": "code",
+                "label": "Code thực thi dùng chung",
+                "detail": "Kết hợp action, suy luận và bộ nhớ"
+              }
+            ],
+            [
+              {
+                "id": "rcr",
+                "label": "Residual Contextual Reasoning",
+                "detail": "Thêm ngữ nghĩa liên quan đến tác vụ theo từng dòng"
+              }
+            ],
+            [
+              {
+                "id": "train",
+                "label": "Huấn luyện trong mô phỏng",
+                "detail": "Dùng distillation và reinforcement learning"
+              }
+            ],
+            [
+              {
+                "id": "deploy",
+                "label": "Dùng robot zero-shot",
+                "detail": "Chạy thời gian thực trên robot chưa gặp"
+              }
+            ]
+          ],
+          "edges": [
+            { "from": "eef", "to": "code" },
+            { "from": "calls", "to": "code" },
+            { "from": "code", "to": "rcr" },
+            { "from": "rcr", "to": "train" },
+            { "from": "train", "to": "deploy" }
+          ]
+        }
+      },
+      "related_news": [],
+      "models": [],
+      "lead_figure": { "en": null, "vi": null }
+    },
+    {
+      "date": "2026-12-12",
+      "item_id": "c7905777023bb852d4a2b70051af45c1520178fae8e6f099dd00ff358fa8d28b",
+      "paper_id": "2612.17246",
+      "title": "Understanding and Harnessing Latent Knowledge in Large Foundation Models",
+      "title_vi": "Hiểu và khai thác tri thức tiềm ẩn trong foundation model lớn",
+      "authors": [
+        "Fei Shen",
+        "Linrui Xu",
+        "Chuancheng Shi",
+        "Chenhang Cui",
+        "Yixin Xiang",
+        "Yue Feng",
+        "Shuyi Miao",
+        "Jian Yu"
+      ],
+      "paper_url": "https://arxiv.org/abs/2612.17246",
+      "thumbnail_url": "/api/paper-thumb/2612.17246?v=b9ad3d10",
+      "signals": {
+        "upvotes": 83,
+        "mentions": 1,
+        "importance": 6,
+        "points": 0,
+        "score": 13.685
+      },
+      "explainer_en": {
+        "tldr": "The paper defines latent knowledge in large foundation models and reviews how to detect, access, validate, and reuse it.",
+        "problem": "Large foundation models may contain information without expressing or reliably using it; changed answers can reflect task and access conditions rather than changed knowledge.",
+        "idea": "The authors combine behavioral comparisons with probes and targeted interventions, then test where improved information comes from and whether it transfers to new inputs.",
+        "steps": [
+          "Define latent knowledge as learned information whose expression or use is limited under specified conditions.",
+          "Compare answers, while accounting for the evidence available in each condition.",
+          "Use probes and targeted interventions to test whether internal information supports a decision.",
+          "Assess reuse on new inputs, dependence on a donor model, and retained capabilities."
+        ],
+        "result": "The paper shows that probes can recover information missing from answers, while interventions can test whether a model uses that information to make decisions.",
+        "limits": "The abstract leaves open how to validate hard-to-verbalize perceptual and action knowledge, distinguish elicitation from new learning, and trace changes across architectures and updates."
+      },
+      "explainer_vi": {
+        "tldr": "Bài báo định nghĩa tri thức tiềm ẩn trong các foundation model quy mô lớn và tổng hợp cách phát hiện, khai thác, kiểm chứng cũng như tái sử dụng tri thức này.",
+        "problem": "Các foundation model quy mô lớn có thể chứa thông tin nhưng không luôn thể hiện hoặc dùng thông tin đó đáng tin cậy; câu trả lời thay đổi có thể do điều kiện truy cập.",
+        "idea": "Nhóm tác giả kết hợp so sánh hành vi với probe và can thiệp có mục tiêu, sau đó kiểm tra nguồn của thông tin được cải thiện và khả năng chuyển sang dữ liệu mới.",
+        "steps": [
+          "Định nghĩa tri thức tiềm ẩn là thông tin đã học nhưng bị hạn chế khả năng thể hiện hoặc sử dụng trong những điều kiện nhất định.",
+          "So sánh các câu trả lời, đồng thời tính đến bằng chứng mà mỗi điều kiện cung cấp.",
+          "Dùng probe và can thiệp có mục tiêu để kiểm tra thông tin bên trong có hỗ trợ quyết định hay không.",
+          "Đánh giá khả năng tái sử dụng trên dữ liệu mới, mức phụ thuộc vào donor model và năng lực còn giữ lại."
+        ],
+        "result": "Bài báo cho thấy probe có thể khôi phục thông tin không xuất hiện trong câu trả lời, còn can thiệp có thể kiểm tra mô hình có dùng thông tin đó để ra quyết định hay không.",
+        "limits": "Abstract để ngỏ cách kiểm chứng tri thức về nhận thức và hành động vốn khó diễn đạt, phân biệt việc khơi gợi với học mới, và truy vết thay đổi qua các kiến trúc cũng như bản cập nhật."
+      },
+      "related_news": [],
+      "models": [],
+      "lead_figure": { "en": null, "vi": null }
+    },
+    {
+      "date": "2026-12-11",
+      "item_id": "40f3c4dedc63000a4b36b2f8755786cb9d001abe7831a3ded2632e2f8a5bdef0",
+      "paper_id": "2612.11463",
+      "title": "CausalViT: A Native Causal Vision Encoder at Million-Token Scale",
+      "title_vi": "CausalViT: bộ mã hóa thị giác nhân quả bản địa ở quy mô triệu token",
+      "authors": [
+        "Muxi Diao",
+        "Lele Yang",
+        "Jiankang Chen",
+        "Bin Wen",
+        "Jiapeng Chen",
+        "Yulong Chen",
+        "Haonan Fan",
+        "Kaiyu Jiang"
+      ],
+      "paper_url": "https://arxiv.org/abs/2612.11463",
+      "thumbnail_url": "/api/paper-thumb/2612.11463?v=e66f72ce",
+      "signals": {
+        "upvotes": 159,
+        "mentions": 1,
+        "importance": 7,
+        "points": 0,
+        "score": 20.806
+      },
+      "explainer_en": {
+        "tldr": "The authors introduce CausalViT, a causal vision encoder that handles millions of visual tokens with constant history memory and strong image and video performance.",
+        "problem": "Vision encoders need to preserve fine-grained spatial information while scaling to long videos and millions of visual tokens without growing history memory or downstream LLM prefill cost.",
+        "idea": "CausalViT combines bidirectional within-frame processing with causal cross-frame processing: KDA carries long-range context in a fixed-size recurrent state, while MoTA accesses recent neighborhoods.",
+        "steps": [
+          "Build a 3:1 hybrid spatiotemporal backbone with KDA, MoTA, continuous-time encoding, and hardware-efficient kernels.",
+          "Pretrain first on 20B image-text pairs, then on 5B image-text and 1M-hour video-text data.",
+          "Use CausalViT as a transferable visual backbone and apply PatchSelector with D2S-OPD to remove redundant visual tokens."
+        ],
+        "result": "CausalViT surpasses mainstream vision encoders on image retrieval, image understanding, and frozen-encoder long-video benchmarks. PatchSelector removes 60%-75% of visual tokens with near-lossless accuracy and gives a 2.23x LLM prefill speedup at 256K context.",
+        "limits": "The abstract does not report training cost, total inference cost, or comparisons beyond the listed image, image-understanding, and long-video benchmarks."
+      },
+      "explainer_vi": {
+        "tldr": "Nhóm tác giả giới thiệu CausalViT, vision encoder causal xử lý hàng triệu visual token với bộ nhớ lịch sử cố định và cho kết quả tốt trên ảnh, video.",
+        "problem": "Vision encoder phải giữ ngữ nghĩa không gian chi tiết khi mở rộng lên video dài và hàng triệu visual token, đồng thời không làm tăng bộ nhớ lịch sử hay chi phí LLM prefill.",
+        "idea": "CausalViT kết hợp xử lý hai chiều trong từng khung hình với xử lý nhân quả giữa các khung hình: KDA truyền ngữ cảnh dài hạn qua recurrent state cố định, còn MoTA truy cập các vùng lân cận gần đây.",
+        "steps": [
+          "Xây dựng backbone không-thời gian hybrid theo tỷ lệ 3:1, dùng KDA, MoTA, mã hóa thời gian liên tục và kernel tối ưu cho phần cứng.",
+          "Pretrain trước trên 20B cặp ảnh-văn bản, sau đó trên 5B cặp ảnh-văn bản và dữ liệu video-văn bản dài 1M giờ.",
+          "Dùng CausalViT làm visual backbone có thể chuyển giao, rồi dùng PatchSelector cùng D2S-OPD để loại visual token dư thừa."
+        ],
+        "result": "CausalViT vượt các vision encoder phổ biến ở benchmark truy hồi ảnh, hiểu ảnh và video dài với encoder cố định. PatchSelector loại 60%-75% visual token với độ chính xác gần như không đổi, đồng thời tăng tốc LLM prefill 2,23 lần ở context 256K.",
+        "limits": "Tóm tắt không báo cáo chi phí huấn luyện, tổng chi phí inference hoặc các so sánh ngoài benchmark ảnh, hiểu ảnh và video dài được nêu."
+      },
+      "related_news": [],
+      "models": [],
+      "lead_figure": { "en": null, "vi": null }
+    }
+  ],
+  "catalog": {
+    "trending": [
+      {
+        "paper_id": "2612.02442",
+        "title": "Freehand: The Bitter Lesson Comes to Agent Harnesses",
+        "authors": [
+          "Zezi Zeng",
+          "Yuke Zhao",
+          "Muzhao Tian",
+          "Yifan Yang",
+          "Qi Dai",
+          "Bei Liu",
+          "Kai Qiu",
+          "Bohan Zhuang"
+        ],
+        "listed_on": "2026-12-02",
+        "upvotes": 124,
+        "sources": ["hf-daily", "hf-trending"],
+        "paper_url": "https://arxiv.org/abs/2612.02442",
+        "thumbnail_url": "/api/paper-thumb/2612.02442?v=3092fc40",
+        "related_news": [
+          {
+            "id": "fd875f1e8d29576adedbf95425fe7b2c8c39c4a5febd35a2974ea877774f0931",
+            "title": "Freehand: The Bitter Lesson Comes to Agent Harnesses",
+            "title_vi": "Freehand: Khi Bitter Lesson áp dụng cho các agent harness",
+            "published_at": 1796169600,
+            "image_url": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.02442/gradient.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.15631",
+        "title": "Qwen-SVG: Unified Vision-Language-Audio Generation via Pure Code Representation",
+        "authors": [
+          "Zekai Zhang",
+          "Yanran Zhang",
+          "Shengming Yin",
+          "Kun Yan",
+          "Xiao Xu",
+          "Dayiheng Liu",
+          "Bo Zheng",
+          "Chenfei Wu"
+        ],
+        "listed_on": "2026-12-11",
+        "upvotes": 97,
+        "sources": ["hf-daily", "hf-trending"],
+        "paper_url": "https://arxiv.org/abs/2612.15631",
+        "thumbnail_url": "/api/paper-thumb/2612.15631?v=deaf692d",
+        "related_news": [],
+        "models": [],
+        "lead_figure": {
+          "en": {
+            "kind": "compare",
+            "left": {
+              "label": "Usual inputs",
+              "text": "Pixels and waveforms need latent encoding; words already carry explicit semantics.",
+              "big": "Separate signals",
+              "tone": "plain"
+            },
+            "right": {
+              "label": "Qwen-SVG",
+              "text": "Executable code describes what to render across vision, language, and audio.",
+              "big": "Shared form",
+              "tone": "good"
+            },
+            "caption": "Qwen-SVG replaces separate signal formats with one explicit code representation."
+          },
+          "vi": {
+            "kind": "compare",
+            "left": {
+              "label": "Đầu vào thường gặp",
+              "text": "Pixel và dạng sóng cần mã hóa ẩn; từ ngữ vốn đã mang ngữ nghĩa rõ ràng.",
+              "big": "Tín hiệu riêng lẻ",
+              "tone": "plain"
+            },
+            "right": {
+              "label": "Qwen-SVG",
+              "text": "Mã có thể thực thi mô tả nội dung cần dựng cho thị giác, ngôn ngữ và âm thanh.",
+              "big": "Biểu diễn chung",
+              "tone": "good"
+            },
+            "caption": "Qwen-SVG thay các định dạng tín hiệu riêng bằng một biểu diễn mã tường minh."
+          }
+        }
+      },
+      {
+        "paper_id": "2612.27220",
+        "title": "DeFormer: Latent-Based Music Source Separation Beyond Four Stems",
+        "authors": ["Or Tal", "Yossi Adi"],
+        "listed_on": "2026-12-17",
+        "upvotes": 15,
+        "sources": ["hf-daily", "hf-trending", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.27220",
+        "thumbnail_url": "/api/paper-thumb/2612.27220?v=0ed0fb05",
+        "related_news": [],
+        "models": [],
+        "lead_figure": {
+          "en": {
+            "kind": "bars",
+            "unit": "dB",
+            "max": 6.59,
+            "bars": [
+              { "label": "Closest baseline", "value": 5.53 },
+              {
+                "label": "DeFormer",
+                "value": 6.59,
+                "note": "Mean cSDR",
+                "highlight": true
+              }
+            ],
+            "caption": "On the internal held-out set, DeFormer leads the closest retrained baseline."
+          },
+          "vi": {
+            "kind": "bars",
+            "unit": "dB",
+            "max": 6.59,
+            "bars": [
+              { "label": "Baseline gần nhất", "value": 5.53 },
+              {
+                "label": "DeFormer",
+                "value": 6.59,
+                "note": "cSDR trung bình",
+                "highlight": true
+              }
+            ],
+            "caption": "Trên tập kiểm tra nội bộ, DeFormer vượt baseline gần nhất được huấn luyện lại."
+          }
+        }
+      },
+      {
+        "paper_id": "2508.02739",
+        "title": "Kronos: A Foundation Model for the Language of Financial Markets",
+        "authors": [
+          "Yu Shi",
+          "Zongliang Fu",
+          "Shuo Chen",
+          "Bohan Zhao",
+          "Wei Xu",
+          "Changshui Zhang",
+          "Jian Li"
+        ],
+        "listed_on": "2025-08-02",
+        "upvotes": 66,
+        "sources": ["hf-daily", "hf-trending"],
+        "paper_url": "https://arxiv.org/abs/2508.02739",
+        "thumbnail_url": null,
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2607.26056",
+        "title": "INTACT: Isomorphic Intent-to-Action Learning for Search-Free World Models",
+        "authors": ["Junhan Sun", "Hao Zhao", "Guofeng Zhang"],
+        "listed_on": "2026-07-31",
+        "upvotes": 16,
+        "sources": ["hf-daily", "hf-trending"],
+        "paper_url": "https://arxiv.org/abs/2607.26056",
+        "thumbnail_url": null,
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2610.14224",
+        "title": "Harness^2: Recursive Agent Harnessing for an Open World",
+        "authors": [
+          "Ruiyao Xu",
+          "Yanfei Chen",
+          "Zhongying CuiZhu",
+          "Bhavana Dalvi Mishra",
+          "Yifei Ming",
+          "Han Yu",
+          "Rujun Han",
+          "Chen-Yu Lee"
+        ],
+        "listed_on": "2026-10-14",
+        "upvotes": 83,
+        "sources": ["hf-daily", "hf-trending"],
+        "paper_url": "https://arxiv.org/abs/2610.14224",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "4c6e95532e0e57579af3457c9f839143118811919a86e1633a6722b6a861705c",
+            "title": "Harness^2: Recursive Agent Harnessing for an Open World",
+            "title_vi": "Harness^2: Recursive agent harnessing cho một thế giới mở",
+            "published_at": 1791936000,
+            "image_url": null
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2608.15436",
+        "title": "OTel: Building Domain-Specialized Telecom LLM Foundations for Intelligent Networks",
+        "authors": [
+          "Farbod Tavakkoli",
+          "Roderic Paulk",
+          "Jorden Terrazas",
+          "Kenneth Church",
+          "Mark Austin",
+          "Louis Powell",
+          "Gregory Diamos",
+          "Lina Bariah"
+        ],
+        "listed_on": "2026-08-14",
+        "upvotes": 1,
+        "sources": ["hf-daily", "hf-trending"],
+        "paper_url": "https://arxiv.org/abs/2608.15436",
+        "thumbnail_url": null,
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.24780",
+        "title": "Unlimited SVG Works: Trace On - Projection of Visual Worlds into SVG-Anything",
+        "authors": [
+          "Fanfan Liu",
+          "Youyang Yin",
+          "Mingxin Huang",
+          "Jinyue Chen",
+          "Xin Zhao",
+          "Kangheng Lin",
+          "Yichen Zhang",
+          "Zefeng Zhang"
+        ],
+        "listed_on": "2026-12-16",
+        "upvotes": 8,
+        "sources": ["hf-daily", "hf-trending", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.24780",
+        "thumbnail_url": null,
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.05429",
+        "title": "Vidu S3: Real-Time Interaction, Editing, and Code-Driven Gaming",
+        "authors": [
+          "Jintao Zhang",
+          "Kai Jiang",
+          "Jintao Chen",
+          "Deyuan Liu",
+          "Yaole Wang",
+          "Xu Wang",
+          "Jungang Li",
+          "Zinan Guo"
+        ],
+        "listed_on": "2026-12-08",
+        "upvotes": 209,
+        "sources": ["hf-daily", "hf-trending"],
+        "paper_url": "https://arxiv.org/abs/2612.05429",
+        "thumbnail_url": "/api/paper-thumb/2612.05429?v=690655e0",
+        "related_news": [
+          {
+            "id": "01682a98a9413632b0c051ad002bdd8b0f2272d7d967a9058718571449bad248",
+            "title": "Vidu Open-Sources S3 Video AI Models for Real-Time Avatars and Editing",
+            "title_vi": "Vidu mã nguồn mở mô hình AI video S3 cho avatar thời gian thực và chỉnh sửa",
+            "published_at": 1796658719,
+            "image_url": "https://pbs.twimg.com/amplify_video_thumb/2129939769723703296/img/CFyl2q8kuXwLai4J?format=webp&name=large"
+          }
+        ],
+        "models": [
+          {
+            "key": "hf:genspi/vidu-s3",
+            "name": "Vidu-S3",
+            "org": "GensPI",
+            "url": "https://huggingface.co/GensPI/Vidu-S3"
+          }
+        ],
+        "lead_figure": {
+          "en": {
+            "kind": "compare",
+            "left": {
+              "label": "Offline video",
+              "text": "Users wait for the complete clip before they can watch it.",
+              "big": "finished clip",
+              "tone": "plain"
+            },
+            "right": {
+              "label": "Vidu S3",
+              "text": "A streaming video model for interaction, editing, and game rendering.",
+              "big": "live response",
+              "tone": "good"
+            },
+            "caption": "A shift from finished clips to video that responds as it streams."
+          },
+          "vi": {
+            "kind": "compare",
+            "left": {
+              "label": "Video ngoại tuyến",
+              "text": "Người dùng phải chờ clip hoàn chỉnh mới xem được.",
+              "big": "clip hoàn chỉnh",
+              "tone": "plain"
+            },
+            "right": {
+              "label": "Vidu S3",
+              "text": "Streaming video model cho tương tác, chỉnh sửa và dựng game.",
+              "big": "phản hồi trực tiếp",
+              "tone": "good"
+            },
+            "caption": "Từ clip hoàn chỉnh đến video phản hồi ngay khi phát."
+          }
+        }
+      },
+      {
+        "paper_id": "2612.10354",
+        "title": "Nanolize Code with Agents",
+        "authors": [
+          "Yukang Chen",
+          "Weian Mao",
+          "Yi Ge",
+          "Tianhe Ren",
+          "Wei Huang",
+          "Bohan Zhang",
+          "Shuai Yang",
+          "Zhengqin Li"
+        ],
+        "listed_on": "2026-12-08",
+        "upvotes": 29,
+        "sources": ["hf-daily", "hf-trending"],
+        "paper_url": "https://arxiv.org/abs/2612.10354",
+        "thumbnail_url": "/api/paper-thumb/2612.10354?v=9368e596",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      }
+    ],
+    "recent": [
+      {
+        "paper_id": "2612.23279",
+        "title": "AASIST4: A Large-Scale Study of Speech Deepfake Detection across Foundation Models, Data and Benchmarks",
+        "authors": [
+          "Kirill Borodin",
+          "Maxim Maslov",
+          "Vasilii Kudryavtsev",
+          "German Berezin",
+          "Ksenia Lysikova",
+          "Nikita Vasiliev",
+          "Ivan Viakhirev",
+          "Grach Mkrtchian"
+        ],
+        "listed_on": "2026-12-18",
+        "upvotes": 228,
+        "sources": ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/2612.23279",
+        "thumbnail_url": "/api/paper-thumb/2612.23279?v=b9a7b15b",
+        "related_news": [
+          {
+            "id": "5fe241e5c1c9389298a64d6790db4ca24695fd17840fa4f0dbd3a926de0eb66a",
+            "title": "AASIST4: A Large-Scale Study of Speech Deepfake Detection across Foundation Models, Data and Benchmarks",
+            "title_vi": "AASIST4: nghiên cứu quy mô lớn về phát hiện deepfake giọng nói qua foundation model, dữ liệu và benchmark",
+            "published_at": 1797552000,
+            "image_url": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.23279/gradient.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": {
+          "en": {
+            "kind": "bars",
+            "unit": "%",
+            "max": 16.3,
+            "bars": [
+              { "label": "AASIST4", "value": 4.05, "highlight": true },
+              { "label": "Best released detector", "value": 16.3 }
+            ],
+            "caption": "Pooled EER across the 15 public test benchmarks; lower is better."
+          },
+          "vi": {
+            "kind": "bars",
+            "unit": "%",
+            "max": 16.3,
+            "bars": [
+              { "label": "AASIST4", "value": 4.05, "highlight": true },
+              { "label": "Bộ dò tốt nhất đã công bố", "value": 16.3 }
+            ],
+            "caption": "Pooled EER trên 15 benchmark kiểm tra công khai; điểm càng thấp càng tốt."
+          }
+        }
+      },
+      {
+        "paper_id": "2612.29238",
+        "title": "WorldAtlas: A Unified Large-Scale Benchmark for World Generation toward World Intelligence",
+        "authors": [
+          "Juanxi Tian",
+          "Jiadong Hou",
+          "Xin Lin",
+          "Baiang Li",
+          "Boxue Yang",
+          "Hanqing Wang",
+          "Zhenhao Zhang",
+          "Haitian Zheng"
+        ],
+        "listed_on": "2026-12-18",
+        "upvotes": 51,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.29238",
+        "thumbnail_url": "/api/paper-thumb/2612.29238?v=8f41f551",
+        "related_news": [
+          {
+            "id": "28e9eb3ce9ae2c732f687fde4235d2c9108940554ebf3a7bb91356c391c32043",
+            "title": "WorldAtlas: A Unified Large-Scale Benchmark for World Generation toward World Intelligence",
+            "title_vi": "WorldAtlas: benchmark thống nhất cho world model",
+            "published_at": 1797552000,
+            "image_url": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.29238/gradient.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.29160",
+        "title": "ESPA: An Efficient and Secure Personal Assistant Powered by Trillion-Parameter Models on Consumer Devices",
+        "authors": [
+          "Zhixuan Liu",
+          "Ziyue Xu",
+          "Yixing Zhang",
+          "Zhuoyu Wu",
+          "Yufan Deng",
+          "Ruiyang Si",
+          "Kewei Zhang",
+          "Zhen Dong"
+        ],
+        "listed_on": "2026-12-18",
+        "upvotes": 45,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.29160",
+        "thumbnail_url": "/api/paper-thumb/2612.29160?v=bb44a5e4",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.27404",
+        "title": "COOK-E: Beyond Solo Tasks, Towards Human-Robot Collaboration in Long-Horizon Kitchen Tasks",
+        "authors": [
+          "Jin Hyeon Kim",
+          "Seonghu Jeon",
+          "Hyunkoo Lee",
+          "Tongmin Kim",
+          "Junsu Kim",
+          "MinSeo Kim",
+          "Jiwon Kang",
+          "Junhyeok Choi"
+        ],
+        "listed_on": "2026-12-18",
+        "upvotes": 44,
+        "sources": ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/2612.27404",
+        "thumbnail_url": "/api/paper-thumb/2612.27404?v=ec8e73c8",
+        "related_news": [
+          {
+            "id": "0163ac1a9db85430cee334bcd7204435b79c304d3f4b8319df8bb1dd63c1dde4",
+            "title": "COOK-E: Beyond Solo Tasks, Towards Human-Robot Collaboration in Long-Horizon Kitchen Tasks",
+            "title_vi": "COOK-E: benchmark hợp tác người-robot trong nấu ăn dài hạn",
+            "published_at": 1797552000,
+            "image_url": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.27404/gradient.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.29132",
+        "title": "Recurva: Explicit Recursive Self-Improvement via Nested Loops",
+        "authors": [
+          "Yilong Xu",
+          "Zilin Wang",
+          "Hangyu Ran",
+          "Shuangjie Fan",
+          "Zhuang Yu",
+          "Minrui Xu",
+          "Jiaqi Yuan",
+          "Haochen Tan"
+        ],
+        "listed_on": "2026-12-18",
+        "upvotes": 39,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.29132",
+        "thumbnail_url": "/api/paper-thumb/2612.29132?v=91610173",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.29072",
+        "title": "PEAR-Go: Learning to Use Robots Efficiently",
+        "authors": [
+          "Zigeng Chen",
+          "Zhenxiong Tan",
+          "Ruonan Yu",
+          "Xinchao Wang"
+        ],
+        "listed_on": "2026-12-18",
+        "upvotes": 37,
+        "sources": ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/2612.29072",
+        "thumbnail_url": "/api/paper-thumb/2612.29072?v=4c109c81",
+        "related_news": [
+          {
+            "id": "db47c8f72a6ba7cc76afdd0aac2a80f2991db8d3d2bea3aca2ed94990b46b859",
+            "title": "PEAR-Go: Learning to Use Robots Efficiently",
+            "title_vi": "Pear-go: học cách dùng robot hiệu quả",
+            "published_at": 1797552000,
+            "image_url": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.29072/gradient.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.29005",
+        "title": "Agentic Behavioral Perception with SubtleLens: Evolving Harnesses for Nonverbal Shifts in Dyadic Interaction",
+        "authors": ["Junjie Chen", "Yanbin Hao", "Pengyu Liu", "Meng Wang"],
+        "listed_on": "2026-12-18",
+        "upvotes": 23,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.29005",
+        "thumbnail_url": "/api/paper-thumb/2612.29005?v=c66c05c8",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.29408",
+        "title": "AutoCV-Bench: Can Frontier Models Autonomously Solve Computer Vision Problems?",
+        "authors": [
+          "Hanoona Rasheed",
+          "Mohammed Irfan Kurpath",
+          "Mohamed Atef Abouelhadid",
+          "Ankan Deria",
+          "Diaa Addeen Abuhani",
+          "Mazen Hany",
+          "Jaseel Muhammad",
+          "Fadillah Adamsyah Maani"
+        ],
+        "listed_on": "2026-12-18",
+        "upvotes": 23,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.29408",
+        "thumbnail_url": "/api/paper-thumb/2612.29408?v=f8195c83",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.27273",
+        "title": "CWAGraph: Retrieving What Was Never Explicitly Identified in Graph-Based RAG",
+        "authors": [
+          "Zhitao Yin",
+          "Ruiheng Zhu",
+          "Ganlin Xu",
+          "Hongru Hou",
+          "Jiaqing Liang",
+          "Deqing Yang"
+        ],
+        "listed_on": "2026-12-18",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.27273",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "fcb1463c712caa1448ddf011e14b8ed10bd9a631fc9bf07e2052ff59f05c13ee",
+            "title": "CWAGraph: Retrieving What Was Never Explicitly Identified in Graph-Based RAG",
+            "title_vi": "CWAGraph: truy vấn thông tin chưa từng được xác định rõ trong RAG đồ thị",
+            "published_at": 1797570000,
+            "image_url": "https://arxiv.org/html/2612.27273v1/introfig1.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.27313",
+        "title": "Miro: Predicted Covariates as an Internal Reference for Forecast Revision in Time Series World Models",
+        "authors": ["Yangyou Liu", "Yutong Xia", "Yuankai Wu"],
+        "listed_on": "2026-12-18",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.27313",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "6800896589231ab40dfc8b583b5600ace8fbfd9c59d3bf41d467f12466cb1879",
+            "title": "Miro: Predicted Covariates as an Internal Reference for Forecast Revision in Time Series World Models",
+            "title_vi": "Miro: biến dự báo làm tham chiếu nội bộ để điều chỉnh dự báo trong world model chuỗi thời gian",
+            "published_at": 1797570000,
+            "image_url": null
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.27320",
+        "title": "From Assistants to Coworkers: AI Agents in the Enterprise",
+        "authors": [
+          "Yuchen Ma (Jason)",
+          "Yue Huang (Jason)",
+          "Xiaoda Wang (Jason)",
+          "Shuhang Lin (Jason)",
+          "Taicheng Guo (Jason)",
+          "Hai Wang (Jason)",
+          "Hang Hua (Jason)",
+          "Fangxu Yu (Jason)"
+        ],
+        "listed_on": "2026-12-18",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.27320",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "1dc1d44b8f6dd5ed3a01f900f4fcc213f04ebacab955e16772cd0ab6c2862b60",
+            "title": "Meta to Launch Muse for Enterprise AI Assistant in First Half of 2027",
+            "title_vi": "Meta ra mắt Muse for Enterprise trong nửa đầu 2027",
+            "published_at": 1797537174,
+            "image_url": "https://pbs.twimg.com/media/HZw-L2JawAAEHep?format=webp&name=large"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.27331",
+        "title": "Agent Arena: Large-Scale Randomized Controlled Trials for AI Evaluation",
+        "authors": [
+          "Arena Team",
+          "Anastasios N. Angelopoulos",
+          "Kai-Wei Chang",
+          "Wei-Lin Chiang",
+          "Sam Corbett-Davies",
+          "Evan Frick",
+          "Thu Le",
+          "Shawn Liu"
+        ],
+        "listed_on": "2026-12-18",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.27331",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "62c940c57a914a1b414d7c7fcbbab18ef277c74edc129dd4a00c1fc5216d8ad2",
+            "title": "Agent Arena: Large-Scale Randomized Controlled Trials for AI Evaluation",
+            "title_vi": "Agent Arena: thử nghiệm ngẫu nhiên có đối chứng quy mô lớn cho AI agent",
+            "published_at": 1797570000,
+            "image_url": "https://arxiv.org/html/2612.27331v1/teaser_a_cost_frontier.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.27335",
+        "title": "Model Compression and Inference Acceleration for Large Language Models: A Survey",
+        "authors": [
+          "Weizhong Huang",
+          "Yuexiao Ma",
+          "Xiawu Zheng",
+          "Liujuan Cao",
+          "Rongrong Ji"
+        ],
+        "listed_on": "2026-12-18",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.27335",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "2687d5460011b4944b6c7deea0affa2f40087a9ad6862e3a2a5da2e78c5ba75f",
+            "title": "Model Compression and Inference Acceleration for Large Language Models: A Survey",
+            "title_vi": "Nén mô hình và tăng tốc suy luận cho LLM: một khảo sát",
+            "published_at": 1797570000,
+            "image_url": null
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.27377",
+        "title": "Landau theory of regularized neural networks: critical exponents and initialization",
+        "authors": [
+          "Joydeep Chakravarty",
+          "Diksha Jain",
+          "Ioanna Kourkoulou",
+          "Alexander Maloney"
+        ],
+        "listed_on": "2026-12-18",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.27377",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "8c3a82ea8b9597fc8b04a0c60b12e409c8392ef698c22f783c572a255a9a7c60",
+            "title": "Landau theory of regularized neural networks: critical exponents and initialization",
+            "title_vi": "Lý thuyết Landau về mạng nơ-ron có chính quy: số mũ tới hạn và khởi tạo",
+            "published_at": 1797570000,
+            "image_url": "https://arxiv.org/html/2612.27377v1/landau_linear_elapsed_time.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.28743",
+        "title": "What Should Students of Machine Learning Still Learn?",
+        "authors": ["J\\\"org Frochte"],
+        "listed_on": "2026-12-18",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.28743",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "372432e5739f9af51d084b01c325e11286a1a76a73d31f92eb48597fa7f5c432",
+            "title": "What Should Students of Machine Learning Still Learn?",
+            "title_vi": "Sinh viên học máy tính nên còn học gì?",
+            "published_at": 1797580504,
+            "image_url": null
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.21936",
+        "title": "Embodied-SafeWorld: A Comprehensive Benchmark for Human-Centric Safety in Embodied AI",
+        "authors": [
+          "Chaozhuo Li",
+          "Xin Yao",
+          "Yuhui Wang",
+          "Zihao Xiao",
+          "Zelong Yu",
+          "You Wu",
+          "Yuanbo Zhao",
+          "Chenxi Li"
+        ],
+        "listed_on": "2026-12-17",
+        "upvotes": 194,
+        "sources": ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/2612.21936",
+        "thumbnail_url": "/api/paper-thumb/2612.21936?v=36063b55",
+        "related_news": [
+          {
+            "id": "65f14a4c8ffe230b5a22af3fb162b0ac8b24abc15ae55fe61a2de3a7dcd77126",
+            "title": "Embodied-SafeWorld: A Comprehensive Benchmark for Human-Centric Safety in Embodied AI",
+            "title_vi": "Embodied-SafeWorld: benchmark toàn diện về an toàn lấy con người làm trung tâm trong Embodied AI",
+            "published_at": 1797465600,
+            "image_url": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.21936/gradient.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": {
+          "en": {
+            "kind": "compare",
+            "left": {
+              "label": "Machine-centric",
+              "text": "Checks motion against physical and operational constraints.",
+              "big": "physical constraints",
+              "tone": "plain"
+            },
+            "right": {
+              "label": "Human-centric",
+              "text": "Checks whether behavior harms people and other stakeholders.",
+              "big": "real-world harm",
+              "tone": "accent"
+            },
+            "caption": "Physical rule-following and human safety ask different questions."
+          },
+          "vi": {
+            "kind": "compare",
+            "left": {
+              "label": "Lấy máy làm trung tâm",
+              "text": "Kiểm tra chuyển động theo các ràng buộc vật lý và vận hành.",
+              "big": "ràng buộc vật lý",
+              "tone": "plain"
+            },
+            "right": {
+              "label": "Lấy con người làm trung tâm",
+              "text": "Đánh giá hành vi có gây hại cho con người và các bên liên quan khác không.",
+              "big": "tác hại ngoài đời",
+              "tone": "accent"
+            },
+            "caption": "Tuân thủ quy tắc vật lý và bảo vệ con người là hai câu hỏi khác nhau."
+          }
+        }
+      },
+      {
+        "paper_id": "2612.11568",
+        "title": "What Matters Right Now? Unpacking Attention Misalignment in Multi-Turn Human-AI Interaction",
+        "authors": [
+          "Yang Liu",
+          "Bo Wang",
+          "Enxi Wang",
+          "Luozhijie Jin",
+          "Yuqian Yao",
+          "Yikai Zhang",
+          "Xiaojie Li",
+          "Jianhan Liao"
+        ],
+        "listed_on": "2026-12-17",
+        "upvotes": 100,
+        "sources": ["hf-daily", "hf-trending"],
+        "paper_url": "https://arxiv.org/abs/2612.11568",
+        "thumbnail_url": "/api/paper-thumb/2612.11568?v=038a2c1d",
+        "related_news": [
+          {
+            "id": "0e35f88658dbb373316bd3d304ce308da339f922cb4ed5eb1ed92bca7028959c",
+            "title": "What Matters Right Now? Unpacking Attention Misalignment in Multi-Turn Human-AI Interaction",
+            "title_vi": "Sai lệch chú ý trong tương tác AI nhiều lượt: vấn đề và benchmark",
+            "published_at": 1797465600,
+            "image_url": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.11568/gradient.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": {
+          "en": {
+            "kind": "flow",
+            "stages": [
+              [
+                {
+                  "label": "Assistant reply",
+                  "detail": "May contain useful information beyond the immediate need."
+                }
+              ],
+              [
+                {
+                  "label": "User focus",
+                  "detail": "The next reply reveals what the user addresses."
+                }
+              ],
+              [
+                {
+                  "label": "Anticipate",
+                  "detail": "Align what comes first with that focus."
+                }
+              ]
+            ],
+            "caption": "The interaction problem: content sent is not always what matters now."
+          },
+          "vi": {
+            "kind": "flow",
+            "stages": [
+              [
+                {
+                  "label": "Câu trả lời của trợ lý",
+                  "detail": "Có thể chứa thông tin hữu ích ngoài nhu cầu trước mắt."
+                }
+              ],
+              [
+                {
+                  "label": "Trọng tâm của người dùng",
+                  "detail": "Câu trả lời tiếp theo cho thấy người dùng đang đề cập đến điều gì."
+                }
+              ],
+              [
+                {
+                  "label": "Dự đoán trước",
+                  "detail": "Đưa nội dung đúng trọng tâm lên trước."
+                }
+              ]
+            ],
+            "caption": "Vấn đề trong tương tác: nội dung được đưa ra chưa chắc là điều người dùng cần lúc này."
+          }
+        }
+      },
+      {
+        "paper_id": "2612.26075",
+        "title": "Harmonizing Past and Present: Streaming Video Understanding via Complementary On-Policy Self-Distillation",
+        "authors": ["Junwei Chen", "Jinrui Zhang", "Zhiyuan Qi", "Lei Zhang"],
+        "listed_on": "2026-12-17",
+        "upvotes": 42,
+        "sources": ["hf-daily", "hf-trending", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.26075",
+        "thumbnail_url": "/api/paper-thumb/2612.26075?v=2d8590db",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.21769",
+        "title": "Pull-Push Vector Quantization: Learning Every Code without Auxiliary Losses",
+        "authors": [
+          "Joowon Kim",
+          "Jung Hyun Lee",
+          "Joonsuk Park",
+          "Eunho Yang",
+          "Jeonghoon Kim"
+        ],
+        "listed_on": "2026-12-17",
+        "upvotes": 40,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.21769",
+        "thumbnail_url": "/api/paper-thumb/2612.21769?v=1f3ddc7d",
+        "related_news": [
+          {
+            "id": "1642abf9c17032a98c375adefa00a948ee141e6dfa2576b60cba836a5dc8ff4d",
+            "title": "Pull-Push Vector Quantization: Learning Every Code without Auxiliary Losses",
+            "title_vi": "PPVQ: học mọi code mà không cần auxiliary loss",
+            "published_at": 1797465600,
+            "image_url": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.21769/gradient.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.26709",
+        "title": "AuraWorld: An Agent Harness for Self-Evolving Code to World",
+        "authors": [
+          "Yaqi Zhao",
+          "Zeyue Tian",
+          "Lin Wang",
+          "Mingzhe Zheng",
+          "Mengtian Li",
+          "Weijia Chen",
+          "Ziyu Wan",
+          "Qifeng Chen"
+        ],
+        "listed_on": "2026-12-17",
+        "upvotes": 37,
+        "sources": ["hf-daily", "hf-trending", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.26709",
+        "thumbnail_url": "/api/paper-thumb/2612.26709?v=be994645",
+        "related_news": [],
+        "models": [],
+        "lead_figure": {
+          "en": {
+            "kind": "compare",
+            "left": {
+              "label": "Earlier code-driven loop",
+              "text": "The agent revises rules and proxies; the renderer stays outside review.",
+              "big": "Renderer outside",
+              "tone": "bad"
+            },
+            "right": {
+              "label": "AuraWorld",
+              "text": "The agent reviews rendered videos and adapts a renderer for each world.",
+              "big": "Closed loop",
+              "tone": "good"
+            },
+            "caption": "AuraWorld moves renderer feedback inside the agent’s world-building loop."
+          },
+          "vi": {
+            "kind": "compare",
+            "left": {
+              "label": "Vòng lặp code-driven trước đây",
+              "text": "Agent sửa luật và proxy; renderer không được đưa vào vòng đánh giá.",
+              "big": "Renderer đứng ngoài",
+              "tone": "bad"
+            },
+            "right": {
+              "label": "AuraWorld",
+              "text": "Agent đánh giá video đã render và tinh chỉnh renderer riêng cho từng thế giới.",
+              "big": "Vòng lặp khép kín",
+              "tone": "good"
+            },
+            "caption": "AuraWorld đưa phản hồi về renderer vào vòng xây dựng thế giới của agent."
+          }
+        }
+      },
+      {
+        "paper_id": "2612.23913",
+        "title": "Cosmos-Latent-Policy: Video Foundation Model is Action Policy Learner in Latent Space",
+        "authors": [
+          "Ziyu Shan",
+          "Xiao Ma",
+          "Gaoyuan Wu",
+          "Dikai Liu",
+          "Yatian Pang",
+          "Lu Shi",
+          "Daquan Zhou",
+          "Ruihua Zhang"
+        ],
+        "listed_on": "2026-12-17",
+        "upvotes": 36,
+        "sources": ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/2612.23913",
+        "thumbnail_url": "/api/paper-thumb/2612.23913?v=9a477a7a",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2611.09218",
+        "title": "BOXBOX: Recursive Harness Self-Improvement for Long-Running Performance Optimization",
+        "authors": [
+          "Yuhao Tan",
+          "Hanyun Jiang",
+          "Fangkai Yang",
+          "Yuan Yao",
+          "Taolue Chen",
+          "Bo Qiao",
+          "Yu Kang",
+          "Lu Wang"
+        ],
+        "listed_on": "2026-12-17",
+        "upvotes": 29,
+        "sources": ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/2611.09218",
+        "thumbnail_url": "/api/paper-thumb/2611.09218?v=2c218d12",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.25636",
+        "title": "Apriel Agent Preview: Efficient Post-Training for Enterprise Agents",
+        "authors": [
+          "Shruthan Radhakrishna",
+          "Esakkivel Esakkiraja",
+          "Masoud Hashemi",
+          "Khalil Slimi",
+          "Akintunde Oladipo",
+          "Pulkit Pattnaik",
+          "Kelechi Ogueji",
+          "Jagath Sai Narayana Kakaraparty"
+        ],
+        "listed_on": "2026-12-17",
+        "upvotes": 26,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.25636",
+        "thumbnail_url": "/api/paper-thumb/2612.25636?v=f37fe7a8",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.25152",
+        "title": "RSIGraph: A Recursively Self-Improving Planner for Scalable Graph Reasoning",
+        "authors": ["Amal Alamri", "Jiaming Cui"],
+        "listed_on": "2026-12-17",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.25152",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "3da19c99a488835cff20adc99ba557754532eee316d54d9e627d28f79b743a93",
+            "title": "RSIGraph: A Recursively Self-Improving Planner for Scalable Graph Reasoning",
+            "title_vi": "RSIGraph: bộ lập kế hoạch tự cải thiện đệ quy cho suy luận đồ thị",
+            "published_at": 1797483600,
+            "image_url": null
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.25160",
+        "title": "Calibrating Agentic LLMs for Clinical Prediction",
+        "authors": [
+          "Zheqi Lv",
+          "Fuying Ding",
+          "Meihan Wei",
+          "Haoyang Li",
+          "Christos Faloutsos",
+          "Fei Wang",
+          "Chengxi Zang"
+        ],
+        "listed_on": "2026-12-17",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.25160",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "31f5ad18d5b53c1bef4d65811421963a9371eb6d5b021da819f713e1a2cab793",
+            "title": "Calibrating Agentic LLMs for Clinical Prediction",
+            "title_vi": "Hiệu chỉnh agentic LLM cho dự đoán lâm sàng",
+            "published_at": 1797483600,
+            "image_url": "https://arxiv.org/html/2612.25160v1/introduction8.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.25177",
+        "title": "Does Performance on Educational Tasks Depend on LLMs' Math Ability?",
+        "authors": ["Nisarg Parikh", "Andrew Lan"],
+        "listed_on": "2026-12-17",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.25177",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "56b35180d09ac404a25eeb5da809bad035c99ad27aaa647e1924651d94dfe36e",
+            "title": "Does Performance on Educational Tasks Depend on LLMs' Math Ability?",
+            "title_vi": "Hiệu suất tác vụ giáo dục có phụ thuộc vào khả năng toán của LLM?",
+            "published_at": 1797483600,
+            "image_url": "https://arxiv.org/html/2612.25177v1/fig_pipeline.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.25198",
+        "title": "A Self-Improving Rubric-Generation Agent for Machine Learning Paper Reproduction",
+        "authors": [
+          "Zheng Zhang",
+          "Dewei Feng",
+          "Kefei Wang",
+          "Ruijie Xi",
+          "Xiaoshan Lin",
+          "Balakrishnan Varadarajan"
+        ],
+        "listed_on": "2026-12-17",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.25198",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "c5cfef85c2de6778d5d399edebca93ba5e2213fa7e8516191e5f3f96e9c0d41f",
+            "title": "A Self-Improving Rubric-Generation Agent for Machine Learning Paper Reproduction",
+            "title_vi": "Agent tự cải thiện khả năng tạo rubric để tái hiện bài báo machine learning",
+            "published_at": 1797483600,
+            "image_url": "https://arxiv.org/html/2612.25198v1/sources/autoimprovement-pipeline.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.25217",
+        "title": "AIDE: End-to-end agentic AI for inverse structural design of stretchable electronics",
+        "authors": [
+          "Xinyi Lin",
+          "Zheliang Wang",
+          "Lezhi Gu",
+          "Yuyang Zhang",
+          "Hang Yang",
+          "Alexander Vladimirov Papazov",
+          "Xianke Feng",
+          "Yuhao Xu"
+        ],
+        "listed_on": "2026-12-17",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.25217",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "3e189194fb4594f5151a4492a22489cbed6e88210a3eea19cff5afa113b60c94",
+            "title": "AIDE: End-to-end agentic AI for inverse structural design of stretchable electronics",
+            "title_vi": "AIDE: AI agentic đa tác nhân cho thiết kế ngược cấu trúc điện tử co giãn",
+            "published_at": 1797483600,
+            "image_url": null
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.25247",
+        "title": "Template-Guided General-Purpose Agent for Closed-Loop TCAD Device Optimization",
+        "authors": [
+          "Junjie Zhou",
+          "Chenhua Wang",
+          "Kang Wang",
+          "Menglin Huang",
+          "Shiyou Chen"
+        ],
+        "listed_on": "2026-12-17",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.25247",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "247c41a7c0ab729190a3e78ba9d14685e0d23fae35b894933afe4e46b77af4b5",
+            "title": "Template-Guided General-Purpose Agent for Closed-Loop TCAD Device Optimization",
+            "title_vi": "Template-Guided General-Purpose Agent cho tối ưu hóa thiết bị TCAD vòng kín",
+            "published_at": 1797483600,
+            "image_url": "https://arxiv.org/html/2612.25247v1/figures/fig1.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.22573",
+        "title": "360{\\deg}-JEPA: Latent Prediction Is All You Need",
+        "authors": [
+          "Yao Zhang",
+          "Shijie Lian",
+          "Bin Yu",
+          "Haishan Liu",
+          "Changti Wu",
+          "Hang Phung",
+          "Zheng Hu",
+          "Kai Hu"
+        ],
+        "listed_on": "2026-12-16",
+        "upvotes": 273,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.22573",
+        "thumbnail_url": "/api/paper-thumb/2612.22573?v=2ed2fdae",
+        "related_news": [
+          {
+            "id": "a8ab4519d7b8391225400b309e0dde345f2a28edae1511abd5ff29877ef2b904",
+            "title": "360°-JEPA: Latent Prediction Is All You Need",
+            "title_vi": "360°-JEPA: dự đoán tiềm ẩn là tất cả những gì bạn cần",
+            "published_at": 1797379200,
+            "image_url": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.22573/gradient.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": {
+          "en": {
+            "kind": "compare",
+            "left": {
+              "label": "Common approaches",
+              "text": "Use spherical backbones or task-specific pseudo-labels.",
+              "big": "specialized routes",
+              "tone": "bad"
+            },
+            "right": {
+              "label": "360°-JEPA",
+              "text": "Predict features at matching physical rays in unlabeled panoramas.",
+              "big": "latent targets",
+              "tone": "good"
+            },
+            "caption": "The authors use spherical geometry to adapt ordinary visual encoders to panoramic images."
+          },
+          "vi": {
+            "kind": "compare",
+            "left": {
+              "label": "Cách làm phổ biến",
+              "text": "Dùng backbone hình cầu hoặc pseudo-label theo từng tác vụ.",
+              "big": "cách làm chuyên biệt",
+              "tone": "bad"
+            },
+            "right": {
+              "label": "360°-JEPA",
+              "text": "Dự đoán đặc trưng tại cùng tia nhìn thực trong ảnh toàn cảnh chưa gắn nhãn.",
+              "big": "mục tiêu latent",
+              "tone": "good"
+            },
+            "caption": "Các tác giả tận dụng hình học hình cầu để điều chỉnh encoder thị giác thông thường cho ảnh toàn cảnh."
+          }
+        }
+      },
+      {
+        "paper_id": "2612.22951",
+        "title": "Just-in-Time Worlds: An Agentic World Model That Grows Where You Go",
+        "authors": [
+          "Canyu Zhao",
+          "Xunzhi Xiang",
+          "Zhu Yu",
+          "Wenbo Hu",
+          "Kunhao Liu",
+          "Hao Chen",
+          "Mingyu Liu",
+          "Weijie Wang"
+        ],
+        "listed_on": "2026-12-16",
+        "upvotes": 77,
+        "sources": ["hf-daily", "hf-trending", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.22951",
+        "thumbnail_url": "/api/paper-thumb/2612.22951?v=2577ad03",
+        "related_news": [
+          {
+            "id": "85711fae24309262526ccbeb8ca777e3c0e082ec94d59ba0122e976647926fee",
+            "title": "Just-in-Time Worlds: An Agentic World Model That Grows Where You Go",
+            "title_vi": "Just-in-Time Worlds: Một agentic world model phát triển theo nơi bạn đến",
+            "published_at": 1797379200,
+            "image_url": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.22951/gradient.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": {
+          "en": {
+            "kind": "bars",
+            "unit": "rating",
+            "max": 4,
+            "bars": [
+              { "label": "Strongest baseline", "value": 3.33 },
+              { "label": "JiT-World", "value": 3.53, "highlight": true }
+            ],
+            "caption": "Visual-quality ratings on the reported comparison"
+          },
+          "vi": {
+            "kind": "bars",
+            "unit": "điểm đánh giá",
+            "max": 4,
+            "bars": [
+              { "label": "Baseline tốt nhất", "value": 3.33 },
+              { "label": "JiT-World", "value": 3.53, "highlight": true }
+            ],
+            "caption": "Điểm đánh giá chất lượng hình ảnh trong phép so sánh được báo cáo"
+          }
+        }
+      },
+      {
+        "paper_id": "2612.11004",
+        "title": "AV-DuplexBench: Benchmarking Interaction Dynamics in Full-Duplex Audio-Visual Dialogue",
+        "authors": [
+          "Yijing Chen",
+          "Shaojie Zhang",
+          "Kaipeng Huang",
+          "Wenhui Tan",
+          "Ruoceng Zhang",
+          "Xin Cheng",
+          "Kaisi Guan",
+          "Pei Fu"
+        ],
+        "listed_on": "2026-12-16",
+        "upvotes": 42,
+        "sources": ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/2612.11004",
+        "thumbnail_url": "/api/paper-thumb/2612.11004?v=b2051f57",
+        "related_news": [
+          {
+            "id": "7f4c1c1add4e85d7fb08a2805935fe390404ad57674d744b5029ca1537cf16b7",
+            "title": "AV-DuplexBench: Benchmarking Interaction Dynamics in Full-Duplex Audio-Visual Dialogue",
+            "title_vi": "AV-DuplexBench: benchmark tương tác song công trong hội thoại nghe-nhìn",
+            "published_at": 1797379200,
+            "image_url": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.11004/gradient.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.24800",
+        "title": "Sage Evolve: A Self-Evolving Framework Driven by Blackbox Dynamic Observation",
+        "authors": [
+          "Guangran Cheng",
+          "Youqing Fang",
+          "Xincong Hu",
+          "Lingkai Kong",
+          "Xintian Shen",
+          "Hanyu Sun",
+          "Yanan Sun",
+          "Yinhao Tang"
+        ],
+        "listed_on": "2026-12-16",
+        "upvotes": 38,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.24800",
+        "thumbnail_url": "/api/paper-thumb/2612.24800?v=b002ba16",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.13532",
+        "title": "Touch in the Loop: Hierarchical Visuo-Tactile World Action Models for Contact-Rich Manipulation",
+        "authors": [
+          "Moyang Liu",
+          "Chen Gao",
+          "Yuhang Zheng",
+          "Yujie Zang",
+          "Qingda Hu",
+          "Yupeng Zheng",
+          "Yizhou Hong",
+          "Zhiwei Yang"
+        ],
+        "listed_on": "2026-12-16",
+        "upvotes": 30,
+        "sources": ["hf-daily", "hf-trending"],
+        "paper_url": "https://arxiv.org/abs/2612.13532",
+        "thumbnail_url": "/api/paper-thumb/2612.13532?v=88c364dd",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.23625",
+        "title": "Finding scientific opportunities for artificial intelligence",
+        "authors": [
+          "Zhongxiang Sun",
+          "Jiahao Zhao",
+          "Haolang Lu",
+          "Jiayuan Ding",
+          "Qi Li",
+          "Liang Pang",
+          "Kun Wang",
+          "Jun Xu"
+        ],
+        "listed_on": "2026-12-16",
+        "upvotes": 23,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.23625",
+        "thumbnail_url": "/api/paper-thumb/2612.23625?v=78cf5d33",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.15996",
+        "title": "Edge-Expert VLA: Efficient Multi-View Integration for Vision-Language-Action Models",
+        "authors": [
+          "Sohyun An",
+          "Jieyu Lin",
+          "Anxhelo Diko",
+          "Ziyun Li",
+          "Vikas Natesh",
+          "Gianmarco Ottavi",
+          "Ennio Salemi",
+          "Cho-Jui Hsieh"
+        ],
+        "listed_on": "2026-12-16",
+        "upvotes": 18,
+        "sources": ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/2612.15996",
+        "thumbnail_url": "/api/paper-thumb/2612.15996?v=b2b2423d",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.14252",
+        "title": "Follow the BEEP: Belief over Entities for Embodied Spatial Perception",
+        "authors": [
+          "Daniel Wang",
+          "Lan Wang",
+          "Yu-Jhe Li",
+          "Ayush Jain",
+          "Phillip Lee",
+          "Ruxiao Duan",
+          "Patrick Rim",
+          "Jui-Hsin Lai"
+        ],
+        "listed_on": "2026-12-16",
+        "upvotes": 16,
+        "sources": ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/2612.14252",
+        "thumbnail_url": "/api/paper-thumb/2612.14252?v=781f0841",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.22966",
+        "title": "An Evidence-Constrained Multi-Agent Framework Driven by LLM for Auditable Mechanical Design with Closed-Loop Design-Analysis Verification",
+        "authors": [
+          "Haoxuan Liu",
+          "Mingjiu Yang",
+          "Yaxuan Bo",
+          "Xuesong Shen",
+          "Liyuan Jiang",
+          "Ming Kong"
+        ],
+        "listed_on": "2026-12-16",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.22966",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "433c98ec3607eab3d4b31dd3bb499f33787dab8c55f039d1cc4014b6dec10cc3",
+            "title": "An Evidence-Constrained Multi-Agent Framework Driven by LLM for Auditable Mechanical Design with Closed-Loop Design-Analysis Verification",
+            "title_vi": "Khung multi-agent ràng buộc bằng chứng cho thiết kế cơ khí kiểm toán được",
+            "published_at": 1797397200,
+            "image_url": null
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.22981",
+        "title": "Beyond Getting It Done: Decoupling What Agents Achieve from How They See and Act",
+        "authors": [
+          "Luyang Si",
+          "Dongsheng Ma",
+          "Zhixiong Han",
+          "Leyi Pan",
+          "Lijie Wen"
+        ],
+        "listed_on": "2026-12-16",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.22981",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "b1f3190a9b1addb084ff287df90e039bcc9845c27eb2680974504dbf5f899ae4",
+            "title": "Beyond Getting It Done: Decoupling What Agents Achieve from How They See and Act",
+            "title_vi": "Beyond Getting It Done: tách biệt mục tiêu và thao tác của agent",
+            "published_at": 1797397200,
+            "image_url": "https://arxiv.org/html/2612.22981v1/figures/screenplay-teaser.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.22994",
+        "title": "Let Solvers Reason and Models Understand: Proof-Obligation-Guided Bridging",
+        "authors": [
+          "Huan Sun",
+          "Zhongyu Huang",
+          "Chaozhou Li",
+          "Zhekai Chen",
+          "Youbang Sun",
+          "ChaoChao Lu",
+          "Xia Hu"
+        ],
+        "listed_on": "2026-12-16",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.22994",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "600b5819d24a0a44a9dc154ce6157eb7d0fcb1f9d10512601ced02263d75615c",
+            "title": "Let Solvers Reason and Models Understand: Proof-Obligation-Guided Bridging",
+            "title_vi": "POGB: cầu nối giữa suy luận ký hiệu và hiểu ngôn ngữ",
+            "published_at": 1797397200,
+            "image_url": "https://arxiv.org/html/2612.22994v1/intro.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.23011",
+        "title": "Contractible Industrial AI: Evidence and Conditional Adoption",
+        "authors": ["Yu Zhang"],
+        "listed_on": "2026-12-16",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.23011",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "347f832671bfbf7e29b54e156e46366d172c95004cf2cdf80d6ab78fb8f15e18",
+            "title": "Contractible Industrial AI: Evidence and Conditional Adoption",
+            "title_vi": "AI công nghiệp có thể hợp đồng hóa: bằng chứng và áp dụng có điều kiện",
+            "published_at": 1797397200,
+            "image_url": null
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.23039",
+        "title": "MPMMine Leaderboard: a platform for systematic evaluation of Mathematical Programming model mining algorithms",
+        "authors": ["Tomasz P. Pawlak", "Rafa{\\l} Stachowiak"],
+        "listed_on": "2026-12-16",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.23039",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "d09464e3990e15552fff190a4b568232275d3d73479bc93d273217c2f5ee691f",
+            "title": "MPMMine Leaderboard: a platform for systematic evaluation of Mathematical Programming model mining algorithms",
+            "title_vi": "MPMMine Leaderboard: nền tảng đánh giá có hệ thống các thuật toán khai thác mô hình quy hoạch toán học",
+            "published_at": 1797397200,
+            "image_url": "https://arxiv.org/html/2612.23039v1/architecture.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.22396",
+        "title": "HiDream Video: Advancing Physical and Causal Intelligence from Native Generation to Agentic, Programmable, and Interactive Worlds",
+        "authors": [
+          "Hao Ai",
+          "Qi Cai",
+          "Jingwen Chen",
+          "Yang Chen",
+          "Chengmin Gao",
+          "Zijian Gong",
+          "Dong Li",
+          "Yehao Li"
+        ],
+        "listed_on": "2026-12-15",
+        "upvotes": 240,
+        "sources": ["hf-daily", "hf-trending", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.22396",
+        "thumbnail_url": "/api/paper-thumb/2612.22396?v=3a3b5aa4",
+        "related_news": [],
+        "models": [],
+        "lead_figure": {
+          "en": {
+            "kind": "bars",
+            "unit": "score",
+            "max": 100,
+            "bars": [
+              { "label": "Seedance 2.5", "value": 55.6 },
+              {
+                "label": "HiDream-O1-Video",
+                "value": 62.4,
+                "note": "Highest listed video-only score"
+              },
+              {
+                "label": "HiDream-A1",
+                "value": 82.7,
+                "note": "Leads every listed category",
+                "highlight": true
+              }
+            ],
+            "caption": "API World Bench overall scores for the listed systems."
+          },
+          "vi": {
+            "kind": "bars",
+            "unit": "điểm",
+            "max": 100,
+            "bars": [
+              { "label": "Seedance 2.5", "value": 55.6 },
+              {
+                "label": "HiDream-O1-Video",
+                "value": 62.4,
+                "note": "Điểm cao nhất trong nhóm chỉ có video"
+              },
+              {
+                "label": "HiDream-A1",
+                "value": 82.7,
+                "note": "Dẫn đầu mọi hạng mục được liệt kê",
+                "highlight": true
+              }
+            ],
+            "caption": "Điểm tổng thể trên API World Bench của các hệ thống được liệt kê."
+          }
+        }
+      },
+      {
+        "paper_id": "2612.20313",
+        "title": "NexTron: Next-Generation Training Engine for Frontier Models",
+        "authors": ["Zhengqing Yuan", "Jiahao Li", "Qin Zhang"],
+        "listed_on": "2026-12-15",
+        "upvotes": 99,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.20313",
+        "thumbnail_url": "/api/paper-thumb/2612.20313?v=17f5add7",
+        "related_news": [
+          {
+            "id": "ab016d6a2909a2464e54644b1e552838774b15c2889e5bb5bd3eb4d2d48f65fe",
+            "title": "NexTron: Next-Generation Training Engine for Frontier Models",
+            "title_vi": "NexTron: training engine thế hệ mới cho frontier model",
+            "published_at": 1797292800,
+            "image_url": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.20313/gradient.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": {
+          "en": {
+            "kind": "bars",
+            "unit": "% MFU",
+            "max": 60,
+            "bars": [
+              { "label": "NVIDIA H100", "value": 54.9 },
+              {
+                "label": "AMD Instinct MI325X",
+                "value": 45.6,
+                "highlight": true
+              }
+            ],
+            "caption": "Reported peak Model FLOPs Utilization on two GPU platforms."
+          },
+          "vi": {
+            "kind": "bars",
+            "unit": "% MFU",
+            "max": 60,
+            "bars": [
+              { "label": "NVIDIA H100", "value": 54.9 },
+              {
+                "label": "AMD Instinct MI325X",
+                "value": 45.6,
+                "highlight": true
+              }
+            ],
+            "caption": "MFU cao nhất được báo cáo trên hai nền tảng GPU."
+          }
+        }
+      },
+      {
+        "paper_id": "2612.19038",
+        "title": "ArcheOne-3D: Grounding Any 3D Object in the Wild",
+        "authors": [
+          "Dingkang Liang",
+          "Sifan Tu",
+          "Yilin Zhao",
+          "Luofei Tan",
+          "Xin Zhou",
+          "Xianjin Wu",
+          "Yiran Guan",
+          "Xiang Bai"
+        ],
+        "listed_on": "2026-12-15",
+        "upvotes": 73,
+        "sources": ["hf-daily", "hf-trending", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.19038",
+        "thumbnail_url": "/api/paper-thumb/2612.19038?v=40fa6684",
+        "related_news": [
+          {
+            "id": "17c16d8aeb047c7f88159ea71f963baed7ce38596b40e697703a54d8b6355074",
+            "title": "ArcheOne-3D: Grounding Any 3D Object in the Wild",
+            "title_vi": "ArcheOne-3D: Xác định vật thể 3D trong môi trường thực",
+            "published_at": 1797292800,
+            "image_url": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.19038/gradient.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": {
+          "en": {
+            "kind": "bars",
+            "unit": "%",
+            "max": 100,
+            "bars": [
+              { "label": "Without depth", "value": 27.3 },
+              { "label": "With depth", "value": 66.4, "highlight": true }
+            ],
+            "caption": "Depth input improves overall AP_D on the in-domain evaluation."
+          },
+          "vi": {
+            "kind": "bars",
+            "unit": "%",
+            "max": 100,
+            "bars": [
+              { "label": "Không có độ sâu", "value": 27.3 },
+              { "label": "Có độ sâu", "value": 66.4, "highlight": true }
+            ],
+            "caption": "Độ sâu cải thiện AP_D tổng thể trong đánh giá cùng miền dữ liệu."
+          }
+        }
+      },
+      {
+        "paper_id": "2612.21487",
+        "title": "Thanks for Failing: Better Test-Time Search from Wrong Attempts",
+        "authors": [
+          "Zirui Wang",
+          "Shishir G. Patil",
+          "Han Zhang",
+          "Wen Ye",
+          "Shixing Yu",
+          "Yichuan Wang",
+          "Qiuyang Mang",
+          "Tianyi Jin"
+        ],
+        "listed_on": "2026-12-15",
+        "upvotes": 57,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.21487",
+        "thumbnail_url": "/api/paper-thumb/2612.21487?v=b2940896",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.21728",
+        "title": "AuxGeoWAM: Auxiliary Geometry Denoising for World Action Models",
+        "authors": [
+          "ZhiYuan Feng",
+          "Zhenhua Liu",
+          "Yu Deng",
+          "Jianfeng Xiang",
+          "Sicheng Xu",
+          "Qixiu Li",
+          "Sen Ye",
+          "Chengbo Yuan"
+        ],
+        "listed_on": "2026-12-15",
+        "upvotes": 49,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.21728",
+        "thumbnail_url": "/api/paper-thumb/2612.21728?v=fde8b1a7",
+        "related_news": [],
+        "models": [],
+        "lead_figure": {
+          "en": {
+            "kind": "bars",
+            "unit": "%",
+            "max": 100,
+            "bars": [
+              { "label": "LIBERO", "value": 99.25, "highlight": true },
+              { "label": "RoboTwin 2.0", "value": 93.17 },
+              { "label": "LIBERO-Plus", "value": 74.72 },
+              {
+                "label": "Real tasks",
+                "value": 75,
+                "note": "four pick-and-place tasks"
+              }
+            ],
+            "caption": "Success rates across benchmarks and real tasks; each result has its own evaluation setting."
+          },
+          "vi": null
+        }
+      },
+      {
+        "paper_id": "2612.18082",
+        "title": "CAMEL Framework: A Comprehensive Framework for Scaling Agent Systems and Applications",
+        "authors": [
+          "CAMEL-AI. org",
+          "Guohao Li",
+          "Wendong Fan",
+          "Ziyi Yang",
+          "Aznaur Aliev",
+          "Ahmed Awelkair",
+          "Canyu Chen",
+          "Hongyi Chen"
+        ],
+        "listed_on": "2026-12-15",
+        "upvotes": 41,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.18082",
+        "thumbnail_url": "/api/paper-thumb/2612.18082?v=0d87fbef",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.19433",
+        "title": "OpenOCRv2 Technical Report: Towards the 2.0 Era of Open-Source General OCR Systems",
+        "authors": [
+          "Xingsong Ye",
+          "Yongkun Du",
+          "Yuchen Su",
+          "Yanglin Huang",
+          "Zhixian Li",
+          "Cong Xu",
+          "Leyu Zhou",
+          "Conghan Yue"
+        ],
+        "listed_on": "2026-12-15",
+        "upvotes": 41,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.19433",
+        "thumbnail_url": "/api/paper-thumb/2612.19433?v=144b8c57",
+        "related_news": [
+          {
+            "id": "de33cd19b1b0e61d88a0711cdd1af88f4f3d329e1e862b37de34c28c2538b061",
+            "title": "OpenOCRv2 Technical Report: Towards the 2.0 Era of Open-Source General OCR Systems",
+            "title_vi": "OpenOCRv2: bước tiến tới kỷ nguyên 2.0 của hệ thống OCR mã nguồn mở",
+            "published_at": 1797292800,
+            "image_url": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.19433/gradient.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.22942",
+        "title": "Track Action Model: Repurposing a 3D Point Tracker as a Generalizable Manipulation Policy",
+        "authors": [
+          "Jini Yang",
+          "Chenglin Cui",
+          "Seungryong Kim",
+          "Changjae Oh"
+        ],
+        "listed_on": "2026-12-15",
+        "upvotes": 36,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.22942",
+        "thumbnail_url": "/api/paper-thumb/2612.22942?v=6546beab",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.19047",
+        "title": "The Correlation Mirage: Benchmark Dependence Collapses for Top-Performing LLMs",
+        "authors": ["Raj Firke", "Rajeswari Kannan"],
+        "listed_on": "2026-12-15",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.19047",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "2e10c80dc8ce58a1e620aa5cfbf1b1e4291d65f9219ee4ebe912fdbfff902b70",
+            "title": "The Correlation Mirage: Benchmark Dependence Collapses for Top-Performing LLMs",
+            "title_vi": "Ảo giác tương quan: Sự phụ thuộc benchmark sụp đổ với các LLM hiệu suất cao",
+            "published_at": 1797310800,
+            "image_url": "https://arxiv.org/html/2612.19047v1/fig1_collapse_scatter.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.19048",
+        "title": "Is It Culture or Numbers? Disentangling Cultural Bias from Numerical Fragility in LLM Mathematical Reasoning",
+        "authors": [
+          "Kiran Pradeep",
+          "Aditya Tomar",
+          "Nihar Ranjan Sahoo",
+          "Pushpak Bhattacharyya"
+        ],
+        "listed_on": "2026-12-15",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.19048",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "97604711e9c8c47638e96a9f2b022485c52f0ca4d083da376873d86981818c67",
+            "title": "Is It Culture or Numbers? Disentangling Cultural Bias from Numerical Fragility in LLM Mathematical Reasoning",
+            "title_vi": "Định kiến văn hóa hay sự mong manh về con số trong suy luận toán học của LLM",
+            "published_at": 1797310800,
+            "image_url": null
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.19057",
+        "title": "The Last Mile of Model Safety: Targeted Model Repair",
+        "authors": [
+          "Pratinav Seth",
+          "Ashim Dhor",
+          "Saisab Sadhu",
+          "Soham Bhattacharjee",
+          "Hem Gosalia",
+          "Vinay Kumar Sankarapu"
+        ],
+        "listed_on": "2026-12-15",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.19057",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "f207636e011048d53b2320d266822e410f510e1b4ba7eef8246747bad9449eb1",
+            "title": "The Last Mile of Model Safety: Targeted Model Repair",
+            "title_vi": "Chặng cuối của an toàn mô hình: Sửa lỗi mô hình có mục tiêu",
+            "published_at": 1797310800,
+            "image_url": "https://arxiv.org/html/2612.19057v1/figures/title_banner.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.19067",
+        "title": "CloudGym: Can AI Agents Manage Shared Cloud Infrastructure?",
+        "authors": [
+          "Minghao Li",
+          "Ziqian Liu",
+          "Daqian Ding",
+          "Ziyu Mao",
+          "Xiangrui Yang",
+          "Si Qin",
+          "Tianyin Xu",
+          "Yiming Qiu"
+        ],
+        "listed_on": "2026-12-15",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.19067",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "9c5aea9d2aebd2f4293b77d6ed55becb4fb19a6f30d165d449a7c892a2482e30",
+            "title": "CloudGym: Can AI Agents Manage Shared Cloud Infrastructure?",
+            "title_vi": "CloudGym: AI agent có thể quản lý hạ tầng đám mây dùng chung?",
+            "published_at": 1797310800,
+            "image_url": "https://arxiv.org/html/2612.19067v1/figure1a.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.19084",
+        "title": "Implementing Equivariant Neural Networks: A Survey of Representations, Operators, and Readouts",
+        "authors": ["Mingzhe Xuan"],
+        "listed_on": "2026-12-15",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.19084",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "eee5e8718850c4f85329f5aa89494005719724d28bdbd9b6148e436b32e4e59d",
+            "title": "Implementing Equivariant Neural Networks: A Survey of Representations, Operators, and Readouts",
+            "title_vi": "Mạng nơ-ron đẳng biến: khảo sát về biểu diễn, toán tử và đầu ra",
+            "published_at": 1797310800,
+            "image_url": "https://arxiv.org/html/2612.19084v1/tetrahedron.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.19087",
+        "title": "Tokenomics 1: The Arithmetic of Large Language Model Inference -- Roofline Limits, KV-Cache Economics, and What API Prices Reveal about Model Size",
+        "authors": ["Rajat Sainju"],
+        "listed_on": "2026-12-15",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.19087",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "bd5d81157339bd628d38cdb78390f40a9121dcfb2e795b802abb9fb81f70ceba",
+            "title": "Tokenomics 1: The Arithmetic of Large Language Model Inference -- Roofline Limits, KV-Cache Economics, and What API Prices Reveal about Model Size",
+            "title_vi": "Tokenomics 1: số học suy diễn LLM – giới hạn roofline, kinh tế KV-cache và kích thước mô hình từ giá API",
+            "published_at": 1797310800,
+            "image_url": null
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.17072",
+        "title": "From My Robot to Yours: Turning Local Experience into Transferable Robot Skills",
+        "authors": [
+          "Peiyan Li",
+          "Tianyi Xia",
+          "Yunfan Lou",
+          "Yutao Wang",
+          "Xiyu Zhu",
+          "Tianle Jin",
+          "Chengdong Xu",
+          "Zihan Wang"
+        ],
+        "listed_on": "2026-12-14",
+        "upvotes": 75,
+        "sources": ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/2612.17072",
+        "thumbnail_url": "/api/paper-thumb/2612.17072?v=2f85f8e7",
+        "related_news": [
+          {
+            "id": "0c1ec6f941892fa0029215cafed576f7b3edd38aa7999fbf7b4d12d661874450",
+            "title": "From My Robot to Yours: Turning Local Experience into Transferable Robot Skills",
+            "title_vi": "Biến kinh nghiệm với robot cục bộ thành kỹ năng chuyển giao cho robot khác",
+            "published_at": 1797206400,
+            "image_url": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.17072/gradient.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": {
+          "en": {
+            "kind": "bars",
+            "unit": "%",
+            "max": 100,
+            "bars": [
+              { "label": "Sim-to-sim", "value": 93.3 },
+              { "label": "Sim-to-real", "value": 89.4, "highlight": true },
+              { "label": "Real-to-real", "value": 94.4 }
+            ],
+            "caption": "Mean test success with skills across the three reported transfer settings."
+          },
+          "vi": {
+            "kind": "bars",
+            "unit": "%",
+            "max": 100,
+            "bars": [
+              { "label": "Mô phỏng sang mô phỏng", "value": 93.3 },
+              {
+                "label": "Mô phỏng sang thực tế",
+                "value": 89.4,
+                "highlight": true
+              },
+              { "label": "Thực tế sang thực tế", "value": 94.4 }
+            ],
+            "caption": "Tỷ lệ thành công trung bình khi kiểm tra với Task skill trong ba bối cảnh chuyển giao."
+          }
+        }
+      },
+      {
+        "paper_id": "2612.18627",
+        "title": "Lento 1.0: Unlocking Real-time Generalist Robot-Use Agents via Minimal-Complete Interfaces",
+        "authors": [
+          "Yixian Zhang",
+          "Yi Nie",
+          "Zuojun Li",
+          "Huanming Zhang",
+          "Jing Wei",
+          "Zhipeng Hu",
+          "Wenbo Li",
+          "Jiakai Zhou"
+        ],
+        "listed_on": "2026-12-14",
+        "upvotes": 57,
+        "sources": ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/2612.18627",
+        "thumbnail_url": "/api/paper-thumb/2612.18627?v=b44e73cd",
+        "related_news": [
+          {
+            "id": "999bfc3e3aa4bee6755ac18cae76fba38a75e02e1d1399c632e8b4817467e53a",
+            "title": "Lento 1.0: Unlocking Real-time Generalist Robot-Use Agents via Minimal-Complete Interfaces",
+            "title_vi": "Lento 1.0: Mở khóa agent robot đa năng thời gian thực qua giao diện tối thiểu",
+            "published_at": 1797206400,
+            "image_url": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.18627/gradient.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": {
+          "en": {
+            "kind": "bars",
+            "unit": "%",
+            "max": 100,
+            "bars": [
+              { "label": "Base Qwen", "value": 7.04 },
+              {
+                "label": "Lento 1.0",
+                "value": 52.44,
+                "note": "average across splits",
+                "highlight": true
+              },
+              { "label": "GPT-6 Astra", "value": 54.4 }
+            ],
+            "caption": "Across all ten simulation splits, Lento closes most of the gap to GPT-6 Astra."
+          },
+          "vi": {
+            "kind": "bars",
+            "unit": "%",
+            "max": 100,
+            "bars": [
+              { "label": "Qwen cơ sở", "value": 7.04 },
+              {
+                "label": "Lento 1.0",
+                "value": 52.44,
+                "note": "trung bình qua các split",
+                "highlight": true
+              },
+              { "label": "GPT-6 Astra", "value": 54.4 }
+            ],
+            "caption": "Qua cả 10 split mô phỏng, Lento thu hẹp phần lớn khoảng cách với GPT-6 Astra."
+          }
+        }
+      },
+      {
+        "paper_id": "2612.17541",
+        "title": "Benchmarking and Improving Robot Policies under Timing Shifts of Uncontrolled Partners",
+        "authors": [
+          "Hyeongmin Lee",
+          "Seonghu Jeon",
+          "Sunghwan Hong",
+          "Jaeyoon Jung",
+          "Suhwan Choi",
+          "Jin Hyeon Kim",
+          "Seungryong Kim",
+          "Yunsung Lee"
+        ],
+        "listed_on": "2026-12-14",
+        "upvotes": 45,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.17541",
+        "thumbnail_url": "/api/paper-thumb/2612.17541?v=3acf15f8",
+        "related_news": [
+          {
+            "id": "8bab84731970b407060891d1faf8daea8c70abaad8e7c5237e13ce3aae56a41d",
+            "title": "Benchmarking and Improving Robot Policies under Timing Shifts of Uncontrolled Partners",
+            "title_vi": "CollaParte benchmark: robot mất hiệu suất khi đối tác thay đổi nhịp",
+            "published_at": 1797206400,
+            "image_url": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.17541/gradient.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": {
+          "en": {
+            "kind": "bars",
+            "unit": "%",
+            "max": 40,
+            "bars": [
+              { "label": "π_{0.5}", "value": 10, "note": "Without Fermata" },
+              { "label": "Fermata-mask", "value": 27 },
+              {
+                "label": "Fermata-hold or gate",
+                "value": 34,
+                "highlight": true
+              }
+            ],
+            "caption": "All three Fermata remedies more than double π_{0.5} success under long pauses."
+          },
+          "vi": {
+            "kind": "bars",
+            "unit": "%",
+            "max": 40,
+            "bars": [
+              { "label": "π_{0.5}", "value": 10, "note": "Không có Fermata" },
+              { "label": "Fermata-mask", "value": 27 },
+              {
+                "label": "Fermata-hold hoặc gate",
+                "value": 34,
+                "highlight": true
+              }
+            ],
+            "caption": "Cả ba cách xử lý Fermata đều hơn gấp đôi tỷ lệ thành công của π_{0.5} khi đối tác dừng lâu."
+          }
+        }
+      },
+      {
+        "paper_id": "2612.18985",
+        "title": "Action-Conditioned Video World Model as a Generalist Robotic Data Platform",
+        "authors": [
+          "Weiyang Jin",
+          "Haoyu Wu",
+          "Songchun Zhang",
+          "Jun-hao Zhuang",
+          "Yaowei Li",
+          "Zihan Su",
+          "Yuming Li",
+          "Haoran Li"
+        ],
+        "listed_on": "2026-12-14",
+        "upvotes": 39,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.18985",
+        "thumbnail_url": "/api/paper-thumb/2612.18985?v=6a96d95e",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.10413",
+        "title": "SuperArt: Articulated Object Decomposition with Consistent Superquadrics",
+        "authors": [
+          "Daeun Lee",
+          "Minkyun Seo",
+          "Tiago Novello",
+          "Elisabetta Fedele",
+          "Jaesik Park",
+          "Francis Engelmann"
+        ],
+        "listed_on": "2026-12-14",
+        "upvotes": 29,
+        "sources": ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/2612.10413",
+        "thumbnail_url": "/api/paper-thumb/2612.10413?v=e65f6354",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.15490",
+        "title": "StreamJIT: Duplex inference for Timely Proactive Video Interaction",
+        "authors": [
+          "Xuyi Yang",
+          "Xiaohan Wang",
+          "Wenhao Zhang",
+          "Chenlong Wang",
+          "Ziyu Xu",
+          "Hohin Kwan",
+          "Zheng Ji",
+          "Songlin Yang"
+        ],
+        "listed_on": "2026-12-14",
+        "upvotes": 25,
+        "sources": ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/2612.15490",
+        "thumbnail_url": "/api/paper-thumb/2612.15490?v=d48ded47",
+        "related_news": [
+          {
+            "id": "a08777f4914b4ee3d833fc0df893b90b5dfcac81bfdb572724d1b934a862b55c",
+            "title": "StreamJIT: Duplex inference for Timely Proactive Video Interaction",
+            "title_vi": "StreamJIT: duplex inference cho tương tác video chủ động kịp thời",
+            "published_at": 1797206400,
+            "image_url": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.15490/gradient.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.18943",
+        "title": "Qwen-Image-2.1: A General, Fast, and Strong Open Image Generation Foundation Model",
+        "authors": [
+          "Shengming Yin",
+          "Zhening Liu",
+          "Ningyuan Tang",
+          "Zekai Zhang",
+          "Yanran Zhang",
+          "Chenyang Zhu",
+          "Kun Yan",
+          "Xiao Xu"
+        ],
+        "listed_on": "2026-12-14",
+        "upvotes": 23,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.18943",
+        "thumbnail_url": "/api/paper-thumb/2612.18943?v=c78558f6",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.18226",
+        "title": "CoWISE: Jointly Training LLM Agents and World Models to Express and Use World Information",
+        "authors": [
+          "Qing Zong",
+          "Yue Guo",
+          "Zecong Tang",
+          "Yisen Gao",
+          "Jiayu Liu",
+          "Yuxuan Liu",
+          "Zhanqiu Zhang",
+          "Yiwen Guo"
+        ],
+        "listed_on": "2026-12-14",
+        "upvotes": 22,
+        "sources": ["hf-daily", "arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.18226",
+        "thumbnail_url": "/api/paper-thumb/2612.18226?v=c23738cb",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.17348",
+        "title": "The Answer Is Always First, and That Is Where Small Models Are Weakest: Position Bias in LLM Tool Selection on MetaTool Task2",
+        "authors": ["Janghoon Lee (Redrob)"],
+        "listed_on": "2026-12-14",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.17348",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "f040891740837b45335322c483441c169934d7f5b00de0454924beed71589427",
+            "title": "The Answer Is Always First, and That Is Where Small Models Are Weakest: Position Bias in LLM Tool Selection on MetaTool Task2",
+            "title_vi": "Position bias khi LLM chọn tool: MetaTool Task2 luôn đặt đáp án đúng ở đầu",
+            "published_at": 1797224400,
+            "image_url": null
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.17398",
+        "title": "Auditing Semantic Fidelity in Autonomous Formalisation: Evidence from Anthropic's Lean Mechanisation of Fermat's Last Theorem",
+        "authors": ["Jim Woodcock"],
+        "listed_on": "2026-12-14",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.17398",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "24da5b9442e3033a6276303cd85fe310edc1a5ad25b81328cf81a1c61b91676b",
+            "title": "Auditing Semantic Fidelity in Autonomous Formalisation: Evidence from Anthropic's Lean Mechanisation of Fermat's Last Theorem",
+            "title_vi": "Kiểm định ngữ nghĩa bản Lean của Anthropic cho Fermat's Last Theorem",
+            "published_at": 1797224400,
+            "image_url": null
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.17405",
+        "title": "LLMs as Automated Trading Strategy Generators",
+        "authors": ["Niv Vaknin", "Daniel Yellin"],
+        "listed_on": "2026-12-14",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.17405",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "c04b97b00ec131f38d7b04a69bc2e851066b318d8e6a78f11ac514effd5547ae",
+            "title": "LLMs as Automated Trading Strategy Generators",
+            "title_vi": "ATSG dùng LLM tạo Trading Strategy tự động bằng khung agentic",
+            "published_at": 1797224400,
+            "image_url": "https://arxiv.org/html/2612.17405v1/SolutionDiagram.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.17446",
+        "title": "Proof-carrying hypothesis testing: certified statistical inference by AI",
+        "authors": ["Patrick Rubin-Delanchy", "Andrew Jones"],
+        "listed_on": "2026-12-14",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.17446",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "2438452aa6288d558fca0fe190a6f79e07b422f08670d92c326ea6ab3fb9be6d",
+            "title": "Proof-carrying hypothesis testing: certified statistical inference by AI",
+            "title_vi": "Kiểm định giả thuyết có chứng chỉ: suy luận thống kê được chứng thực bởi AI",
+            "published_at": 1797224400,
+            "image_url": null
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.17451",
+        "title": "Learning Reusable Partial-Order Skills from Agent Traces",
+        "authors": [
+          "Dongqing Li",
+          "Geoff K. Nicholls",
+          "Songqi Li",
+          "Jeong Lee",
+          "Zheqiao Cheng",
+          "You Luo",
+          "Quyu Kong"
+        ],
+        "listed_on": "2026-12-14",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.17451",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "44d180b5ee48a808bb2c7b545c44daeaca4a529157f717c881eb66b555bc7839",
+            "title": "Learning Reusable Partial-Order Skills from Agent Traces",
+            "title_vi": "Học kỹ năng thứ tự bộ phận tái sử dụng từ dấu vết agent",
+            "published_at": 1797224400,
+            "image_url": null
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.17452",
+        "title": "Who Said What? Decomposing Modality Information in Multimodal Chain of Thought",
+        "authors": ["Chao Gao", "Chaohui Guo"],
+        "listed_on": "2026-12-14",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.17452",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "fcaa2bff0a6e5ca68b3828677b0b8193965fef2d66198e8cc75262fe19ab1895",
+            "title": "Who Said What? Decomposing Modality Information in Multimodal Chain of Thought",
+            "title_vi": "Ai nói gì? Phân tích thông tin đa phương thức trong chuỗi suy luận",
+            "published_at": 1797224400,
+            "image_url": null
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.19018",
+        "title": "HarnessKG: Evolving Hypergraph Memory for LLM Context Engineering",
+        "authors": [
+          "Jo\\~ao Viterbo Vieira",
+          "Jos\\'e P. Carvalho",
+          "A. Pedro Aguiar"
+        ],
+        "listed_on": "2026-12-14",
+        "upvotes": 0,
+        "sources": ["arxiv"],
+        "paper_url": "https://arxiv.org/abs/2612.19018",
+        "thumbnail_url": null,
+        "related_news": [
+          {
+            "id": "9f09ffaf35eea6934760df7f3649467d6b5c4f2d6df8061881c448fd250c687d",
+            "title": "HarnessKG: Evolving Hypergraph Memory for LLM Context Engineering",
+            "title_vi": "HarnessKG: bộ nhớ hypergraph tiến hóa cho kỹ thuật ngữ cảnh LLM",
+            "published_at": 1797349466,
+            "image_url": "https://arxiv.org/html/2612.19018v1/images/harness-overview-compact.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.15631",
+        "title": "Qwen-SVG: Unified Vision-Language-Audio Generation via Pure Code Representation",
+        "authors": [
+          "Zekai Zhang",
+          "Yanran Zhang",
+          "Shengming Yin",
+          "Kun Yan",
+          "Xiao Xu",
+          "Dayiheng Liu",
+          "Bo Zheng",
+          "Chenfei Wu"
+        ],
+        "listed_on": "2026-12-11",
+        "upvotes": 97,
+        "sources": ["hf-daily", "hf-trending"],
+        "paper_url": "https://arxiv.org/abs/2612.15631",
+        "thumbnail_url": "/api/paper-thumb/2612.15631?v=deaf692d",
+        "related_news": [],
+        "models": [],
+        "lead_figure": {
+          "en": {
+            "kind": "compare",
+            "left": {
+              "label": "Usual inputs",
+              "text": "Pixels and waveforms need latent encoding; words already carry explicit semantics.",
+              "big": "Separate signals",
+              "tone": "plain"
+            },
+            "right": {
+              "label": "Qwen-SVG",
+              "text": "Executable code describes what to render across vision, language, and audio.",
+              "big": "Shared form",
+              "tone": "good"
+            },
+            "caption": "Qwen-SVG replaces separate signal formats with one explicit code representation."
+          },
+          "vi": {
+            "kind": "compare",
+            "left": {
+              "label": "Đầu vào thường gặp",
+              "text": "Pixel và dạng sóng cần mã hóa ẩn; từ ngữ vốn đã mang ngữ nghĩa rõ ràng.",
+              "big": "Tín hiệu riêng lẻ",
+              "tone": "plain"
+            },
+            "right": {
+              "label": "Qwen-SVG",
+              "text": "Mã có thể thực thi mô tả nội dung cần dựng cho thị giác, ngôn ngữ và âm thanh.",
+              "big": "Biểu diễn chung",
+              "tone": "good"
+            },
+            "caption": "Qwen-SVG thay các định dạng tín hiệu riêng bằng một biểu diễn mã tường minh."
+          }
+        }
+      },
+      {
+        "paper_id": "2612.14777",
+        "title": "Object Anchor:Scaling Instance-Centric Generative Video Rendering",
+        "authors": [
+          "Liujia Ma",
+          "Yiming Hao",
+          "Jiewen Xiao",
+          "Yuantao Chen",
+          "Mutian Xu",
+          "Xiaoguang Han"
+        ],
+        "listed_on": "2026-12-11",
+        "upvotes": 95,
+        "sources": ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/2612.14777",
+        "thumbnail_url": "/api/paper-thumb/2612.14777?v=67691348",
+        "related_news": [
+          {
+            "id": "ab97c270366c286606250e21cefc811ccf8255eb3bb5c2d852a45e102b790c5f",
+            "title": "Object Anchor:Scaling Instance-Centric Generative Video Rendering",
+            "title_vi": "Object Anchor: mở rộng kết xuất video tạo sinh theo từng đối tượng",
+            "published_at": 1796947200,
+            "image_url": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.14777/gradient.png"
+          }
+        ],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.15464",
+        "title": "Beyond Motion Copying: Instruction-Guided Character Animation via Instruction Contrast",
+        "authors": [
+          "Luchao Qi",
+          "Ishan Rajendrakumar Dave",
+          "Jui-Hsien Wang",
+          "Jiaye Wu",
+          "Jun Myeong Choi",
+          "Rushikesh Zawar",
+          "Roni Sengupta",
+          "Xue Bai"
+        ],
+        "listed_on": "2026-12-11",
+        "upvotes": 46,
+        "sources": ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/2612.15464",
+        "thumbnail_url": "/api/paper-thumb/2612.15464?v=919cb1b0",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.15910",
+        "title": "StruC: Structured SVG Generation via Contour Latent Flow",
+        "authors": [
+          "Mingrui Zhao",
+          "Pengkai Zhu",
+          "Sunil Hadap",
+          "Seungbae Bang"
+        ],
+        "listed_on": "2026-12-11",
+        "upvotes": 45,
+        "sources": ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/2612.15910",
+        "thumbnail_url": "/api/paper-thumb/2612.15910?v=32bccf9d",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.17346",
+        "title": "Code as Pixels: Language Model Programs for Better Image Diffusion",
+        "authors": [
+          "Hongyang Du",
+          "Yunfei Xie",
+          "Cheng Wan",
+          "Xiaoyan Cong",
+          "Shihang Gui",
+          "Shitian Zhao",
+          "Vitor Guizilini",
+          "Chen Wei"
+        ],
+        "listed_on": "2026-12-11",
+        "upvotes": 45,
+        "sources": ["hf-daily", "hf-trending"],
+        "paper_url": "https://arxiv.org/abs/2612.17346",
+        "thumbnail_url": "/api/paper-thumb/2612.17346?v=4c8a9032",
+        "related_news": [],
+        "models": [],
+        "lead_figure": {
+          "en": {
+            "kind": "bars",
+            "unit": "score",
+            "max": 100,
+            "bars": [
+              { "label": "Qwen-Image", "value": 69.9 },
+              { "label": "Nano-Banana-Pro", "value": 76.4 },
+              { "label": "Code as Pixels", "value": 79.9, "highlight": true },
+              { "label": "GPT-Image-2", "value": 81.3 }
+            ],
+            "caption": "On Qwen-Image, Code as Pixels raises the seven-benchmark average above the reported comparison models."
+          },
+          "vi": {
+            "kind": "bars",
+            "unit": "điểm",
+            "max": 100,
+            "bars": [
+              { "label": "Qwen-Image", "value": 69.9 },
+              { "label": "Nano-Banana-Pro", "value": 76.4 },
+              { "label": "Code as Pixels", "value": 79.9, "highlight": true },
+              { "label": "GPT-Image-2", "value": 81.3 }
+            ],
+            "caption": "Trên Qwen-Image, Code as Pixels nâng điểm trung bình của bảy benchmark lên cao hơn các model được báo cáo để so sánh."
+          }
+        }
+      },
+      {
+        "paper_id": "2612.16851",
+        "title": "Planopolis: From a Single Layout to a Realistic 3D Urban World",
+        "authors": [
+          "Sangoh Kim",
+          "Jinhyeok Choi",
+          "Soojong Jeon",
+          "Youngjin Shin",
+          "Yoonchan Kim",
+          "Namwoo Kim",
+          "Donghyun Yoon",
+          "Yoonjin Yoon"
+        ],
+        "listed_on": "2026-12-11",
+        "upvotes": 38,
+        "sources": ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/2612.16851",
+        "thumbnail_url": "/api/paper-thumb/2612.16851?v=d5173a7f",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.16918",
+        "title": "MiDiVLA: Pretraining Vision-Language-Action Models with Multi-Scale Decoupled Latent Actions from Internet Videos",
+        "authors": [
+          "Weiyu Zhao",
+          "Haozhe Xie",
+          "Shuo Yang",
+          "Sizhe Zhao",
+          "Huan Wang",
+          "Shuigen Wang",
+          "Qinglin Liu",
+          "Chenyang Wang"
+        ],
+        "listed_on": "2026-12-11",
+        "upvotes": 38,
+        "sources": ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/2612.16918",
+        "thumbnail_url": "/api/paper-thumb/2612.16918?v=1a974c96",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      },
+      {
+        "paper_id": "2612.15230",
+        "title": "Rethinking Search Agents Beyond Weights: Harness Evolution via Recursive Self-Improvement",
+        "authors": [
+          "Xikai Liu",
+          "Chunyang Li",
+          "Yingxin Li",
+          "Kaiyu Jiang",
+          "Bin Wen",
+          "Tingting Gao"
+        ],
+        "listed_on": "2026-12-11",
+        "upvotes": 37,
+        "sources": ["hf-daily"],
+        "paper_url": "https://arxiv.org/abs/2612.15230",
+        "thumbnail_url": "/api/paper-thumb/2612.15230?v=093b2f5e",
+        "related_news": [],
+        "models": [],
+        "lead_figure": { "en": null, "vi": null }
+      }
+    ]
+  }
+}

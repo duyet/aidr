@@ -1,0 +1,107 @@
+{
+  "date": "2026-12-18",
+  "item_id": "4b5687c22306b805c80deb55890c2b92ad6d263017f59a18f30a3608dcf72e40",
+  "paper_id": "2612.25958",
+  "title": "Beyond Trial and Error: A Paradigm Shift toward Reliable Omni-Modal Video Generation",
+  "title_vi": "PixVerse-Omni: bước chuyển hướng tới tạo video đa phương thức đáng tin cậy",
+  "authors": [
+    "Lionel Deng",
+    "Muyuan Lin",
+    "Jason Chen",
+    "Muyao Chen",
+    "Xiran Chen",
+    "Yinuo Chen",
+    "Jingyi Chi",
+    "Xinyue Deng"
+  ],
+  "paper_url": "https://arxiv.org/abs/2612.25958",
+  "thumbnail_url": "/api/paper-thumb/2612.25958?v=117a64c7",
+  "signals": {
+    "upvotes": 54,
+    "mentions": 1,
+    "importance": 8.3,
+    "points": 0,
+    "score": 22.877
+  },
+  "explainer_en": {
+    "tldr": "The authors present PixVerse-Omni, a single multimodal video model that generates and edits long, high-resolution videos with lower serving compute cost.",
+    "problem": "Video systems often rely on separate specialist models, while long spatiotemporal contexts make attention expensive and multimodal control difficult.",
+    "idea": "Use one backbone with sparse attention, expert routing, progressive multimodal training, and a hardware-aware inference stack to preserve quality while reducing compute.",
+    "steps": [
+      "Accept text, images, video clips, audio clips, and multimodal references for generation or editing.",
+      "Process long contexts with Flow-Adaptive Sparse Attention and route visual tokens through Pix-MoE.",
+      "Train progressively for compositional control, perceptual fidelity, and preference alignment.",
+      "Run inference with sparse kernels, calibrated NVFP4 experts, and overlapped sequence parallelism."
+    ],
+    "result": "PixVerse-Omni reduces serving compute cost by approximately 60% versus the full-precision baseline while maintaining audiovisual quality. It ranks first on all six V-Pitfalls dimensions and achieves the highest overall score in the reported RBench comparison.",
+    "limits": "The abstract does not report failure cases or latency, and it does not provide comparisons beyond the stated full-precision baseline, leaderboards, V-Pitfalls, and RBench results.",
+    "figure": {
+      "kind": "flow",
+      "caption": "The diagram shows how multimodal references pass through PixVerse-Omni's architecture and efficient processing components to produce controlled video.",
+      "stages": [
+        [
+          {
+            "id": "inputs",
+            "label": "Multimodal references",
+            "detail": "Text, images, video clips, and audio clips"
+          }
+        ],
+        [
+          {
+            "id": "omni-one",
+            "label": "PixVerse Omni-One",
+            "detail": "One backbone for generation and editing"
+          }
+        ],
+        [
+          {
+            "id": "sparse-attn",
+            "label": "Flow-Adaptive Sparse Attention",
+            "detail": "Controls token information exchange in long contexts"
+          },
+          {
+            "id": "pix-moe",
+            "label": "Pix-MoE",
+            "detail": "Selects experts for each visual token"
+          }
+        ],
+        [
+          {
+            "id": "video",
+            "label": "Controlled video output",
+            "detail": "Generation or editing with audiovisual quality"
+          }
+        ]
+      ],
+      "edges": [
+        { "from": "inputs", "to": "omni-one" },
+        { "from": "omni-one", "to": "sparse-attn" },
+        { "from": "omni-one", "to": "pix-moe" },
+        { "from": "sparse-attn", "to": "video" },
+        { "from": "pix-moe", "to": "video" }
+      ]
+    }
+  },
+  "explainer_vi": null,
+  "related_news": [],
+  "models": [],
+  "lead_figure": {
+    "en": {
+      "kind": "compare",
+      "left": {
+        "label": "Separate routing",
+        "text": "Different tasks or modalities go to specialist models.",
+        "big": "Many models",
+        "tone": "bad"
+      },
+      "right": {
+        "label": "PixVerse-Omni",
+        "text": "Generation and editing use the same multimodal backbone.",
+        "big": "One backbone",
+        "tone": "good"
+      },
+      "caption": "One shared model handles mixed inputs and both creation tasks."
+    },
+    "vi": null
+  }
+}

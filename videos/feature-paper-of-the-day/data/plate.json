@@ -1,0 +1,160 @@
+{
+  "duration": 15.653,
+  "segments": [
+    {
+      "label": "today",
+      "src": [0.3, 1.5],
+      "speed": 1,
+      "start": 0,
+      "run": 1.2,
+      "hold": 0,
+      "end": 1.2
+    },
+    {
+      "label": "menu",
+      "src": [2.55, 2.98],
+      "speed": 1,
+      "start": 1.2,
+      "run": 0.43,
+      "hold": 0,
+      "end": 1.63
+    },
+    {
+      "label": "paper-top",
+      "src": [3.1, 3.6],
+      "speed": 1,
+      "start": 1.63,
+      "run": 0.5,
+      "hold": 1.6,
+      "freezeAt": 2.13,
+      "end": 3.73
+    },
+    {
+      "label": "sections",
+      "src": [3.6, 8.25],
+      "speed": 2,
+      "start": 3.73,
+      "run": 2.325,
+      "hold": 1.6,
+      "freezeAt": 6.055,
+      "end": 7.655
+    },
+    {
+      "label": "earlier",
+      "src": [8.25, 9.7],
+      "speed": 1.6,
+      "start": 7.655,
+      "run": 0.906,
+      "hold": 0,
+      "end": 8.561
+    },
+    {
+      "label": "scroll-up",
+      "src": [9.7, 11.85],
+      "speed": 3,
+      "start": 8.561,
+      "run": 0.717,
+      "hold": 0,
+      "end": 9.278
+    },
+    {
+      "label": "read-tap",
+      "src": [12.2, 12.9],
+      "speed": 1,
+      "start": 9.278,
+      "run": 0.7,
+      "hold": 0,
+      "end": 9.978
+    },
+    {
+      "label": "pdf",
+      "src": [12.9, 16.25],
+      "speed": 2,
+      "start": 9.978,
+      "run": 1.675,
+      "hold": 0,
+      "end": 11.653
+    },
+    {
+      "label": "done-tap",
+      "src": [16.25, 16.75],
+      "speed": 1,
+      "start": 11.653,
+      "run": 0.5,
+      "hold": 0,
+      "end": 12.153
+    },
+    {
+      "label": "story-tap",
+      "src": [18.4, 19.5],
+      "speed": 1,
+      "start": 12.153,
+      "run": 1.1,
+      "hold": 0,
+      "end": 13.253
+    },
+    {
+      "label": "story",
+      "src": [19.5, 20.3],
+      "speed": 1,
+      "start": 13.253,
+      "run": 0.8,
+      "hold": 0,
+      "end": 14.053
+    },
+    {
+      "label": "heart",
+      "src": [21.95, 22.95],
+      "speed": 1,
+      "start": 14.053,
+      "run": 1,
+      "hold": 0.6,
+      "freezeAt": 15.053,
+      "end": 15.653
+    }
+  ],
+  "taps": [
+    {
+      "label": "logo",
+      "src": 0.93,
+      "plate": 0.63,
+      "x": 240,
+      "y": 252
+    },
+    {
+      "label": "paper-of-the-day",
+      "src": 2.85,
+      "plate": 1.5,
+      "x": 414,
+      "y": 417
+    },
+    {
+      "label": "read-the-paper",
+      "src": 12.52,
+      "plate": 9.598,
+      "x": 303,
+      "y": 1305
+    },
+    {
+      "label": "done",
+      "src": 16.38,
+      "plate": 11.783,
+      "x": 156,
+      "y": 252
+    },
+    {
+      "label": "the-story",
+      "src": 18.58,
+      "plate": 12.333,
+      "x": 258,
+      "y": 1449
+    },
+    {
+      "label": "heart",
+      "src": 22.4,
+      "plate": 14.503,
+      "x": 144,
+      "y": 1746
+    }
+  ]
+}
