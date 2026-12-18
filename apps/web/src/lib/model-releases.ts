@@ -1257,7 +1257,13 @@ export async function getModelReleases(
       ),
       xPostsBetween(db, since, until),
     ]);
-    const releases = groupModelReleases(rows, opts.lang, stories, scores, xPosts);
+    const releases = groupModelReleases(
+      rows,
+      opts.lang,
+      stories,
+      scores,
+      xPosts
+    );
     await attachRelated(db, releases);
     return {
       ...base,

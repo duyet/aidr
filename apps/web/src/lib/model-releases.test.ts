@@ -168,9 +168,14 @@ describe("getModelReleases", () => {
       "https://twitter.com/OpenAI/status/1234567890123456789?s=20",
       { title: "Introducing GPT-5.4" }
     );
-    item(raw, "c".repeat(64), "https://x.com/someone/status/1234567890123456701", {
-      title: "Unrelated chip news",
-    });
+    item(
+      raw,
+      "c".repeat(64),
+      "https://x.com/someone/status/1234567890123456701",
+      {
+        title: "Unrelated chip news",
+      }
+    );
     const { releases } = await getModelReleases(db, {
       lang: "en",
       nowMs: NOW_SEC * 1000,

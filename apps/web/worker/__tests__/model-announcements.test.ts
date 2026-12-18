@@ -231,9 +231,9 @@ const html = (image: string) =>
 
 describe("announcementImageUrl", () => {
   it("accepts the og:image of the announcement page, even from a CDN", () => {
-    expect(
-      announcementImageUrl(POST, { url: POST, html: html(PICTURE) })
-    ).toBe(PICTURE);
+    expect(announcementImageUrl(POST, { url: POST, html: html(PICTURE) })).toBe(
+      PICTURE
+    );
   });
 
   it("resolves a relative og:image onto the announcement page", () => {

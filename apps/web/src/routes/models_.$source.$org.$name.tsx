@@ -296,7 +296,9 @@ function ModelPage() {
               rel="noopener noreferrer"
               className="hover:underline"
             >
-              {vi ? "Ảnh từ bài công bố" : "Picture from the lab's announcement"}
+              {vi
+                ? "Ảnh từ bài công bố"
+                : "Picture from the lab's announcement"}
             </a>
           </figcaption>
         </figure>

@@ -249,7 +249,10 @@ function sitePath(url: URL): string {
 }
 
 /** The same announcement page: https, same host (www ignored), same path. */
-function sameAnnouncementPage(announcementUrl: string, pageUrl: string): boolean {
+function sameAnnouncementPage(
+  announcementUrl: string,
+  pageUrl: string
+): boolean {
   let announcement: URL;
   let page: URL;
   try {
@@ -334,7 +337,9 @@ export async function readAnnouncementPage(
  */
 export async function resolveAnnouncementImages(
   db: D1Database,
-  readPage: (url: string) => Promise<AnnouncementPage | null> = readAnnouncementPage
+  readPage: (
+    url: string
+  ) => Promise<AnnouncementPage | null> = readAnnouncementPage
 ): Promise<number> {
   const { results } = await db
     .prepare(UNIMAGED_ANNOUNCEMENTS_SQL)
