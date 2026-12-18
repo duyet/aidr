@@ -53,6 +53,10 @@ export const WORKER_OPTIONAL = [
   "TELEGRAM_OWNER_CHAT_ID",
   "GITHUB_ALERT_TOKEN",
   "CF_ANALYTICS_API_TOKEN",
+  // R2 Admin Read & Write token and the aidr_analytics stream URL. Empty skips
+  // the daily Basin rollup; charts then use only the live Analytics Engine window.
+  "BASIN_SQL_TOKEN",
+  "BASIN_INGEST_URL",
   "POSTHOG_PROJECT_TOKEN",
   "POSTHOG_HOST",
   "FACEBOOK_PAGE_ID",
