@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.51](https://github.com/duyet/aidr/compare/ios-v0.1.50...ios-v0.1.51) (2026-12-18)
+
+
+### ✨ Features
+
+* **ios:** open the first PDF page before the rest of the file arrives ([f99b3f6](https://github.com/duyet/aidr/commit/f99b3f6d874f21289bf30ef2228c04c618a708c8))
+
 ## [0.1.50](https://github.com/duyet/aidr/compare/ios-v0.1.49...ios-v0.1.50) (2026-12-18)
 
 
