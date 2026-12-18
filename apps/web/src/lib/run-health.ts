@@ -20,8 +20,12 @@ export function hasFailedStep(stats: unknown): boolean {
   return steps.some((step) => {
     if (!step || typeof step !== "object") return false;
     const { action, reason } = step as { action?: unknown; reason?: unknown };
+    // A parenthetical is detail on an attempt, not the step's outcome: a kept
+    // deck with "(upstream error 502)" on its other language is not a failure.
+    const outcome =
+      typeof action === "string" ? action.replace(/\([^)]*\)/g, " ") : "";
     return (
-      (typeof action === "string" && STEP_FAILURE_RE.test(action)) ||
+      (outcome !== "" && STEP_FAILURE_RE.test(outcome)) ||
       (typeof reason === "string" && STEP_FAILURE_RE.test(reason))
     );
   });

@@ -77,6 +77,23 @@ describe("hasFailedStep", () => {
     ).toBe(true);
   });
 
+  it("does not read an attempt's error in a parenthetical as the step's outcome", () => {
+    expect(
+      hasFailedStep({
+        steps: [
+          {
+            name: "paper-deck",
+            action:
+              "1 decks of 2 tries; en ok 2 calls (upstream error 502); vi not kept 1 calls (timeout)",
+          },
+        ],
+      })
+    ).toBe(false);
+    expect(
+      hasFailedStep({ steps: [{ name: "paper-deck", action: "failed" }] })
+    ).toBe(true);
+  });
+
   it("ignores normal steps and malformed stats", () => {
     expect(
       hasFailedStep({
