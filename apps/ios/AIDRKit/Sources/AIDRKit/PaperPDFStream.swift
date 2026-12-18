@@ -1,6 +1,21 @@
 import Foundation
 import os
 
+/// The mutable state of one streamed download. Every access runs on the
+/// loader actor, so the unchecked box is safe and lets the nested helpers
+/// and the async loop share it under Swift 6's strict concurrency.
+private final class PaperPDFStreamState: @unchecked Sendable {
+  var knownLength: Int?
+  var hintedLength: Int?
+  var rangesEnabled = false
+  var excerptsUnavailable = false
+  var yielded: Set<Int> = []
+  var paperCount: Int?
+  var sawHead = false
+  var sentProgress = false
+  var lastProgress: Double?
+}
+
 extension PaperPDFLoader {
   /// Streams the body to a temp file and yields a rebuilt page as soon as the
   /// bytes for it are in hand. A linearized prefix is enough for page 1. Anything
@@ -30,43 +45,35 @@ extension PaperPDFLoader {
     continuation.onTermination = { @Sendable _ in task.cancel() }
     task.resume()
 
-    var knownLength: Int?
-    var hintedLength: Int?
-    var rangesEnabled = false
-    var excerptsUnavailable = false
-    var yielded: Set<Int> = []
-    var paperCount: Int?
-    var sawHead = false
-    var sentProgress = false
-    var lastProgress: Double?
+    let state = PaperPDFStreamState()
 
-    func lengthNow() -> Int? { knownLength ?? hintedLength }
+    func lengthNow() -> Int? { state.knownLength ?? state.hintedLength }
 
     func sendProgress() {
-      let fraction: Double? = knownLength.flatMap { length in
+      let fraction: Double? = state.knownLength.flatMap { length in
         length > 0 ? min(1, Double(store.sequential) / Double(length)) : nil
       }
-      if sentProgress, fraction == lastProgress { return }
-      sentProgress = true
-      lastProgress = fraction
+      if state.sentProgress, fraction == state.lastProgress { return }
+      state.sentProgress = true
+      state.lastProgress = fraction
       yield(.progress(fraction))
     }
 
     func noteHead() throws {
-      guard !sawHead, let head = pull.head else { return }
-      sawHead = true
+      guard !state.sawHead, let head = pull.head else { return }
+      state.sawHead = true
       guard head.status == 200 else { throw Failure.server(head.status) }
-      knownLength = head.length
-      rangesEnabled = head.acceptRanges
+      state.knownLength = head.length
+      state.rangesEnabled = head.acceptRanges
     }
 
     func noteHint() throws {
-      guard hintedLength == nil, let prefix = store.prefix(min(store.sequential, 8192)),
+      guard state.hintedLength == nil, let prefix = store.prefix(min(store.sequential, 8192)),
         let hint = PaperPDFPages.linearHint(in: prefix)
       else { return }
-      if knownLength == nil, hint.fileLength > cap { throw Failure.tooLarge }
-      hintedLength = hint.fileLength
-      paperCount = max(paperCount ?? 0, hint.pageCount)
+      if state.knownLength == nil, hint.fileLength > cap { throw Failure.tooLarge }
+      state.hintedLength = hint.fileLength
+      state.paperCount = max(state.paperCount ?? 0, hint.pageCount)
     }
 
     func validatePrefix() throws {
@@ -75,37 +82,37 @@ extension PaperPDFLoader {
     }
 
     func wholeFileIsHere() -> Bool {
-      guard let length = knownLength else { return false }
+      guard let length = state.knownLength else { return false }
       return store.sequential >= length
     }
 
     func resolve(_ page: Int) async throws -> PaperPDFPageDocument? {
-      if let count = paperCount, page >= count { return nil }
+      if let count = state.paperCount, page >= count { return nil }
       if wholeFileIsHere() { return nil }
       if page == 0, let length = lengthNow(), let prefix = store.prefix(store.sequential),
         let doc = PaperPDFPages.pageOne(prefix: prefix, fileLength: length)
       {
-        paperCount = max(paperCount ?? 0, doc.pageCount)
+        state.paperCount = max(state.paperCount ?? 0, doc.pageCount)
         return doc
       }
-      if excerptsUnavailable || !rangesEnabled { return nil }
+      if state.excerptsUnavailable || !state.rangesEnabled { return nil }
       guard let length = lengthNow(), length > 0, length <= cap else { return nil }
       var round = 0
       while round < 8 {
         round += 1
         switch PaperPDFPages.assemble(length: length, read: { store.read($0) }, pages: [page]) {
         case .document(let doc):
-          paperCount = max(paperCount ?? 0, doc.pageCount)
+          state.paperCount = max(state.paperCount ?? 0, doc.pageCount)
           return doc.pages.contains(page) ? doc : nil
         case .unsupported:
-          if page == 0 { excerptsUnavailable = true }
+          if page == 0 { state.excerptsUnavailable = true }
           return nil
         case .missing(let ranges):
           let need = PaperPDFPages.coalesce(ranges, gap: 4096, limit: length).filter { !store.covers($0) }
           if need.isEmpty { return nil }
           for range in need {
             guard let data = try await pullRange(url, range, cap: cap) else {
-              rangesEnabled = false
+              state.rangesEnabled = false
               return nil
             }
             try store.write(data, at: range.lowerBound)
@@ -116,11 +123,11 @@ extension PaperPDFLoader {
     }
 
     func offer(_ page: Int) async throws -> Bool {
-      if yielded.contains(page) { return true }
+      if state.yielded.contains(page) { return true }
       guard let doc = try await resolve(page) else { return false }
       yield(.opened(doc))
-      yielded.insert(page)
-      paperCount = max(paperCount ?? 0, doc.pageCount)
+      state.yielded.insert(page)
+      state.paperCount = max(state.paperCount ?? 0, doc.pageCount)
       return true
     }
 
@@ -133,7 +140,7 @@ extension PaperPDFLoader {
       let page = max(0, focus())
       guard try await offer(page) else { return }
       let next = page + 1
-      guard next < (paperCount ?? Int.max) else { return }
+      guard next < (state.paperCount ?? Int.max) else { return }
       _ = try await offer(next)
     }
 
@@ -148,7 +155,7 @@ extension PaperPDFLoader {
     }
 
     try noteHead()
-    guard sawHead else { throw Failure.network }
+    guard state.sawHead else { throw Failure.network }
     let body = store.bytes()
     guard Self.isPDF(body) else { throw Failure.notPDF }
     guard body.count <= cap else { throw Failure.tooLarge }
