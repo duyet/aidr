@@ -28,7 +28,7 @@ Signing in is optional. Every screen works signed out. Settings, Privacy holds D
 
 ## Share sheet
 
-`AIDRShare` is the share extension. In another app it is named "AI;DR Suggestion". It posts one shared http(s) link to `POST /api/contribute` and shows a single line: sent, rate limited, could not be sent, or not a link. The anonymous id is the extension's own. There is no App Group and no second review screen.
+`AIDRShare` is the share extension. In another app it is named "Contribute to AI;DR" and appears for a web page, a web URL or text. It posts one shared http(s) link to `POST /api/contribute`, with the page title when the sharing app supplies one (the server crawls the page otherwise), and shows a single line: sent, rate limited, could not be sent, or not a link. The anonymous id is the extension's own. There is no App Group and no second review screen.
 
 ## TestFlight
 
