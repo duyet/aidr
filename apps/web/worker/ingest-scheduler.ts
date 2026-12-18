@@ -1,4 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
+import { ARCHIVE_DAY_KEY } from "./analytics-archive.js";
+import { maybeArchiveAnalytics } from "./analytics-archive-job.js";
 import { maybeSyncGa4Insights } from "./ga4/insights.js";
 import {
   armAlarmAt,
@@ -44,6 +46,17 @@ export class NewsIngestScheduler extends DurableObject<Env> {
       await syncYoutubePostStats(this.env);
     } catch (error) {
       console.error("youtube post stats tick failed:", error);
+    }
+    try {
+      const stored = await this.ctx.storage.get<string>(ARCHIVE_DAY_KEY);
+      const archived = await maybeArchiveAnalytics(
+        this.env,
+        stored ?? null,
+        Date.now()
+      );
+      if (archived) await this.ctx.storage.put(ARCHIVE_DAY_KEY, archived);
+    } catch (error) {
+      console.error("analytics archive tick failed:", error);
     }
   }
 

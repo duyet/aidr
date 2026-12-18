@@ -32,7 +32,7 @@ const appDir = join(rootDir, "apps/web");
 const WORKER_NAME = "aidr";
 const GH_REPO = "duyet/aidr";
 
-const WORKER_REQUIRED = [
+export const WORKER_REQUIRED = [
   "ANYROUTER_API_KEY",
   "TELEGRAM_BOT_TOKEN",
   "NEWS_ADMIN_TOKEN",
@@ -40,7 +40,7 @@ const WORKER_REQUIRED = [
   "CLERK_WEBHOOK_SECRET",
 ] as const;
 
-const WORKER_OPTIONAL = [
+export const WORKER_OPTIONAL = [
   "CLERK_PUBLISHABLE_KEY",
   "NEWS_UNSUBSCRIBE_SECRET",
   "NOTIFY_WEBHOOK_URL",
@@ -167,7 +167,10 @@ function loadKeyFile(env: Record<string, string>, name: string): void {
   env[name] = readFileSync(path, "utf-8").trim();
 }
 
-function loadEnvFiles(): { env: Record<string, string>; sources: string[] } {
+export function loadEnvFiles(): {
+  env: Record<string, string>;
+  sources: string[];
+} {
   const env: Record<string, string> = {};
   const sources: string[] = [];
   const files = [
@@ -197,7 +200,7 @@ function loadEnvFiles(): { env: Record<string, string>; sources: string[] } {
   return { env, sources };
 }
 
-function pick(
+export function pick(
   env: Record<string, string>,
   required: readonly string[],
   optional: readonly string[]

@@ -109,4 +109,9 @@ export interface Env {
   /** Fine-grained PAT that starts the content review. Empty: the job does not start. */
   GITHUB_REVIEW_DISPATCH_TOKEN?: string;
   CF_ANALYTICS_API_TOKEN?: string;
+  /** Basin SQL read token for the aidr-analytics warehouse. Empty: charts
+   *  stay on the live Analytics Engine window only. */
+  BASIN_SQL_TOKEN?: string;
+  /** HTTP ingest URL of the Basin stream that appends settled days. */
+  BASIN_INGEST_URL?: string;
 }

@@ -63,3 +63,5 @@ promo-ios-launch/cuts/*/renders/
 promo-ios-launch/cuts/*/snapshots/
 promo-ios-launch/cuts/*/.hyperframes/
 promo-ios-launch/cuts/*/cover/.hyperframes/
+# ios-cinematic: live App Store captures carry publisher photos
+ios-cinematic/assets/ui/

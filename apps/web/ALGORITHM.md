@@ -759,6 +759,17 @@ Worker runs, so those count about once per cache TTL per key per location.
 wrapper, so feed hits do count. Compare surfaces week over week, not as
 absolute traffic.
 
+Closed days are also copied to Basin, table `default.aidr_analytics` in the
+`aidr-analytics` bucket on the AI;DR account (`worker/analytics-archive.ts`).
+That copy is the forever store. Analytics Engine stays the live window, which
+is cheaper than keeping every point there. `fetchClientUsage` and
+`fetchTraffic` add the Basin rows to the live query. The same account and key
+keeps the live row, so a day is not counted twice. A different account is
+summed, which is how the old account's history stays visible after the Worker
+moves. Worker request hours (requests, errors, response time) use the same
+rule. The 30-minute alarm appends one settled UTC day when `BASIN_INGEST_URL`
+is set. Without `BASIN_SQL_TOKEN` the reads stay live-only.
+
 The Worker's own cache (`edge-cache.ts`) keeps an SSR entry fresh for the
 page's `s-maxage`, then serves it stale for up to `EDGE_CACHE_STALE_S` (1h)
 while one background render per key per isolate refreshes it, so a colo

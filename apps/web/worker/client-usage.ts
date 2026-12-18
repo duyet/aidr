@@ -10,6 +10,13 @@
  */
 
 import type { ClientBucket } from "../src/lib/usage.js";
+import {
+  mergeUsageActive,
+  mergeUsageDaily,
+  mergeUsageVersions,
+  readBasinRollup,
+  windowDaysOf,
+} from "./analytics-archive.js";
 import { fetchWithApiKeys, parseApiKeys } from "./api-keys.js";
 import { sanitizeText } from "./telemetry-safe.js";
 import { CF_ACCOUNT_ID } from "./traffic.js";
@@ -143,9 +150,56 @@ function isoUtc(value: unknown): string {
 
 /** Never throws: a missing token, a refusal or a timeout is a status. */
 export async function fetchClientUsage(
-  env: Pick<Env, "CF_ANALYTICS_API_TOKEN">
+  env: Pick<Env, "CF_ANALYTICS_API_TOKEN" | "BASIN_SQL_TOKEN">
 ): Promise<ClientUsageReport> {
   const token = env.CF_ANALYTICS_API_TOKEN;
+  const live = await liveClientUsage(token);
+  const basin = await readBasinRollup(env);
+  if (!basin) return live;
+  const daily = mergeUsageDaily(
+    basin.usageDaily,
+    live.status === "ok" ? live.daily : [],
+    CF_ACCOUNT_ID
+  );
+  const versions = mergeUsageVersions(
+    basin.usageVersions,
+    live.status === "ok" ? live.versions : [],
+    CF_ACCOUNT_ID
+  );
+  const active = mergeUsageActive(
+    basin.usageActive,
+    live.status === "ok" ? live.active : [],
+    CF_ACCOUNT_ID
+  );
+  if (
+    live.status !== "ok" &&
+    daily.length === 0 &&
+    versions.length === 0 &&
+    active.length === 0
+  ) {
+    return live;
+  }
+  return {
+    status: "ok",
+    windowDays: windowDaysOf(
+      [...daily.map((row) => row.day), ...active.map((row) => row.day)],
+      live.status === "ok" ? live.windowDays : CLIENT_USAGE_DAYS
+    ),
+    daily: daily.map((row) => ({
+      ...row,
+      client: row.client as ClientBucket,
+    })),
+    versions: versions.map((row) => ({
+      ...row,
+      client: row.client as ClientBucket,
+    })),
+    active,
+  };
+}
+
+async function liveClientUsage(
+  token: string | undefined
+): Promise<ClientUsageReport> {
   if (!token) {
     return { status: "unconfigured", reason: "CF_ANALYTICS_API_TOKEN unset" };
   }

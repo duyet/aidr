@@ -1,3 +1,8 @@
+import {
+  mergeTraffic,
+  readBasinRollup,
+  type TrafficSample,
+} from "./analytics-archive.js";
 import { fetchWithApiKeys, parseApiKeys } from "./api-keys.js";
 import type { HealthIssue } from "./health.js";
 import { sanitizeText } from "./telemetry-safe.js";
@@ -46,7 +51,7 @@ interface AnalyticsRow {
   };
 }
 
-const QUERY = `query Traffic($account: String!, $script: String!, $from: Time!, $to: Time!) {
+export const TRAFFIC_GRAPHQL = `query Traffic($account: String!, $script: String!, $from: Time!, $to: Time!) {
   viewer { accounts(filter: { accountTag: $account }) {
     workersInvocationsAdaptive(limit: 5000,
       filter: { scriptName: $script, datetimeHour_geq: $from, datetimeHour_lt: $to }) {
@@ -127,68 +132,123 @@ export function buildTrafficHours(
   });
 }
 
+function toSample(row: AnalyticsRow, asOf: string): TrafficSample {
+  const q = row.quantiles;
+  const us = (value: unknown) =>
+    typeof value === "number" && Number.isFinite(value) ? value : null;
+  return {
+    hour: row.dimensions.datetimeHour,
+    status: row.dimensions.status,
+    requests: row.sum.requests,
+    errors: row.sum.errors,
+    wallP50Us: us(q?.wallTimeP50),
+    wallP99Us: us(q?.wallTimeP99),
+    durationP99Us: us(q?.requestDurationP99),
+    account: CF_ACCOUNT_ID,
+    asOf,
+  };
+}
+
+function fromSample(row: TrafficSample): AnalyticsRow {
+  return {
+    dimensions: { datetimeHour: row.hour, status: row.status },
+    sum: { requests: row.requests, errors: row.errors },
+    quantiles: {
+      wallTimeP50: row.wallP50Us ?? undefined,
+      wallTimeP99: row.wallP99Us ?? undefined,
+      requestDurationP99: row.durationP99Us ?? undefined,
+    },
+  };
+}
+
 export async function fetchTraffic(
-  env: Pick<Env, "CF_ANALYTICS_API_TOKEN">,
+  env: Pick<Env, "CF_ANALYTICS_API_TOKEN" | "BASIN_SQL_TOKEN">,
   nowMs: number
 ): Promise<TrafficReport> {
   const token = env.CF_ANALYTICS_API_TOKEN;
-  if (!token) {
+  const basin = await readBasinRollup(env);
+  if (!token && !basin?.traffic.length) {
     return { status: "unconfigured", reason: "CF_ANALYTICS_API_TOKEN unset" };
   }
   const endMs = settledHourEnd(nowMs);
   const span = TRAFFIC_WINDOW_HOURS + TRAFFIC_BASELINE_DAYS * 24;
-  try {
-    const payload = JSON.stringify({
-      query: QUERY,
-      variables: {
-        account: CF_ACCOUNT_ID,
-        script: TRAFFIC_SCRIPT_NAME,
-        from: new Date(endMs - span * HOUR_MS).toISOString(),
-        to: new Date(endMs).toISOString(),
-      },
-    });
-    const response = await fetchWithApiKeys(
-      "cf-analytics",
-      parseApiKeys(token, "CF_ANALYTICS_API_TOKEN"),
-      (key) =>
-        fetch(GRAPHQL_URL, {
-          method: "POST",
-          headers: {
-            authorization: `Bearer ${key}`,
-            "content-type": "application/json",
-          },
-          body: payload,
-          signal: AbortSignal.timeout(GRAPHQL_TIMEOUT_MS),
-        })
-    );
-    if (!response.ok) {
-      return {
-        status: "error",
-        reason: `analytics API HTTP ${response.status}`,
-      };
-    }
-    const body = (await response.json()) as {
-      data?: {
-        viewer?: { accounts?: { workersInvocationsAdaptive?: unknown }[] };
-      };
-      errors?: { message?: unknown }[] | null;
+  const asOf = new Date(nowMs).toISOString();
+  let liveRows: AnalyticsRow[] = [];
+  let liveError: TrafficReport | null = null;
+  if (!token) {
+    liveError = {
+      status: "unconfigured",
+      reason: "CF_ANALYTICS_API_TOKEN unset",
     };
-    if (body.errors?.length) {
-      const message = sanitizeText(body.errors[0]?.message, 120) ?? "unknown";
-      return { status: "error", reason: `analytics API: ${message}` };
+  } else {
+    try {
+      const payload = JSON.stringify({
+        query: TRAFFIC_GRAPHQL,
+        variables: {
+          account: CF_ACCOUNT_ID,
+          script: TRAFFIC_SCRIPT_NAME,
+          from: new Date(endMs - span * HOUR_MS).toISOString(),
+          to: new Date(endMs).toISOString(),
+        },
+      });
+      const response = await fetchWithApiKeys(
+        "cf-analytics",
+        parseApiKeys(token, "CF_ANALYTICS_API_TOKEN"),
+        (key) =>
+          fetch(GRAPHQL_URL, {
+            method: "POST",
+            headers: {
+              authorization: `Bearer ${key}`,
+              "content-type": "application/json",
+            },
+            body: payload,
+            signal: AbortSignal.timeout(GRAPHQL_TIMEOUT_MS),
+          })
+      );
+      if (!response.ok) {
+        liveError = {
+          status: "error",
+          reason: `analytics API HTTP ${response.status}`,
+        };
+      } else {
+        const body = (await response.json()) as {
+          data?: {
+            viewer?: { accounts?: { workersInvocationsAdaptive?: unknown }[] };
+          };
+          errors?: { message?: unknown }[] | null;
+        };
+        if (body.errors?.length) {
+          const message =
+            sanitizeText(body.errors[0]?.message, 120) ?? "unknown";
+          liveError = { status: "error", reason: `analytics API: ${message}` };
+        } else {
+          const rows =
+            body.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive;
+          if (!Array.isArray(rows) || !rows.every(isAnalyticsRow)) {
+            liveError = {
+              status: "error",
+              reason: "analytics API returned an unexpected shape",
+            };
+          } else {
+            liveRows = rows;
+          }
+        }
+      }
+    } catch (error) {
+      const name = error instanceof Error ? error.name : "unknown";
+      liveError = { status: "error", reason: `analytics API request: ${name}` };
     }
-    const rows = body.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive;
-    if (!Array.isArray(rows) || !rows.every(isAnalyticsRow)) {
-      return {
-        status: "error",
-        reason: "analytics API returned an unexpected shape",
-      };
-    }
-    return { status: "ok", hours: buildTrafficHours(rows, endMs) };
-  } catch (error) {
-    const name = error instanceof Error ? error.name : "unknown";
-    return { status: "error", reason: `analytics API request: ${name}` };
   }
+  const merged = mergeTraffic(
+    basin?.traffic ?? [],
+    liveRows.map((row) => toSample(row, asOf)),
+    CF_ACCOUNT_ID
+  );
+  if (liveError && merged.length === 0) return liveError;
+  return {
+    status: "ok",
+    hours: buildTrafficHours(merged.map(fromSample), endMs),
+  };
 }
 
 function hourLine(h: TrafficHour): string {
