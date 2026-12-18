@@ -22,7 +22,6 @@
       "!**/scripts/how-it-works/kit/**",
       "!**/machine/kit/**",
       "!apps/ios/AIDRKitTests/Fixtures",
-      "!videos/promo-ios-launch/**/index.html",
       "!docs/analytics-events.md"
     ]
   },
@@ -77,10 +76,6 @@
     }
   },
   "overrides": [
-    {
-      "includes": ["videos/promo-ios-launch/scripts/cuts-lib.js"],
-      "linter": { "rules": { "correctness": { "noUnusedVariables": "off" } } }
-    },
     {
       "includes": ["apps/ios/scripts/**", "scripts/**"],
       "linter": {

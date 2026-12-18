@@ -52,7 +52,7 @@ Follow `.agents/skills/aidr-motion-designer/`.
 
 ## Films cut from a screen recording
 
-Lessons from `feature-paper-of-the-day` and `feature-app-tour` (Dec 2026). Their `scripts/` are working examples: start a new one by copying them.
+Lessons from the Paper of the day and app tour films (Dec 2026), now in [`duyet/launch-video`](https://github.com/duyet/launch-video) as `aidr-feature-paper-of-the-day/` and `aidr-feature-app-tour/`. Their `scripts/` are working examples: start a new one by copying them.
 
 - **Derive every time from data.** `scripts/plate.mjs` cuts the recording (segments with speed and freeze, gestures with times and points) and writes `data/plate.json`. The voice engine writes word times to `assets/voice/<id>.words.json`. `scripts/build.mjs` places voice, captions, pointer, camera, sound effects and ducking from those two, so a recut or a re-voice is a data change and a rebuild, never hand retiming.
 - **Let the build refuse bad timing.** `build.mjs` throws when two voice parts overlap and when a caption does not match the spoken words. Split a long line into two captions at a named spoken word (`splitAt("l2", "It")`), not at a fixed second.

@@ -37,37 +37,3 @@ aidr-launch-2026-9x16/assets/
 aidr-launch-2026/assets/bgm/bed.mp3
 */.hyperframes/artifacts/
 */.hyperframes/
-# promo-chrome-ext: the 9:16 cut's media is copied from the 16:9 project by scripts/build.mjs
-promo-chrome-ext/9x16/assets/
-promo-chrome-ext/9x16/capture/
-promo-chrome-ext/9x16/renders/
-promo-chrome-ext/9x16/snapshots/
-promo-chrome-ext/assets/bgm/
-promo-chrome-ext/cover/
-promo-chrome-ext/9x16/cover/
-# promo-ios-launch: the other cuts' media is copied from the root project by scripts/build.mjs
-promo-ios-launch/9x16/assets/
-promo-ios-launch/vi/assets/
-promo-ios-launch/vi-9x16/assets/
-promo-ios-launch/assets/bgm/
-promo-ios-launch/cover/
-promo-ios-launch/*/cover/
-promo-ios-launch/*/renders/
-promo-ios-launch/*/snapshots/
-promo-ios-launch/*/.hyperframes/
-# promo-ios-launch later cuts: live captures carry publisher photos; each cut links assets/ to the project's
-promo-ios-launch/assets/live/
-promo-ios-launch/cuts/*/assets
-promo-ios-launch/cuts/*/cover/assets
-promo-ios-launch/cuts/*/renders/
-promo-ios-launch/cuts/*/snapshots/
-promo-ios-launch/cuts/*/.hyperframes/
-promo-ios-launch/cuts/*/cover/.hyperframes/
-# ios-cinematic: live App Store captures carry publisher photos
-ios-cinematic/assets/ui/
-# feature-app-tour, feature-paper-of-the-day: built from capture/recording.mp4 and data/ by the scripts
-feature-app-tour/assets/plate.mp4
-feature-app-tour/assets/music/bed-film.wav
-feature-app-tour/index.html
-feature-paper-of-the-day/assets/plate.mp4
-feature-paper-of-the-day/index.html
