@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.27](https://github.com/duyet/aidr/compare/web-v0.1.26...web-v0.1.27) (2026-12-18)
+
+
+### ✨ Features
+
+* **web:** show the Basin request archive on /data ([f68bd2e](https://github.com/duyet/aidr/commit/f68bd2ecfcd6ec9dcc2ec3dc004b50858beb588a))
+
+
+### 🐛 Bug Fixes
+
+* **web:** keep merged model listings' data, pages and earliest day ([7aa7f64](https://github.com/duyet/aidr/commit/7aa7f6422df49d24be561ac3accb1ab4082d5865)), refs [#1420](https://github.com/duyet/aidr/issues/1420)
+* **web:** list a model once across days and keep a scored key ([228fd7a](https://github.com/duyet/aidr/commit/228fd7a15930b34fa07493ec64d2598d380b1e10))
+
 ## [0.1.26](https://github.com/duyet/aidr/compare/web-v0.1.25...web-v0.1.26) (2026-12-18)
 
 
