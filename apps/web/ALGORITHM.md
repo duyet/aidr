@@ -2766,7 +2766,9 @@ replayed step leaves the same row. It runs as the `model-releases` step right
 after `write-d1`, only when the `write` chain step runs, over every fetched
 item (not only new ones), one D1 batch. A reasoning or settings suffix in
 parentheses (`(High)`, `(Low)`, `(Max)`, `(Medium)`, `(Xhigh)`, `(Persistent)`,
-and the other effort words) is not another model: `modelFamily` drops it, and
+the other effort words, `(Reasoning)`, `(Non-reasoning)`, a `… Fallback`
+note, or a comma list of only these such as `(High, Default Fallback)`) is not
+another model. A parenthesis that also holds anything else stays. `modelFamily` drops it, and
 `GET /api/models` groups rows already stored under the unsuffixed name (the
 upsert does not rewrite the first family) onto the earliest date. A different
 size (`35B` and `72B`) stays its own model. `task_kind` on a release is the
