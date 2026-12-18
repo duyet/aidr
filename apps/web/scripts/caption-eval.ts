@@ -34,7 +34,7 @@ import { anyrouterFetch, benchEnv, repoRoot, stubDb } from "./bench-env";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_FIXTURE = path.join(here, "fixtures/caption-eval.json");
 const DEFAULT_JUDGE = "anthropic/claude-opus-5-5";
-const D1_ID = "15bbc406-13ed-4c0d-94f8-1fef4d01f51b";
+const D1_ID = "5a2e3d22-5cd3-49b8-89b7-d8105ea18560";
 const CAPTION_LIMIT = 1024;
 
 const CHANNELS: Array<{ channel: string; lang: Lang }> = [

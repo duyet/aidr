@@ -18,8 +18,8 @@ preview_urls = false
 # live in apps/web/migrations.
 [[d1_databases]]
 binding = "DB"
-database_name = "aidr-next"
-database_id = "15bbc406-13ed-4c0d-94f8-1fef4d01f51b"
+database_name = "aidr"
+database_id = "5a2e3d22-5cd3-49b8-89b7-d8105ea18560"
 
 [observability]
 enabled = true

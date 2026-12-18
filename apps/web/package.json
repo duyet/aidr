@@ -27,7 +27,7 @@
     "format": "biome format .",
     "format:fix": "biome format --write .",
     "lint:fix": "biome check --write .",
-    "d1:migrate": "pnpm run check:migration-ledger && pnpm exec cf d1 migrations apply 15bbc406-13ed-4c0d-94f8-1fef4d01f51b --dir migrations",
+    "d1:migrate": "pnpm run check:migration-ledger && pnpm exec cf d1 migrations apply 5a2e3d22-5cd3-49b8-89b7-d8105ea18560 --dir migrations",
     "verify:translation-schema": "tsx scripts/verify-translation-schema.ts",
     "check:live-budget": "tsx scripts/check-live-budget.ts",
     "bench:cf": "tsx scripts/cf-benchmark.ts",

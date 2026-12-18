@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Env } from "../worker/types";
 
-export const D1_DATABASE_ID = "15bbc406-13ed-4c0d-94f8-1fef4d01f51b";
+export const D1_DATABASE_ID = "5a2e3d22-5cd3-49b8-89b7-d8105ea18560";
 
 const webRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
