@@ -48,8 +48,8 @@ public actor PaperPDFLoader {
     case tooLarge
   }
 
-  private let session: URLSession
-  private var cache: [URL: Data] = [:]
+  let session: URLSession
+  var cache: [URL: Data] = [:]
   private var recent: [URL] = []
 
   public init(session: URLSession = .shared) {
@@ -84,7 +84,30 @@ public actor PaperPDFLoader {
     return reply.body
   }
 
-  private func touch(_ url: URL) {
+  /// Pages as they become readable, then the whole file. `focus` is the paper
+  /// page on screen (0-based); that page is built before the next one is
+  /// fetched. A cached file is the whole PDF and does not touch the network.
+  /// `limit` cannot raise the 64 MB cap.
+  public func read(
+    _ url: URL, limit: Int? = nil, focus: @escaping @Sendable () -> Int = { 0 }
+  ) -> AsyncThrowingStream<PaperPDFEvent, Error> {
+    let cap = min(max(limit ?? Self.maxBytes, 1), Self.maxBytes)
+    return AsyncThrowingStream { continuation in
+      let task = Task {
+        do {
+          try await self.stream(url, cap: cap, focus: focus) { continuation.yield($0) }
+          continuation.finish()
+        } catch {
+          continuation.finish(throwing: error)
+        }
+      }
+      continuation.onTermination = { @Sendable reason in
+        if case .cancelled = reason { task.cancel() }
+      }
+    }
+  }
+
+  func touch(_ url: URL) {
     recent.removeAll { $0 == url }
     recent.append(url)
     while recent.count > Self.kept {

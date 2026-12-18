@@ -1,5 +1,6 @@
 import AIDRKit
 import Observation
+import os
 import PDFKit
 import SwiftUI
 
@@ -13,43 +14,112 @@ struct PaperPDFTarget: Identifiable {
 @MainActor
 @Observable
 final class PaperPDFModel {
-  enum Phase {
-    case loading(Double?)
-    case ready(PDFDocument)
-    case failed(PaperPDFLoader.Failure)
+  /// The page on screen. `pdfPage` is that page's index inside `document`:
+  /// an excerpt is a one-page file, so the two are not the same number.
+  struct Picture {
+    var document: PDFDocument
+    var pdfPage: Int
+    var anchor: Int
+    var complete: Bool
   }
 
-  private(set) var phase: Phase = .loading(nil)
+  private(set) var fraction: Double?
+  private(set) var failure: PaperPDFLoader.Failure?
+  private(set) var count = 0
+  private(set) var picture: Picture?
   @ObservationIgnored private let url: URL
   @ObservationIgnored private let loader: PaperPDFLoader
+  @ObservationIgnored private let focusBox = OSAllocatedUnfairLock(initialState: 0)
+  @ObservationIgnored private var page = 0
+  @ObservationIgnored private var ticket = 0
+  @ObservationIgnored private var full: PDFDocument?
+  @ObservationIgnored private var excerpts: [Int: PDFDocument] = [:]
 
   init(url: URL, loader: PaperPDFLoader = .shared) {
     self.url = url
     self.loader = loader
   }
 
+  func show(_ page: Int) {
+    let page = max(0, page)
+    focusBox.withLock { $0 = page }
+    self.page = page
+    publish()
+  }
+
   func load() async {
-    phase = .loading(nil)
+    ticket += 1
+    let ticket = ticket
+    failure = nil
+    fraction = nil
+    full = nil
+    excerpts = [:]
+    count = 0
+    picture = nil
+    let focusBox = focusBox
     do {
-      let data = try await loader.data(for: url) { [weak self] value in
-        Task { @MainActor in self?.report(value) }
+      for try await event in loader.read(url, focus: { focusBox.withLock { $0 } }) {
+        if ticket != self.ticket { return }
+        switch event {
+        case .progress(let value):
+          // A tick must not rebuild the page that is already on screen.
+          if picture == nil { fraction = value }
+        case .opened(let doc):
+          apply(doc)
+        }
       }
-      guard let document = PDFDocument(data: data) else {
-        phase = .failed(.notPDF)
-        return
-      }
-      phase = .ready(document)
     } catch is CancellationError {
       return
     } catch let failure as PaperPDFLoader.Failure {
-      phase = .failed(failure)
+      if ticket != self.ticket { return }
+      self.failure = failure
+      picture = nil
     } catch {
-      phase = .failed(.network)
+      if ticket != self.ticket { return }
+      failure = .network
+      picture = nil
     }
   }
 
-  private func report(_ value: Double?) {
-    if case .loading = phase { phase = .loading(value) }
+  private func apply(_ doc: PaperPDFPageDocument) {
+    if full != nil, !doc.complete { return }
+    if doc.complete {
+      guard let pdf = PDFDocument(data: doc.pdf), pdf.pageCount > 0 else {
+        failure = .notPDF
+        picture = nil
+        return
+      }
+      full = pdf
+      count = pdf.pageCount
+      publish()
+      return
+    }
+    // A rebuilt file PDFKit cannot open is not a page. The whole download may still be.
+    guard doc.pages.count == 1, let paperPage = doc.pages.first, let pdf = PDFDocument(data: doc.pdf), pdf.pageCount > 0
+    else { return }
+    excerpts[paperPage] = pdf
+    count = max(count, doc.pageCount, paperPage + 1)
+    publish()
+  }
+
+  private func publish() {
+    let next = currentPicture()
+    if picture == nil, next == nil { return }
+    if let picture, let next, picture.document === next.document, picture.pdfPage == next.pdfPage,
+      picture.anchor == next.anchor, picture.complete == next.complete
+    {
+      return
+    }
+    picture = next
+  }
+
+  private func currentPicture() -> Picture? {
+    if let full {
+      guard page >= 0, page < full.pageCount else { return nil }
+      return Picture(document: full, pdfPage: page, anchor: 0, complete: true)
+    }
+    guard let excerpt = excerpts[page] else { return nil }
+    return Picture(document: excerpt, pdfPage: 0, anchor: page, complete: false)
   }
 }
 
@@ -97,23 +167,26 @@ struct PaperPDFScreen: View {
         }
     }
     .task { await model.load() }
+    .onChange(of: pageIndex) { _, new in model.show(new) }
     .accessibilityIdentifier("paper-pdf-screen")
   }
 
   @ViewBuilder private var content: some View {
-    switch model.phase {
-    case .loading(let fraction):
-      loading(fraction)
-    case .ready(let document):
+    if let failure = model.failure {
+      failed(failure)
+    } else if let picture = model.picture {
       ZStack(alignment: .bottom) {
-        PDFKitView(document: document, pageIndex: $pageIndex)
+        PDFKitView(picture: picture, pageIndex: $pageIndex)
           .ignoresSafeArea(edges: .bottom)
           .accessibilityElement(children: .contain)
           .accessibilityIdentifier("paper-pdf-view")
-        pager(count: document.pageCount)
+        if model.count > 0 { pager(count: model.count) }
       }
-    case .failed(let failure):
-      failed(failure)
+    } else {
+      VStack(spacing: Spacing.md) {
+        loading(model.fraction)
+        if model.count > 0 { pager(count: model.count) }
+      }
     }
   }
 
@@ -147,9 +220,12 @@ struct PaperPDFScreen: View {
     } description: {
       Text(message(failure))
     } actions: {
-      Button(t("Thử lại", "Try again")) { Task { await model.load() } }
-        .buttonStyle(.borderedProminent)
-        .accessibilityIdentifier("paper-pdf-retry")
+      Button(t("Thử lại", "Try again")) {
+        pageIndex = 0
+        Task { await model.load() }
+      }
+      .buttonStyle(.borderedProminent)
+      .accessibilityIdentifier("paper-pdf-retry")
       Button(t("Mở trong trình duyệt", "Open in browser")) { openURL(target.pdfURL) }
         .accessibilityIdentifier("paper-pdf-failed-browser")
     }
@@ -171,24 +247,40 @@ struct PaperPDFScreen: View {
 
   private func pager(count: Int) -> some View {
     let label = t("Trang \(pageIndex + 1) / \(count)", "Page \(pageIndex + 1) of \(count)")
-    return Text(label)
-      .font(.inter(13, .medium, relativeTo: .footnote))
-      .monospacedDigit()
-      .foregroundStyle(Palette.foreground)
-      .padding(.horizontal, Spacing.md)
-      .padding(.vertical, Spacing.xs)
-      .background(Palette.background.opacity(0.92), in: Capsule())
-      .overlay(Capsule().strokeBorder(Palette.border))
-      .padding(.bottom, Spacing.lg)
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(label)
-      .accessibilityIdentifier("paper-pdf-page")
+    return HStack(spacing: Spacing.sm) {
+      Button {
+        pageIndex = max(0, pageIndex - 1)
+      } label: {
+        Image(systemName: "chevron.left")
+      }
+      .disabled(pageIndex <= 0)
+      .accessibilityLabel(t("Trang trước", "Previous page"))
+      Text(label)
+        .font(.inter(13, .medium, relativeTo: .footnote))
+        .monospacedDigit()
+        .foregroundStyle(Palette.foreground)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier("paper-pdf-page")
+      Button {
+        pageIndex = min(count - 1, pageIndex + 1)
+      } label: {
+        Image(systemName: "chevron.right")
+      }
+      .disabled(pageIndex + 1 >= count)
+      .accessibilityLabel(t("Trang sau", "Next page"))
+    }
+    .padding(.horizontal, Spacing.md)
+    .padding(.vertical, Spacing.xs)
+    .background(Palette.background.opacity(0.92), in: Capsule())
+    .overlay(Capsule().strokeBorder(Palette.border))
+    .padding(.bottom, Spacing.lg)
   }
 }
 
-/// PDFKit's scrolling reader. `pageIndex` follows the page on screen.
+/// One page at a time. The whole paper is not laid out up front; a finished file
+/// can be swiped, and an excerpt stays on the paper page it was built for.
 struct PDFKitView: UIViewRepresentable {
-  let document: PDFDocument
+  let picture: PaperPDFModel.Picture
   @Binding var pageIndex: Int
 
   func makeCoordinator() -> Coordinator { Coordinator(pageIndex: $pageIndex) }
@@ -196,29 +288,42 @@ struct PDFKitView: UIViewRepresentable {
   func makeUIView(context: Context) -> PDFView {
     let view = PDFView()
     view.autoScales = true
-    view.displayMode = .singlePageContinuous
-    view.displayDirection = .vertical
     view.backgroundColor = .secondarySystemBackground
-    view.document = document
     NotificationCenter.default.addObserver(
       context.coordinator, selector: #selector(Coordinator.pageChanged(_:)), name: .PDFViewPageChanged, object: view)
     return view
   }
 
   func updateUIView(_ view: PDFView, context: Context) {
-    if view.document !== document { view.document = document }
+    view.displayDirection = .horizontal
+    view.displayMode = .singlePage
+    if view.isUsingPageViewController != picture.complete {
+      view.usePageViewController(picture.complete, withViewOptions: nil)
+    }
+    context.coordinator.anchor = picture.anchor
+    context.coordinator.complete = picture.complete
+    context.coordinator.applying = true
+    if view.document !== picture.document { view.document = picture.document }
+    if let page = picture.document.page(at: picture.pdfPage), view.currentPage !== page {
+      UIView.performWithoutAnimation { view.go(to: page) }
+    }
+    context.coordinator.applying = false
   }
 
   @MainActor
   final class Coordinator: NSObject {
     private var pageIndex: Binding<Int>
+    var anchor = 0
+    var complete = false
+    var applying = false
 
     init(pageIndex: Binding<Int>) { self.pageIndex = pageIndex }
 
     @objc func pageChanged(_ note: Notification) {
+      if applying { return }
       guard let view = note.object as? PDFView, let page = view.currentPage, let document = view.document else { return }
-      let index = document.index(for: page)
-      if pageIndex.wrappedValue != index { pageIndex.wrappedValue = index }
+      let paper = complete ? document.index(for: page) : anchor
+      if pageIndex.wrappedValue != paper { pageIndex.wrappedValue = paper }
     }
   }
 }
