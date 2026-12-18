@@ -159,7 +159,7 @@ struct PaperPDFPageTests {
 
   /// An ordinary file has nothing useful at the front. The tail is fetched by
   /// range, and page 1 is a real PDF before the body download is released.
-  @Test(.disabled("Hangs; see #1454")) func aNormalPDFShowsPageOneFromTheTailBeforeTheBodyArrives() async throws {
+  @Test func aNormalPDFShowsPageOneFromTheTailBeforeTheBodyArrives() async throws {
     let file = try Self.file(Self.classicB64)
     let gate = SplitGate()
     let host = SplitPDF.register(body: file, first: 32, ranges: true, gate: gate)
@@ -354,9 +354,10 @@ final class SplitPDF: URLProtocol, @unchecked Sendable {
       client?.urlProtocol(self, didFailWithError: URLError(.unsupportedURL))
       return
     }
-    gate = script.gate
     // A range answer must not take the gate. The body download is already
-    // parked there, and a second waiter would never be released.
+    // parked there, and a second waiter would never be released. It must not
+    // own it either: URLSession calls stopLoading() on the range request when
+    // it ends, and that would cancel the parked body download.
     if request.value(forHTTPHeaderField: "Range") != nil {
       if script.ranges, let range = Self.byteRange(request), range.lowerBound >= 0, range.upperBound <= script.body.count {
         let slice = script.body.subdata(in: range)
@@ -379,6 +380,7 @@ final class SplitPDF: URLProtocol, @unchecked Sendable {
       }
       return
     }
+    gate = script.gate
     guard script.gate.claimMain() else {
       // A second full-body request would wait on the gate the first one holds.
       client?.urlProtocol(self, didFailWithError: URLError(.resourceUnavailable))
