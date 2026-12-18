@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.52](https://github.com/duyet/aidr/compare/ios-v0.1.51...ios-v0.1.52) (2026-12-18)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** open the paper stream from outside the PDF loader ([78175b3](https://github.com/duyet/aidr/commit/78175b38785bfc62aab7a8c15e46d7d04b604387))
+
 ## [0.1.51](https://github.com/duyet/aidr/compare/ios-v0.1.50...ios-v0.1.51) (2026-12-18)
 
 
