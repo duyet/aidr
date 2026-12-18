@@ -106,7 +106,7 @@ struct PaperPDFPageTests {
     }
   }
 
-  @Test(.disabled("Hangs; see #1454")) func cancellingTheOpenStopsTheTask() async throws {
+  @Test func cancellingTheOpenStopsTheTask() async throws {
     let gate = SplitGate()
     let host = SplitPDF.register(body: Data("%PDF-1.4\n".utf8), first: 0, ranges: false, gate: gate)
     let loader = PaperPDFLoader(session: SplitPDF.session())
@@ -114,6 +114,9 @@ struct PaperPDFPageTests {
     let task = Task {
       var out: [PaperPDFEvent] = []
       for try await event in await loader.read(url) { out.append(event) }
+      // The stream ends its loop on cancellation instead of throwing, so the
+      // task checks it: a cancelled open must not look like a clean empty one.
+      try Task.checkCancellation()
       return out
     }
     defer {
