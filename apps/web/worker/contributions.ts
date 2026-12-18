@@ -1,3 +1,4 @@
+import { resolveContributionOrigin } from "./contribution-origin.js";
 import { nn } from "./d1-bind.js";
 import { RATE_LIMIT_MESSAGES } from "./rate-limit.js";
 import {
@@ -54,6 +55,7 @@ export interface Contribution {
   status: string;
   created_at: number;
   reviewed_at: number | null;
+  origin: string | null;
 }
 
 type ContributionRow = Omit<Contribution, "applied_changes"> & {
@@ -89,7 +91,7 @@ export async function listContributions(
          SELECT 'suggestion' AS kind, s.id, s.item_id, i.title AS item_title,
                 NULL AS url, s.field, s.lang, s.suggestion AS text,
                 s.applied_text, s.applied_changes, s.rating, s.review_note, s.status,
-                s.created_at, s.reviewed_at
+                s.created_at, s.reviewed_at, NULL AS origin
          FROM translation_suggestions s
          LEFT JOIN items i ON i.id = s.item_id
          WHERE s.user_id = ?
@@ -97,7 +99,7 @@ export async function listContributions(
          SELECT 'submission' AS kind, id, item_id, title AS item_title,
                 url, NULL AS field, NULL AS lang, COALESCE(note, title) AS text,
                 NULL AS applied_text, NULL AS applied_changes, rating, review_note, status,
-                created_at, NULL AS reviewed_at
+                created_at, NULL AS reviewed_at, origin
          FROM submissions
          WHERE user_id = ?
        )
@@ -232,10 +234,14 @@ export async function submitContribution(
   db: D1Database,
   input: {
     url: unknown;
+    /** The page title the client read, when it has one. */
+    title?: unknown;
     anonymousId?: unknown;
     userId?: string | null;
     userName?: string | null;
     ip?: string | null;
+    claimedOrigin?: unknown;
+    clientHeader?: string | null;
   }
 ): Promise<
   { ok: true; id: string } | { ok: false; error: ContributionPostError }
@@ -255,13 +261,20 @@ export async function submitContribution(
   if (userId && anonymous.id) {
     await linkAnonymousSubmissions(db, anonymous.id, userId);
   }
+  const source = resolveContributionOrigin({
+    channel: "http",
+    claimed: input.claimedOrigin,
+    clientHeader: input.clientHeader,
+  });
   const result = await submitStory(db, {
     url: input.url,
-    title: "",
+    title: typeof input.title === "string" ? input.title : "",
     userId: userId ?? undefined,
     userName: input.userName ?? undefined,
     ip: input.ip ?? undefined,
     anonymousId: anonymous.id,
+    origin: source.origin,
+    originDetail: source.detail,
   });
   if (result.ok) return result;
   return { ok: false, error: classifySubmissionError(result.error) };

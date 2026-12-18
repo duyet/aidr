@@ -343,6 +343,61 @@ describe("reviewPendingSubmissions", () => {
     expect(acceptedUpdate).toBeDefined();
   });
 
+  it("fills a shared link's title from the page before reviewing it", async () => {
+    const url = "https://example.com/untitled";
+    const dbCalls: { sql: string; args: unknown[] }[] = [];
+    const db = {
+      prepare(sql: string) {
+        const bound = () => ({
+          all: async () => ({
+            results: sql.includes("FROM submissions")
+              ? [
+                  {
+                    id: "sub1",
+                    url,
+                    title: resolveSubmissionTitle("", url),
+                    note: null,
+                  },
+                ]
+              : [],
+          }),
+          first: async () => null,
+          run: async () => ({ success: true }),
+        });
+        return {
+          ...bound(),
+          bind: (...args: unknown[]) => {
+            dbCalls.push({ sql, args });
+            return bound();
+          },
+        };
+      },
+    } as unknown as D1Database;
+
+    let call = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async () => {
+        call++;
+        if (call === 1) {
+          return htmlResponse(
+            '<meta property="og:title" content="The real page title">'
+          );
+        }
+        return chatResponse(
+          JSON.stringify({ relevance: 0.9, note: "genuine AI news" })
+        );
+      })
+    );
+
+    await reviewPendingSubmissions({ ...env, DB: db });
+
+    const titleUpdate = dbCalls.find((c) =>
+      c.sql.includes("UPDATE submissions SET title")
+    );
+    expect(titleUpdate?.args).toEqual(["The real page title", "sub1"]);
+  });
+
   it("rejects spam without inserting an items row", async () => {
     const dbCalls: { sql: string; args: unknown[] }[] = [];
     const db = {

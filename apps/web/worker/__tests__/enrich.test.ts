@@ -97,6 +97,12 @@ describe("parseOgTags", () => {
     });
   });
 
+  it("falls back to the document title when og:title is absent", () => {
+    const html = `<html><head><title>  A Story
+      from the page </title></head></html>`;
+    expect(parseOgTags(html).title).toBe("A Story from the page");
+  });
+
   it("reads article:published_time as epoch seconds, ignoring a bad date", () => {
     expect(
       parseOgTags(

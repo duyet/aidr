@@ -10,6 +10,7 @@ import {
 } from "../../../worker/contributions.js";
 import type { Env } from "../../../worker/types.js";
 import { resolveWorkerEnv } from "../../lib/system-api";
+import { CLIENT_HEADER } from "../../lib/usage";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const MAX_BODY_CHARS = 4096;
@@ -59,10 +60,13 @@ export const Route = createFileRoute("/api/contribute")({
           const payload = token ? await verifyClerkToken(token, env) : null;
           const result = await submitContribution(env.DB, {
             url: body.url,
+            title: body.title,
             anonymousId: body.anonymous_id,
             userId: payload?.sub ?? null,
             userName: payload ? userName(payload) : null,
             ip: request.headers.get("CF-Connecting-IP"),
+            claimedOrigin: body.origin,
+            clientHeader: request.headers.get(CLIENT_HEADER),
           });
           if (!result.ok) return fail(statusFor(result.error), result.error);
           return Response.json({ id: result.id }, { headers: NO_STORE });

@@ -1,3 +1,4 @@
+import { firstHtmlTitle } from "../src/lib/html-title.js";
 import { decodeHtmlEntitiesOnce } from "../src/lib/plain-text.js";
 import {
   buildMediaManifest,
@@ -234,7 +235,10 @@ export function parseOgTags(html: string, pageUrl?: string): OgData {
     : undefined;
 
   const rawTitle = extractMetaContent(html, "property", "og:title");
-  const title = rawTitle ? decodeHtmlEntities(rawTitle).trim() : "";
+  // Many pages state no og:title; the document title is the same fact.
+  const title = rawTitle
+    ? decodeHtmlEntities(rawTitle).trim()
+    : (firstHtmlTitle(html) ?? "");
   const publishedMs = Date.parse(
     extractMetaContent(html, "property", "article:published_time") ?? ""
   );

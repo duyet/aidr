@@ -101,6 +101,8 @@ interface SubmitStoryInput {
   userName?: string;
   ip?: string;
   anonymousId?: string | null;
+  origin?: string | null;
+  originDetail?: string | null;
 }
 
 type SubmitStoryResult =
@@ -151,8 +153,8 @@ export async function submitStory(
   try {
     inserted = await db
       .prepare(
-        `INSERT INTO submissions (id, url, title, note, user_id, user_name, anonymous_id, ip_hash, created_at, status)
-         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending'
+        `INSERT INTO submissions (id, url, title, note, user_id, user_name, anonymous_id, origin, origin_detail, ip_hash, created_at, status)
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending'
          WHERE ${guard.sql}`
       )
       .bind(
@@ -163,6 +165,8 @@ export async function submitStory(
         nn(input.userId),
         nn(input.userName),
         nn(input.anonymousId),
+        nn(input.origin ?? ""),
+        nn(input.originDetail),
         nn(ipHash),
         nn(Date.now()),
         ...guard.params
@@ -319,6 +323,17 @@ export async function reviewPendingSubmissions(
   for (const submission of pending) {
     try {
       const og = await fetchOgData(submission.url);
+      // A link shared without a title keeps the host-derived one until now.
+      // The crawl knows the real title, so store it before the review reads it.
+      if (
+        og.title &&
+        submission.title === resolveSubmissionTitle("", submission.url)
+      ) {
+        submission.title = og.title.slice(0, MAX_TITLE_LENGTH);
+        await env.DB.prepare("UPDATE submissions SET title = ? WHERE id = ?")
+          .bind(submission.title, submission.id)
+          .run();
+      }
       const normalizedMedia = normalizedOgImage(
         og.mediaManifest,
         og.imageUrl,

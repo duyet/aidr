@@ -124,6 +124,20 @@ describe("anonymous contributions", () => {
     ]);
   });
 
+  it("keeps the page title the sharing app read", async () => {
+    const { raw, d1 } = freshDb();
+    const response = await call(d1, {
+      url: "https://example.com/ai-story",
+      title: "A model that reads",
+      anonymous_id: ANON,
+    });
+    expect(response.status).toBe(200);
+    const row = raw
+      .prepare("SELECT title FROM submissions WHERE url = ?")
+      .get("https://example.com/ai-story") as { title: string };
+    expect(row.title).toBe("A model that reads");
+  });
+
   it("rejects a non-URL before writing a row", async () => {
     const { raw, d1 } = freshDb();
     const junk = await submitContribution(d1, {
