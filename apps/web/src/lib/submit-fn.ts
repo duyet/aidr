@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
-import { requireClerkUser } from "./clerk-auth-fn";
 import { resolveContributionOrigin } from "../../worker/contribution-origin.js";
+import { requireClerkUser } from "./clerk-auth-fn";
 
 export type SubmitVia = "web" | "agent";
 

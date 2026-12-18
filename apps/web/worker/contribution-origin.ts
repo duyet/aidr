@@ -17,7 +17,9 @@ function under(origin: string, prefix: string): boolean {
   return origin === prefix || origin.startsWith(`${prefix}.`);
 }
 
-function detailOf(fields: Record<string, string | null | undefined>): string | null {
+function detailOf(
+  fields: Record<string, string | null | undefined>
+): string | null {
   const detail: Record<string, string> = {};
   for (const [key, value] of Object.entries(fields)) {
     if (!value) continue;
