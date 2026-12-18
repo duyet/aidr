@@ -15,6 +15,7 @@ struct StoryRow: View {
   @Environment(ReaderPrefsStore.self) private var prefsStore
   @Environment(AppState.self) private var appState
   @Environment(\.storyOpener) private var opener
+  @State private var pressBegan: Date?
 
   private var prefs: ReaderPrefs { prefsStore.prefs }
   private var newspaper: Bool { prefs.layout == .newspaper }
@@ -32,10 +33,14 @@ struct StoryRow: View {
     Group {
       if let opener {
         Button {
+          let held = pressBegan.map { Date().timeIntervalSince($0) } ?? 0
+          pressBegan = nil
+          guard RowActivation.opens(held: held) else { return }
           open(with: opener)
         } label: {
           label
         }
+        .buttonStyle(MenuRowStyle(began: $pressBegan))
       } else {
         NavigationLink(value: Route.story(id: story.id)) { label }
           .simultaneousGesture(TapGesture().onEnded {
@@ -43,7 +48,6 @@ struct StoryRow: View {
           })
       }
     }
-    .buttonStyle(PressableRowStyle())
     .storyZoomSource(id: story.id)
     .storyPeek(
       id: story.id, lang: lang, title: story.title, imageURL: imageURL, thumbURL: thumbURL,

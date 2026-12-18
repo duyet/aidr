@@ -72,3 +72,17 @@ struct PressableRowStyle: ButtonStyle {
       .animation(Motion.quick, value: configuration.isPressed)
   }
 }
+
+/// A story row also has a long-press menu. Scaling a tall lead moves the picture
+/// under the finger, and that press then counts as a tap and opens the story.
+/// This style stays still and records when the finger went down.
+struct MenuRowStyle: ButtonStyle {
+  @Binding var began: Date?
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .onChange(of: configuration.isPressed) { _, pressed in
+        if pressed { began = Date() }
+      }
+  }
+}

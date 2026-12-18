@@ -77,7 +77,8 @@ final class InteractionTests: XCTestCase {
     // still laying out can end before the menu comes up and then counts as a tap, so press once the row is hittable
     // and its frame has stopped moving.
     XCTAssertTrue(Driver.settle(digest), "digest row \(row) never became hittable and still")
-    digest.press(forDuration: 2)
+    // The lead's picture fills the middle. Press the title, so a late image under the finger cannot turn the hold into a tap.
+    digest.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.86)).press(forDuration: 2)
     let open = app.buttons["Open"]
     guard open.waitForExistence(timeout: 10) else {
       let opened = Driver.element(app, "story-screen").exists
