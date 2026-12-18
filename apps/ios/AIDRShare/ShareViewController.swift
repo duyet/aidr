@@ -61,7 +61,7 @@ final class ShareViewController: UIViewController {
         texts.append(value)
       } else if let value = await load(provider, conformingTo: .text) {
         texts.append(value)
-      } else if let value = await load(provider, conformingTo: .title) {
+      } else if let titleType = UTType("public.title"), let value = await load(provider, conformingTo: titleType) {
         titles.append(value)
       }
     }
