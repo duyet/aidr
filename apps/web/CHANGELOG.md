@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.1.28](https://github.com/duyet/aidr/compare/web-v0.1.27...web-v0.1.28) (2026-12-18)
+
+
+### ✨ Features
+
+* **models:** show the lab announcement, one X post, and its picture ([59f390a](https://github.com/duyet/aidr/commit/59f390af134fc0c790d7aa1e5e0ca7bd3051fb91))
+* **papers:** show the abstract and open the PDF from the waiting card ([c068a4a](https://github.com/duyet/aidr/commit/c068a4a8cfe10deafd40377de5f4f8fe8ae3ef00))
+* **web:** keep a shared link's title and fill it during ingestion ([8a857b8](https://github.com/duyet/aidr/commit/8a857b83d639dfda19cb067463096cb85604cde4))
+* **web:** record where each suggestion came from ([c00d31c](https://github.com/duyet/aidr/commit/c00d31c31973ea3846a0961a79df7a5d8c55d7e5))
+
+
+### 🐛 Bug Fixes
+
+* **models:** one Pareto point per model, and no axis label over the footnote ([3c10b2b](https://github.com/duyet/aidr/commit/3c10b2bbeb6396ff2bc27d474ebd23f1f74ec9d0)), refs [#1412](https://github.com/duyet/aidr/issues/1412)
+* **web:** keep API, feeds, and banned crawlers off the language redirect ([ca44233](https://github.com/duyet/aidr/commit/ca442331bc5a804818c2bd514f00afc8aacff275))
+
+
+### ⚡ Performance
+
+* **web:** keep public pages on the CDN and count iPhone opens ([23c5e8e](https://github.com/duyet/aidr/commit/23c5e8e2b02dff6443ed2c0185f833b9430e8052))
+
 ## [0.1.27](https://github.com/duyet/aidr/compare/web-v0.1.26...web-v0.1.27) (2026-12-18)
 
 
