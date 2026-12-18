@@ -8,6 +8,7 @@ import {
 } from "../../worker/ga4/snapshot.js";
 import type { DbReader } from "./db";
 import type { DayCount, NamedCount } from "./system-queries";
+import type { UsageHistory } from "./usage-history";
 
 type Ga4AudienceStatus = "available" | "stale" | "unconfigured" | "error";
 
@@ -42,6 +43,7 @@ export interface SubscriberAudience {
 export interface AudienceStats {
   ga4: Ga4AudienceView;
   subscribers: SubscriberAudience;
+  usage?: UsageHistory;
 }
 
 export const GA4_STALE_AFTER_SECONDS = 48 * 60 * 60;

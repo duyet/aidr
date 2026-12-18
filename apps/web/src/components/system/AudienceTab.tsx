@@ -5,6 +5,7 @@ import type {
   Ga4AudienceView,
   SubscriberAudience,
 } from "../../lib/audience-queries";
+import type { UsageHistory } from "../../lib/usage-history";
 import { formatTokens } from "../../lib/format";
 import { timeAgo } from "../../lib/lang";
 import type { Lang } from "../../lib/types";
@@ -288,6 +289,80 @@ function TrafficCards({ ga4 }: { ga4: Ga4AudienceView }) {
   );
 }
 
+function usageNote(usage: UsageHistory): string {
+  if (usage.status === "unconfigured") return "The Basin archive is not configured.";
+  if (usage.status === "unavailable") return "The Basin archive could not be read.";
+  return "No settled requests in the archive yet.";
+}
+
+function UsageCards({ usage }: { usage: UsageHistory }) {
+  const ready = usage.status === "ok" && usage.requestsPerDay.length > 0;
+  const span =
+    usage.from && usage.to ? `${usage.from} to ${usage.to}` : "Settled days";
+  return (
+    <div className="grid gap-3 lg:grid-cols-2">
+      <ChartCard
+        title="Requests per day"
+        subtitle={`${span}. Archived in Basin. Today is still settling.`}
+      >
+        {ready ? (
+          <DailyMetricChart
+            data={usage.requestsPerDay}
+            seriesKey="requests"
+            label="Requests"
+            color="orange"
+            emptyLabel={usageNote(usage)}
+          />
+        ) : (
+          <p className="text-xs text-muted-foreground">{usageNote(usage)}</p>
+        )}
+      </ChartCard>
+      <ChartCard title="Requests by client" subtitle="Whole archive, settled days">
+        <BarList
+          data={usage.byClient}
+          emptyLabel={usageNote(usage)}
+        />
+      </ChartCard>
+      <ChartCard
+        title="iPhone readers per day"
+        subtitle="First open that day. A floor, not a census."
+      >
+        {usage.readersPerDay.length > 0 ? (
+          <DailyMetricChart
+            data={usage.readersPerDay}
+            seriesKey="readers"
+            label="Readers"
+            color="purple"
+            emptyLabel="No reader marks in the archive yet."
+          />
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            No reader marks in the archive yet.
+          </p>
+        )}
+      </ChartCard>
+      <ChartCard
+        title="iPhone installs per day"
+        subtitle="First open ever. A floor, not App Store installs."
+      >
+        {usage.installsPerDay.length > 0 ? (
+          <DailyMetricChart
+            data={usage.installsPerDay}
+            seriesKey="installs"
+            label="Installs"
+            color="green"
+            emptyLabel="No install marks in the archive yet."
+          />
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            No install marks in the archive yet.
+          </p>
+        )}
+      </ChartCard>
+    </div>
+  );
+}
+
 function SubscriberCards({ subs }: { subs: SubscriberAudience }) {
   return (
     <div className="grid gap-3 lg:grid-cols-2">
@@ -354,6 +429,7 @@ export function AudienceTab({ lang }: { lang: Lang }) {
         {state.data ? (
           <>
             <TrafficCards ga4={state.data.ga4} />
+            {state.data.usage ? <UsageCards usage={state.data.usage} /> : null}
             <SubscriberCards subs={state.data.subscribers} />
           </>
         ) : state.error ? (
