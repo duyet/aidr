@@ -7,6 +7,7 @@ import {
   TASK_KIND_SQL,
 } from "../../worker/model-releases/facts";
 import { benchmarkCatalog } from "./model-benchmarks";
+import { getModelDetail } from "./model-detail";
 import {
   formatContext,
   formatParams,
@@ -404,9 +405,8 @@ describe("getModelReleases", () => {
     expect(releases).toHaveLength(1);
     expect(releases[0]?.family).toBe("GPT-6.3 Astra");
     expect(releases[0]?.released_at).toBe(early);
-    expect(releases[0]?.models.map((model) => model.name).sort()).toEqual([
-      "GPT-6.3 Astra (High)",
-      "GPT-6.3 Astra (Low)",
+    expect(releases[0]?.models.map((model) => model.name)).toEqual([
+      "GPT-6.3 Astra",
     ]);
   });
 
@@ -477,6 +477,67 @@ describe("getModelReleases", () => {
     expect(releases.map((r) => r.family)).toEqual(["Claude Opus 5.5"]);
     expect(releases[0]?.released_at).toBe(NOW_SEC - 3 * 24 * HOUR);
     expect(releases[0]?.models.map((m) => m.name)).toEqual(["Claude Opus 5.5"]);
+  });
+
+  it("merges settings into the bare row: its key and facts, gaps filled, best scores", async () => {
+    const { raw, db } = database();
+    const row = (key: string, name: string, over: Record<string, unknown>) =>
+      release(raw, key, {
+        name,
+        family: "Nova 9",
+        org: "OpenAI",
+        ...over,
+      });
+    // Newest first is the setting row, so read order does not pick the bare one.
+    row("aa:openai/nova9max", "Nova 9 (Max)", {
+      released_at: NOW_SEC,
+      context_tokens: 999,
+      price_in_per_m: 3,
+    });
+    row("aa:openai/nova9", "Nova 9", {
+      released_at: NOW_SEC - HOUR,
+      context_tokens: 100,
+    });
+    raw.exec(
+      "UPDATE model_releases SET context_tokens = 100 WHERE key = 'aa:openai/nova9'; UPDATE model_releases SET context_tokens = 999, price_in_per_m = 3 WHERE key = 'aa:openai/nova9max'"
+    );
+    const score = raw.prepare(
+      "INSERT INTO model_benchmarks (release_id, benchmark, source, value, as_of) VALUES (?, ?, 'epoch', ?, '2026-12-01')"
+    );
+    row("aa:openai/other", "Other 1", {
+      released_at: NOW_SEC - 30 * 24 * HOUR,
+    });
+    score.run("aa:openai/other", "gpqa_diamond", 70);
+    score.run("aa:openai/nova9", "gpqa_diamond", 60);
+    score.run("aa:openai/nova9max", "gpqa_diamond", 80);
+    score.run("aa:openai/nova9", "hle", 40);
+    score.run("aa:openai/nova9max", "hle", 30);
+
+    const { releases } = await getModelReleases(db, {
+      lang: "en",
+      nowMs: NOW_SEC * 1000,
+    });
+    expect(releases[0]?.models).toHaveLength(1);
+    const model = releases[0]?.models[0];
+    expect(model).toMatchObject({
+      key: "aa:openai/nova9",
+      name: "Nova 9",
+      context_tokens: 100,
+      price_in_per_m: 3,
+    });
+    expect(
+      Object.fromEntries(model?.scores.map((s) => [s.benchmark, s.value]) ?? [])
+    ).toEqual({ gpqa_diamond: 80, hle: 40 });
+
+    // The folded row's page still opens, on the same entry.
+    const detail = await getModelDetail(db, "aa:openai/nova9max", "en");
+    expect(detail?.model.key).toBe("aa:openai/nova9");
+    expect(
+      detail?.peers?.entries.map((e) => [e.model.key, e.value, e.self])
+    ).toEqual([
+      ["aa:openai/nova9", 80, true],
+      ["aa:openai/other", 70, false],
+    ]);
   });
 
   it("keeps rows outside the window out", async () => {

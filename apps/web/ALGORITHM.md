@@ -2770,7 +2770,12 @@ the other effort words, `(Reasoning)`, `(Non-reasoning)`, a `… Fallback`
 note, or a comma list of only these such as `(High, Default Fallback)`) is not
 another model. A parenthesis that also holds anything else stays. `modelFamily` drops it, and
 `GET /api/models` groups rows already stored under the unsuffixed name (the
-upsert does not rewrite the first family) onto the earliest date. A different
+upsert does not rewrite the first family) onto the earliest date. A
+release lists that model once: the bare-named row's key and facts (else the
+first row read), a fact it lacks from the others, the earliest date, and per
+benchmark and source the best score (lowest where lower is better). A folded
+key's `/models` page opens that entry. Compare, leaderboard and Pareto still
+read stored rows. A different
 size (`35B` and `72B`) stays its own model. `task_kind` on a release is the
 modality `task` states, and only when every model that states one agrees:
 `text` is `llm`; `audio`, `tts`, `stt`, `image` and `video` when the task says

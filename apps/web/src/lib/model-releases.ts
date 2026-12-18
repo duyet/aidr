@@ -6,11 +6,15 @@
  * cannot disagree. ALGORITHM.md, "Model releases".
  */
 
+import { sortScores } from "../../worker/model-benchmarks/chart.js";
 import {
   type LegacyBenchmark,
   legacyBenchmarks,
 } from "../../worker/model-benchmarks/legacy.js";
-import type { BenchmarkScore } from "../../worker/model-benchmarks/registry.js";
+import {
+  type BenchmarkScore,
+  benchmarkDef,
+} from "../../worker/model-benchmarks/registry.js";
 import { anyRouterUrl } from "../../worker/model-releases/anyrouter-url.js";
 import { MODEL_HISTORY_CREDIT } from "../../worker/model-releases/epoch.js";
 import {
@@ -514,11 +518,75 @@ function sharedTaskKind(
   return kinds.size === 1 ? [...kinds][0] : null;
 }
 
+/** One entry per (benchmark, source): the best of them, in registry order. */
+function bestScores(scores: readonly BenchmarkScore[]): BenchmarkScore[] {
+  const best = new Map<string, BenchmarkScore>();
+  for (const score of scores) {
+    const id = `${score.benchmark}\n${score.source}`;
+    const held = best.get(id);
+    const higher = benchmarkDef(score.benchmark)?.higherIsBetter ?? true;
+    if (!held || (higher ? score.value > held.value : score.value < held.value))
+      best.set(id, score);
+  }
+  return sortScores([...best.values()]);
+}
+
+/**
+ * The rows of one model (its settings and spellings) with the row that stands
+ * for it first: the bare-named one, else the first read.
+ */
+function bareFirst<T extends { name: string }>(rows: readonly T[]): T[] {
+  const bare = (row: T) => stripSettingSuffix(row.name) === row.name.trim();
+  return [...rows].sort((a, b) => Number(bare(b)) - Number(bare(a)));
+}
+
+/** The first row that states a fact gives it. */
+function stated<T, K extends keyof T>(rows: readonly T[], field: K): T[K] {
+  return (rows.find((row) => row[field] != null) ?? rows[0])[field];
+}
+
+function modelName(rows: readonly { name: string }[]): string {
+  return rows
+    .map((row) => stripSettingSuffix(row.name))
+    .reduce(preferredModelName);
+}
+
+function listedModel(
+  variants: readonly ModelReleaseRow[],
+  scores: ReadonlyMap<string, readonly BenchmarkScore[]>
+): ModelReleaseModel {
+  const rows = bareFirst(variants);
+  const weights = stated(rows, "weights_url");
+  const merged = bestScores(rows.flatMap((r) => scores.get(r.key) ?? []));
+  return {
+    key: rows[0].key,
+    name: modelName(rows),
+    kind: modelKind(
+      weights,
+      rows.some((r) => r.open_weights === 1)
+    ),
+    released_at: Math.min(...rows.map((r) => r.released_at)),
+    license: stated(rows, "license"),
+    params: stated(rows, "params"),
+    context_tokens: stated(rows, "context_tokens"),
+    price_in_per_m: stated(rows, "price_in_per_m"),
+    price_out_per_m: stated(rows, "price_out_per_m"),
+    task: stated(rows, "task"),
+    weights_url: weights,
+    api_url: stated(rows, "api_url"),
+    source_url: stated(rows, "source_url"),
+    announcement_url: stated(rows, "announcement_url"),
+    anyrouter_url: anyRouterUrl(stated(rows, "anyrouter_id")),
+    scores: merged,
+    benchmarks: legacyBenchmarks(merged),
+  };
+}
+
 /**
  * Rows to releases. Models of one family from one organization on one day
  * are one release (a family drop ships many sizes at once). Names that differ
  * only by a reasoning or settings suffix are one model on the earliest day,
- * even when the stored family still has the suffix. Order: newest day first,
+ * listed once (`listedModel`), even when the stored family still has the suffix. Order: newest day first,
  * then the most important release of that day, then the latest, then id, so
  * equal rows always come back in the same order.
  */
@@ -530,27 +598,24 @@ export function groupModelReleases(
 ): ModelRelease[] {
   const groups = new Map<string, ModelRelease>();
   const storyImportance = new Map<string, number | null>();
+  /** Each release's rows by model identity. */
+  const members = new Map<ModelRelease, Map<string, ModelReleaseRow[]>>();
+  /** Releases that hold a row with a settings suffix. */
+  const withSettings = new Set<ModelRelease>();
   for (const row of rows) {
     const listed = modelListIdentity(row);
     if (!listed) continue;
     const id = listed.id;
     const identity = modelIdentity(row.org, row.name);
-    const settingName = (name: string) =>
-      stripSettingSuffix(name) !== name.trim();
+    const hasSetting = stripSettingSuffix(row.name) !== row.name.trim();
     let group = groups.get(id);
     if (!group) {
       for (const existing of groups.values()) {
-        const named = existing.models.some(
-          (m) => modelIdentity(existing.org, m.name) === identity
-        );
-        if (!named) continue;
-        const eitherSetting =
-          settingName(row.name) ||
-          existing.models.some((m) => settingName(m.name));
+        if (!members.get(existing)?.has(identity)) continue;
         const sameFamily =
           modelIdentity(existing.org, existing.family) ===
           modelIdentity(row.org, listed.family);
-        if (eitherSetting || sameFamily) {
+        if (hasSetting || withSettings.has(existing) || sameFamily) {
           group = existing;
           break;
         }
@@ -574,36 +639,12 @@ export function groupModelReleases(
       };
       groups.set(id, group);
     }
-    const setting = (name: string) => stripSettingSuffix(name) !== name.trim();
-    const sameName = group.models.find(
-      (m) =>
-        modelIdentity(group.org, m.name) === modelIdentity(row.org, row.name)
-    );
-    const bothSettings =
-      sameName !== undefined && setting(sameName.name) && setting(row.name);
-    if (sameName && !bothSettings) {
-      sameName.name = preferredModelName(sameName.name, row.name);
-    } else if (!group.models.some((m) => m.key === row.key)) {
-      group.models.push({
-        key: row.key,
-        name: row.name,
-        kind: modelKind(row.weights_url, row.open_weights),
-        released_at: row.released_at,
-        license: row.license,
-        params: row.params,
-        context_tokens: row.context_tokens,
-        price_in_per_m: row.price_in_per_m,
-        price_out_per_m: row.price_out_per_m,
-        task: row.task,
-        weights_url: row.weights_url,
-        api_url: row.api_url,
-        source_url: row.source_url,
-        announcement_url: row.announcement_url,
-        anyrouter_url: anyRouterUrl(row.anyrouter_id),
-        scores: [...(scores.get(row.key) ?? [])],
-        benchmarks: legacyBenchmarks(scores.get(row.key) ?? []),
-      });
-    }
+    if (hasSetting) withSettings.add(group);
+    const byModel = members.get(group) ?? new Map<string, ModelReleaseRow[]>();
+    members.set(group, byModel);
+    const variants = byModel.get(identity) ?? [];
+    if (!variants.some((r) => r.key === row.key)) variants.push(row);
+    byModel.set(identity, variants);
     if (row.released_at < group.released_at) {
       group.released_at = row.released_at;
       if (listed.setting) group.date = listed.date;
@@ -646,6 +687,9 @@ export function groupModelReleases(
   }
   const releases = [...groups.values()];
   for (const release of releases) {
+    release.models = [...(members.get(release)?.values() ?? [])].map(
+      (variants) => listedModel(variants, scores)
+    );
     release.models.sort(
       (a, b) => a.released_at - b.released_at || a.name.localeCompare(b.name)
     );
@@ -926,7 +970,9 @@ async function attachRelated(
   const families = [...new Set(releases.map((release) => release.family))];
   if (families.length === 0) return;
   const onPage = new Set(
-    releases.flatMap((release) => release.models.map((model) => model.key))
+    releases.flatMap((release) =>
+      release.models.map((model) => modelIdentity(release.org, model.name))
+    )
   );
   const { results } = await db
     .prepare(
@@ -938,33 +984,39 @@ async function attachRelated(
     )
     .bind(JSON.stringify(families))
     .all<RelatedRow>();
-  const extra = (results ?? []).filter((row) => !onPage.has(row.key));
+  const extra = (results ?? []).filter(
+    (row) => !onPage.has(modelIdentity(row.org, row.name))
+  );
   if (extra.length === 0) return;
   const scores = await loadScores(
     db,
     extra.map((row) => row.key)
   );
-  const byFamily = new Map<string, RelatedRow[]>();
+  const byFamily = new Map<string, Map<string, RelatedRow[]>>();
   for (const row of extra) {
     const id = `${row.org}\n${row.family}`;
-    byFamily.set(id, [...(byFamily.get(id) ?? []), row]);
+    const byModel = byFamily.get(id) ?? new Map<string, RelatedRow[]>();
+    const identity = modelIdentity(row.org, row.name);
+    byModel.set(identity, [...(byModel.get(identity) ?? []), row]);
+    byFamily.set(id, byModel);
   }
   for (const release of releases) {
-    const pool = byFamily.get(`${release.org}\n${release.family}`) ?? [];
-    for (const model of release.models) {
-      const related = pool
-        .filter((row) => row.key !== model.key)
-        .slice(0, RELATED_LIMIT)
-        .map((row) => ({
-          key: row.key,
-          name: row.name,
-          org: row.org,
-          price_in_per_m: row.price_in_per_m,
-          price_out_per_m: row.price_out_per_m,
-          scores: scores.get(row.key) ?? [],
-        }));
-      if (related.length > 0) model.related = related;
-    }
+    const pool = byFamily.get(`${release.org}\n${release.family}`);
+    const related = [...(pool?.values() ?? [])]
+      .slice(0, RELATED_LIMIT)
+      .map((variants) => {
+        const rows = bareFirst(variants);
+        return {
+          key: rows[0].key,
+          name: modelName(rows),
+          org: rows[0].org,
+          price_in_per_m: stated(rows, "price_in_per_m"),
+          price_out_per_m: stated(rows, "price_out_per_m"),
+          scores: bestScores(rows.flatMap((r) => scores.get(r.key) ?? [])),
+        };
+      });
+    if (related.length === 0) continue;
+    for (const model of release.models) model.related = related;
   }
 }
 

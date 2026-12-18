@@ -8,7 +8,7 @@ import type {
   BenchmarkDefinition,
   BenchmarkSource,
 } from "../../worker/model-benchmarks/registry.js";
-import { labId } from "../../worker/model-releases/lines.js";
+import { labId, modelIdentity } from "../../worker/model-releases/lines.js";
 import { LAB_NAMES } from "../../worker/model-releases/logos.js";
 import { archiveDateOfSec, dayBoundsSec } from "./day-archive";
 import type { DbReader } from "./db";
@@ -67,29 +67,64 @@ export async function getModelDetail(
 ): Promise<ModelDetail | null> {
   const { results } = await db
     .prepare(
-      "SELECT org, family, released_at FROM model_releases WHERE key = ?"
+      "SELECT org, name, family, released_at FROM model_releases WHERE key = ?"
     )
     .bind(key)
-    .all<{ org: string; family: string; released_at: number }>();
+    .all<{ org: string; name: string; family: string; released_at: number }>();
   const head = results?.[0];
-  const date = head ? archiveDateOfSec(head.released_at) : null;
-  if (!head || !date) return null;
-  const { start, end } = dayBoundsSec(date);
-  // The release is the model's family from its organization on its day.
-  const criteria = { ...NO_CRITERIA, labs: [labId(head.org)] };
-  const rows = (
+  if (!head || !archiveDateOfSec(head.released_at)) return null;
+  const identity = modelIdentity(head.org, head.name);
+  const sameModel = (r: { org: string; name: string }) =>
+    modelIdentity(r.org, r.name) === identity;
+  const lab = labId(head.org);
+  const orgs = (
     (
       await db
-        .prepare(modelReleasesSql("all", criteria))
-        .bind(
-          start,
-          end,
-          ...criteriaBinds(criteria, [head.org]),
-          MODEL_RELEASES_ROW_LIMIT
-        )
-        .all<ModelReleaseRow>()
+        .prepare("SELECT DISTINCT org FROM model_releases")
+        .all<{ org: string }>()
     ).results ?? []
-  ).filter((r) => r.family === head.family);
+  )
+    .map((r) => r.org)
+    .filter((org) => labId(org) === lab);
+  // The model's other settings and spellings can be dated on other days.
+  const variants = (
+    (
+      await db
+        .prepare(
+          "SELECT org, name, released_at FROM model_releases WHERE org IN (SELECT value FROM json_each(?))"
+        )
+        .bind(JSON.stringify(orgs))
+        .all<{ org: string; name: string; released_at: number }>()
+    ).results ?? []
+  ).filter(sameModel);
+  const days = new Set(
+    variants.flatMap((r) => archiveDateOfSec(r.released_at) ?? [])
+  );
+  // The release is the model's family from its organization on its day, plus
+  // the rows of the same model on the other days.
+  const criteria = { ...NO_CRITERIA, labs: [lab] };
+  const headDay = archiveDateOfSec(head.released_at);
+  const rows: ModelReleaseRow[] = [];
+  for (const day of days) {
+    const { start, end } = dayBoundsSec(day);
+    const found = await db
+      .prepare(modelReleasesSql("all", criteria))
+      .bind(
+        start,
+        end,
+        ...criteriaBinds(criteria, orgs),
+        MODEL_RELEASES_ROW_LIMIT
+      )
+      .all<ModelReleaseRow>();
+    rows.push(
+      ...(found.results ?? []).filter(
+        (r) => sameModel(r) || (day === headDay && r.family === head.family)
+      )
+    );
+  }
+  rows.sort(
+    (a, b) => b.released_at - a.released_at || a.key.localeCompare(b.key)
+  );
   const times = rows.map((r) => r.released_at);
   const [candidates, scores] = await Promise.all([
     storiesBetween(db, rows, Math.min(...times), Math.max(...times)),
@@ -98,10 +133,13 @@ export async function getModelDetail(
       rows.map((r) => r.key)
     ),
   ]);
+  // A key folded into another row's entry resolves to that entry.
+  const isModel = (org: string, m: ModelReleaseModel) =>
+    m.key === key || modelIdentity(org, m.name) === identity;
   const release = groupModelReleases(rows, lang, candidates, scores).find((r) =>
-    r.models.some((m) => m.key === key)
+    r.models.some((m) => isModel(r.org, m))
   );
-  const model = release?.models.find((m) => m.key === key);
+  const model = release?.models.find((m) => isModel(release.org, m));
   if (!release || !model) return null;
   return {
     ...benchmarkCatalog(),
@@ -132,13 +170,19 @@ async function modelPeers(
     limit: LEADERBOARD_MAX,
   });
   if (!board || board.source !== score.source) return null;
+  // The board ranks each stored row; the model stands once, at its best.
+  const identity = modelIdentity(release.org, model.name);
+  const isSelf = (e: (typeof board.entries)[number]) =>
+    modelIdentity(e.model.org, e.model.name) === identity;
+  const own = board.entries.find(isSelf);
   const entries: ModelPeer[] = board.entries
-    .filter((e, i) => i < MODEL_PEERS_SHOWN || e.model.key === model.key)
+    .filter((e, i) => e === own || (i < MODEL_PEERS_SHOWN && !isSelf(e)))
     .map((e) => ({
       rank: e.rank,
-      model: e.model,
+      model:
+        e === own ? { ...e.model, key: model.key, name: model.name } : e.model,
       value: e.value,
-      self: e.model.key === model.key,
+      self: e === own,
     }));
   if (!entries.some((e) => e.self)) {
     const lab = labId(release.org);
