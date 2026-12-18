@@ -295,11 +295,12 @@ export function anyRouterReleaseFacts(
     return null;
   const facts = openRouterReleaseFacts(entry);
   if (!facts) return null;
-  if (facts.key.startsWith("hf:")) return facts;
   const id = str(entry.id);
   return {
     ...facts,
-    key: `anyrouter:${id}`,
+    key: facts.key.startsWith("hf:") ? facts.key : `anyrouter:${id}`,
+    // The entry came from AnyRouter's catalog, so its link is AnyRouter's
+    // even when the model is also on Hugging Face.
     apiUrl: `https://anyrouter.dev/models/${id}`,
   };
 }

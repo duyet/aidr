@@ -143,6 +143,19 @@ describe("catalog facts", () => {
     expect(anyRouterReleaseFacts(entry)?.name).toBe("GPT-6.3 Astra");
   });
 
+  it("links an AnyRouter entry to AnyRouter even when its Hugging Face repo is known", () => {
+    const hf = {
+      ...entry,
+      id: "Qwen/Qwen4-35B-A3B",
+      name: "Qwen: Qwen4-35B-A3B",
+      hugging_face_id: "Qwen/Qwen4-35B-A3B",
+    };
+    expect(anyRouterReleaseFacts(hf)?.key).toBe("hf:qwen/qwen4-35b-a3b");
+    expect(anyRouterReleaseFacts(hf)?.apiUrl).toBe(
+      "https://anyrouter.dev/models/Qwen/Qwen4-35B-A3B"
+    );
+  });
+
   it.each([
     ["minimax/minimax-latest", true],
     ["openai/codex-mini-latest", undefined],
