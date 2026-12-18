@@ -384,7 +384,7 @@ describe("homepage Link header", () => {
       new Response("ok")
     );
     expect(res.headers.get("Link")).toContain("api-catalog");
-    expect(res.headers.get("Cache-Control")).toContain("s-maxage=300");
+    expect(res.headers.get("Cache-Control")).toContain("s-maxage=21600");
   });
 
   it("leaves an upstream Cache-Control alone", () => {

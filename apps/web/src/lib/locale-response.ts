@@ -22,9 +22,9 @@ import { isServerFnRequest } from "./server-fn-request";
 import type { Lang } from "./types";
 
 export const SSR_LOCALIZED_CACHE_CONTROL =
-  "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
+  "public, max-age=60, s-maxage=21600, stale-while-revalidate=3600";
 export const SSR_NEUTRAL_CACHE_CONTROL =
-  "public, max-age=300, s-maxage=600, stale-while-revalidate=3600";
+  "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400";
 export const LOCALE_PRIVATE_CACHE_CONTROL = "private, no-store";
 export const LOCALE_VARY = "Cookie, Accept-Language";
 const LOCALE_REDIRECT_STATUS = 307;

@@ -23,7 +23,7 @@ describe("withEditionEdgePolicy", () => {
     const out = withEditionEdgePolicy(feed(), purged);
     expect(out.headers.get("cache-tag")).toBe("edition");
     expect(out.headers.get("cloudflare-cdn-cache-control")).toBe(
-      "max-age=900, stale-while-revalidate=300"
+      "max-age=21600, stale-while-revalidate=3600"
     );
     expect(out.headers.get("cache-control")).toBe(FEED);
   });

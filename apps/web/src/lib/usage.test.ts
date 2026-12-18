@@ -347,6 +347,54 @@ describe("recordRequestUsage", () => {
       expect(blobs).not.toContain("n");
     });
 
+    it("keeps a release-app open that starts on a screen outside the request list", () => {
+      const USAGE = { writeDataPoint: vi.fn() };
+      recordRequestUsage(
+        { USAGE },
+        new Request("https://aidr.today/api/models", {
+          headers: { "X-AIDR-Client": "ios/0.1.48+628", "X-AIDR-Seen": "n" },
+        }),
+        new Response("{}")
+      );
+      recordRequestUsage(
+        { USAGE },
+        new Request("https://aidr.today/api/paper-thumb/2612.11463", {
+          headers: { "X-AIDR-Client": "ios/0.1.48+628", "X-AIDR-Seen": "d" },
+        }),
+        new Response(null, { status: 304 })
+      );
+      expect(USAGE.writeDataPoint.mock.calls.map((call) => call[0].blobs)).toEqual([
+        ["api", "/api/models", "", "ios-app", "0.1.48+628", "n"],
+        ["api", "/api/paper-thumb/:id", "", "ios-app", "0.1.48+628", "d"],
+      ]);
+    });
+
+    it("ignores that screen when it is not the day's first open", () => {
+      const USAGE = { writeDataPoint: vi.fn() };
+      recordRequestUsage(
+        { USAGE },
+        new Request("https://aidr.today/api/models", {
+          headers: { "X-AIDR-Client": "ios/0.1.48+628" },
+        }),
+        new Response("{}")
+      );
+      recordRequestUsage(
+        { USAGE },
+        new Request("https://aidr.today/api/models", {
+          headers: { "X-AIDR-Client": "ios/0.1.0+1", "X-AIDR-Seen": "n" },
+        }),
+        new Response("{}")
+      );
+      recordRequestUsage(
+        { USAGE },
+        new Request("https://aidr.today/api/not-a-screen", {
+          headers: { "X-AIDR-Client": "ios/0.1.48+628", "X-AIDR-Seen": "n" },
+        }),
+        new Response("{}")
+      );
+      expect(USAGE.writeDataPoint).not.toHaveBeenCalled();
+    });
+
     it("drops a spoofed value even from the iOS app", () => {
       expect(
         record({ "X-AIDR-Client": "ios/0.1.0", "X-AIDR-Seen": "yes please" })[5]

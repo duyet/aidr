@@ -10,7 +10,7 @@ import { RSS_ALIAS_PATH, RSS_FEED_PATH } from "./site";
 
 export const EDITION_TAG = "edition";
 
-const EDITION_EDGE_SWR_S = 300;
+const EDITION_EDGE_SWR_S = 3600;
 
 const EDITION_DOCUMENT_PATHS: ReadonlySet<string> = new Set([
   "/",

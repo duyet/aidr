@@ -231,7 +231,7 @@ describe("Worker locale redirects", () => {
       );
       expect(second.status).toBe(200);
       expect(second.headers.get("Location")).toBeNull();
-      expect(second.headers.get("Cache-Control")).toContain("s-maxage=600");
+      expect(second.headers.get("Cache-Control")).toContain("s-maxage=86400");
       expect(second.headers.get("Vary")).toBe("Cookie, Accept-Language");
     }
   });
@@ -340,7 +340,7 @@ describe("Worker locale redirects", () => {
       expect(response.headers.get("Location")).toBeNull();
       expect(response.headers.get("Content-Language")).toBe("en");
       expect(response.headers.get("Vary")).toBe("Cookie, Accept-Language");
-      expect(response.headers.get("Cache-Control")).toContain("s-maxage=600");
+      expect(response.headers.get("Cache-Control")).toContain("s-maxage=86400");
     }
   });
 
@@ -428,7 +428,7 @@ describe("Worker locale redirects", () => {
     );
     expect(explicit.status).toBe(200);
     expect(explicit.headers.get("Content-Language")).toBe("en");
-    expect(explicit.headers.get("Cache-Control")).toContain("s-maxage=300");
+    expect(explicit.headers.get("Cache-Control")).toContain("s-maxage=21600");
     expect(explicit.headers.get("X-Robots-Tag")).toBe("index, follow");
 
     const submit = await fetchLocale(
@@ -437,7 +437,7 @@ describe("Worker locale redirects", () => {
     expect(submit.status).toBe(200);
     expect(submit.headers.get("Content-Language")).toBe("en");
     expect(submit.headers.get("Cache-Control")).toBe(
-      "public, max-age=60, s-maxage=300, stale-while-revalidate=600"
+      "public, max-age=60, s-maxage=21600, stale-while-revalidate=3600"
     );
     expect(submit.headers.get("Vary")).toBeNull();
     const bareSubmit = await fetchLocale(
@@ -445,8 +445,13 @@ describe("Worker locale redirects", () => {
         headers: { cookie: "news_lang=vi" },
       })
     );
-    expect(bareSubmit.headers.get("Cache-Control")).toBe("private, no-store");
-    expect(bareSubmit.headers.get("Vary")).toBe("Cookie, Accept-Language");
+    expect(bareSubmit.status).toBe(307);
+    expect(bareSubmit.headers.get("Location")).toBe(
+      "https://aidr.today/contribute/new?lang=vi"
+    );
+    expect(bareSubmit.headers.get("Cache-Control")).toBe(
+      "private, max-age=604800"
+    );
 
     for (const path of ["/", "/0544ce90"]) {
       const bare = await fetchLocale(
@@ -454,12 +459,13 @@ describe("Worker locale redirects", () => {
           headers: { "accept-language": "en-US,en;q=0.9" },
         })
       );
-      expect(bare.status).toBe(200);
-      expect(bare.headers.get("X-Robots-Tag")).toBe("index, follow");
-      expect(bare.headers.get("Cache-Control")).toBe("private, no-store");
-      expect(bare.headers.get("Vary")?.toLowerCase()).toBe(
-        "cookie, accept-language, accept"
+      expect(bare.status).toBe(307);
+      expect(bare.headers.get("Location")).toBe(
+        `https://aidr.today${path === "/" ? "/" : path}?lang=en`
       );
+      expect(bare.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+      expect(bare.headers.get("Cache-Control")).toContain("s-maxage=604800");
+      expect(bare.headers.get("Vary")).toBe("Accept-Language");
     }
 
     const privateRoute = await fetchLocale(
@@ -473,7 +479,7 @@ describe("Worker locale redirects", () => {
       new Request("https://aidr.today/about")
     );
     expect(neutralWithoutSelectionHeaders.headers.get("Cache-Control")).toBe(
-      "public, max-age=300, s-maxage=600, stale-while-revalidate=3600"
+      "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400"
     );
     expect(neutralWithoutSelectionHeaders.headers.get("Vary")).toBe(
       "Cookie, Accept-Language"

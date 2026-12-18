@@ -42,14 +42,24 @@ describe("usageHistoryFromRollup", () => {
         asOf: "2026-12-18T08:00:00Z",
       }
     );
-    rollup.usageActive.push({
-      day: "2026-11-12",
-      dau: 12,
-      mau: 4,
-      installs: 2,
-      account: "old",
-      asOf: "2026-12-18T09:20:00Z",
-    });
+    rollup.usageActive.push(
+      {
+        day: "2026-11-12",
+        dau: 12,
+        mau: 4,
+        installs: 2,
+        account: "old",
+        asOf: "2026-12-18T09:20:00Z",
+      },
+      {
+        day: "2026-12-17",
+        dau: 3,
+        mau: 3,
+        installs: 1,
+        account: "new",
+        asOf: "2026-12-18T09:20:00Z",
+      }
+    );
 
     const history = usageHistoryFromRollup(rollup);
 
@@ -58,13 +68,26 @@ describe("usageHistoryFromRollup", () => {
       { date: "2026-11-12", count: 5321 },
       { date: "2026-12-17", count: 40 },
     ]);
-    expect(history.byClient.map((row) => row.name)).toEqual([
-      "Bot",
-      "Browser",
-      "iPhone app",
+    expect(history.byClient).toEqual([
+      { name: "Bot", count: 3212, recent: 0 },
+      { name: "Browser", count: 2109, recent: 0 },
+      { name: "iPhone app", count: 40, recent: 40 },
     ]);
-    expect(history.readersPerDay).toEqual([{ date: "2026-11-12", count: 12 }]);
-    expect(history.installsPerDay).toEqual([{ date: "2026-11-12", count: 2 }]);
+    expect(history.humans).toEqual({
+      devices: 3,
+      day: "2026-12-17",
+      opened: 3,
+      month: "2026-12",
+      openedMonth: 3,
+    });
+    expect(history.readersPerDay).toEqual([
+      { date: "2026-11-12", count: 12 },
+      { date: "2026-12-17", count: 3 },
+    ]);
+    expect(history.installsPerDay).toEqual([
+      { date: "2026-11-12", count: 2 },
+      { date: "2026-12-17", count: 1 },
+    ]);
     expect(history.from).toBe("2026-11-12");
     expect(history.to).toBe("2026-12-17");
   });

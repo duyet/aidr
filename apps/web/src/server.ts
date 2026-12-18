@@ -37,6 +37,7 @@ import {
   cachedLocaleResponse,
   cachedSsrResponse,
 } from "./lib/edge-cache";
+import { edgeLangRedirect } from "./lib/edge-lang-redirect";
 import { STORY_SSR_PATH } from "./lib/edge-cache-routes";
 import {
   isEditionDocumentPath,
@@ -299,6 +300,8 @@ const worker = {
     const publicFile = await handlePublicAsset(request, env);
     if (publicFile) return publicFile;
     const path = new URL(request.url).pathname;
+    const langRedirect = edgeLangRedirect(request);
+    if (langRedirect) return langRedirect;
     const direct = await serveMarkdown(request, path, env);
     if (direct) return direct;
     const storyAlias = storyMarkdownAliasPath(path);

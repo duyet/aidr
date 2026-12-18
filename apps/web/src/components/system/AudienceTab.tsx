@@ -8,7 +8,7 @@ import type {
 import { formatTokens } from "../../lib/format";
 import { timeAgo } from "../../lib/lang";
 import type { Lang } from "../../lib/types";
-import type { UsageHistory } from "../../lib/usage-history";
+import type { ClientUsageRow, UsageHistory } from "../../lib/usage-history";
 import { useSystemData } from "../../lib/use-system-stats";
 import { BarList } from "./BarList";
 import { CardData, CardSkeleton } from "./CardData";
@@ -289,6 +289,53 @@ function TrafficCards({ ga4 }: { ga4: Ga4AudienceView }) {
   );
 }
 
+function formatCount(value: number): string {
+  return value.toLocaleString("en-US");
+}
+
+function shareOf(count: number, total: number): string {
+  if (total <= 0) return "0%";
+  return `${((100 * count) / total).toFixed(1)}%`;
+}
+
+function humanNote(usage: UsageHistory): string {
+  const { humans } = usage;
+  if (!humans.day) return "No release-app opens in the archive yet.";
+  return `${formatCount(humans.devices)} release-app devices have opened AI;DR at least once. ${formatCount(humans.opened)} opened on ${humans.day}. ${formatCount(humans.openedMonth)} opened in ${humans.month}. A dev build is in the request table and not in this count.`;
+}
+
+function ClientTable({ rows }: { rows: ClientUsageRow[] }) {
+  const total = rows.reduce((sum, row) => sum + row.count, 0);
+  return (
+    <table className="w-full text-xs">
+      <thead>
+        <tr className="text-left text-muted-foreground">
+          <th className="py-1 font-medium">Client</th>
+          <th className="py-1 text-right font-medium">Requests</th>
+          <th className="py-1 text-right font-medium">Share</th>
+          <th className="py-1 text-right font-medium">Last 14 days</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.name} className="border-t border-border">
+            <td className="py-1.5">{row.name}</td>
+            <td className="py-1.5 text-right tabular-nums">
+              {formatCount(row.count)}
+            </td>
+            <td className="py-1.5 text-right tabular-nums">
+              {shareOf(row.count, total)}
+            </td>
+            <td className="py-1.5 text-right tabular-nums">
+              {formatCount(row.recent)}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 function usageNote(usage: UsageHistory): string {
   if (usage.status === "unconfigured")
     return "The Basin archive is not configured.";
@@ -321,9 +368,18 @@ function UsageCards({ usage }: { usage: UsageHistory }) {
       </ChartCard>
       <ChartCard
         title="Requests by client"
-        subtitle="Whole archive, settled days"
+        subtitle="Settled days from the Basin rollup. Requests are not people."
       >
-        <BarList data={usage.byClient} emptyLabel={usageNote(usage)} />
+        {usage.byClient.length > 0 ? (
+          <>
+            <ClientTable rows={usage.byClient} />
+            <p className="mt-3 text-xs text-muted-foreground">
+              {humanNote(usage)}
+            </p>
+          </>
+        ) : (
+          <p className="text-xs text-muted-foreground">{usageNote(usage)}</p>
+        )}
       </ChartCard>
       <ChartCard
         title="iPhone readers per day"
