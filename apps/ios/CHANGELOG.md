@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.56](https://github.com/duyet/aidr/compare/ios-v0.1.55...ios-v0.1.56) (2026-12-18)
+
+
+### ✨ Features
+
+* **ios:** give each lab its own banner and land the latest model notes ([a559f01](https://github.com/duyet/aidr/commit/a559f018edeb678d5461f197f1ccfbff1c2c0164))
+
 ## [0.1.55](https://github.com/duyet/aidr/compare/ios-v0.1.54...ios-v0.1.55) (2026-12-18)
 
 
