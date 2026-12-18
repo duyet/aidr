@@ -242,6 +242,50 @@
       "vi": "/media/changelog/ios/v0.1.28/calendar-vi.webp"
     }
   ],
+  "ios@0.1.49": [
+    {
+      "name": "today",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.49/today-en.webp",
+      "vi": "/media/changelog/ios/v0.1.49/today-vi.webp"
+    },
+    {
+      "name": "brief",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.49/brief-en.webp",
+      "vi": "/media/changelog/ios/v0.1.49/brief-vi.webp"
+    },
+    {
+      "name": "story",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.49/story-en.webp",
+      "vi": "/media/changelog/ios/v0.1.49/story-vi.webp"
+    },
+    {
+      "name": "share",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.49/share-en.webp",
+      "vi": "/media/changelog/ios/v0.1.49/share-vi.webp"
+    },
+    {
+      "name": "customize",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.49/customize-en.webp",
+      "vi": "/media/changelog/ios/v0.1.49/customize-vi.webp"
+    },
+    {
+      "name": "calendar",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.49/calendar-en.webp",
+      "vi": "/media/changelog/ios/v0.1.49/calendar-vi.webp"
+    }
+  ],
   "ios@0.1.8": [
     {
       "name": "today",
@@ -401,6 +445,22 @@
       "height": 844,
       "en": "/media/changelog/website/v0.1.26/home-phone-en.webp",
       "vi": "/media/changelog/website/v0.1.26/home-phone-vi.webp"
+    }
+  ],
+  "website@0.1.27": [
+    {
+      "name": "home-desktop",
+      "width": 1200,
+      "height": 750,
+      "en": "/media/changelog/website/v0.1.27/home-desktop-en.webp",
+      "vi": "/media/changelog/website/v0.1.27/home-desktop-vi.webp"
+    },
+    {
+      "name": "home-phone",
+      "width": 390,
+      "height": 844,
+      "en": "/media/changelog/website/v0.1.27/home-phone-en.webp",
+      "vi": "/media/changelog/website/v0.1.27/home-phone-vi.webp"
     }
   ]
 }
