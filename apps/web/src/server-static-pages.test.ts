@@ -78,11 +78,15 @@ describe("static story pages", () => {
     expect(about.headers.has("x-aidr-story-render")).toBe(false);
   });
 
-  it("renders a bare story, which takes its language from the cookie", async () => {
+  it("sends a bare story with a language cookie to the shared language URL", async () => {
     const render = vi.mocked(handler.fetch);
     render.mockClear();
-    await get("/abcdef12", { cookie: "news_lang=en" });
-    expect(render).toHaveBeenCalled();
+    const response = await get("/abcdef12", { cookie: "news_lang=en" });
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "https://aidr.today/abcdef12?lang=en"
+    );
+    expect(render).not.toHaveBeenCalled();
   });
 
   it("sends a static path with no file yet to its own language, whatever the cookie", async () => {

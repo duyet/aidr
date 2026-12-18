@@ -300,8 +300,6 @@ const worker = {
     const publicFile = await handlePublicAsset(request, env);
     if (publicFile) return publicFile;
     const path = new URL(request.url).pathname;
-    const langRedirect = edgeLangRedirect(request);
-    if (langRedirect) return langRedirect;
     const direct = await serveMarkdown(request, path, env);
     if (direct) return direct;
     const storyAlias = storyMarkdownAliasPath(path);
@@ -575,6 +573,9 @@ const worker = {
         headers: { "Cache-Control": "no-store", "Content-Type": "text/plain" },
       });
     }
+
+    const langRedirect = edgeLangRedirect(request);
+    if (langRedirect) return langRedirect;
 
     const renderSsr = async (target: Request) => {
       const response = withSsrLocaleResponse(

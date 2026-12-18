@@ -18,12 +18,12 @@ describe("edgeLangRedirect", () => {
 
   it("keeps a language-cookie redirect in the browser only", () => {
     const response = edgeLangRedirect(
-      new Request("https://aidr.today/api/feed", {
+      new Request("https://aidr.today/", {
         headers: { Cookie: "news_lang=vi" },
       })
     );
     expect(response?.headers.get("Location")).toBe(
-      "https://aidr.today/api/feed?lang=vi"
+      "https://aidr.today/?lang=vi"
     );
     expect(response?.headers.get("Cache-Control")).toBe(
       "private, max-age=604800"
@@ -34,6 +34,15 @@ describe("edgeLangRedirect", () => {
   it("leaves a canonical language URL alone", () => {
     expect(
       edgeLangRedirect(new Request("https://aidr.today/?lang=en"))
+    ).toBeNull();
+  });
+
+  it("leaves an API or feed body where the client asked for it", () => {
+    expect(
+      edgeLangRedirect(new Request("https://aidr.today/api/public"))
+    ).toBeNull();
+    expect(
+      edgeLangRedirect(new Request("https://aidr.today/feed.xml"))
     ).toBeNull();
   });
 

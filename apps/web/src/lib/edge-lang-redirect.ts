@@ -1,10 +1,6 @@
 import { ARCHIVE_SSR_PATH, MODEL_SSR_PATH } from "./edge-cache-routes";
 import { resolveLocale } from "./lang";
-import {
-  isLocaleAwareApiPath,
-  isLocalizedSsrPath,
-  isPrivateSsrPath,
-} from "./locale-routing";
+import { isLocalizedSsrPath, isPrivateSsrPath } from "./locale-routing";
 import {
   hasCanonicalLocaleQuery,
   hasLocaleQuery,
@@ -13,7 +9,6 @@ import {
 } from "./locale-url";
 import { NOINDEX_NOFOLLOW_ROBOTS } from "./route-indexability";
 import { isServerFnRequest } from "./server-fn-request";
-import { RSS_ALIAS_PATH, RSS_FEED_PATH } from "./site";
 import { legacyStoryRedirectPath } from "./slug";
 
 const REDIRECT_STATUS = 307;
@@ -25,10 +20,7 @@ function pinsLanguage(pathname: string): boolean {
   return (
     isLocalizedSsrPath(pathname) ||
     ARCHIVE_SSR_PATH.test(pathname) ||
-    MODEL_SSR_PATH.test(pathname) ||
-    isLocaleAwareApiPath(pathname) ||
-    pathname === RSS_FEED_PATH ||
-    pathname === RSS_ALIAS_PATH
+    MODEL_SSR_PATH.test(pathname)
   );
 }
 

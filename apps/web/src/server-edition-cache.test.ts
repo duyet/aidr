@@ -62,26 +62,15 @@ describe("edition routes at the edge", () => {
     expect(response.headers.has("cloudflare-cdn-cache-control")).toBe(false);
   });
 
-  it("keeps a language-cookie feed redirect private and untagged", async () => {
+  it("leaves a cookie-language feed private and untagged", async () => {
     const db = contentVersionDb();
     await markEdgePurged(db, 1);
     respondWith("private, no-store");
-    const response = await server.fetch(
-      new Request("https://aidr.today/api/feed", {
-        headers: { Accept: "application/json", Cookie: "news_lang=vi" },
-      }),
-      { DB: db } as Env
-    );
-    expect(response.status).toBe(307);
-    expect(response.headers.get("Location")).toBe(
-      "https://aidr.today/api/feed?lang=vi"
-    );
-    expect(response.headers.get("cache-control")).toBe(
-      "private, max-age=604800"
-    );
+    const response = await get("/api/feed", db);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(response.headers.has("cache-tag")).toBe(false);
     expect(response.headers.has("cloudflare-cdn-cache-control")).toBe(false);
-    expect(handler.fetch).not.toHaveBeenCalled();
   });
 
   it("does not touch a route outside the edition", async () => {
