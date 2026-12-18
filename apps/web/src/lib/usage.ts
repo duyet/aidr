@@ -109,6 +109,18 @@ const API_ROUTES = new Set([
   "/api/thumb/:id",
   "/api/calendar",
 ]);
+/** Screens the iPhone app can open before the feed. A release build sends its
+ *  once-a-day mark on whichever call goes first, so these count that person
+ *  without recording the later requests. */
+const IOS_OPEN_ROUTES = new Set([
+  "/api/models",
+  "/api/models/pareto",
+  "/api/papers",
+  "/api/me/prefs",
+  "/api/report",
+  "/api/contribute",
+  "/api/tag-logos",
+]);
 const MARKDOWN_ROUTES = new Set([
   "/api/story/:id.md",
   "/:id.md",
@@ -134,6 +146,12 @@ export function classifyRequest(
   if (MARKDOWN_ROUTES.has(route)) return { surface: "markdown", route };
   if (API_ROUTES.has(route)) return { surface: "api", route };
   return null;
+}
+
+function iosOpenRoute(pathname: string): string | null {
+  if (pathname.startsWith("/api/paper-thumb/")) return "/api/paper-thumb/:id";
+  const route = templateRoute(pathname);
+  return IOS_OPEN_ROUTES.has(route) ? route : null;
 }
 
 export function recordUsage(
@@ -163,23 +181,30 @@ export function recordRequestUsage(
 ): void {
   if (!env?.USAGE) return;
   const pathname = new URL(request.url).pathname;
+  const identity = classifyClient(request.headers);
+  const seen =
+    identity.client === "ios-app"
+      ? parseSeenHeader(request.headers.get(SEEN_HEADER))
+      : "";
   const negotiated = response.headers
     .get("Content-Type")
     ?.startsWith("text/markdown");
+  const opened =
+    seen !== "" && (response.ok || response.status === 304)
+      ? iosOpenRoute(pathname)
+      : null;
   const hit =
     classifyRequest(pathname) ??
     (negotiated && negotiableMarkdownPath(pathname)
       ? { surface: "markdown" as const, route: templateRoute(pathname) }
-      : null);
+      : opened
+        ? { surface: "api" as const, route: opened }
+        : null);
   if (!hit) return;
-  const identity = classifyClient(request.headers);
   recordUsage(env, {
     ...hit,
     status: response.status,
     ...identity,
-    seen:
-      identity.client === "ios-app"
-        ? parseSeenHeader(request.headers.get(SEEN_HEADER))
-        : "",
+    seen,
   });
 }

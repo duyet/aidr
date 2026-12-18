@@ -39,6 +39,7 @@ const NON_HTML_FILES = new Set([
   "src/lib/changelog/feed-path.ts",
   "src/lib/clerk-proxy-config.ts",
   "src/lib/day-og-render.ts",
+  "src/lib/edge-lang-redirect.ts",
   "src/lib/feed-freshness.ts",
   "src/lib/lang.ts",
   "src/lib/llms-txt.ts",

@@ -218,12 +218,28 @@ function toStored(response: Response, fresh: number): Response {
   return stored;
 }
 
+function raiseSharedMaxAge(headers: Headers, fresh: number): void {
+  if (fresh <= 0) return;
+  const control = headers.get("cache-control") ?? "";
+  if (/\b(private|no-store|no-cache)\b/i.test(control)) return;
+  const match = /\bs-maxage=(\d+)/i.exec(control);
+  const current = match ? Number(match[1]) : 0;
+  if (fresh <= current) return;
+  headers.set(
+    "cache-control",
+    match
+      ? control.replace(/\bs-maxage=\d+/i, `s-maxage=${fresh}`)
+      : `${control}${control ? ", " : ""}s-maxage=${fresh}`
+  );
+}
+
 function toClient(hit: Response, state: CacheState): Response {
   const out = stamp(hit, state);
   out.headers.set(
     "cache-control",
     out.headers.get(CLIENT_CC) ?? "private, no-store"
   );
+  raiseSharedMaxAge(out.headers, Number(out.headers.get(FRESH) ?? 0));
   const vary = out.headers.get(CLIENT_VARY);
   if (vary) out.headers.set("vary", vary);
   for (const h of [CLIENT_CC, CLIENT_VARY, STORED_AT, FRESH, STALE_FOR]) {
@@ -379,7 +395,9 @@ async function serveThroughCache(
   const fresh = freshFor(rendered);
   if (fresh <= 0) return rendered.response;
   await settle(store(rendered, fresh));
-  return stamp(rendered.response, "MISS");
+  const missed = stamp(rendered.response, "MISS");
+  raiseSharedMaxAge(missed.headers, fresh);
+  return missed;
 }
 
 export async function cachedSsrResponse(

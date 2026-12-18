@@ -12,7 +12,7 @@ import { localeCacheControl } from "../../lib/locale-url";
 import { getTrendingPosts } from "../../lib/trending-posts";
 
 const FEED_CACHE_CONTROL =
-  "public, max-age=60, s-maxage=120, stale-while-revalidate=300";
+  "public, max-age=60, s-maxage=21600, stale-while-revalidate=3600";
 
 export const Route = createFileRoute("/api/feed")({
   server: {

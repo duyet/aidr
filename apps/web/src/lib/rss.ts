@@ -23,7 +23,7 @@ import type { FeedItem, FeedResponse, Lang } from "./types";
 
 export const RSS_CONTENT_TYPE = "application/rss+xml; charset=utf-8";
 export const RSS_CACHE_CONTROL =
-  "public, max-age=300, s-maxage=600, stale-while-revalidate=1800";
+  "public, max-age=300, s-maxage=21600, stale-while-revalidate=3600";
 export const ATOM_NAMESPACE = "http://www.w3.org/2005/Atom";
 export const MEDIA_NAMESPACE = "http://search.yahoo.com/mrss/";
 
