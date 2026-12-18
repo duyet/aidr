@@ -86,7 +86,7 @@ targets:
     info:
       path: AIDRShare/Info.plist
       properties:
-        CFBundleDisplayName: "AI;DR Suggestion"
+        CFBundleDisplayName: "Contribute to AI;DR"
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: en
@@ -94,7 +94,10 @@ targets:
         NSExtension:
           NSExtensionAttributes:
             NSExtensionActivationRule:
+              # Safari shares a page as a URL plus text; other apps share a
+              # bare URL or only text. Each key is its own accepted kind.
               NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsWebPageWithMaxCount: 1
               NSExtensionActivationSupportsText: true
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: AIDRShare.ShareViewController

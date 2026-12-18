@@ -34,21 +34,25 @@ final class ShareViewController: UIViewController {
   }
 
   private func deliver() async {
-    guard let link = await offer() else {
+    guard let shared = await offer() else {
       show("Not a link.")
       return
     }
     // No App Group: this id lives in the extension's defaults, not the app's.
     let result = await ContributeClient.live.send(
-      url: link, anonymousID: AnonymousInstallID.current(), token: nil)
+      url: shared.url, title: shared.title, anonymousID: AnonymousInstallID.current(), token: nil,
+      origin: "ios.share")
     show(line(for: result))
   }
 
-  private func offer() async -> URL? {
-    let providers =
-      extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem }.flatMap { $0.attachments ?? [] } ?? []
+  /// The link plus the title the sharing app already knows (Safari sends the
+  /// page title). The server crawls the page when the title is missing.
+  private func offer() async -> (url: URL, title: String?)? {
+    let items = extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem } ?? []
+    let providers = items.flatMap { $0.attachments ?? [] }
     var urls: [String] = []
     var texts: [String] = []
+    var titles: [String] = items.compactMap { $0.attributedTitle?.string }
     for provider in providers {
       if let value = await load(provider, conformingTo: .url) { urls.append(value) }
     }
@@ -57,9 +61,15 @@ final class ShareViewController: UIViewController {
         texts.append(value)
       } else if let value = await load(provider, conformingTo: .text) {
         texts.append(value)
+      } else if let value = await load(provider, conformingTo: .title) {
+        titles.append(value)
       }
     }
-    return ContributeLink.choose(urls: urls, texts: texts)
+    guard let url = ContributeLink.choose(urls: urls, texts: texts) else { return nil }
+    let title = titles
+      .map { $0.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines) }
+      .first { !$0.isEmpty }
+    return (url, title)
   }
 
   private func load(_ provider: NSItemProvider, conformingTo parent: UTType) async -> String? {

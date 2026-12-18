@@ -30,10 +30,21 @@ public struct ContributeClient: Sendable {
 
   public static let live = ContributeClient(api: APIClient(offline: DebugHooks.offline(), seen: nil))
 
-  public func request(url: URL, anonymousID: String, token: String?) -> URLRequest? {
+  public func request(
+    url: URL, title: String? = nil, anonymousID: String, token: String?, origin: String = "ios.app"
+  ) -> URLRequest? {
+    var body = [
+      "anonymous_id": anonymousID.lowercased(),
+      "origin": origin,
+      "url": url.absoluteString,
+    ]
+    // The server crawls the page when this is empty, so only send a real one.
+    if let title = title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty {
+      body["title"] = String(title.prefix(160))
+    }
     guard UUID(uuidString: anonymousID) != nil,
       let data = try? JSONSerialization.data(
-        withJSONObject: ["anonymous_id": anonymousID.lowercased(), "url": url.absoluteString],
+        withJSONObject: body,
         options: [.sortedKeys]
       )
     else { return nil }
@@ -48,12 +59,17 @@ public struct ContributeClient: Sendable {
     return request
   }
 
-  public func send(url: URL, anonymousID: String, token: String?) async -> ContributionResult {
+  public func send(
+    url: URL, title: String? = nil, anonymousID: String, token: String?, origin: String = "ios.app"
+  ) async -> ContributionResult {
     #if DEBUG
     // UI tests pass this so the sheet can show a sent confirmation without the live API.
     if ProcessInfo.processInfo.arguments.contains("-aidr.contribute.stub") { return .sent }
     #endif
-    guard let request = request(url: url, anonymousID: anonymousID, token: token) else {
+    guard
+      let request = request(
+        url: url, title: title, anonymousID: anonymousID, token: token, origin: origin)
+    else {
       return .rejected("invalid_url")
     }
     if api.offline { return .failed }
