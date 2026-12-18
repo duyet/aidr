@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.55](https://github.com/duyet/aidr/compare/ios-v0.1.54...ios-v0.1.55) (2026-12-18)
+
+
+### ✨ Features
+
+* **models:** keep the listing description, reasoning level, and release pictures ([21b4ef1](https://github.com/duyet/aidr/commit/21b4ef10732ab4b5743eb0a6e45e13144bcd7ca8))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** the PDF stream's task delivers to its pull ([c1f1de3](https://github.com/duyet/aidr/commit/c1f1de387880c6bf689d902da12a84ba0122e3ca))
+
 ## [0.1.54](https://github.com/duyet/aidr/compare/ios-v0.1.53...ios-v0.1.54) (2026-12-18)
 
 
