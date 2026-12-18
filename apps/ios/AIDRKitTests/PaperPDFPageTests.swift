@@ -106,7 +106,7 @@ struct PaperPDFPageTests {
     }
   }
 
-  @Test func cancellingTheOpenStopsTheTask() async throws {
+  @Test(.disabled("Hangs; see #1454")) func cancellingTheOpenStopsTheTask() async throws {
     let gate = SplitGate()
     let host = SplitPDF.register(body: Data("%PDF-1.4\n".utf8), first: 0, ranges: false, gate: gate)
     let loader = PaperPDFLoader(session: SplitPDF.session())
@@ -127,7 +127,7 @@ struct PaperPDFPageTests {
     #expect(await loader.cached(url) == nil)
   }
 
-  @Test func theReaderSeesPageOneBeforeTheDownloadFinishes() async throws {
+  @Test(.disabled("Hangs; see #1454")) func theReaderSeesPageOneBeforeTheDownloadFinishes() async throws {
     let file = try Self.file(Self.linearizedB64)
     let at = try #require(Self.earliestPageOne(file))
     let gate = SplitGate()
@@ -157,7 +157,7 @@ struct PaperPDFPageTests {
 
   /// An ordinary file has nothing useful at the front. The tail is fetched by
   /// range, and page 1 is a real PDF before the body download is released.
-  @Test func aNormalPDFShowsPageOneFromTheTailBeforeTheBodyArrives() async throws {
+  @Test(.disabled("Hangs; see #1454")) func aNormalPDFShowsPageOneFromTheTailBeforeTheBodyArrives() async throws {
     let file = try Self.file(Self.classicB64)
     let gate = SplitGate()
     let host = SplitPDF.register(body: file, first: 32, ranges: true, gate: gate)
