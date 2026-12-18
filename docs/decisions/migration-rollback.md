@@ -1215,6 +1215,38 @@ manual `DELETE` or `UPDATE`):
   announcement_image_url;`. The URLs are read again from the announcement pages
   on a later ingest run.
 
+## 0116_model_profile.sql
+
+- Change: adds nullable `model_releases.description` and
+  `model_releases.reasoning`. A listing's own text and a reasoning level stated
+  on the name are stored there. A later catalog read fills a blank and does not
+  replace a value already stored.
+- Risk: additive. An old Worker ignores both columns. The new Worker reads them
+  on `/api/models`, so it must deploy after this file; the deploy applies
+  migrations first. Both stay NULL until a listing states them.
+- Rollback: roll the Worker back, then `ALTER TABLE model_releases DROP COLUMN
+  reasoning;` and `ALTER TABLE model_releases DROP COLUMN description;`. The
+  text is read again from the listings on a later ingest run.
+
+## 0117_lab_blog_sources.sql
+
+- Change: upserts four source rows: `qwen-blog`, `stability-ai`,
+  `cohere-changelog`, `replicate-blog`. It updates name, type and config, and
+  never writes `enabled`.
+- Risk: those sources start fetching on the next ingest run and their items
+  enter ranking, email and Telegram. An official post whose title names a model
+  can become that model's announcement picture.
+- Rollback (preferred, keeps history): switch them off. Ingest respects the
+  `enabled` flag and the seed never turns it back on.
+  `UPDATE sources SET enabled = 0 WHERE id IN ('qwen-blog','stability-ai','cohere-changelog','replicate-blog');`
+- Rollback (full): delete the rows only if no item references them.
+  `SELECT COUNT(*) FROM items WHERE source_id IN ('qwen-blog','stability-ai','cohere-changelog','replicate-blog');`
+  must be 0, otherwise use the disable statement. Then
+  `DELETE FROM sources WHERE id IN ('qwen-blog','stability-ai','cohere-changelog','replicate-blog');`
+- Note: the runtime seed upserts from `worker/sources/catalog.ts`. Deleting a
+  row that is still in the catalog only lasts until the next ingest. Remove it
+  from the catalog in the same change.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel
