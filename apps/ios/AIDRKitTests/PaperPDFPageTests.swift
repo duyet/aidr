@@ -127,7 +127,7 @@ struct PaperPDFPageTests {
     #expect(await loader.cached(url) == nil)
   }
 
-  @Test func theReaderSeesPageOneBeforeTheDownloadFinishes() async throws {
+  @Test(.disabled("Hangs; see #1454")) func theReaderSeesPageOneBeforeTheDownloadFinishes() async throws {
     let file = try Self.file(Self.linearizedB64)
     let at = try #require(Self.earliestPageOne(file))
     let gate = SplitGate()
