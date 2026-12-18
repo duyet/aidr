@@ -12,6 +12,11 @@
       "allowedVersions": "<2"
     },
     {
+      "description": "15 day-og/story-og render tests fail on 0.8.1 (see #1362)",
+      "matchPackageNames": ["@cf-wasm/og"],
+      "allowedVersions": "<0.6"
+    },
+    {
       "matchPackageNames": ["*"],
       "matchUpdateTypes": [
         "minor",
