@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.50](https://github.com/duyet/aidr/compare/ios-v0.1.49...ios-v0.1.50) (2026-12-18)
+
+
+### ✨ Features
+
+* **ios:** Contribute to AI;DR in the share sheet, with the page title ([b2e99a2](https://github.com/duyet/aidr/commit/b2e99a2294fee3385c0f71e8201775b3eace715f))
+* **models:** show the lab announcement, one X post, and its picture ([59f390a](https://github.com/duyet/aidr/commit/59f390af134fc0c790d7aa1e5e0ca7bd3051fb91))
+* **papers:** show the abstract and open the PDF from the waiting card ([c068a4a](https://github.com/duyet/aidr/commit/c068a4a8cfe10deafd40377de5f4f8fe8ae3ef00))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** read the shared title with its public type ([d1b460e](https://github.com/duyet/aidr/commit/d1b460e1497f3ff15f35669b9d8f9f69aaa625a8))
+* **models:** one Pareto point per model, and no axis label over the footnote ([3c10b2b](https://github.com/duyet/aidr/commit/3c10b2bbeb6396ff2bc27d474ebd23f1f74ec9d0)), refs [#1412](https://github.com/duyet/aidr/issues/1412)
+
 ## [0.1.49](https://github.com/duyet/aidr/compare/ios-v0.1.48...ios-v0.1.49) (2026-12-18)
 
 
