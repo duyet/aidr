@@ -123,4 +123,14 @@ describe("getModelDetail", () => {
     expect((await getModelDetail(db, "hf:lab/solo", "en"))?.peers).toBeNull();
     expect(await getModelDetail(db, "hf:lab/nope", "en")).toBeNull();
   });
+
+  it("still opens a listing that was merged into another spelling", async () => {
+    const { raw, db } = database();
+    model(raw, "hf:qwen/qwen4-35b", "Qwen4", "Qwen", DAY_SEC);
+    model(raw, "openrouter:qwen/qwen4_35b", "Qwen4", "Qwen", DAY_SEC);
+
+    const detail = await getModelDetail(db, "openrouter:qwen/qwen4_35b", "en");
+    expect(detail?.model.key).toBe("hf:qwen/qwen4-35b");
+    expect(detail?.release.models).toHaveLength(1);
+  });
 });

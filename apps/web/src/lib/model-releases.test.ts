@@ -540,6 +540,35 @@ describe("getModelReleases", () => {
     ]);
   });
 
+  it("lists a model merged across two days once, on the earlier day", async () => {
+    const { raw, db } = database();
+    release(raw, "hf:lab/deep-v4", {
+      name: "Deep-V4",
+      family: "Deep-V4",
+      released_at: NOW_SEC,
+    });
+    release(raw, "openrouter:lab/deep-v4", {
+      name: "Deep V4",
+      family: "Deep V4",
+      released_at: NOW_SEC - 26 * HOUR,
+    });
+    release(raw, "other", { released_at: NOW_SEC - 50 * HOUR });
+    const read = (before?: string) =>
+      getModelReleases(db, {
+        lang: "en",
+        limit: 1,
+        before,
+        nowMs: NOW_SEC * 1000,
+      });
+    const first = await read();
+    const second = await read(first.next_before ?? undefined);
+    const listed = [...first.releases, ...second.releases];
+    expect(listed.map((r) => [r.models[0]?.name, r.date])).toEqual([
+      ["Deep V4", "2026-12-10"],
+      ["other", "2026-12-09"],
+    ]);
+  });
+
   it("keeps rows outside the window out", async () => {
     const { raw, db } = database();
     release(raw, "old", { released_at: NOW_SEC - 20 * 24 * HOUR });
@@ -629,6 +658,66 @@ describe("groupModelReleases", () => {
       "Qwen4-35B-A3B",
     ]);
     expect(releases[0].kind).toBe("open-weight");
+  });
+
+  it("keeps what only the second listing of a model states", () => {
+    const score = {
+      benchmark: "gpqa_diamond",
+      source: "epoch" as const,
+      value: 80.5,
+      as_of: "2026-12-02",
+      url: null,
+      cost: null,
+    };
+    const releases = groupModelReleases(
+      [
+        row({ key: "openrouter:lab/x-7", name: "X 7", family: "X 7" }),
+        row({
+          key: "hf:lab/x-7",
+          name: "X-7",
+          family: "X-7",
+          released_at: NOW_SEC - HOUR,
+          license: "apache-2.0",
+          params: 7e9,
+          context_tokens: 131072,
+          price_in_per_m: 1,
+          price_out_per_m: 2,
+          task: "text-generation",
+          weights_url: "https://huggingface.co/lab/x-7",
+          api_url: null,
+          source_url: "https://lab.test/paper",
+          announcement_url: "https://lab.test/x-7",
+          anyrouter_id: "lab/x-7",
+        }),
+      ],
+      "en",
+      [],
+      new Map([["hf:lab/x-7", [score]]])
+    );
+    expect(releases).toHaveLength(1);
+    expect(releases[0]?.models).toHaveLength(1);
+    expect(releases[0]?.models[0]).toMatchObject({
+      // The compare page reads scores by key, so the scored row's key stays.
+      key: "hf:lab/x-7",
+      name: "X 7",
+      kind: "open-weight",
+      released_at: NOW_SEC - HOUR,
+      license: "apache-2.0",
+      params: 7e9,
+      context_tokens: 131072,
+      price_in_per_m: 1,
+      price_out_per_m: 2,
+      task: "text-generation",
+      weights_url: "https://huggingface.co/lab/x-7",
+      api_url: "https://openrouter.ai/k",
+      source_url: "https://lab.test/paper",
+      announcement_url: "https://lab.test/x-7",
+      anyrouter_url: expect.stringContaining("lab/x-7"),
+      scores: [score],
+      benchmarks: [
+        { dataset: "GPQA Diamond", metric: "Epoch AI", value: 80.5 },
+      ],
+    });
   });
 
   it("does not merge models that differ by a real size", () => {
