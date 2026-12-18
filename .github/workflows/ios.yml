@@ -351,7 +351,9 @@ jobs:
           overwrite: true
 
   archive:
-    if: ${{ inputs.upload_only != 'true' && !inputs.release_tag }}
+    # On demand with the rest: the runner pool usually has one slot, so a push
+    # keeps only the unit build. The TestFlight dispatch archives on its own.
+    if: ${{ inputs.upload_only != 'true' && !inputs.release_tag && github.event_name == 'workflow_dispatch' }}
     runs-on: macos-26
     timeout-minutes: 40
     env:
