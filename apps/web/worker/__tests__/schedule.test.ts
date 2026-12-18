@@ -164,7 +164,7 @@ describe("live AnyRouter model chains", () => {
     expect(idsOf("ANYROUTER_TRANSLATE_MODEL")).toEqual([
       "google/gemma-latest",
       "deepseek/deepseek-v4-flash",
-      "anthropic/claude-sonnet-5-5",
+      "openai/gpt-5.6-luna",
     ]);
     expect(idsOf("ANYROUTER_ENGLISH_TRANSLATE_MODEL")).toEqual([
       "google/gemma-latest",

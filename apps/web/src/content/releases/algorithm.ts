@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-18",
     text: {
+      en: "Vietnamese translation and the English card summary no longer fall back to anthropic/claude-sonnet-5-5. At 07:17 UTC every model on that chain returned HTTP 503. A check after that got answers from google/gemma-latest and deepseek/deepseek-v4-flash, and a refusal from Sonnet because its credit balance is too low. The third model is now openai/gpt-5.6-luna, which answered the same check. It writes only when the first two fail. Gemma stays first.",
+      vi: "Bản dịch tiếng Việt và bản tóm tắt tiếng Anh trên thẻ tin không còn dùng anthropic/claude-sonnet-5-5 làm bước dự phòng. Lúc 07:17 UTC mọi model trên chuỗi đó trả về HTTP 503. Một lần kiểm tra sau đó nhận được câu trả lời từ google/gemma-latest và deepseek/deepseek-v4-flash, còn Sonnet từ chối vì số dư tín dụng quá thấp. Model thứ ba giờ là openai/gpt-5.6-luna, model đã trả lời cùng lần kiểm tra đó. Model này chỉ viết khi hai model đầu lỗi. Gemma vẫn đứng đầu.",
+    },
+  },
+  {
+    date: "2026-12-18",
+    text: {
       en: "Each release now lists one entry per model. Settings such as (High) and (Low) no longer appear side by side. The entry keeps the specs of the row named without a setting, fills what it lacks from the others, and shows the best score each benchmark source gave any setting.",
       vi: "Mỗi đợt phát hành giờ liệt kê mỗi model một mục. Các thiết lập như (High) và (Low) không còn đứng cạnh nhau. Mục đó giữ thông số của dòng có tên không kèm thiết lập, lấy phần còn thiếu từ các dòng khác, và hiện điểm cao nhất mà mỗi nguồn benchmark ghi cho bất kỳ thiết lập nào.",
     },

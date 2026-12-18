@@ -334,8 +334,13 @@ ANYROUTER_MODEL = "deepseek/deepseek-v4-flash,openai/gpt-5.6-luna"
 # GPT-5.6 Luna judge rated it above DeepSeek (0.83 against 0.72).
 # Claude Haiku 5.5 was cheaper but 7 of 28 attempts came back invalid. A
 # third id cuts Gemma's slice in a 70 s batch from 50 s to 30 s; a DeepSeek
-# 403 fails in under 1 s, so Sonnet then gets the rest of the batch.
-ANYROUTER_TRANSLATE_MODEL = "google/gemma-latest,deepseek/deepseek-v4-flash,anthropic/claude-sonnet-5-5"
+# 403 fails in under 1 s, so the third id then gets the rest of the batch.
+# 2026-12-18: the 07:17 UTC run got HTTP 503 on all three ids. A probe after
+# that got 200 from Gemma and DeepSeek, and 400 from Sonnet ("credit balance
+# is too low"), so Sonnet can no longer catch the next outage. openai/gpt-5.6-luna
+# answered that same probe and already writes the TL;DR. It only writes a
+# translation or English card summary when the first two fail.
+ANYROUTER_TRANSLATE_MODEL = "google/gemma-latest,deepseek/deepseek-v4-flash,openai/gpt-5.6-luna"
 # TL;DR used to keep one or two ids: every extra id reserves a 20s fallback
 # slice out of the first hop's budget, and Laguna needed 102-119s on the 26K VI
 # prompt.
