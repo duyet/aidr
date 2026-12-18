@@ -86,7 +86,7 @@ test("the project and the archive pass the extension profile through", () => {
     block,
     /PROVISIONING_PROFILE_SPECIFIER: \$\(AIDR_SHARE_PROFILE\)/
   );
-  assert.match(block, /CFBundleDisplayName: "AI;DR Suggestion"/);
+  assert.match(block, /CFBundleDisplayName: "Contribute to AI;DR"/);
   assert.match(block, /com\.apple\.share-services/);
   assert.doesNotMatch(block, /CODE_SIGN_ENTITLEMENTS/);
   assert.doesNotMatch(block, /aps-environment/);
