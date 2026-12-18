@@ -142,13 +142,13 @@ final class PapersJourneyTests: XCTestCase {
     attachShot(app, "today-timeline-papers-en")
 
     chooseTimeline(app, "models", title: "Model releases")
-    guard waitFor(app, "models-header", "Models did not show the releases") else { return }
+    guard waitFor(app, "models-screen", "Models did not show the releases") else { return }
     XCTAssertFalse(element(app, "digest-row-1").exists, "the brief is gone")
     attachShot(app, "today-timeline-models-en")
     app.terminate()
 
     let again = launch(keepPrefs: true)
-    guard waitFor(again, "models-header", "a relaunch did not keep Models", timeout: 45) else { return }
+    guard waitFor(again, "models-screen", "a relaunch did not keep Models", timeout: 45) else { return }
     chooseTimeline(again, "news", title: "News")
     XCTAssertTrue(Driver.waitForDigest(again), "News brings the brief back")
     XCTAssertTrue(again.buttons["topic-menu"].waitForExistence(timeout: 10), "and the topic button")
@@ -163,7 +163,7 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertTrue(pick.waitForExistence(timeout: 5), "Daily picks in the topic sheet")
     attachShot(app, "papers-topic-sheet-en")
     tapInTopicSheet(app, pick)
-    guard waitFor(app, "models-header", "Model releases did not open") else { return }
+    guard waitFor(app, "models-screen", "Model releases did not open") else { return }
     func release(_ kind: String) -> XCUIElement {
       app.descendants(matching: .any).matching(NSPredicate(
         format: "identifier BEGINSWITH 'model-release-' AND NOT (identifier BEGINSWITH 'model-release-story-') AND label CONTAINS %@",
@@ -181,8 +181,8 @@ final class PapersJourneyTests: XCTestCase {
       format: "identifier BEGINSWITH 'model-release-' AND label CONTAINS 'Fern-3'")).firstMatch
     XCTAssertTrue(fern.label.contains("2 models"), "a family of two sizes is one row: \(fern.label)")
     Driver.tap(app, fern)
-    guard waitFor(app, "model-release-head", "the release did not open") else { return }
-    XCTAssertTrue(element(app, "model-release-head").label.contains("fernlab"), "who released it")
+    guard waitFor(app, "model-banner", "the release did not open") else { return }
+    XCTAssertTrue(element(app, "model-banner").label.contains("fernlab"), "who released it")
     XCTAssertTrue(element(app, "model-specs-hf:fernlab/fern-3-8b").exists, "the specs its listing states")
     // Owner's note, build 544: the page on anyrouter.dev, when AnyRouter lists the model.
     XCTAssertTrue(element(app, "model-announcement-link").exists, "the lab's own post, when the server found one")
@@ -257,7 +257,7 @@ final class PapersJourneyTests: XCTestCase {
     let pick = element(app, "daily-pick-models")
     XCTAssertTrue(pick.waitForExistence(timeout: 5), "Daily picks in the topic sheet")
     tapInTopicSheet(app, pick)
-    guard waitFor(app, "models-header", "Model releases did not open") else { return }
+    guard waitFor(app, "models-screen", "Model releases did not open") else { return }
     func row(_ name: String) -> XCUIElement {
       app.descendants(matching: .any).matching(NSPredicate(
         format: "identifier BEGINSWITH 'model-release-' AND label CONTAINS %@", name)).firstMatch
@@ -295,7 +295,7 @@ final class PapersJourneyTests: XCTestCase {
   private func openModels(_ app: XCUIApplication) -> Bool {
     XCTAssertTrue(Driver.waitForDigest(app), "Today painted")
     chooseTimeline(app, "models", title: "Model releases")
-    return waitFor(app, "models-header", "Models did not show the releases")
+    return waitFor(app, "models-screen", "Models did not show the releases")
   }
 
   /// Daily picks sit under the topics. The sheet opens half high, so scroll that list. A drag at the
@@ -421,10 +421,9 @@ final class PapersJourneyTests: XCTestCase {
     let app = launch(language: "vi")
     XCTAssertTrue(Driver.waitForDigest(app), "Today painted")
     chooseTimeline(app, "models", title: "Model releases")
-    guard waitFor(app, "models-header", "Models did not show the releases") else { return }
-    let header = element(app, "models-header")
-    XCTAssertTrue(header.label.contains("Model releases"), "owner 2026-12-14: the listing is not translated: \(header.label)")
-    XCTAssertTrue(header.label.contains("Back to"), "the subtitle is English too: \(header.label)")
+    guard waitFor(app, "models-screen", "Models did not show the releases") else { return }
+    XCTAssertFalse(element(app, "models-header").exists, "the Model releases heading is gone")
+    XCTAssertFalse(app.staticTexts["Back to December 2026"].exists, "the back-to line is gone")
     let more = element(app, "models-show-more")
     XCTAssertTrue(Driver.reveal(app, more), "Show more ends the list")
     XCTAssertEqual(more.label, "Show more")
@@ -454,11 +453,11 @@ final class PapersJourneyTests: XCTestCase {
     let app = launch(language: "vi")
     XCTAssertTrue(Driver.waitForDigest(app), "Today painted")
     chooseTimeline(app, "models", title: "Model releases")
-    guard waitFor(app, "models-header", "Models did not show the releases") else { return }
+    guard waitFor(app, "models-screen", "Models did not show the releases") else { return }
     let quill = app.descendants(matching: .any).matching(NSPredicate(
       format: "identifier BEGINSWITH 'model-release-' AND label CONTAINS 'Quill Swift'")).firstMatch
     Driver.tap(app, quill)
-    guard waitFor(app, "model-release-head", "the release did not open") else { return }
+    guard waitFor(app, "model-banner", "the release did not open") else { return }
     let specs = element(app, "model-specs-api:quillworks/quill-swift")
     XCTAssertTrue(specs.exists, "the specs its listing states")
     XCTAssertFalse(

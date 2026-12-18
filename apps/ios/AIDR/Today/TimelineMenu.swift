@@ -35,16 +35,7 @@ struct TimelineMenu: View {
   var body: some View {
     let current = prefsStore.prefs.timeline
     Menu {
-      ForEach(TodayTimeline.allCases, id: \.self) { mode in
-        Button {
-          if mode != current { track(.timelineSwitch(to: .init(rawValue: mode.rawValue) ?? .news)) }
-          prefsStore.prefs.timeline = mode
-        } label: {
-          Label(mode.title(lang), systemImage: mode == current ? "checkmark" : mode.symbol)
-        }
-        .accessibilityAddTraits(mode == current ? .isSelected : [])
-        .accessibilityIdentifier("timeline-\(mode.rawValue)")
-      }
+      timelineChoices(lang: lang, current: current, select: select)
     } label: {
       HStack(spacing: Spacing.sm) {
         BrandMark()
@@ -66,9 +57,50 @@ struct TimelineMenu: View {
     }
     .accessibilityLabel("AI;DR, \(current.title(lang))")
     .accessibilityHint(lang.pick(
-      "Chuyển giữa tin tức, Paper of the day và model mới ra mắt.",
-      "Switches between the news, the paper of the day and model releases."))
+      "Chạm hoặc nhấn giữ để chuyển tin tức, Paper of the day và model mới ra mắt.",
+      "Tap or press and hold to switch the news, the paper of the day and model releases."))
     .accessibilityIdentifier("timeline-menu")
+    .contextMenu { timelineChoices(lang: lang, current: current, idPrefix: "timeline-hold", select: select) }
     .sensoryFeedback(.selection, trigger: current)
+  }
+
+  private func select(_ mode: TodayTimeline) {
+    let current = prefsStore.prefs.timeline
+    if mode != current { track(.timelineSwitch(to: .init(rawValue: mode.rawValue) ?? .news)) }
+    prefsStore.prefs.timeline = mode
+  }
+}
+
+/// The three timelines. Used by the masthead menu, its long-press menu, and the Today tab's long-press menu.
+@ViewBuilder func timelineChoices(
+  lang: Lang, current: TodayTimeline, idPrefix: String = "timeline",
+  select: @escaping (TodayTimeline) -> Void
+) -> some View {
+  ForEach(TodayTimeline.allCases, id: \.self) { mode in
+    Button {
+      select(mode)
+    } label: {
+      Label(mode.title(lang), systemImage: mode == current ? "checkmark" : mode.symbol)
+    }
+    .accessibilityAddTraits(mode == current ? .isSelected : [])
+    .accessibilityIdentifier("\(idPrefix)-\(mode.rawValue)")
+  }
+}
+
+/// The Today tab. A long press opens the same switch as the masthead.
+struct TodayTabLabel: View {
+  let lang: Lang
+  @Environment(ReaderPrefsStore.self) private var prefs
+
+  var body: some View {
+    Label(lang.pick("Hôm nay", "Today"), systemImage: "newspaper")
+      .contextMenu {
+        timelineChoices(lang: lang, current: prefs.prefs.timeline, idPrefix: "timeline-tab") { mode in
+          if mode != prefs.prefs.timeline {
+            track(.timelineSwitch(to: .init(rawValue: mode.rawValue) ?? .news))
+          }
+          prefs.prefs.timeline = mode
+        }
+      }
   }
 }

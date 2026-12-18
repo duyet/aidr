@@ -11,6 +11,7 @@ struct ModelReleasesScreen: View {
   @State private var timeline: ModelTimeline
   @AppStorage(SettingsKey.modelsFilter) private var storedFilter = ""
   @State private var choosing = false
+  @State private var contributing = false
   @Environment(\.scenePhase) private var scenePhase
   @Environment(ReaderPrefsStore.self) private var prefsStore
 
@@ -28,9 +29,13 @@ struct ModelReleasesScreen: View {
   var body: some View {
     content
       .background(Palette.background)
-      .navigationTitle(asTimeline ? "" : "Model releases")
+      .navigationTitle("")
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar { ToolbarItem(placement: .topBarTrailing) { filterButton } }
+      .toolbar {
+        ToolbarItem(placement: .topBarTrailing) { filterButton }
+        ToolbarItem(placement: .topBarTrailing) { contributeButton }
+      }
+      .sheet(isPresented: $contributing) { ContributeSheet(lang: lang) }
       .sheet(isPresented: $choosing) {
         ModelFilterSheet(filter: filterBinding, facets: timeline.facets, lang: lang)
           .preferredColorScheme(prefsStore.prefs.appearance.colorScheme)
@@ -52,7 +57,6 @@ struct ModelReleasesScreen: View {
             OfflineBanner(savedAt: timeline.first.savedAt, lang: en, identifier: "models-offline-note")
               .padding(.bottom, Spacing.md)
           }
-          header(page)
           if !filter.isDefault { activeFilters }
           if page.releases.isEmpty { empty }
           ForEach(page.byMonth) { month in
@@ -93,21 +97,17 @@ struct ModelReleasesScreen: View {
     }
   }
 
-  private func header(_ page: ModelReleasesPage) -> some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text("Model releases")
-        .font(.headline(24, .semibold, relativeTo: .title2))
-        .tracking(-0.3)
-        .foregroundStyle(Palette.foreground)
-        .accessibilityAddTraits(.isHeader)
-      if let subtitle = page.historySubtitle(en) {
-        Text(subtitle)
-          .font(.inter(13, relativeTo: .footnote))
-          .foregroundStyle(Palette.mutedForeground)
-      }
+  /// A plus at the trailing edge. Suggests a link, the same sheet as the rest of the app.
+  private var contributeButton: some View {
+    Button { contributing = true } label: {
+      Image(systemName: "plus")
+        .font(.system(size: 16, weight: .semibold))
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
     }
-    .accessibilityElement(children: .combine)
-    .accessibilityIdentifier("models-header")
+    .buttonStyle(.plain)
+    .accessibilityLabel(lang.pick("Gợi ý tin", "Suggest a story"))
+    .accessibilityIdentifier("models-contribute")
   }
 
   /// The sliders button: opens the Models filter (not the news Customize sheet) and wears the number of filters set.
@@ -245,7 +245,10 @@ private struct ModelTimelineRow: View {
           }
         }
         .padding(.vertical, Spacing.sm)
-        Spacer(minLength: 0)
+        Spacer(minLength: Spacing.sm)
+        if let shot = release.shots.first {
+          ModelRowThumb(url: shot.imageURL)
+        }
         Image(systemName: "chevron.right")
           .font(.system(size: 12, weight: .semibold))
           .foregroundStyle(Palette.quietForeground)
@@ -264,6 +267,48 @@ private struct ModelTimelineRow: View {
   }
 
   private var badged: Bool { release.flagship && showsFlagship }
+
+  /// The announcement picture, the size of a news thumbnail. Hidden when the file does not load.
+  private struct ModelRowThumb: View {
+    let url: URL
+    @State private var picture: PipelineImage?
+    @State private var failed = false
+
+    var body: some View {
+      if failed {
+        EmptyView()
+      } else {
+        let shape = RoundedRectangle(cornerRadius: Radius.picture, style: .continuous)
+        Group {
+          if let picture, !picture.isBlank {
+            Image(uiImage: picture.image).resizable().scaledToFill()
+          } else {
+            Palette.muted
+          }
+        }
+        .frame(width: 56, height: 56)
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(Palette.border, lineWidth: 0.5) }
+        .accessibilityHidden(true)
+        .task(id: url) { await load() }
+      }
+    }
+
+    private func load() async {
+      let pipeline = ImagePipeline.shared
+      if let hit = pipeline.cached(url, maxPixel: ImagePipeline.row), !hit.isBlank {
+        picture = hit
+        return
+      }
+      let loaded = await pipeline.load(url, maxPixel: ImagePipeline.row)
+      if Task.isCancelled { return }
+      if let loaded, !loaded.isBlank {
+        picture = loaded
+      } else {
+        failed = true
+      }
+    }
+  }
 
   /// Flagship stays on the signal colour. Every other lab uses its chart colour, the same one on every chart.
   private var dot: Color {
@@ -390,11 +435,12 @@ struct ProviderMark: View {
     }
     let pipeline = ImagePipeline.shared
     if let hit = pipeline.cached(logoURL, maxPixel: ImagePipeline.logo) {
-      logo = hit.image
+      logo = hit.isBlank ? nil : hit.image
       return
     }
     let loaded = await pipeline.load(logoURL, maxPixel: ImagePipeline.logo)
     if Task.isCancelled { return }
-    withAnimation(Motion.fade) { logo = loaded?.image }
+    // A blank file is not a logo. Keep the monogram rather than a white tile.
+    withAnimation(Motion.fade) { logo = loaded?.isBlank == false ? loaded?.image : nil }
   }
 }

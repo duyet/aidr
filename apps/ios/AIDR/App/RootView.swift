@@ -43,12 +43,15 @@ struct RootView: View {
   var body: some View {
     @Bindable var app = app
     TabView(selection: $selection) {
-      Tab(lang == .vi ? "Hôm nay" : "Today", systemImage: "newspaper", value: AppTab.today) {
+      Tab(value: AppTab.today) {
         TodayView(store: today, lang: lang, opening: $todayOpening)
           .aidrNoTabBarBand()
           .environment(\.storySurface, .today)
           .environment(\.storyZoom, todayZoom)
           .toolbarColorScheme(barScheme, for: .tabBar)
+      } label: {
+        TodayTabLabel(lang: lang)
+          .environment(prefsStore)
       }
       Tab("Feed", systemImage: "text.line.first.and.arrowtriangle.forward", value: AppTab.feed) {
         BriefTab(lang: lang, isSelected: selection == .feed)

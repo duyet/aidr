@@ -14,6 +14,8 @@ struct ModelReleaseScreen: View {
   @State private var timeline: ModelTimeline
   @State private var web: StoryLink?
   @State private var comparing = false
+  @State private var contributing = false
+  @State private var reporting = false
   @Environment(AppState.self) private var appState
 
   init(id: String, lang: Lang) {
@@ -25,12 +27,46 @@ struct ModelReleaseScreen: View {
   private func t(_ vi: String, _ en: String) -> String { lang.pick(vi, en) }
   private var release: ModelRelease? { timeline.page?.release(id: id) }
 
+  private var contributeButton: some View {
+    Button { contributing = true } label: {
+      Image(systemName: "plus")
+        .font(.system(size: 16, weight: .semibold))
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .disabled(release == nil)
+    .accessibilityLabel(t("Gợi ý tin", "Suggest a story"))
+    .accessibilityIdentifier("model-contribute")
+  }
+
+  private var reportButton: some View {
+    Button { reporting = true } label: {
+      Image(systemName: "exclamationmark.bubble")
+        .font(.system(size: 15, weight: .semibold))
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .disabled(release == nil)
+    .accessibilityLabel(t("Báo lỗi", "Report this model"))
+    .accessibilityIdentifier("model-report-button")
+  }
+
   var body: some View {
     content
       .background(Palette.background)
       // The family is already the page heading. A bar title repeats it.
       .navigationTitle("")
       .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .topBarTrailing) { contributeButton }
+        ToolbarItem(placement: .topBarTrailing) { reportButton }
+      }
+      .sheet(isPresented: $contributing) { ContributeSheet(lang: lang) }
+      .sheet(isPresented: $reporting) {
+        if let release { ModelReportSheet(release: release, lang: lang) }
+      }
       .sheet(item: $web) { link in
         StorySafariView(url: link.url)
       }
@@ -50,7 +86,7 @@ struct ModelReleaseScreen: View {
     if let release {
       ScrollView {
         VStack(alignment: .leading, spacing: Spacing.xl) {
-          head(release)
+          LabBanner(release: release, lang: lang)
           if let summary = release.summary {
             Text(summary)
               .font(.inter(15, relativeTo: .subheadline))
@@ -85,39 +121,6 @@ struct ModelReleaseScreen: View {
     } else {
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-  }
-
-  private func head(_ release: ModelRelease) -> some View {
-    HStack(alignment: .center, spacing: Spacing.md) {
-      ProviderMark(org: release.org, logoURL: release.logoURL, size: 56, isDecorative: true)
-      VStack(alignment: .leading, spacing: Spacing.xs) {
-        Text(release.family)
-          .font(.headline(24, .semibold, relativeTo: .title2))
-          .tracking(-0.3)
-          .foregroundStyle(Palette.foreground)
-          .fixedSize(horizontal: false, vertical: true)
-        // The kind badge sits at the end of the line, and drops under it only when the line is full.
-        FlowLayout(spacing: Spacing.sm, lineSpacing: Spacing.xs) {
-          Text("\(release.org) · \(TodayFormat.dayTitle(release.date, lang: lang) ?? release.date)")
-            .font(.inter(13.5, relativeTo: .footnote))
-            .foregroundStyle(Palette.mutedForeground)
-          ModelKindBadge(kind: release.kind)
-          if let reasoning = release.reasoning {
-            Text(reasoning.label)
-              .font(.inter(13.5, .medium, relativeTo: .footnote))
-              .foregroundStyle(Palette.foreground)
-              .padding(.horizontal, Spacing.sm)
-              .padding(.vertical, 3)
-              .background(Palette.foreground.opacity(0.08), in: Capsule())
-              .accessibilityIdentifier("model-reasoning")
-          }
-        }
-      }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .accessibilityElement(children: .combine)
-    .accessibilityAddTraits(.isHeader)
-    .accessibilityIdentifier("model-release-head")
   }
 
   /// One picture stays full width. Several sit in a strip that fits the screen, each opening its post.
