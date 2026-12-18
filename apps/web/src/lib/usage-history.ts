@@ -4,10 +4,10 @@ import {
   mergeUsageDaily,
   readBasinRollup,
 } from "../../worker/analytics-archive.js";
-import type { Env } from "../../worker/types.js";
 import { CF_ACCOUNT_ID } from "../../worker/traffic.js";
-import type { ClientBucket } from "./usage";
+import type { Env } from "../../worker/types.js";
 import type { DayCount, NamedCount } from "./system-queries";
+import type { ClientBucket } from "./usage";
 
 const CLIENTS: ReadonlySet<string> = new Set<ClientBucket>([
   "ios-app",
@@ -71,7 +71,7 @@ function byDate(counts: Map<string, number>): DayCount[] {
  *  rows never match a client, so they drop out. */
 export function usageHistoryFromRollup(rollup: AnalyticsRollup): UsageHistory {
   const daily = mergeUsageDaily(rollup.usageDaily, [], CF_ACCOUNT_ID).filter(
-    (row) => CLIENTS.has(row.client),
+    (row) => CLIENTS.has(row.client)
   );
   const active = mergeUsageActive(rollup.usageActive, [], CF_ACCOUNT_ID);
   const requests = new Map<string, number>();
@@ -104,7 +104,7 @@ export function usageHistoryFromRollup(rollup: AnalyticsRollup): UsageHistory {
 }
 
 export async function loadUsageHistory(
-  env: Pick<Env, "BASIN_SQL_TOKEN"> | undefined,
+  env: Pick<Env, "BASIN_SQL_TOKEN"> | undefined
 ): Promise<UsageHistory> {
   if (!env?.BASIN_SQL_TOKEN) return empty("unconfigured");
   try {

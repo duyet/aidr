@@ -40,7 +40,7 @@ describe("usageHistoryFromRollup", () => {
         hits: 1,
         account: "new",
         asOf: "2026-12-18T08:00:00Z",
-      },
+      }
     );
     rollup.usageActive.push({
       day: "2026-11-12",

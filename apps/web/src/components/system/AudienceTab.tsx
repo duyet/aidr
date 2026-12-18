@@ -5,10 +5,10 @@ import type {
   Ga4AudienceView,
   SubscriberAudience,
 } from "../../lib/audience-queries";
-import type { UsageHistory } from "../../lib/usage-history";
 import { formatTokens } from "../../lib/format";
 import { timeAgo } from "../../lib/lang";
 import type { Lang } from "../../lib/types";
+import type { UsageHistory } from "../../lib/usage-history";
 import { useSystemData } from "../../lib/use-system-stats";
 import { BarList } from "./BarList";
 import { CardData, CardSkeleton } from "./CardData";
@@ -290,8 +290,10 @@ function TrafficCards({ ga4 }: { ga4: Ga4AudienceView }) {
 }
 
 function usageNote(usage: UsageHistory): string {
-  if (usage.status === "unconfigured") return "The Basin archive is not configured.";
-  if (usage.status === "unavailable") return "The Basin archive could not be read.";
+  if (usage.status === "unconfigured")
+    return "The Basin archive is not configured.";
+  if (usage.status === "unavailable")
+    return "The Basin archive could not be read.";
   return "No settled requests in the archive yet.";
 }
 
@@ -317,11 +319,11 @@ function UsageCards({ usage }: { usage: UsageHistory }) {
           <p className="text-xs text-muted-foreground">{usageNote(usage)}</p>
         )}
       </ChartCard>
-      <ChartCard title="Requests by client" subtitle="Whole archive, settled days">
-        <BarList
-          data={usage.byClient}
-          emptyLabel={usageNote(usage)}
-        />
+      <ChartCard
+        title="Requests by client"
+        subtitle="Whole archive, settled days"
+      >
+        <BarList data={usage.byClient} emptyLabel={usageNote(usage)} />
       </ChartCard>
       <ChartCard
         title="iPhone readers per day"

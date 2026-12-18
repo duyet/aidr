@@ -16,7 +16,7 @@ export const Route = createFileRoute("/api/system/audience")({
         if (!db) {
           return Response.json(
             { error: "D1 binding DB not configured" },
-            { status: 500 },
+            { status: 500 }
           );
         }
         try {
