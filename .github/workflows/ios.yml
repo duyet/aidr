@@ -153,10 +153,15 @@ jobs:
         timeout-minutes: 25
         run: |
           set -o pipefail
+          # A hung test used to eat the whole 25 minute step with no name in
+          # the log; with timeouts on, it fails and says which test.
           xcodebuild test-without-building -project AIDR.xcodeproj -scheme AIDR \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build/dd \
             -only-testing:AIDRKitTests \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 120 \
+            -maximum-test-execution-time-allowance 600 \
             -resultBundlePath build/unit.xcresult -quiet 2>&1 | tee build/part/unit.log
 
       # The unit bundle also carries the feed decode benchmark.
