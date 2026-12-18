@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-18",
     text: {
+      en: "Each release now lists one entry per model. Settings such as (High) and (Low) no longer appear side by side. The entry keeps the specs of the row named without a setting, fills what it lacks from the others, and shows the best score each benchmark source gave any setting.",
+      vi: "Mỗi đợt phát hành giờ liệt kê mỗi model một mục. Các thiết lập như (High) và (Low) không còn đứng cạnh nhau. Mục đó giữ thông số của dòng có tên không kèm thiết lập, lấy phần còn thiếu từ các dòng khác, và hiện điểm cao nhất mà mỗi nguồn benchmark ghi cho bất kỳ thiết lập nào.",
+    },
+  },
+  {
+    date: "2026-12-18",
+    text: {
       en: "The models list now treats (Reasoning), (Non-reasoning) and fallback notes such as (High, Default Fallback) as settings of one model, not as separate models. Rows already stored are grouped the same way, and ingest no longer adds them again under those names. Names such as (Pro), (Preview) or (64K Context) stay separate.",
       vi: "Danh sách model giờ coi (Reasoning), (Non-reasoning) và các ghi chú fallback như (High, Default Fallback) là thiết lập của cùng một model, không phải các model riêng. Các dòng đã lưu cũng được gom theo cách này, và bước thu thập không thêm lại chúng dưới những tên đó. Các tên như (Pro), (Preview) hay (64K Context) vẫn được tách riêng.",
     },
