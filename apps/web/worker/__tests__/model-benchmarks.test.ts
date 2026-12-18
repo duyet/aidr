@@ -483,6 +483,22 @@ describe("syncModelBenchmarks", () => {
     expect(aaListings({ data: [{ name: "Gemini Decision 2" }] })).toEqual([]);
   });
 
+  it("keeps the best score when one model is listed once per effort", () => {
+    const listing = (name: string, gpqa: number) => ({
+      name,
+      slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      release_date: "2026-12-15",
+      model_creator: { name: "OpenAI" },
+      evaluations: { gpqa },
+    });
+    const rows = aaSourceRows({
+      data: [listing("GPT-5 (Low)", 0.6), listing("GPT-5 (High)", 0.8)],
+    });
+    const gpqa = rows.filter((r) => r.benchmark === "gpqa_diamond");
+    expect(gpqa).toHaveLength(1);
+    expect(gpqa[0]?.value).toBe(80);
+  });
+
   it("adds an Artificial Analysis model the timeline does not have, and does not copy one it does", async () => {
     const { raw, db } = seed();
     const fetcher = (async (url: string | URL | Request) => {

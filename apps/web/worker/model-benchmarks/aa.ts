@@ -63,16 +63,15 @@ function money(value: unknown): number | null {
 export function aaListings(body: unknown): AaModelListing[] {
   const data = Array.isArray(body) ? body : rec(body).data;
   const out: AaModelListing[] = [];
-  const seen = new Set<string>();
   for (const entry of Array.isArray(data) ? data : []) {
     const model = rec(entry);
     const name = text(model.name);
     const org = text(rec(model.model_creator).name);
     const asOf = text(model.release_date).slice(0, 10);
     if (!name || !org || !/^\d{4}-\d{2}-\d{2}$/.test(asOf)) continue;
+    // One model can be listed once per effort setting: keep every listing so
+    // `collapse` can pick its best score, and let the callers dedupe by name.
     const key = `aa:${modelIdentity(org, name)}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
     const slug = text(model.slug);
     const url = slug ? `${AA_SITE_URL}models/${slug}` : AA_SITE_URL;
     const evaluations = rec(model.evaluations);
@@ -121,12 +120,13 @@ export function aaSourceRows(body: unknown): SourceRow[] {
   return collapse(aaListings(body).flatMap((model) => model.rows));
 }
 
-/** AA may list one model name twice; keep the best, ties by variant. */
+/** AA may list one model name twice, once per effort setting; keep the best
+ *  score, ties by variant. */
 function collapse(rows: SourceRow[]): SourceRow[] {
   const best = new Map<string, SourceRow>();
   for (const row of rows) {
     const def = BENCHMARKS.find((b) => b.id === row.benchmark);
-    const key = `${row.benchmark}\n${row.sourceModel}\n${row.sourceOrg}`;
+    const key = `${row.benchmark}\n${modelIdentity(row.sourceOrg, row.sourceModel)}`;
     const kept = best.get(key);
     if (
       !kept ||
