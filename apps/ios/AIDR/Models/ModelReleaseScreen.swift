@@ -2,11 +2,12 @@ import AIDRKit
 import SwiftUI
 
 /// One model release: who made it and when, every spec its listing states,
-/// the benchmark results its own card states, every AI;DR story about it,
-/// and Compare, which puts it beside another model. A spec or a result the
-/// source did not state is left out, and so is a section with nothing left
-/// (owner, build 544); nothing is filled in. Reads the same saved page as the
-/// timeline, so it opens at once and offline.
+/// the benchmark results its own card states, the lab's announcement and its
+/// picture when we have them, one X post that names it, every AI;DR story
+/// about it, and Compare, which puts it beside another model. A spec or a
+/// result the source did not state is left out, and so is a section with
+/// nothing left (owner, build 544); nothing is filled in. Reads the same saved
+/// page as the timeline, so it opens at once and offline.
 struct ModelReleaseScreen: View {
   let id: String
   let lang: Lang
@@ -50,6 +51,7 @@ struct ModelReleaseScreen: View {
       ScrollView {
         VStack(alignment: .leading, spacing: Spacing.xl) {
           head(release)
+          announcementPicture(release)
           actions(release)
           if release.models.contains(where: { !$0.publishedSpecRows(lang).isEmpty }) { specs(release) }
           charts(release)
@@ -102,7 +104,17 @@ struct ModelReleaseScreen: View {
     .accessibilityIdentifier("model-release-head")
   }
 
-  /// Compare first, then the links out: "Official post", "Weights", "API page" and "AnyRouter", each with the logo of where it goes.
+  /// The announcement's own picture. The tap opens the announcement, not the image file. Nothing here when we have no picture.
+  @ViewBuilder private func announcementPicture(_ release: ModelRelease) -> some View {
+    if let model = release.models.first(where: { $0.announcementImageURL != nil }),
+      let image = model.announcementImageURL, let credit = model.announcementURL
+    {
+      AnnouncementPicture(imageURL: image, creditURL: credit, caption: t(
+        "Ảnh từ bài công bố", "Picture from the lab's announcement")) { web = StoryLink(url: $0) }
+    }
+  }
+
+  /// Compare first, then the links out: the lab's announcement, one X post, "Weights", "API page" and "AnyRouter".
   private func actions(_ release: ModelRelease) -> some View {
     FlowLayout(spacing: Spacing.sm, lineSpacing: Spacing.xs) {
       Button { comparing = true } label: {
@@ -297,6 +309,66 @@ struct ModelFootnote: View {
       .font(.inter(12.5, relativeTo: .caption))
       .foregroundStyle(Palette.mutedForeground)
       .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
+/// The lab announcement's picture. Hidden when the file does not load, so a dead CDN is not a box.
+private struct AnnouncementPicture: View {
+  let imageURL: URL
+  let creditURL: URL
+  let caption: String
+  let open: (URL) -> Void
+
+  @State private var picture: PipelineImage?
+  @State private var failed = false
+
+  var body: some View {
+    if failed {
+      EmptyView()
+    } else {
+      VStack(alignment: .leading, spacing: Spacing.xs) {
+        Button { open(creditURL) } label: {
+          Group {
+            if let picture, !picture.isBlank {
+              Image(uiImage: picture.image).resizable().scaledToFit()
+            } else {
+              Palette.muted
+            }
+          }
+          .frame(maxWidth: .infinity)
+          .aspectRatio(picture.map { $0.aspect > 0 ? $0.aspect : 1.91 } ?? 1.91, contentMode: .fit)
+          .background(Palette.muted)
+          .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(caption)
+        .accessibilityIdentifier("model-announcement-image")
+        Button { open(creditURL) } label: {
+          Text(caption)
+            .font(.inter(12.5, relativeTo: .caption))
+            .foregroundStyle(Palette.mutedForeground)
+            .multilineTextAlignment(.leading)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("model-announcement-credit")
+      }
+      .task(id: imageURL) { await load() }
+    }
+  }
+
+  private func load() async {
+    let pipeline = ImagePipeline.shared
+    if let hit = pipeline.cached(imageURL, maxPixel: ImagePipeline.card) {
+      picture = hit
+      return
+    }
+    let loaded = await pipeline.load(imageURL, maxPixel: ImagePipeline.card)
+    if Task.isCancelled { return }
+    if let loaded, !loaded.isBlank {
+      picture = loaded
+    } else {
+      failed = true
+    }
   }
 }
 

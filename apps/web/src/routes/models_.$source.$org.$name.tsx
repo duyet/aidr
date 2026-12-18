@@ -145,12 +145,27 @@ interface Link {
 function links({ model, release }: ModelDetail, lang: Lang): Link[] {
   const vi = lang === "vi";
   const lab = <OrgMark org={release.org} logo={release.logo} size={16} />;
+  const xPost = xPostHref(model.x_post_url);
   const out: (Link | null)[] = [
     model.announcement_url
       ? {
           href: model.announcement_url,
-          label: vi ? "Bài công bố" : "Official post",
+          label: vi ? "Bài công bố" : "Lab announcement",
           icon: lab,
+        }
+      : null,
+    xPost
+      ? {
+          href: xPost,
+          label: vi ? "Bài trên X" : "Post on X",
+          icon: (
+            <span
+              aria-hidden="true"
+              className="grid size-4 place-items-center text-[11px] font-semibold leading-none"
+            >
+              X
+            </span>
+          ),
         }
       : null,
     model.weights_url
@@ -185,6 +200,32 @@ function links({ model, release }: ModelDetail, lang: Lang): Link[] {
   return out.filter((l): l is Link => l !== null);
 }
 
+function httpsUrl(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    return new URL(raw).protocol === "https:" ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The stored X post, only when it is a status on x.com. A CDN host is not a post. */
+function xPostHref(raw: string | null): string | null {
+  const url = httpsUrl(raw);
+  if (!url) return null;
+  return new URL(url).hostname === "x.com" ? url : null;
+}
+
+/** The announcement's own picture, credited to the announcement. No picture, no row. */
+function announcementPicture(
+  model: ModelDetail["model"]
+): { image: string; credit: string } | null {
+  const credit = httpsUrl(model.announcement_url);
+  const image = httpsUrl(model.announcement_image_url);
+  if (!credit || !image) return null;
+  return { image, credit };
+}
+
 function ModelPage() {
   const data = Route.useLoaderData();
   const lang = useLang();
@@ -202,6 +243,7 @@ function ModelPage() {
       ]
     : [];
   const out = links(data, lang);
+  const picture = announcementPicture(model);
   return (
     <div className="mx-auto w-full min-w-0 max-w-3xl pt-5 pb-10 max-sm:pt-4">
       <p className={EYEBROW}>
@@ -237,6 +279,28 @@ function ModelPage() {
           </p>
         </div>
       </header>
+
+      {picture ? (
+        <figure className="mt-6">
+          <a href={picture.credit} target="_blank" rel="noopener noreferrer">
+            <img
+              src={picture.image}
+              alt=""
+              className="max-h-[420px] w-full rounded-lg border border-border bg-muted object-contain"
+            />
+          </a>
+          <figcaption className="mt-2 text-[13px] text-muted-foreground">
+            <a
+              href={picture.credit}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:underline"
+            >
+              {vi ? "Ảnh từ bài công bố" : "Picture from the lab's announcement"}
+            </a>
+          </figcaption>
+        </figure>
+      ) : null}
 
       {out.length || model.scores.length ? (
         <div className="mt-5 flex flex-wrap items-center gap-2">

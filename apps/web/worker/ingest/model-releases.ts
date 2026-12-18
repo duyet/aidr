@@ -1,4 +1,7 @@
-import { resolveAnnouncements } from "../model-releases/announcements.js";
+import {
+  resolveAnnouncementImages,
+  resolveAnnouncements,
+} from "../model-releases/announcements.js";
 import { resolveAnyRouter } from "../model-releases/anyrouter.js";
 import { discoverNewModels } from "../model-releases/discover.js";
 import {
@@ -67,11 +70,18 @@ export async function collectModelReleases(
   const announcements = await safeStep(
     step,
     "model-announcements",
-    0,
-    () => resolveAnnouncements(env.DB),
+    { posts: 0, images: 0 },
+    async () => ({
+      posts: await resolveAnnouncements(env.DB),
+      images: await resolveAnnouncementImages(env.DB),
+    }),
     { steps }
   );
-  recordStep(steps, "model-announcements", `${announcements} found`);
+  recordStep(
+    steps,
+    "model-announcements",
+    `${announcements.posts} posts, ${announcements.images} images`
+  );
   await collectModelBenchmarks(ctx);
   return written;
 }

@@ -21,6 +21,8 @@ function model(over: Partial<ModelReleaseModel>): ModelReleaseModel {
     api_url: null,
     source_url: null,
     announcement_url: null,
+    announcement_image_url: null,
+    x_post_url: null,
     anyrouter_url: null,
     scores: [],
     benchmarks: [],

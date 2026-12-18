@@ -31,6 +31,7 @@ import {
   modelReleasesSql,
   NO_CRITERIA,
   storiesBetween,
+  xPostsBetween,
 } from "./model-releases";
 import type { Lang } from "./types";
 
@@ -126,19 +127,24 @@ export async function getModelDetail(
     (a, b) => b.released_at - a.released_at || a.key.localeCompare(b.key)
   );
   const times = rows.map((r) => r.released_at);
-  const [candidates, scores] = await Promise.all([
+  const [candidates, scores, xPosts] = await Promise.all([
     storiesBetween(db, rows, Math.min(...times), Math.max(...times)),
     loadScores(
       db,
       rows.map((r) => r.key)
     ),
+    xPostsBetween(db, Math.min(...times), Math.max(...times)),
   ]);
   // A key folded into another row's entry resolves to that entry.
   const isModel = (org: string, m: ModelReleaseModel) =>
     m.key === key || modelIdentity(org, m.name) === identity;
-  const release = groupModelReleases(rows, lang, candidates, scores).find((r) =>
-    r.models.some((m) => isModel(r.org, m))
-  );
+  const release = groupModelReleases(
+    rows,
+    lang,
+    candidates,
+    scores,
+    xPosts
+  ).find((r) => r.models.some((m) => isModel(r.org, m)));
   const model = release?.models.find((m) => isModel(release.org, m));
   if (!release || !model) return null;
   return {

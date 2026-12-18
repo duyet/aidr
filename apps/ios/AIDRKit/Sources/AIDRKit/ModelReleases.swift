@@ -326,6 +326,10 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
   public var sourceUrl: String?
   /// The lab's own release post, when the server found one.
   public var announcementUrl: String?
+  /// The announcement page's og:image. Nil when the server has no picture.
+  public var announcementImageUrl: String?
+  /// One stored X post that names the model, on x.com. Nil when there is none.
+  public var xPostUrl: String?
   /// Empty when the card states none.
   public var benchmarks: [ModelBenchmark]
   /// Every leaderboard score, in the server's order. Empty from a server that only sends `benchmarks`.
@@ -336,7 +340,7 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
   public var id: String { key }
 
   enum CodingKeys: String, CodingKey {
-    case key, name, license, params, contextTokens, priceInPerM, priceOutPerM, weightsUrl, apiUrl, anyrouterUrl, sourceUrl, announcementUrl, benchmarks, scores, related
+    case key, name, license, params, contextTokens, priceInPerM, priceOutPerM, weightsUrl, apiUrl, anyrouterUrl, sourceUrl, announcementUrl, announcementImageUrl, xPostUrl, benchmarks, scores, related
   }
 
   public init(from decoder: Decoder) throws {
@@ -353,6 +357,8 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
     anyrouterUrl = try? c.decodeIfPresent(String.self, forKey: .anyrouterUrl)
     sourceUrl = try? c.decodeIfPresent(String.self, forKey: .sourceUrl)
     announcementUrl = try? c.decodeIfPresent(String.self, forKey: .announcementUrl)
+    announcementImageUrl = try? c.decodeIfPresent(String.self, forKey: .announcementImageUrl)
+    xPostUrl = try? c.decodeIfPresent(String.self, forKey: .xPostUrl)
     benchmarks = (try? c.decodeLossy(ModelBenchmark.self, forKey: .benchmarks)) ?? []
     scores = (try? c.decodeLossy(ModelScore.self, forKey: .scores)) ?? []
     related = (try? c.decodeLossy(RelatedModel.self, forKey: .related)) ?? []
@@ -381,6 +387,22 @@ public struct ReleasedModel: Decodable, Sendable, Equatable, Identifiable {
   public var anyrouterURL: URL? { PaperOfDay.webURL(anyrouterUrl) }
   public var sourceURL: URL? { PaperOfDay.webURL(sourceUrl) }
   public var announcementURL: URL? { PaperOfDay.webURL(announcementUrl) }
+
+  /// The announcement's picture. Only an https URL, and only when the announcement itself is linked.
+  public var announcementImageURL: URL? {
+    guard announcementURL != nil, let url = PaperOfDay.webURL(announcementImageUrl),
+      url.scheme?.lowercased() == "https"
+    else { return nil }
+    return url
+  }
+
+  /// The X post. A CDN host is not the post, so only x.com is opened.
+  public var xPostURL: URL? {
+    guard let url = PaperOfDay.webURL(xPostUrl), url.scheme?.lowercased() == "https",
+      url.host?.lowercased() == "x.com"
+    else { return nil }
+    return url
+  }
 
   public func specs(_ lang: Lang) -> [String] {
     let vi = lang == .vi

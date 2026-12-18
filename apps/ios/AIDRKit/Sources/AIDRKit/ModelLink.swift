@@ -4,7 +4,7 @@ import Foundation
 /// goes: AnyRouter's mark for AnyRouter, else the favicon of the site the link opens.
 public struct ModelLink: Equatable, Sendable, Identifiable {
   public enum Kind: String, Sendable {
-    case announcement, weights, api, anyrouter
+    case announcement, x, weights, api, anyrouter
   }
 
   public enum Logo: Equatable, Sendable {
@@ -25,7 +25,8 @@ public struct ModelLink: Equatable, Sendable, Identifiable {
   /// The pill's text. "AnyRouter" is a brand name: the same in both languages.
   public func title(_ lang: Lang) -> String {
     switch kind {
-    case .announcement: lang == .vi ? "Bài công bố" : "Official post"
+    case .announcement: lang == .vi ? "Bài công bố" : "Lab announcement"
+    case .x: lang == .vi ? "Bài trên X" : "Post on X"
     case .weights: lang == .vi ? "Trọng số" : "Weights"
     case .api: lang == .vi ? "Trang API" : "API page"
     case .anyrouter: "AnyRouter"
@@ -49,12 +50,13 @@ public enum ModelLinks {
     return parts?.url
   }
 
-  /// The links of a release, one per kind, in the order the pills show: official post, weights, API page, AnyRouter.
-  /// A kind no model of the release has is left out.
+  /// The links of a release, one per kind, in the order the pills show: the lab's announcement,
+  /// one X post, weights, API page, AnyRouter. A kind no model of the release has is left out.
   public static func links(for release: ModelRelease) -> [ModelLink] {
     let models = release.models
     let found: [(ModelLink.Kind, URL?)] = [
       (.announcement, models.lazy.compactMap(\.announcementURL).first),
+      (.x, models.lazy.compactMap(\.xPostURL).first),
       (.weights, models.lazy.compactMap(\.weightsURL).first),
       (.api, models.lazy.compactMap(\.apiURL).first),
       (.anyrouter, models.lazy.compactMap(\.anyrouterURL).first),
@@ -62,7 +64,9 @@ public enum ModelLinks {
     return found.compactMap { kind, url in
       guard let url else { return nil }
       if kind == .anyrouter { return ModelLink(kind: kind, url: url, logo: .asset("mark-anyrouter"), logoName: "AnyRouter") }
-      let name = TodayFormat.host(url.absoluteString).flatMap(SourceMarks.entry(for:))?.name ?? release.org
+      let name = kind == .x
+        ? "X"
+        : (TodayFormat.host(url.absoluteString).flatMap(SourceMarks.entry(for:))?.name ?? release.org)
       guard let favicon = faviconURL(for: url) else { return nil }
       return ModelLink(kind: kind, url: url, logo: .favicon(favicon), logoName: name)
     }

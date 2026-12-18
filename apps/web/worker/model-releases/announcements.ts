@@ -5,10 +5,17 @@
  * GitHub repo, a Hugging Face model card or another lab's page never does.
  * `resolveAnnouncements` fills `model_releases.announcement_url` in the
  * ingest step, from the history source's link first, else from a stored item
- * on the lab's hosts whose title names the model. Nothing is searched on the
- * web and no model is called.
+ * on the lab's hosts whose title names the model. The same step reads that
+ * page's `og:image` once and stores the URL. Nothing is searched on the web
+ * and no model is called.
  */
 import { modelNamePattern } from "../../src/lib/model-releases.js";
+import {
+  decodeHtmlEntities,
+  fetchWithSafeRedirectsResolved,
+  isFetchableUrl,
+} from "../enrich.js";
+import { SOURCE_USER_AGENT } from "../sources/http.js";
 import { labId } from "./lines.js";
 import { orgKey } from "./logos.js";
 
@@ -188,4 +195,165 @@ export async function resolveAnnouncements(
   for (let i = 0; i < changes.length; i += UPDATE_BATCH)
     await db.batch(changes.slice(i, i + UPDATE_BATCH));
   return changes.length;
+}
+
+/** The HTML of one announcement page, at the URL the fetch actually landed on. */
+export interface AnnouncementPage {
+  url: string;
+  html: string;
+}
+
+const IMAGE_URL_MAX = 2000;
+/** Pages asked per run. A miss stays NULL and is tried on a later run. */
+const ANNOUNCEMENT_IMAGE_LIMIT = 20;
+/** Newest models still missing a picture. A run samples this pool so one dead page does not block the rest. */
+const ANNOUNCEMENT_IMAGE_POOL = 200;
+const ANNOUNCEMENT_PAGE_TIMEOUT_MS = 8_000;
+const ANNOUNCEMENT_HTML_CAP = 250_000;
+
+export const UNIMAGED_ANNOUNCEMENTS_SQL = `SELECT key, announcement_url
+FROM (
+  SELECT key, announcement_url
+  FROM model_releases
+  WHERE announcement_url IS NOT NULL AND announcement_image_url IS NULL
+  ORDER BY released_at DESC, key
+  LIMIT ${ANNOUNCEMENT_IMAGE_POOL}
+)
+ORDER BY random()
+LIMIT ?`;
+
+/** Writes only while the column is still NULL, so an unchanged URL is not written again. */
+export const SET_ANNOUNCEMENT_IMAGE_SQL = `UPDATE model_releases
+SET announcement_image_url = ?
+WHERE key = ? AND announcement_url = ? AND announcement_image_url IS NULL`;
+
+function metaContent(html: string, key: string): string | null {
+  const k = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const attrThen = new RegExp(
+    `<meta\\b[^>]*\\b(?:property|name)\\s*=\\s*["']${k}["'][^>]*\\bcontent\\s*=\\s*["']([^"']*)["']`,
+    "i"
+  );
+  const contentThen = new RegExp(
+    `<meta\\b[^>]*\\bcontent\\s*=\\s*["']([^"']*)["'][^>]*\\b(?:property|name)\\s*=\\s*["']${k}["']`,
+    "i"
+  );
+  return html.match(attrThen)?.[1] ?? html.match(contentThen)?.[1] ?? null;
+}
+
+function siteHost(url: URL): string {
+  return url.host.toLowerCase().replace(/^www\./, "");
+}
+
+function sitePath(url: URL): string {
+  return url.pathname.replace(/\/+$/, "") || "/";
+}
+
+/** The same announcement page: https, same host (www ignored), same path. */
+function sameAnnouncementPage(announcementUrl: string, pageUrl: string): boolean {
+  let announcement: URL;
+  let page: URL;
+  try {
+    announcement = new URL(announcementUrl);
+    page = new URL(pageUrl);
+  } catch {
+    return false;
+  }
+  return (
+    announcement.protocol === "https:" &&
+    page.protocol === "https:" &&
+    siteHost(announcement) === siteHost(page) &&
+    sitePath(announcement) === sitePath(page)
+  );
+}
+
+/**
+ * The `og:image` of the announcement page, or null. The image counts only when
+ * `page` is that announcement (a redirect to another page does not) and the
+ * page names it as `og:image`. Another `<img>` on the page, a story thumbnail,
+ * or a missing announcement does not. The image file may live on a CDN; the
+ * page that names it may not.
+ */
+export function announcementImageUrl(
+  announcementUrl: string | null,
+  page: AnnouncementPage | null
+): string | null {
+  if (!announcementUrl || !page) return null;
+  if (!sameAnnouncementPage(announcementUrl, page.url)) return null;
+  const raw =
+    metaContent(page.html, "og:image:secure_url") ??
+    metaContent(page.html, "og:image:url") ??
+    metaContent(page.html, "og:image");
+  if (!raw) return null;
+  let image: URL;
+  try {
+    image = new URL(decodeHtmlEntities(raw).trim(), announcementUrl);
+  } catch {
+    return null;
+  }
+  if (image.protocol !== "https:" || image.username || image.password)
+    return null;
+  if (image.href.length > IMAGE_URL_MAX) return null;
+  if (sameAnnouncementPage(announcementUrl, image.href)) return null;
+  return image.href;
+}
+
+/** Fetches the announcement page. A failure, a non-HTML body, or a blocked URL is null. */
+export async function readAnnouncementPage(
+  url: string
+): Promise<AnnouncementPage | null> {
+  if (!isFetchableUrl(url)) return null;
+  try {
+    const { response, url: finalUrl } = await fetchWithSafeRedirectsResolved(
+      url,
+      {
+        signal: AbortSignal.timeout(ANNOUNCEMENT_PAGE_TIMEOUT_MS),
+        headers: {
+          Accept: "text/html,application/xhtml+xml",
+          "User-Agent": SOURCE_USER_AGENT,
+        },
+      }
+    );
+    if (!response.ok) return null;
+    const type = (response.headers.get("content-type") ?? "").toLowerCase();
+    if (!type.includes("text/html") && !type.includes("xhtml")) return null;
+    return {
+      url: finalUrl,
+      html: (await response.text()).slice(0, ANNOUNCEMENT_HTML_CAP),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Stores `announcement_image_url` for models that have an announcement and no
+ * picture yet. One read of that page per model. A fetch that throws or a page
+ * with no `og:image` leaves the column NULL and does not fail the step. A row
+ * that already holds a URL is not selected, so a replay does not write it
+ * again when the URL is unchanged. Returns how many rows were written.
+ */
+export async function resolveAnnouncementImages(
+  db: D1Database,
+  readPage: (url: string) => Promise<AnnouncementPage | null> = readAnnouncementPage
+): Promise<number> {
+  const { results } = await db
+    .prepare(UNIMAGED_ANNOUNCEMENTS_SQL)
+    .bind(ANNOUNCEMENT_IMAGE_LIMIT)
+    .all<{ key: string; announcement_url: string }>();
+  const set = db.prepare(SET_ANNOUNCEMENT_IMAGE_SQL);
+  const writes: D1PreparedStatement[] = [];
+  for (const row of results ?? []) {
+    let page: AnnouncementPage | null = null;
+    try {
+      page = await readPage(row.announcement_url);
+    } catch {
+      page = null;
+    }
+    const image = announcementImageUrl(row.announcement_url, page);
+    if (!image) continue;
+    writes.push(set.bind(image, row.key, row.announcement_url));
+  }
+  for (let i = 0; i < writes.length; i += UPDATE_BATCH)
+    await db.batch(writes.slice(i, i + UPDATE_BATCH));
+  return writes.length;
 }
