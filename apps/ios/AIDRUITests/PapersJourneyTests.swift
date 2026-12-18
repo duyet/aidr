@@ -100,13 +100,27 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertTrue(menu.waitForExistence(timeout: 20), "the logo menu")
     menu.tap()
     var item = element(app, "timeline-\(mode)")
-    if !item.waitForExistence(timeout: 3) {
-      item = app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
+    let identified = item.waitForExistence(timeout: 3)
+    if identified, !item.isHittable {
+      _ = XCTWaiter.wait(
+        for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: item)],
+        timeout: 2)
+    }
+    // At the largest text size the identifier can sit on a row XCTest will not tap, while the
+    // menu still shows a hittable button with the timeline's name.
+    if !item.exists || !item.isHittable {
+      let labeled = app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
+      if labeled.waitForExistence(timeout: 2), labeled.isHittable || !item.exists {
+        item = labeled
+      }
     }
     XCTAssertTrue(item.waitForExistence(timeout: 5), "\(title) in the logo menu")
     // A tap while the scrolled page is still settling can be swallowed: the menu then stays open.
+    // Tapping a row that is no longer in the tree fails the test outright, so only tap a hittable one.
     for _ in 0..<2 {
+      guard item.exists else { break }
       _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: item)], timeout: 3)
+      guard item.isHittable else { break }
       item.tap()
       let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: item)
       if XCTWaiter.wait(for: [closed], timeout: 3) == .completed { return }
@@ -148,7 +162,7 @@ final class PapersJourneyTests: XCTestCase {
     let pick = element(app, "daily-pick-models")
     XCTAssertTrue(pick.waitForExistence(timeout: 5), "Daily picks in the topic sheet")
     attachShot(app, "papers-topic-sheet-en")
-    Driver.tap(app, pick)
+    tapInTopicSheet(app, pick)
     guard waitFor(app, "models-header", "Model releases did not open") else { return }
     func release(_ kind: String) -> XCUIElement {
       app.descendants(matching: .any).matching(NSPredicate(
@@ -242,7 +256,7 @@ final class PapersJourneyTests: XCTestCase {
     Driver.openTopicSheet(app)
     let pick = element(app, "daily-pick-models")
     XCTAssertTrue(pick.waitForExistence(timeout: 5), "Daily picks in the topic sheet")
-    Driver.tap(app, pick)
+    tapInTopicSheet(app, pick)
     guard waitFor(app, "models-header", "Model releases did not open") else { return }
     func row(_ name: String) -> XCUIElement {
       app.descendants(matching: .any).matching(NSPredicate(
@@ -282,6 +296,16 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.waitForDigest(app), "Today painted")
     chooseTimeline(app, "models", title: "Model releases")
     return waitFor(app, "models-header", "Models did not show the releases")
+  }
+
+  /// Daily picks sit under the topics. The sheet opens half high, so scroll that list. A drag at the
+  /// window's edge can dismiss the sheet instead, and the row then vanishes from the tree.
+  @MainActor
+  private func tapInTopicSheet(_ app: XCUIApplication, _ pick: XCUIElement) {
+    let sheet = element(app, "topic-sheet")
+    for _ in 0..<8 where !(pick.exists && pick.isHittable) { sheet.swipeUp() }
+    XCTAssertTrue(pick.exists && pick.isHittable, "the daily pick never came into view")
+    pick.tap()
   }
 
   /// Opens the Models filter from the sliders button, lets `change` set what it sets, and closes it.

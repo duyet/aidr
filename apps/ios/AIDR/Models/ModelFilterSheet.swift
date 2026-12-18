@@ -54,8 +54,10 @@ struct ModelFilterSheet: View {
       Text(t("Lọc model", "Filter models"))
         .font(.inter(20, .semibold, relativeTo: .title3))
         .foregroundStyle(Palette.foreground)
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityAddTraits(.isHeader)
-      Spacer(minLength: 0)
       Button(t("Đặt lại", "Reset")) { withAnimation(Motion.spring) { filter = .unfiltered } }
         .font(.inter(15, .semibold, relativeTo: .body))
         .foregroundStyle(filter.isDefault ? Palette.mutedForeground : Palette.accent)

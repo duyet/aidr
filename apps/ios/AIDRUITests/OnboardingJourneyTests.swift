@@ -44,6 +44,17 @@ final class OnboardingJourneyTests: XCTestCase {
     if !element.exists { failWithScreen(app, id, "\(id) is missing") }
   }
 
+  /// The Settings form only keeps rows near the scroll position in the accessibility tree.
+  @MainActor
+  private func scrollSettings(_ app: XCUIApplication, to row: XCUIElement) {
+    let window = app.windows.firstMatch
+    for _ in 0..<40 where !(row.exists && row.isHittable) {
+      window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.7))
+        .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.45)))
+      Thread.sleep(forTimeInterval: 0.4)
+    }
+  }
+
   @MainActor
   private func topicLabel(_ app: XCUIApplication) -> String {
     let button = app.buttons["topic-menu"].firstMatch
@@ -162,12 +173,21 @@ final class OnboardingJourneyTests: XCTestCase {
     tap(app, "onboarding-interest-marketing")
     XCTAssertTrue(Driver.element(app, "onboarding-interest-marketing").firstMatch.isSelected)
     tap(app, "onboarding-interests-done")
+    XCTAssertTrue(
+      Driver.poll(timeout: 10) { !Driver.element(app, "onboarding-interests").firstMatch.exists },
+      "Done closed the interests step")
+    // Run setup again sits under Account, with Reset. A Form does not publish that row until it is scrolled in.
     let rerun = Driver.element(app, "settings-run-setup").firstMatch
-    XCTAssertTrue(rerun.waitForExistence(timeout: 20), "Done went back to Settings")
+    scrollSettings(app, to: rerun)
+    XCTAssertTrue(rerun.exists, "Done went back to Settings")
     tap(app, "settings-run-setup")
     step(app, "onboarding-language")
     tap(app, "onboarding-skip")
-    XCTAssertTrue(rerun.waitForExistence(timeout: 20), "Skip went back to Settings")
+    XCTAssertTrue(
+      Driver.poll(timeout: 10) { !Driver.element(app, "onboarding-language").firstMatch.exists },
+      "Skip closed the setup")
+    scrollSettings(app, to: rerun)
+    XCTAssertTrue(rerun.exists, "Skip went back to Settings")
     tap(app, "settings-row-interests")
     let picked = Driver.element(app, "onboarding-interest-marketing").firstMatch
     XCTAssertTrue(picked.waitForExistence(timeout: 20), "the topic tile is still there")
