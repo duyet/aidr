@@ -195,6 +195,17 @@ export interface ModelReleaseModel {
   source_url: string | null;
   /** The lab's own release post, found at ingest; null when none was found. */
   announcement_url: string | null;
+  /**
+   * The announcement page's `og:image`, stored at ingest. Null when the
+   * announcement is missing, the page had no image, or the fetch failed.
+   * Never a story thumbnail.
+   */
+  announcement_image_url: string | null;
+  /**
+   * One stored X post that names this model, linked on x.com. Null when no
+   * stored post does. Not a CDN URL.
+   */
+  x_post_url: string | null;
   /** The model's page on anyrouter.dev; null when AnyRouter does not list it. */
   anyrouter_url: string | null;
   /**
@@ -304,6 +315,7 @@ export interface ModelReleaseRow {
   task: string | null;
   source_url: string | null;
   announcement_url: string | null;
+  announcement_image_url: string | null;
   /** The id AnyRouter's catalog lists the model under, matched at ingest. */
   anyrouter_id: string | null;
   open_weights: number | null;
@@ -387,7 +399,7 @@ export function modelReleasesSql(
 )
 SELECT r.key, r.name, r.family, r.org, o.avatar_url AS org_avatar_url, r.released_at, r.weights_url, r.api_url,
        r.license, r.params, r.context_tokens, r.price_in_per_m, r.price_out_per_m,
-       r.task, r.source_url, r.announcement_url, r.anyrouter_id, r.open_weights, r.base_model, r.flagship,
+       r.task, r.source_url, r.announcement_url, r.announcement_image_url, r.anyrouter_id, r.open_weights, r.base_model, r.flagship,
        CASE WHEN e.status IN ('published', 'merged') THEN e.llm_importance END AS item_importance,
        s.id AS story_id, s.title AS story_title, t.title AS story_title_vi,
        s.source_lang AS story_source_lang, s.published_at AS story_published_at,
@@ -475,6 +487,109 @@ export function modelNamePattern(name: string): RegExp | null {
     `(?<![\\p{L}\\p{N}])${parts.join("[^\\p{L}\\p{N}]{0,3}")}(?![\\p{L}\\p{N}]|[.,]\\p{N})`,
     "iu"
   );
+}
+
+const X_STATUS_PATH = /^\/([A-Za-z0-9_]{1,15})\/status\/(\d{5,25})\/?$/;
+
+function xHost(hostname: string): string {
+  return hostname.toLowerCase().replace(/^(?:www|mobile)\./, "");
+}
+
+/**
+ * The x.com status a stored item points at, or null. `twitter.com` is rewritten
+ * to x.com. An image CDN (`pbs.twimg.com` and the other `twimg.com` hosts) is
+ * not a post, so it is never the link.
+ */
+export function xPostUrl(raw: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:") return null;
+  const host = xHost(url.hostname);
+  if (host.endsWith(".twimg.com") || host === "twimg.com") return null;
+  if (host !== "x.com" && host !== "twitter.com") return null;
+  const match = X_STATUS_PATH.exec(url.pathname);
+  if (!match) return null;
+  return `https://x.com/${match[1]}/status/${match[2]}`;
+}
+
+/** A stored item that might be an X post naming a model. */
+export interface ModelXItem {
+  url: string;
+  title: string;
+  title_vi?: string | null;
+  published_at?: number;
+  importance?: number | null;
+}
+
+function namesPhrase(
+  phrase: string,
+  item: Pick<ModelXItem, "title" | "title_vi">
+): boolean {
+  if (!phrase.trim()) return false;
+  return storyNamesModel({
+    name: phrase,
+    family: "",
+    org: "",
+    story_title: item.title,
+    story_title_vi: item.title_vi ?? null,
+  });
+}
+
+/**
+ * The clearest stored X post that names this model, or null. The name rule is
+ * `storyNamesModel` on the model's own name and its family. A post that only
+ * names the lab does not name the model, and a CDN URL is not a post. One
+ * post is enough: the model's name beats the family, then a higher importance,
+ * then the shorter title.
+ */
+export function matchModelXPost(
+  model: { name: string; family: string; org: string },
+  items: readonly ModelXItem[]
+): string | null {
+  let best: {
+    url: string;
+    clarity: number;
+    importance: number;
+    length: number;
+  } | null = null;
+  for (const item of items) {
+    const url = xPostUrl(item.url);
+    if (!url) continue;
+    // The lab alone is not the model. `storyNamesModel` would count `org`.
+    const named = storyNamesModel({
+      name: model.name,
+      family: model.family,
+      org: "",
+      story_title: item.title,
+      story_title_vi: item.title_vi ?? null,
+    });
+    if (!named) continue;
+    const clarity = namesPhrase(model.name, item)
+      ? 2
+      : namesPhrase(model.family, item)
+        ? 1
+        : 0;
+    if (!clarity) continue;
+    const importance = item.importance ?? -1;
+    const length = item.title.length;
+    const better =
+      !best ||
+      clarity > best.clarity ||
+      (clarity === best.clarity && importance > best.importance) ||
+      (clarity === best.clarity &&
+        importance === best.importance &&
+        length < best.length) ||
+      (clarity === best.clarity &&
+        importance === best.importance &&
+        length === best.length &&
+        url < best.url);
+    if (better) best = { url, clarity, importance, length };
+  }
+  return best?.url ?? null;
 }
 
 function groupId(date: string, org: string, family: string): string {
@@ -578,6 +693,8 @@ function listedModel(
     api_url: stated(rows, "api_url"),
     source_url: stated(rows, "source_url"),
     announcement_url: stated(rows, "announcement_url"),
+    announcement_image_url: stated(rows, "announcement_image_url") ?? null,
+    x_post_url: null,
     anyrouter_url: anyRouterUrl(stated(rows, "anyrouter_id")),
     scores: merged,
     benchmarks: legacyBenchmarks(merged),
@@ -596,7 +713,8 @@ export function groupModelReleases(
   rows: readonly ModelReleaseRow[],
   lang: Lang,
   candidates: readonly ModelStoryCandidate[] = [],
-  scores: ReadonlyMap<string, readonly BenchmarkScore[]> = new Map()
+  scores: ReadonlyMap<string, readonly BenchmarkScore[]> = new Map(),
+  xPosts: readonly ModelXItem[] = []
 ): ModelRelease[] {
   const groups = new Map<string, ModelRelease>();
   const storyImportance = new Map<string, number | null>();
@@ -705,6 +823,7 @@ export function groupModelReleases(
     );
     release.task_kind = sharedTaskKind(release.models);
     addStoriesNamingRelease(release, candidates, lang);
+    attachXPosts(release, xPosts);
   }
   return releases.sort(
     (a, b) =>
@@ -759,6 +878,27 @@ function addStoriesNamingRelease(
       published_at: c.published_at,
       image_url: c.image_url || null,
     });
+  }
+}
+
+const X_POST_EARLY_SEC = 86400;
+
+/** One X post per model, from posts published around that model's release. */
+function attachXPosts(
+  release: ModelRelease,
+  posts: readonly ModelXItem[]
+): void {
+  for (const model of release.models) {
+    const from = model.released_at - X_POST_EARLY_SEC;
+    const to = model.released_at + MODEL_STORY_LATE_SEC;
+    const windowed = posts.filter((post) => {
+      const at = post.published_at;
+      return at === undefined || (at >= from && at <= to);
+    });
+    model.x_post_url = matchModelXPost(
+      { name: model.name, family: release.family, org: release.org },
+      windowed
+    );
   }
 }
 
@@ -848,6 +988,43 @@ export function pageByDay(
     releases: page,
     next_before: more ? (page.at(-1)?.date ?? null) : null,
   };
+}
+
+/** Stored X posts in the same window `storiesBetween` reads stories. */
+export const MODEL_X_POSTS_SQL = `SELECT i.url AS url, i.title AS title, t.title AS title_vi,
+       i.published_at AS published_at, i.llm_importance AS importance
+FROM items i
+LEFT JOIN translations t ON t.item_id = i.id AND t.lang = 'vi'
+WHERE i.status IN ('published', 'merged')
+  AND i.published_at >= ? AND i.published_at < ?
+  AND (
+    i.url LIKE 'https://x.com/%/status/%'
+    OR i.url LIKE 'https://twitter.com/%/status/%'
+    OR i.url LIKE 'https://www.x.com/%/status/%'
+    OR i.url LIKE 'https://www.twitter.com/%/status/%'
+    OR i.url LIKE 'https://mobile.x.com/%/status/%'
+    OR i.url LIKE 'https://mobile.twitter.com/%/status/%'
+  )
+ORDER BY i.published_at DESC
+LIMIT ?`;
+
+export const MODEL_X_POST_LIMIT = 2000;
+
+export async function xPostsBetween(
+  db: DbReader,
+  since: number,
+  until: number
+): Promise<ModelXItem[]> {
+  if (!Number.isFinite(since) || !Number.isFinite(until)) return [];
+  const { results } = await db
+    .prepare(MODEL_X_POSTS_SQL)
+    .bind(
+      since - X_POST_EARLY_SEC,
+      until + MODEL_STORY_LATE_SEC,
+      MODEL_X_POST_LIMIT
+    )
+    .all<ModelXItem>();
+  return results ?? [];
 }
 
 export async function storiesBetween(
@@ -1072,15 +1249,15 @@ export async function getModelReleases(
       .bind(since, until, ...binds, MODEL_RELEASES_ROW_LIMIT)
       .all<ModelReleaseRow>();
     const rows = results ?? [];
-    const releases = groupModelReleases(
-      rows,
-      opts.lang,
-      await storiesBetween(db, rows, since, until),
-      await loadScores(
+    const [stories, scores, xPosts] = await Promise.all([
+      storiesBetween(db, rows, since, until),
+      loadScores(
         db,
         rows.map((r) => r.key)
-      )
-    );
+      ),
+      xPostsBetween(db, since, until),
+    ]);
+    const releases = groupModelReleases(rows, opts.lang, stories, scores, xPosts);
     await attachRelated(db, releases);
     return {
       ...base,
@@ -1121,21 +1298,23 @@ export async function getModelReleases(
     );
   });
   const times = pageRows.map((r) => r.released_at);
+  let stories: ModelStoryCandidate[] = [];
+  let scores = new Map<string, BenchmarkScore[]>();
+  let xPosts: ModelXItem[] = [];
+  if (times.length) {
+    const from = Math.min(...times);
+    const to = Math.max(...times);
+    [stories, scores, xPosts] = await Promise.all([
+      storiesBetween(db, pageRows, from, to),
+      loadScores(
+        db,
+        pageRows.map((r) => r.key)
+      ),
+      xPostsBetween(db, from, to),
+    ]);
+  }
   const releases = times.length
-    ? groupModelReleases(
-        pageRows,
-        opts.lang,
-        await storiesBetween(
-          db,
-          pageRows,
-          Math.min(...times),
-          Math.max(...times)
-        ),
-        await loadScores(
-          db,
-          pageRows.map((r) => r.key)
-        )
-      )
+    ? groupModelReleases(pageRows, opts.lang, stories, scores, xPosts)
     : [];
   await attachRelated(db, releases);
   return {

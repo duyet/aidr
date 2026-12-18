@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import {
+  announcementImageUrl,
   isOfficialPost,
+  resolveAnnouncementImages,
   resolveAnnouncements,
 } from "../model-releases/announcements.js";
 
@@ -22,6 +24,7 @@ function d1() {
     "0101_model_release_history.sql",
     "0102_model_anyrouter.sql",
     "0103_model_announcement.sql",
+    "0115_model_announcement_image.sql",
   ])
     raw.exec(migration(name));
   const statement = (sql: string, args: unknown[] = []) => ({
@@ -218,5 +221,120 @@ describe("resolveAnnouncements", () => {
     );
     expect(await resolveAnnouncements(db, NOW)).toBe(0);
     expect(stored()).toEqual(first);
+  });
+});
+
+const POST = "https://openai.com/index/gpt-6-3/";
+const PICTURE = "https://cdn.openai.com/gpt-6-3.png";
+const html = (image: string) =>
+  `<html><head><meta property="og:image" content="${image}"></head><body><img src="https://pbs.twimg.com/media/not-the-picture.jpg"></body></html>`;
+
+describe("announcementImageUrl", () => {
+  it("accepts the og:image of the announcement page, even from a CDN", () => {
+    expect(
+      announcementImageUrl(POST, { url: POST, html: html(PICTURE) })
+    ).toBe(PICTURE);
+  });
+
+  it("resolves a relative og:image onto the announcement page", () => {
+    expect(
+      announcementImageUrl(POST, {
+        url: "https://www.openai.com/index/gpt-6-3",
+        html: `<meta property="og:image" content="/images/gpt.png">`,
+      })
+    ).toBe("https://openai.com/images/gpt.png");
+  });
+
+  it("rejects an image the announcement page does not name as og:image", () => {
+    expect(
+      announcementImageUrl(POST, {
+        url: POST,
+        html: `<img src="${PICTURE}"><meta name="twitter:image" content="${PICTURE}">`,
+      })
+    ).toBeNull();
+  });
+
+  it("rejects an og:image that came from a different page", () => {
+    expect(
+      announcementImageUrl(POST, {
+        url: "https://example.com/other-post",
+        html: html(PICTURE),
+      })
+    ).toBeNull();
+  });
+
+  it("is null when the announcement is missing", () => {
+    expect(announcementImageUrl(null, { url: POST, html: html(PICTURE) })).toBe(
+      null
+    );
+    expect(announcementImageUrl(POST, null)).toBeNull();
+  });
+});
+
+describe("resolveAnnouncementImages", () => {
+  function images(raw: DatabaseSync) {
+    return Object.fromEntries(
+      (
+        raw
+          .prepare("SELECT key, announcement_image_url FROM model_releases")
+          .all() as { key: string; announcement_image_url: string | null }[]
+      ).map((r) => [r.key, r.announcement_image_url])
+    );
+  }
+
+  function announce(raw: DatabaseSync, key: string, url: string | null) {
+    raw
+      .prepare("UPDATE model_releases SET announcement_url = ? WHERE key = ?")
+      .run(url, key);
+  }
+
+  it("stores the og:image and does not write again when the URL is unchanged", async () => {
+    const { raw, db, model } = d1();
+    model("a", "OpenAI", "GPT-6.3");
+    announce(raw, "a", POST);
+    let reads = 0;
+    const readPage = async (url: string) => {
+      reads += 1;
+      return { url, html: html(PICTURE) };
+    };
+    expect(await resolveAnnouncementImages(db, readPage)).toBe(1);
+    expect(images(raw).a).toBe(PICTURE);
+    expect(await resolveAnnouncementImages(db, readPage)).toBe(0);
+    expect(reads).toBe(1);
+    expect(images(raw).a).toBe(PICTURE);
+  });
+
+  it("leaves the image null when the announcement is missing", async () => {
+    const { raw, db, model } = d1();
+    model("a", "OpenAI", "GPT-6.3");
+    const readPage = async () => {
+      throw new Error("should not fetch");
+    };
+    expect(await resolveAnnouncementImages(db, readPage)).toBe(0);
+    expect(images(raw).a).toBeNull();
+  });
+
+  it("leaves the image null and still succeeds when the fetch fails", async () => {
+    const { raw, db, model } = d1();
+    model("a", "OpenAI", "GPT-6.3");
+    announce(raw, "a", POST);
+    const readPage = async () => {
+      throw new Error("down");
+    };
+    await expect(resolveAnnouncementImages(db, readPage)).resolves.toBe(0);
+    expect(images(raw).a).toBeNull();
+  });
+
+  it("leaves the image null when the page has no og:image", async () => {
+    const { raw, db, model } = d1();
+    model("a", "OpenAI", "GPT-6.3");
+    announce(raw, "a", POST);
+    expect(
+      await resolveAnnouncementImages(db, async (url) => ({
+        url,
+        html: "<html><img src='https://cdn.example/story.jpg'></html>",
+      }))
+    ).toBe(0);
+    expect(images(raw).a).toBeNull();
   });
 });

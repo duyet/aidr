@@ -3003,7 +3003,8 @@ cards. One was wrong and is now guarded: "Command A+" took Command A's 256,000
 (Cohere lists 128,000).
 
 **Official post.** `announcement_url` (migration 0103) is the lab's own
-release post, shown as "Official post" ("Bài công bố") on `/models`. It
+release post, shown as "Lab announcement" ("Bài công bố") on `/models` and
+in the app. It
 is filled by the `model-announcements` ingest step
 (`worker/model-releases/announcements.ts`), after `model-anyrouter`, for
 models that have none: first the model's `source_url` (Epoch's link) when
@@ -3020,6 +3021,28 @@ findable model has one; a model with none is tried again for 200 days after
 its release. A dry run over a copy of production on 2026-12-14 found a post
 for 608 of 1388 models, 605 from `source_url` and 3 from stored items. It
 is not a ranking input.
+
+The picture on that post is `announcement_image_url` (migration 0115), the
+page's `og:image` and nothing else. The same ingest step reads the
+announcement page once (at most 20 a run, from the 200 newest still missing
+one). The image counts only when the fetch lands on that announcement and the
+page names it as `og:image`. A redirect to another page, an `<img>` that is
+not the `og:image`, or a story thumbnail does not. The file may live on a
+CDN; the bytes are not copied into R2. A failed fetch or a page with no image
+leaves the column NULL and the step still succeeds. A row that already holds
+a URL is not written again, so a replay does not write when the URL is
+unchanged. The model page and the app show the picture and credit the
+announcement URL. Null omits the picture.
+
+**X post.** `x_post_url` is one post already stored as an item (the X ingest),
+not a call to the X API. The item's URL must be a status on x.com
+(`twitter.com` is linked as `https://x.com/<handle>/status/<id>`). A CDN host
+(`pbs.twimg.com`, `video.twimg.com`, any `twimg.com` host) is never the link.
+The title must name the model by `storyNamesModel` on the model's name and
+family. A post that only names the lab does not. One post is enough: the
+model's own name beats the family, then a higher importance, then the shorter
+title. Posts are taken from a day before the release to a week after, the
+same window as related stories. Null omits the row. It is not a ranking input.
 
 **Logos.** `logo` is the first that exists of: (1) a curated mark of a
 major lab (OpenAI, Anthropic, Google/DeepMind, Meta, Mistral, xAI, DeepSeek,
@@ -3123,6 +3146,8 @@ public (`max-age=300`), an invalid one is a 400. ETag supported. Body:
       api_url: string | null;
       source_url: string | null; // the announcement or paper, from the history
       announcement_url: string | null; // the lab's own release post, null when none was found
+      announcement_image_url: string | null; // og:image of announcement_url, null when none
+      x_post_url: string | null; // one stored x.com post that names the model, null when none
       scores: {
         benchmark: string; // BenchmarkDefinition.id
         source: "card" | "epoch" | "aa";

@@ -18,11 +18,13 @@ import {
   type ModelRelease,
   type ModelReleaseRow,
   type ModelReleasesResponse,
+  matchModelXPost,
   modelNamePattern,
   NO_CRITERIA,
   pageByDay,
   parseModelReleaseCriteria,
   storyNamesModel,
+  xPostUrl,
 } from "./model-releases";
 import { buildModelsRssXml, MODELS_RSS_ITEM_LIMIT } from "./model-releases-rss";
 import { RSS_MAX_BYTES } from "./rss";
@@ -48,6 +50,7 @@ function database() {
   raw.exec(migration("0102_model_anyrouter.sql"));
   raw.exec(migration("0103_model_announcement.sql"));
   raw.exec(migration("0105_model_benchmarks.sql"));
+  raw.exec(migration("0115_model_announcement_image.sql"));
   const statement = (sql: string, args: never[] = []) => ({
     bind: (...next: never[]) => statement(sql, next),
     all: async () => ({ results: raw.prepare(sql).all(...args) }),
@@ -138,6 +141,48 @@ describe("getModelReleases", () => {
     const by = (f: string) => releases.find((r) => r.family === f)?.stories[0];
     expect(by("Picmodel")?.image_url).toBe("https://example.com/pic.jpg");
     expect(by("Baremodel")?.image_url).toBeNull();
+  });
+
+  it("carries the announcement picture and one X post that names the model", async () => {
+    const { raw, db } = database();
+    release(raw, "openrouter:openai/gpt-5-4", {
+      name: "GPT-5.4",
+      family: "GPT-5.4",
+      org: "OpenAI",
+    });
+    raw
+      .prepare(
+        "UPDATE model_releases SET announcement_url = ?, announcement_image_url = ? WHERE key = ?"
+      )
+      .run(
+        "https://openai.com/index/gpt-5-4/",
+        "https://cdn.openai.com/gpt-5-4.png",
+        "openrouter:openai/gpt-5-4"
+      );
+    item(raw, "a".repeat(64), "https://pbs.twimg.com/media/abc.jpg", {
+      title: "Introducing GPT-5.4",
+    });
+    item(
+      raw,
+      "b".repeat(64),
+      "https://twitter.com/OpenAI/status/1234567890123456789?s=20",
+      { title: "Introducing GPT-5.4" }
+    );
+    item(raw, "c".repeat(64), "https://x.com/someone/status/1234567890123456701", {
+      title: "Unrelated chip news",
+    });
+    const { releases } = await getModelReleases(db, {
+      lang: "en",
+      nowMs: NOW_SEC * 1000,
+    });
+    const model = releases.find((r) => r.family === "GPT-5.4")?.models[0];
+    expect(model?.announcement_url).toBe("https://openai.com/index/gpt-5-4/");
+    expect(model?.announcement_image_url).toBe(
+      "https://cdn.openai.com/gpt-5-4.png"
+    );
+    expect(model?.x_post_url).toBe(
+      "https://x.com/OpenAI/status/1234567890123456789"
+    );
   });
 
   it("names an older model of the same family that this window does not list", async () => {
@@ -615,6 +660,7 @@ function row(over: Partial<ModelReleaseRow>): ModelReleaseRow {
     task: null,
     source_url: null,
     announcement_url: null,
+    announcement_image_url: null,
     anyrouter_id: null,
     open_weights: null,
     base_model: null,
@@ -825,6 +871,57 @@ describe("storyNamesModel", () => {
         story_title_vi: "MedGemma-2 đọc phim X-quang",
       })
     ).toBe(true);
+  });
+});
+
+describe("matchModelXPost", () => {
+  const model = { name: "GPT-5.4", family: "GPT-5", org: "OpenAI" };
+  const post = "https://x.com/OpenAI/status/1234567890123456789";
+
+  it("matches a stored X post that names the model, and prefers that over the lab", () => {
+    expect(
+      matchModelXPost(model, [
+        {
+          url: "https://x.com/someone/status/1234567890123456700",
+          title: "OpenAI office hours",
+        },
+        { url: post, title: "Introducing GPT-5.4" },
+        {
+          url: "https://x.com/OpenAI/status/1234567890123456702",
+          title: "GPT-5 is the family",
+        },
+      ])
+    ).toBe(post);
+  });
+
+  it("rejects a CDN host as the link target", () => {
+    expect(xPostUrl("https://pbs.twimg.com/media/abc.jpg")).toBeNull();
+    expect(xPostUrl("https://video.twimg.com/tweet_video/abc.mp4")).toBeNull();
+    expect(
+      matchModelXPost(model, [
+        {
+          url: "https://pbs.twimg.com/media/abc.jpg",
+          title: "Introducing GPT-5.4",
+        },
+      ])
+    ).toBeNull();
+  });
+
+  it("links a twitter.com status on x.com", () => {
+    expect(
+      xPostUrl("https://twitter.com/OpenAI/status/1234567890123456789?s=20")
+    ).toBe(post);
+  });
+
+  it("does not match a post that only names the lab", () => {
+    expect(
+      matchModelXPost(model, [
+        {
+          url: "https://x.com/OpenAI/status/1234567890123456700",
+          title: "OpenAI office hours",
+        },
+      ])
+    ).toBeNull();
   });
 });
 

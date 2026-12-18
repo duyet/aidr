@@ -1201,6 +1201,20 @@ manual `DELETE` or `UPDATE`):
   Suggestions already stored stay; dropping the columns forgets where they
   came from.
 
+## 0115_model_announcement_image.sql
+
+- Change: adds `model_releases.announcement_image_url` (TEXT, nullable), the
+  `og:image` of `announcement_url`. The `model-announcements` ingest step reads
+  that page and stores the URL. `/api/models` returns it (ALGORITHM.md §8b,
+  "Official post"). The column is the image URL only. The bytes are not stored.
+- Risk: additive. An old Worker ignores the column. The new Worker reads and
+  writes it, so it must deploy after this file; the deploy applies migrations
+  first. The column is NULL until a later ingest run reads the page. A failed
+  fetch leaves it NULL.
+- Rollback: roll the Worker back, then `ALTER TABLE model_releases DROP COLUMN
+  announcement_image_url;`. The URLs are read again from the announcement pages
+  on a later ingest run.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel
