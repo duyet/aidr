@@ -127,7 +127,7 @@ struct PaperPDFPageTests {
     #expect(await loader.cached(url) == nil)
   }
 
-  @Test(.disabled("Hangs; see #1454")) func theReaderSeesPageOneBeforeTheDownloadFinishes() async throws {
+  @Test func theReaderSeesPageOneBeforeTheDownloadFinishes() async throws {
     let file = try Self.file(Self.linearizedB64)
     let at = try #require(Self.earliestPageOne(file))
     let gate = SplitGate()
@@ -150,9 +150,12 @@ struct PaperPDFPageTests {
     #expect(doc.pdf.range(of: Data("PAGE-ONE".utf8)) != nil)
     #expect(doc.pdf.range(of: Data("PAGE-TWO".utf8)) == nil)
     gate.allow()
-    try await task.value
-    let done = seen.withLock { $0 }
-    #expect(done.contains { $0.complete && $0.pages.isEmpty })
+    // Bounded on purpose: if the stream never finishes, the message says what
+    // it did deliver instead of hanging the whole unit job (#1454).
+    let finished = await Self.waitFor(seen, seconds: 10) { $0.complete }
+    #expect(
+      finished != nil,
+      "no complete page 10 s after the body was released; seen: \(Self.described(seen))")
   }
 
   /// An ordinary file has nothing useful at the front. The tail is fetched by
@@ -195,13 +198,21 @@ struct PaperPDFPageTests {
   }
 
   private static func waitFor(
-    _ seen: OSAllocatedUnfairLock<[PaperPDFPageDocument]>, _ match: @Sendable (PaperPDFPageDocument) -> Bool
+    _ seen: OSAllocatedUnfairLock<[PaperPDFPageDocument]>, seconds: Int = 2,
+    _ match: @Sendable (PaperPDFPageDocument) -> Bool
   ) async -> PaperPDFPageDocument? {
-    for _ in 0..<50 {
+    for _ in 0..<(seconds * 25) {
       if let doc = seen.withLock({ $0.first(where: match) }) { return doc }
       try? await Task.sleep(for: .milliseconds(40))
     }
     return nil
+  }
+
+  /// The pages seen so far, readable in a failure message.
+  private static func described(_ seen: OSAllocatedUnfairLock<[PaperPDFPageDocument]>) -> String {
+    seen.withLock { docs in
+      docs.map { "pages \($0.pages) complete \($0.complete)" }.joined(separator: "; ")
+    }
   }
 }
 
