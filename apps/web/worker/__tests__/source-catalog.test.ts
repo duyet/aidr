@@ -236,6 +236,21 @@ describe("source refresh 0057", () => {
     expect(ars?.config.keywordFilter).toBe("ai");
   });
 
+  it("reads lab blogs that name a model so the announcement picture has a post", () => {
+    const official = ["qwen-blog", "stability-ai", "cohere-changelog"];
+    for (const id of official) {
+      const spec = byId(id);
+      expect(spec?.type, id).toBe("rss");
+      expect(spec?.enabled, id).toBe(true);
+      expect(spec?.probation, id).toBe(true);
+      expect(spec?.official?.length, id).toBeGreaterThan(0);
+      expect(spec?.config.feed, id).toMatch(/^https:\/\//);
+    }
+    const replicate = byId("replicate-blog");
+    expect(replicate?.official).toBeUndefined();
+    expect(replicate?.config.feed).toBe("https://replicate.com/blog/rss");
+  });
+
   it("covers AI in newsrooms and in advertising with five AI-filtered trade feeds (#1332)", () => {
     const news = ["niemanlab", "pressgazette"];
     const marketing = ["digiday", "martech", "adexchanger"];
@@ -278,7 +293,7 @@ describe("registry / seed SQL / migration agreement", () => {
     );
   });
 
-  it("0027, 0030, 0032, 0036, 0043, 0044, 0051, 0057, 0064, 0069 and 0096 applied in order list exactly the registry rows", () => {
+  it("0027, 0030, 0032, 0036, 0043, 0044, 0051, 0057, 0064, 0069, 0096 and 0117 applied in order list exactly the registry rows", () => {
     const read = (name: string) =>
       readFileSync(resolve(dirname(MIGRATION_PATH), name), "utf8");
     const arxivSql = read("0030_arxiv_source.sql");
@@ -291,6 +306,7 @@ describe("registry / seed SQL / migration agreement", () => {
     const hfTrendingSql = read("0064_hf_trending_source.sql");
     const hnPopularSql = read("0069_hn_popular_without_query.sql");
     const newsMarketingSql = read("0096_news_marketing_sources.sql");
+    const labBlogSql = read("0117_lab_blog_sources.sql");
     const disabledIds = new Set(
       [socialSql, refreshSql].flatMap((sql) =>
         [
@@ -311,7 +327,8 @@ describe("registry / seed SQL / migration agreement", () => {
       parseSourceInsertRows(refreshSql),
       parseSourceInsertRows(hfTrendingSql),
       parseSourceInsertRows(hnPopularSql),
-      parseSourceInsertRows(newsMarketingSql)
+      parseSourceInsertRows(newsMarketingSql),
+      parseSourceInsertRows(labBlogSql)
     ).map((row) =>
       disabledIds.has(row.id) ? { ...row, enabled: false } : row
     );
@@ -326,6 +343,7 @@ describe("registry / seed SQL / migration agreement", () => {
       hfTrendingSql,
       hnPopularSql,
       newsMarketingSql,
+      labBlogSql,
     ]) {
       expect(sql).toContain("ON CONFLICT(id) DO UPDATE SET");
       expect(sql).not.toContain("enabled = excluded.enabled");

@@ -903,6 +903,70 @@ export const REGISTRY_0096: readonly SourceSpec[] = [
   },
 ];
 
+/** Lab posts the announcement step can attach to a model. Each feed was read
+ *  on 2026-12-18 and returned model names, not a company homepage. */
+export const REGISTRY_0117: readonly SourceSpec[] = [
+  {
+    id: "qwen-blog",
+    name: "Qwen blog",
+    official: ["Qwen"],
+    type: "rss",
+    probation: true,
+    config: {
+      feed: "https://qwenlm.github.io/blog/index.xml",
+      homepage: "https://qwenlm.github.io/blog/",
+      maxItems: PROBATION_MAX_ITEMS,
+    },
+    enabled: true,
+    staleAfterRuns: 672,
+    note: "Official model posts (Qwen3Guard, Qwen-Image, Qwen-MT). The host is already an official Qwen host, so a title that names a model can become its announcement picture.",
+  },
+  {
+    id: "stability-ai",
+    name: "Stability AI",
+    official: ["Stability AI", "Stability"],
+    type: "rss",
+    probation: true,
+    config: {
+      feed: "https://stability.ai/news-updates?format=rss",
+      homepage: "https://stability.ai/news",
+      maxItems: PROBATION_MAX_ITEMS,
+    },
+    enabled: true,
+    staleAfterRuns: 672,
+    note: "Official posts. The feed named Stable Audio 3.0 and Signature Models.",
+  },
+  {
+    id: "cohere-changelog",
+    name: "Cohere release notes",
+    official: ["Cohere"],
+    type: "rss",
+    probation: true,
+    config: {
+      feed: "https://docs.cohere.com/changelog.rss",
+      homepage: "https://docs.cohere.com/changelog",
+      maxItems: PROBATION_MAX_ITEMS,
+    },
+    enabled: true,
+    staleAfterRuns: 672,
+    note: "Model releases on the docs host (Parse, Transcribe, Embed, Rerank). docs.cohere.com is a cohere.com host, so the post can be the announcement.",
+  },
+  {
+    id: "replicate-blog",
+    name: "Replicate blog",
+    type: "rss",
+    probation: true,
+    config: {
+      feed: "https://replicate.com/blog/rss",
+      homepage: "https://replicate.com/blog",
+      maxItems: PROBATION_MAX_ITEMS,
+    },
+    enabled: true,
+    staleAfterRuns: 672,
+    note: "Guides to other labs' models (MiniMax, FLUX, Kling, Seedance), so this row is not official. A post still joins a model's pictures when its title names that model.",
+  },
+];
+
 export const HN_POPULAR_SOURCE: SourceSpec = {
   id: "hn",
   name: "Hacker News",
@@ -923,7 +987,8 @@ export const SOURCE_REGISTRY: readonly SourceSpec[] = mergeRegistryRows(
   REGISTRY_0058,
   REGISTRY_0064,
   [HN_POPULAR_SOURCE],
-  REGISTRY_0096
+  REGISTRY_0096,
+  REGISTRY_0117
 );
 
 export function registrySourceIds(): string[] {
