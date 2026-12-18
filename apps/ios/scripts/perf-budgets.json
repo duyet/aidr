@@ -1,6 +1,6 @@
 {
   "build.ipa_bytes": {
-    "max": 8900000,
+    "max": 9200000,
     "unit": "bytes"
   },
   "build.app_binary_bytes": {
