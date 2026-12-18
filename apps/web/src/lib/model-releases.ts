@@ -558,8 +558,10 @@ function listedModel(
   const rows = bareFirst(variants);
   const weights = stated(rows, "weights_url");
   const merged = bestScores(rows.flatMap((r) => scores.get(r.key) ?? []));
+  // The compare page reads scores by key, so a scored row's key beats an unscored one.
+  const scored = rows.find((r) => (scores.get(r.key)?.length ?? 0) > 0);
   return {
-    key: rows[0].key,
+    key: scored?.key ?? rows[0].key,
     name: modelName(rows),
     kind: modelKind(
       weights,
@@ -647,7 +649,10 @@ export function groupModelReleases(
     byModel.set(identity, variants);
     if (row.released_at < group.released_at) {
       group.released_at = row.released_at;
-      if (listed.setting) group.date = listed.date;
+      // The earliest day wins for every merged listing, not only a settings
+      // suffix: the page cursor reads this date, so a later day would list the
+      // same model again on the next page.
+      group.date = listed.date;
     }
     if (modelKind(row.weights_url, row.open_weights) === "open-weight")
       group.kind = "open-weight";
