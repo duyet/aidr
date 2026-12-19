@@ -85,6 +85,7 @@ struct PaperScreen: View {
               "This is a preprint. It has not been peer reviewed. The full text and the figures belong to the authors. AI;DR drew this diagram from the summary it wrote."))
               .font(.inter(12.5, relativeTo: .caption))
               .foregroundStyle(Palette.mutedForeground)
+              .textSelection(.enabled)
               .padding(.top, Spacing.lg)
               .accessibilityIdentifier("paper-credit")
             PaperRelated(news: paper.relatedNews, models: paper.models, lang: lang) { web = StoryLink(url: $0) }
@@ -150,30 +151,22 @@ private struct PaperHeader: View {
         .tracking(-0.3)
         .foregroundStyle(Palette.foreground)
         .fixedSize(horizontal: false, vertical: true)
+        .textSelection(.enabled)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("paper-title")
       if let authors = paper.authorLine(lang) {
         Text(authors)
           .font(.inter(14, relativeTo: .subheadline))
           .foregroundStyle(Palette.mutedForeground)
+          .textSelection(.enabled)
           .accessibilityLabel(paper.authors.joined(separator: ", "))
       }
       if let summary = paper.summary(textLang) {
-        let fromExplainer = paper.explainer(textLang) != nil
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-          Text("Abstract")
-            .font(.inter(13, .semibold, relativeTo: .footnote))
-            .foregroundStyle(Palette.mutedForeground)
-          Text(summary)
-            .font(.inter(15.5, relativeTo: .body))
-            .foregroundStyle(Palette.body)
-            .fixedSize(horizontal: false, vertical: true)
-            .textSelection(.enabled)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, Spacing.sm)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(fromExplainer ? "paper-tldr" : "paper-abstract-text")
+        PaperAbstract(
+          summary: summary,
+          full: paper.readableAbstract,
+          fromExplainer: paper.explainer(textLang) != nil,
+          lang: lang)
       }
 
       PaperActions(
@@ -192,8 +185,53 @@ private struct PaperHeader: View {
   }
 }
 
-/// The same Vietnamese / English capsule as a news story. Both sides stay on:
-/// a paper always has an English title, and Vietnamese falls back to it.
+/// A paper abstract set like a preprint: the short line first, the full text
+/// behind Read more. Hold the text to copy it.
+private struct PaperAbstract: View {
+  let summary: String
+  let full: String?
+  let fromExplainer: Bool
+  let lang: Lang
+  @State private var expanded = false
+
+  private var rest: String? {
+    guard let full else { return nil }
+    let extra = full.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard extra.count > summary.count + 40, extra != summary else { return nil }
+    return extra
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Spacing.xs) {
+      Text("Abstract")
+        .font(.inter(13, .semibold, relativeTo: .footnote))
+        .foregroundStyle(Palette.mutedForeground)
+      Text(expanded ? (rest ?? summary) : summary)
+        .font(.headline(16.5, .regular, relativeTo: .body))
+        .foregroundStyle(Palette.body)
+        .lineSpacing(3)
+        .lineLimit(expanded ? nil : 4)
+        .fixedSize(horizontal: false, vertical: true)
+        .textSelection(.enabled)
+        .accessibilityIdentifier(fromExplainer ? "paper-tldr" : "paper-abstract-text")
+      if rest != nil {
+        Button {
+          expanded.toggle()
+        } label: {
+          Text(expanded ? lang.pick("Thu gọn", "Show less") : lang.pick("Đọc thêm", "Read more"))
+            .font(.inter(14, .semibold, relativeTo: .subheadline))
+            .foregroundStyle(Palette.foreground)
+            .frame(minHeight: 44, alignment: .leading)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("paper-abstract-more")
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.top, Spacing.sm)
+  }
+}
+
 private struct PaperLanguageSwitch: View {
   let shown: Lang
   let choose: (Lang) -> Void

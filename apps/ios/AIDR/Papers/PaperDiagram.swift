@@ -101,6 +101,7 @@ private struct PaperSteps: View {
             .lineSpacing(2)
             .foregroundStyle(Palette.body)
             .fixedSize(horizontal: false, vertical: true)
+            .textSelection(.enabled)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(lang.pick("Bước \(index + 1): \(step)", "Step \(index + 1): \(step)"))
@@ -141,6 +142,7 @@ private struct PaperLimits: View {
         .lineSpacing(2)
         .foregroundStyle(Palette.mutedForeground)
         .fixedSize(horizontal: false, vertical: true)
+        .textSelection(.enabled)
     }
     .padding(.horizontal, Spacing.lg)
     .padding(.vertical, Spacing.md)

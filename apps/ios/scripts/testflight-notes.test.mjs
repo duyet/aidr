@@ -9,6 +9,7 @@ import {
   marketingVersion,
   notesFromSubjects,
   plainText,
+  externalReviewCanWait,
   reviewReady,
   signAppStoreJwt,
   versionFromTag,
@@ -303,4 +304,14 @@ test("a hand-written note keeps its bullets and fails on links, dashes or length
     assert.throws(() => handWrittenNotes(bad), undefined, bad);
   }
   assert.throws(() => handWrittenNotes("x".repeat(4001)), /limit/);
+});
+
+test("a full external-review queue does not fail an upload that already reached both groups", () => {
+  assert.equal(externalReviewCanWait({ status: 409, message: "already exists" }), true);
+  assert.equal(
+    externalReviewCanWait({ status: 422, message: "POST /v1/betaAppReviewSubmissions -> 422 Submission limit has been reached." }),
+    true
+  );
+  assert.equal(externalReviewCanWait({ status: 422, message: "contact phone is invalid" }), false);
+  assert.equal(externalReviewCanWait({ status: 500, message: "Submission limit has been reached." }), false);
 });

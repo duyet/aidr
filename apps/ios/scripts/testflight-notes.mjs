@@ -355,6 +355,12 @@ async function fillReviewContact(token, appId, phone) {
   });
 }
 
+/** A review form that is already filed, or waiting because Apple's queue is full. */
+export function externalReviewCanWait(error) {
+  if (error?.status === 409) return true;
+  return error?.status === 422 && /submission limit/i.test(String(error?.message || ""));
+}
+
 async function submitExternalReview(token, buildId) {
   try {
     await asc(token, "POST", "/v1/betaAppReviewSubmissions", {
@@ -364,7 +370,15 @@ async function submitExternalReview(token, buildId) {
       },
     });
   } catch (error) {
-    if (error.status !== 409) throw error;
+    if (externalReviewCanWait(error)) {
+      if (error.status === 422) {
+        console.log(
+          "External review not filed: Apple's submission limit is full. The build is already in both groups."
+        );
+      }
+      return;
+    }
+    throw error;
   }
 }
 
