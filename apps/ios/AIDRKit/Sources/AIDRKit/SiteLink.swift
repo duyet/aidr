@@ -7,10 +7,16 @@ public enum SiteLink: Equatable, Sendable {
   case week(id: String)
   case papers(date: String?)
   case models
+  /// The home-screen widget. `aidr://today?timeline=news|papers|models`.
+  case timeline(TodayTimeline)
 }
 
 public extension SiteLink {
   init?(_ url: URL) {
+    if let timeline = Self.widgetTimeline(url) {
+      self = .timeline(timeline)
+      return
+    }
     guard url.scheme?.lowercased() == "https",
       let host = url.host(percentEncoded: false)?.lowercased(),
       host == "aidr.today" || host == "www.aidr.today"
@@ -46,6 +52,19 @@ public extension SiteLink {
       guard parts.count == 1, let id = Self.storyID(parts[0]) else { return nil }
       self = .story(id: id)
     }
+  }
+
+  /// The widget scheme only. https links stay on the paths above, including a timeline query on the home page.
+  private static func widgetTimeline(_ url: URL) -> TodayTimeline? {
+    guard url.scheme?.lowercased() == "aidr",
+      url.host(percentEncoded: false)?.lowercased() == "today",
+      let raw = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+        .queryItems?
+        .first(where: { $0.name == "timeline" })?
+        .value?
+        .lowercased()
+    else { return nil }
+    return TodayTimeline(rawValue: raw)
   }
 
   private static func pathParts(_ url: URL) -> [String] {

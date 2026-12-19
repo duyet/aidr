@@ -22,6 +22,12 @@ struct ModelReleasesScreen: View {
   }
 
   private var filter: ModelFilter { ModelFilter(stored: storedFilter) }
+
+  private var widgetToken: String {
+    guard let page = timeline.page else { return "none" }
+    return WidgetHeadlines.models(page).map { "\($0.id)\t\($0.title)" }.joined(separator: "\n")
+  }
+
   private var filterBinding: Binding<ModelFilter> {
     Binding(get: { ModelFilter(stored: storedFilter) }, set: { storedFilter = $0.stored })
   }
@@ -43,6 +49,10 @@ struct ModelReleasesScreen: View {
       }
       .onChange(of: storedFilter, initial: true) { timeline.select(filter) }
       .task(id: timeline.filter) { await timeline.load() }
+      .onChange(of: widgetToken, initial: true) { _, token in
+        guard token != "none", let page = timeline.page else { return }
+        WidgetSnapshotWriter.store(.models, WidgetHeadlines.models(page))
+      }
       .onChange(of: scenePhase) { _, phase in
         if phase == .active { Task { await timeline.load() } }
       }

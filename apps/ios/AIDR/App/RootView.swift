@@ -97,6 +97,9 @@ struct RootView: View {
     .onChange(of: app.routeRequest) { _, route in
       if route != nil { selection = .today }
     }
+    .onChange(of: app.timelineRequest) { _, timeline in
+      if timeline != nil { selection = .today }
+    }
     .onAppear { if SettingsHooks.showSettings { app.showSettings = true } }
     .sheet(isPresented: $app.showSettings) {
       SettingsScreen(lang: lang)

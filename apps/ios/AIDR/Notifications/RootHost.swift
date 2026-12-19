@@ -100,6 +100,9 @@ struct RootHost: View {
         app.routeRequest = .paper(date: date)
       case .models:
         app.routeRequest = .models
+      case .timeline(let timeline):
+        prefsStore.prefs.timeline = timeline
+        app.timelineRequest = timeline
       }
     }
     if app.showSettings {

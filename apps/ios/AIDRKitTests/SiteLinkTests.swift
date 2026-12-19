@@ -77,6 +77,18 @@ struct SiteLinkTests {
     #expect(try parsed("https://aidr.today/?lang=en") == .home)
   }
 
+  @Test func theWidgetOpensTheChosenTimeline() throws {
+    for timeline in TodayTimeline.allCases {
+      let url = try #require(WidgetLink.url(timeline))
+      #expect(SiteLink(url) == .timeline(timeline))
+    }
+    #expect(try parsed("aidr://today?timeline=NEWS") == .timeline(.news))
+    #expect(try parsed("aidr://today") == nil)
+    #expect(try parsed("aidr://today?timeline=other") == nil)
+    #expect(try parsed("aidr://elsewhere?timeline=news") == nil)
+    #expect(try parsed("https://aidr.today/?timeline=news") == .home)
+  }
+
   private func parsed(_ raw: String) throws -> SiteLink? {
     SiteLink(try #require(URL(string: raw)))
   }
