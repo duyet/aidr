@@ -232,12 +232,20 @@ export function MailPanel({ admin }: { admin: AdminState }) {
             notes@duyet.net
           </p>
         </div>
-        <Link
-          to="/data"
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          Data
-        </Link>
+        <div className="flex gap-4">
+          <Link
+            to="/mail/inbox"
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            Inbox
+          </Link>
+          <Link
+            to="/data"
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            Data
+          </Link>
+        </div>
       </header>
 
       <TemplatePicker

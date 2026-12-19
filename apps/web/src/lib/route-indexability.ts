@@ -345,7 +345,7 @@ function classifyRoute({
   }
 
   if (
-    pathname === "/mail" ||
+    isPathOrChild(pathname, "/mail") ||
     isPathOrChild(pathname, "/sign-in") ||
     isPathOrChild(pathname, "/sign-up") ||
     isPathOrChild(pathname, "/account") ||

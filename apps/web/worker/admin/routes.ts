@@ -70,6 +70,7 @@ import {
   sendDayVideoTelegram,
   setDayVideo,
 } from "./handlers/day-video.js";
+import { listInboundEmails } from "./handlers/inbox.js";
 import {
   backfillTags,
   previewRanking,
@@ -783,6 +784,15 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
     tool: {
       name: "undo_fix",
       call: (env, args, actor) => undoFix(env, args, actor),
+    },
+  },
+  {
+    method: "GET",
+    path: "mail/inbox",
+    async handle({ env, url }) {
+      return handlerResponse(
+        await listInboundEmails(env, url.searchParams.get("status"))
+      );
     },
   },
   {

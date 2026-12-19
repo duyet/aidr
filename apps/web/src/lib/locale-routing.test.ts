@@ -42,7 +42,10 @@ describe("root locale search", () => {
       true
     );
     expect(isPrivateSsrPath("/subscribe", "?lang=en")).toBe(false);
+    expect(isLanguageNeutralSsrPath("/mail")).toBe(true);
+    expect(isLanguageNeutralSsrPath("/mail/inbox")).toBe(true);
     expect(isPrivateSsrPath("/mail")).toBe(true);
+    expect(isPrivateSsrPath("/mail/inbox")).toBe(true);
     expect(isPrivateSsrPath("/sign-in/account")).toBe(true);
     expect(isPrivateSsrPath("/sign-up/verify")).toBe(true);
     expect(isLanguageNeutralSsrPath("/account")).toBe(true);
