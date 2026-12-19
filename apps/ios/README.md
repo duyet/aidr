@@ -28,7 +28,11 @@ Signing in is optional. Every screen works signed out. Settings, Privacy holds D
 
 ## Share sheet
 
-`AIDRShare` is the share extension. In another app it is named "Contribute to AI;DR" and appears for a web page, a web URL or text. It posts one shared http(s) link to `POST /api/contribute`, with the page title when the sharing app supplies one (the server crawls the page otherwise), and shows a single line: sent, rate limited, could not be sent, or not a link. The anonymous id is the extension's own. There is no App Group and no second review screen.
+`AIDRShare` is the share extension. In another app it is named "Contribute to AI;DR" and appears for a web page, a web URL or text. It posts one shared http(s) link to `POST /api/contribute`, with the page title when the sharing app supplies one (the server crawls the page otherwise), and shows a single line: sent, rate limited, could not be sent, or not a link. The anonymous id is the extension's own. The share extension does not use an App Group, and there is no second review screen.
+
+## Home screen widget
+
+`AIDRWidget` (`oneni.aidr.app.widget`) is the home-screen widget: small (one title and the mark), medium (three titles), large (six). The person picks News, Paper of the day, or Models. Today writes `widget-snapshot.json` into the app group `group.oneni.aidr.app` when it has loaded that feed. The widget only reads the file. A missing file says "Open AI;DR". A tap opens `aidr://today?timeline=news|papers|models`. Debug stays unsigned, so the group exists only on the Release build.
 
 ## TestFlight
 
@@ -39,7 +43,7 @@ Once that build is with testers, `ios-review-gate.yml` waits 30 minutes. If no t
 One-time setup, by the owner:
 
 1. Join the Apple Developer Program as an individual with a two-factor Apple ID.
-2. Register the explicit App ID `oneni.aidr.app`. The share extension id `oneni.aidr.app.share` is created by `scripts/ci-signing.mjs` on the first signed archive. It gets no push, associated domains, or Sign in with Apple.
+2. Register the explicit App ID `oneni.aidr.app`. The share extension id `oneni.aidr.app.share` and the widget id `oneni.aidr.app.widget` are created by `scripts/ci-signing.mjs` on the first signed archive. The share extension gets no push, associated domains, or Sign in with Apple. The app and the widget get the App Groups capability from that script. The group identifier `group.oneni.aidr.app` is not created by the API: register it once under Identifiers → App Groups, then assign it to both App IDs. Until that is done, the profile has no group and the signed archive fails the entitlement check.
 3. Create the app record in App Store Connect (iOS, SKU `aidr-ios`, bundle id `oneni.aidr.app`, which cannot change later).
 4. Make an App Store Connect API team key with access **Admin**, because cloud signing creates the distribution certificate and profile. Download the `.p8` once and note the Key ID and Issuer ID.
 5. Set `ASC_KEY_ID`, `ASC_ISSUER_ID`, `APPLE_TEAM_ID` and `ASC_KEY_P8` as GitHub secrets, with `pnpm sync-env --github` from `.env.local` or `gh secret set`.

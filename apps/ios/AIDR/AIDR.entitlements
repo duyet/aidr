@@ -13,5 +13,9 @@
 		<string>webcredentials:aidr.today/__clerk</string>
 		<string>applinks:aidr.today</string>
 	</array>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.oneni.aidr.app</string>
+	</array>
 </dict>
 </plist>

@@ -41,6 +41,20 @@ struct TodayView: View {
       await store.loadFilterHistory(tag: store.tag, topics: prefsStore.prefs.topicFilter)
     }
     .task { await papers.load() }
+    .onChange(of: newsWidgetToken, initial: true) { _, token in
+      guard token != "none", let feed = store.feed else { return }
+      WidgetSnapshotWriter.store(.news, WidgetHeadlines.news(feed, lang: lang))
+    }
+    .onChange(of: paperWidgetToken, initial: true) { _, token in
+      guard token != "none", let page = papers.value else { return }
+      WidgetSnapshotWriter.store(.papers, WidgetHeadlines.papers(page, lang: lang))
+    }
+    .onChange(of: appState.timelineRequest, initial: true) { _, request in
+      guard let request else { return }
+      appState.timelineRequest = nil
+      if prefsStore.prefs.timeline != request { prefsStore.prefs.timeline = request }
+      path = []
+    }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active {
         Task { await store.refreshIfStale() }
@@ -74,6 +88,16 @@ struct TodayView: View {
   private var filterToken: String {
     let topics = prefsStore.prefs.topicFilter.map(\.rawValue).sorted().joined(separator: ",")
     return "\(store.tag ?? "")|\(topics)"
+  }
+
+  private var newsWidgetToken: String {
+    guard let feed = store.feed else { return "none" }
+    return WidgetHeadlines.news(feed, lang: lang).map { "\($0.id)\t\($0.title)" }.joined(separator: "\n")
+  }
+
+  private var paperWidgetToken: String {
+    guard let page = papers.value else { return "none" }
+    return WidgetHeadlines.papers(page, lang: lang).map { "\($0.id)\t\($0.title)" }.joined(separator: "\n")
   }
 
   @ToolbarContentBuilder private var masthead: some ToolbarContent {

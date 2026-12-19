@@ -1,3 +1,4 @@
+import AIDRKit
 import Observation
 
 @MainActor
@@ -12,6 +13,8 @@ final class AppState {
   var searchRequest: SearchRequest?
   var storyRequest: String?
   var routeRequest: Route?
+  /// The widget asked for a Today timeline. Today clears its stack and drops this.
+  var timelineRequest: TodayTimeline?
 
   init(showOnboarding: Bool = false) {
     self.showOnboarding = showOnboarding

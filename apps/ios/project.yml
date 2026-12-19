@@ -35,6 +35,10 @@ targets:
         embed: true
         codeSign: true
         link: false
+      - target: AIDRWidget
+        embed: true
+        codeSign: true
+        link: false
     info:
       path: AIDR/Info.plist
       properties:
@@ -57,6 +61,9 @@ targets:
         NSPhotoLibraryAddUsageDescription: "Save AI;DR story cards to your photo library."
         BGTaskSchedulerPermittedIdentifiers: [oneni.aidr.app.refresh]
         UIBackgroundModes: [fetch]
+        CFBundleURLTypes:
+          - CFBundleURLName: oneni.aidr.app
+            CFBundleURLSchemes: [aidr]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: oneni.aidr.app
@@ -115,6 +122,40 @@ targets:
           CODE_SIGN_STYLE: Manual
           CODE_SIGN_IDENTITY: Apple Distribution
           PROVISIONING_PROFILE_SPECIFIER: $(AIDR_SHARE_PROFILE)
+  AIDRWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: AIDRWidget
+        excludes:
+          - AIDRWidget.entitlements
+    dependencies:
+      - package: AIDRKit
+    info:
+      path: AIDRWidget/Info.plist
+      properties:
+        CFBundleDisplayName: "AI;DR"
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        ITSAppUsesNonExemptEncryption: false
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: oneni.aidr.app.widget
+        PRODUCT_MODULE_NAME: AIDRWidget
+        TARGETED_DEVICE_FAMILY: "1"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+      configs:
+        Release:
+          # Signed with AIDR_WIDGET_PROFILE (scripts/ci-signing.mjs). The App
+          # Group entitlement is Release-only, same as the app's other entitlements.
+          CODE_SIGN_ENTITLEMENTS: AIDRWidget/AIDRWidget.entitlements
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: Apple Distribution
+          PROVISIONING_PROFILE_SPECIFIER: $(AIDR_WIDGET_PROFILE)
   AIDRKitTests:
     type: bundle.unit-test
     platform: iOS
