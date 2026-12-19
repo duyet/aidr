@@ -57,6 +57,9 @@ vi.mock("../../worker/admin/handlers/status.js", async (orig) => ({
   listAudit: echo("listAudit"),
   listNotifications: echo("listNotifications"),
 }));
+vi.mock("../../worker/admin/handlers/inbox.js", () => ({
+  listInboundEmails: echo("listInboundEmails"),
+}));
 vi.mock("../../worker/admin/handlers/items.js", async (orig) => ({
   ...(await orig<typeof import("../../worker/admin/handlers/items.js")>()),
   listItems: echo("listItems"),
@@ -190,6 +193,7 @@ vi.mock("../lib/story-thumb", async (orig) => ({
 
 const handlers = {
   ...(await import("../../worker/admin/handlers/common.js")),
+  ...(await import("../../worker/admin/handlers/inbox.js")),
   ...(await import("../../worker/admin/handlers/items.js")),
   ...(await import("../../worker/admin/handlers/sources.js")),
   ...(await import("../../worker/admin/handlers/ingest.js")),
@@ -903,6 +907,11 @@ const ROWS: [Call, number, unknown][] = [
       fn: "regenerateSummary",
       args: [{ item_id: "a", lang: "en", length: "medium" }],
     },
+  ],
+  [
+    { method: "GET", path: "mail/inbox", query: "?status=pending" },
+    200,
+    { fn: "listInboundEmails", args: ["pending"] },
   ],
   [
     { method: "GET", path: "mail/subscribers" },

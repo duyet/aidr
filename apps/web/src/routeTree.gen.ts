@@ -21,7 +21,6 @@ import { Route as DataRouteImport } from './routes/data'
 import { Route as ExtensionRouteImport } from './routes/extension'
 import { Route as FeedbackRouteImport } from './routes/feedback'
 import { Route as IosRouteImport } from './routes/ios'
-import { Route as MailRouteImport } from './routes/mail'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as ModelsRouteImport } from './routes/models'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -51,6 +50,8 @@ import { Route as ApiVotesRouteImport } from './routes/api/votes'
 import { Route as ContributeIndexRouteImport } from './routes/contribute.index'
 import { Route as ContributeNewRouteImport } from './routes/contribute.new'
 import { Route as DateDateRouteImport } from './routes/date.$date'
+import { Route as MailIndexRouteImport } from './routes/mail.index'
+import { Route as MailInboxRouteImport } from './routes/mail.inbox'
 import { Route as ModelsCompareRouteImport } from './routes/models_.compare'
 import { Route as PapersIndexRouteImport } from './routes/papers.index'
 import { Route as PapersDateRouteImport } from './routes/papers.$date'
@@ -155,11 +156,6 @@ const FeedbackRoute = FeedbackRouteImport.update({
 const IosRoute = IosRouteImport.update({
   id: '/ios',
   path: '/ios',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MailRoute = MailRouteImport.update({
-  id: '/mail',
-  path: '/mail',
   getParentRoute: () => rootRouteImport,
 } as any)
 const McpRoute = McpRouteImport.update({
@@ -305,6 +301,16 @@ const ContributeNewRoute = ContributeNewRouteImport.update({
 const DateDateRoute = DateDateRouteImport.update({
   id: '/date/$date',
   path: '/date/$date',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MailIndexRoute = MailIndexRouteImport.update({
+  id: '/mail/',
+  path: '/mail/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MailInboxRoute = MailInboxRouteImport.update({
+  id: '/mail/inbox',
+  path: '/mail/inbox',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ModelsCompareRoute = ModelsCompareRouteImport.update({
@@ -549,7 +555,6 @@ export interface FileRoutesByFullPath {
   '/extension': typeof ExtensionRoute
   '/feedback': typeof FeedbackRoute
   '/ios': typeof IosRoute
-  '/mail': typeof MailRoute
   '/mcp': typeof McpRoute
   '/models': typeof ModelsRoute
   '/privacy': typeof PrivacyRoute
@@ -578,6 +583,7 @@ export interface FileRoutesByFullPath {
   '/api/votes': typeof ApiVotesRoute
   '/contribute/new': typeof ContributeNewRoute
   '/date/$date': typeof DateDateRoute
+  '/mail/inbox': typeof MailInboxRoute
   '/models/compare': typeof ModelsCompareRoute
   '/papers/$date': typeof PapersDateRoute
   '/release/$version': typeof ReleaseVersionRoute
@@ -585,6 +591,7 @@ export interface FileRoutesByFullPath {
   '/sign-up/$': typeof SignUpSplatRoute
   '/week/$week': typeof WeekWeekRoute
   '/contribute/': typeof ContributeIndexRoute
+  '/mail/': typeof MailIndexRoute
   '/papers/': typeof PapersIndexRoute
   '/release/': typeof ReleaseIndexRoute
   '/api/admin/$': typeof ApiAdminSplatRoute
@@ -638,7 +645,6 @@ export interface FileRoutesByTo {
   '/extension': typeof ExtensionRoute
   '/feedback': typeof FeedbackRoute
   '/ios': typeof IosRoute
-  '/mail': typeof MailRoute
   '/mcp': typeof McpRoute
   '/models': typeof ModelsRoute
   '/privacy': typeof PrivacyRoute
@@ -667,6 +673,7 @@ export interface FileRoutesByTo {
   '/api/votes': typeof ApiVotesRoute
   '/contribute/new': typeof ContributeNewRoute
   '/date/$date': typeof DateDateRoute
+  '/mail/inbox': typeof MailInboxRoute
   '/models/compare': typeof ModelsCompareRoute
   '/papers/$date': typeof PapersDateRoute
   '/release/$version': typeof ReleaseVersionRoute
@@ -674,6 +681,7 @@ export interface FileRoutesByTo {
   '/sign-up/$': typeof SignUpSplatRoute
   '/week/$week': typeof WeekWeekRoute
   '/contribute': typeof ContributeIndexRoute
+  '/mail': typeof MailIndexRoute
   '/papers': typeof PapersIndexRoute
   '/release': typeof ReleaseIndexRoute
   '/api/admin/$': typeof ApiAdminSplatRoute
@@ -728,7 +736,6 @@ export interface FileRoutesById {
   '/extension': typeof ExtensionRoute
   '/feedback': typeof FeedbackRoute
   '/ios': typeof IosRoute
-  '/mail': typeof MailRoute
   '/mcp': typeof McpRoute
   '/models': typeof ModelsRoute
   '/privacy': typeof PrivacyRoute
@@ -757,6 +764,7 @@ export interface FileRoutesById {
   '/api/votes': typeof ApiVotesRoute
   '/contribute/new': typeof ContributeNewRoute
   '/date/$date': typeof DateDateRoute
+  '/mail/inbox': typeof MailInboxRoute
   '/models_/compare': typeof ModelsCompareRoute
   '/papers/$date': typeof PapersDateRoute
   '/release/$version': typeof ReleaseVersionRoute
@@ -764,6 +772,7 @@ export interface FileRoutesById {
   '/sign-up/$': typeof SignUpSplatRoute
   '/week/$week': typeof WeekWeekRoute
   '/contribute/': typeof ContributeIndexRoute
+  '/mail/': typeof MailIndexRoute
   '/papers/': typeof PapersIndexRoute
   '/release/': typeof ReleaseIndexRoute
   '/api/admin/$': typeof ApiAdminSplatRoute
@@ -819,7 +828,6 @@ export interface FileRouteTypes {
     | '/extension'
     | '/feedback'
     | '/ios'
-    | '/mail'
     | '/mcp'
     | '/models'
     | '/privacy'
@@ -848,6 +856,7 @@ export interface FileRouteTypes {
     | '/api/votes'
     | '/contribute/new'
     | '/date/$date'
+    | '/mail/inbox'
     | '/models/compare'
     | '/papers/$date'
     | '/release/$version'
@@ -855,6 +864,7 @@ export interface FileRouteTypes {
     | '/sign-up/$'
     | '/week/$week'
     | '/contribute/'
+    | '/mail/'
     | '/papers/'
     | '/release/'
     | '/api/admin/$'
@@ -908,7 +918,6 @@ export interface FileRouteTypes {
     | '/extension'
     | '/feedback'
     | '/ios'
-    | '/mail'
     | '/mcp'
     | '/models'
     | '/privacy'
@@ -937,6 +946,7 @@ export interface FileRouteTypes {
     | '/api/votes'
     | '/contribute/new'
     | '/date/$date'
+    | '/mail/inbox'
     | '/models/compare'
     | '/papers/$date'
     | '/release/$version'
@@ -944,6 +954,7 @@ export interface FileRouteTypes {
     | '/sign-up/$'
     | '/week/$week'
     | '/contribute'
+    | '/mail'
     | '/papers'
     | '/release'
     | '/api/admin/$'
@@ -997,7 +1008,6 @@ export interface FileRouteTypes {
     | '/extension'
     | '/feedback'
     | '/ios'
-    | '/mail'
     | '/mcp'
     | '/models'
     | '/privacy'
@@ -1026,6 +1036,7 @@ export interface FileRouteTypes {
     | '/api/votes'
     | '/contribute/new'
     | '/date/$date'
+    | '/mail/inbox'
     | '/models_/compare'
     | '/papers/$date'
     | '/release/$version'
@@ -1033,6 +1044,7 @@ export interface FileRouteTypes {
     | '/sign-up/$'
     | '/week/$week'
     | '/contribute/'
+    | '/mail/'
     | '/papers/'
     | '/release/'
     | '/api/admin/$'
@@ -1087,7 +1099,6 @@ export interface RootRouteChildren {
   ExtensionRoute: typeof ExtensionRoute
   FeedbackRoute: typeof FeedbackRoute
   IosRoute: typeof IosRoute
-  MailRoute: typeof MailRoute
   McpRoute: typeof McpRoute
   ModelsRoute: typeof ModelsRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -1116,6 +1127,7 @@ export interface RootRouteChildren {
   ApiVotesRoute: typeof ApiVotesRoute
   ContributeNewRoute: typeof ContributeNewRoute
   DateDateRoute: typeof DateDateRoute
+  MailInboxRoute: typeof MailInboxRoute
   ModelsCompareRoute: typeof ModelsCompareRoute
   PapersDateRoute: typeof PapersDateRoute
   ReleaseVersionRoute: typeof ReleaseVersionRoute
@@ -1123,6 +1135,7 @@ export interface RootRouteChildren {
   SignUpSplatRoute: typeof SignUpSplatRoute
   WeekWeekRoute: typeof WeekWeekRoute
   ContributeIndexRoute: typeof ContributeIndexRoute
+  MailIndexRoute: typeof MailIndexRoute
   PapersIndexRoute: typeof PapersIndexRoute
   ReleaseIndexRoute: typeof ReleaseIndexRoute
   ApiAdminSplatRoute: typeof ApiAdminSplatRoute
@@ -1227,13 +1240,6 @@ declare module '@tanstack/react-router' {
       path: '/ios'
       fullPath: '/ios'
       preLoaderRoute: typeof IosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/mail': {
-      id: '/mail'
-      path: '/mail'
-      fullPath: '/mail'
-      preLoaderRoute: typeof MailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mcp': {
@@ -1437,6 +1443,20 @@ declare module '@tanstack/react-router' {
       path: '/date/$date'
       fullPath: '/date/$date'
       preLoaderRoute: typeof DateDateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mail/': {
+      id: '/mail/'
+      path: '/mail'
+      fullPath: '/mail/'
+      preLoaderRoute: typeof MailIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mail/inbox': {
+      id: '/mail/inbox'
+      path: '/mail/inbox'
+      fullPath: '/mail/inbox'
+      preLoaderRoute: typeof MailInboxRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/models_/compare': {
@@ -1861,7 +1881,6 @@ const rootRouteChildren: RootRouteChildren = {
   ExtensionRoute: ExtensionRoute,
   FeedbackRoute: FeedbackRoute,
   IosRoute: IosRoute,
-  MailRoute: MailRoute,
   McpRoute: McpRoute,
   ModelsRoute: ModelsRoute,
   PrivacyRoute: PrivacyRoute,
@@ -1890,6 +1909,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiVotesRoute: ApiVotesRoute,
   ContributeNewRoute: ContributeNewRoute,
   DateDateRoute: DateDateRoute,
+  MailInboxRoute: MailInboxRoute,
   ModelsCompareRoute: ModelsCompareRoute,
   PapersDateRoute: PapersDateRoute,
   ReleaseVersionRoute: ReleaseVersionRoute,
@@ -1897,6 +1917,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignUpSplatRoute: SignUpSplatRoute,
   WeekWeekRoute: WeekWeekRoute,
   ContributeIndexRoute: ContributeIndexRoute,
+  MailIndexRoute: MailIndexRoute,
   PapersIndexRoute: PapersIndexRoute,
   ReleaseIndexRoute: ReleaseIndexRoute,
   ApiAdminSplatRoute: ApiAdminSplatRoute,

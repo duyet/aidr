@@ -87,12 +87,16 @@ const NEUTRAL_SSR_PATHS = new Set([
   "/about",
   "/brand",
   "/data",
-  "/mail",
   "/privacy",
   "/terms",
 ]);
 
-const PRIVATE_NEUTRAL_SSR_PREFIXES = ["/sign-in", "/sign-up", "/account"];
+const PRIVATE_NEUTRAL_SSR_PREFIXES = [
+  "/sign-in",
+  "/sign-up",
+  "/account",
+  "/mail",
+];
 
 const LOCALIZED_SSR_PATHS = new Set([
   "/",
@@ -124,10 +128,7 @@ export function isLanguageNeutralSsrPath(pathname: string): boolean {
 
 export function isPrivateSsrPath(pathname: string, search = ""): boolean {
   const path = normalizedPath(pathname);
-  if (
-    path === "/mail" ||
-    PRIVATE_NEUTRAL_SSR_PREFIXES.some((root) => isPathOrChild(path, root))
-  ) {
+  if (PRIVATE_NEUTRAL_SSR_PREFIXES.some((root) => isPathOrChild(path, root))) {
     return true;
   }
   if (path === "/subscribe") return isSubscriberTokenRequest(path, search);

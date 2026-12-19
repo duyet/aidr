@@ -1,14 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { MailPanel } from "../components/mail/MailPanel";
+import { InboxPanel } from "../components/mail/InboxPanel";
 import { useAdmin } from "../lib/admin";
 import { useLang } from "../lib/lang-context";
 import { PAGE_TITLE } from "../lib/page-style";
 
-export const Route = createFileRoute("/mail")({
-  component: MailPage,
+export const Route = createFileRoute("/mail/inbox")({
+  component: InboxPage,
 });
 
-function MailPage() {
+function InboxPage() {
   const admin = useAdmin();
   const lang = useLang();
 
@@ -23,9 +23,9 @@ function MailPage() {
   if (!admin.isAdmin) {
     return (
       <div className="news-content mx-auto max-w-md pt-5 pb-10">
-        <h1 className={PAGE_TITLE}>Mail</h1>
+        <h1 className={PAGE_TITLE}>Inbox</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Sign in with an admin account to manage the list and send notes.
+          Sign in with an admin account to read incoming mail.
         </p>
         <p className="mt-4">
           <Link to="/subscribe" search={{ lang }} className="btn-link">
@@ -38,7 +38,7 @@ function MailPage() {
 
   return (
     <div className="news-content py-6">
-      <MailPanel admin={admin} />
+      <InboxPanel admin={admin} />
     </div>
   );
 }
