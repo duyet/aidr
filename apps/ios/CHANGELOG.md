@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.60](https://github.com/duyet/aidr/compare/ios-v0.1.59...ios-v0.1.60) (2026-12-19)
+
+
+### ✨ Features
+
+* **ios:** add a home-screen widget ([94c07d2](https://github.com/duyet/aidr/commit/94c07d216325c19a1a4c2c6ee4f557706dcd126a))
+
 ## [0.1.59](https://github.com/duyet/aidr/compare/ios-v0.1.58...ios-v0.1.59) (2026-12-19)
 
 
