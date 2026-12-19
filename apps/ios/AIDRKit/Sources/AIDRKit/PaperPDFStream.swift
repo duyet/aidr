@@ -92,8 +92,8 @@ extension PaperPDFLoader {
     func resolve(_ page: Int) async throws -> PaperPDFPageDocument? {
       if let count = state.paperCount, page >= count { return nil }
       if wholeFileIsHere() { return nil }
-      if page == 0, let length = lengthNow(), let prefix = store.prefix(store.sequential),
-        let doc = PaperPDFPages.pageOne(prefix: prefix, fileLength: length)
+      if page == 0, let length = lengthNow(),
+        let doc = PaperPDFPages.pageOne(received: store.sequential, fileLength: length, read: { store.read($0) })
       {
         state.paperCount = max(state.paperCount ?? 0, doc.pageCount)
         return doc
@@ -156,10 +156,13 @@ extension PaperPDFLoader {
       task.cancel()
       throw error
     }
+    // Cancellation ends the loop above without throwing, on a partial body.
+    try Task.checkCancellation()
 
     try noteHead()
     guard state.sawHead else { throw Failure.network }
     let body = store.bytes()
+    if let length = state.knownLength, body.count < length { throw Failure.network }
     guard Self.isPDF(body) else { throw Failure.notPDF }
     guard body.count <= cap else { throw Failure.tooLarge }
     cache[url] = body

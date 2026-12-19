@@ -1,4 +1,4 @@
-import AIDRKit
+@testable import AIDRKit
 import Foundation
 import Testing
 import os
@@ -128,6 +128,74 @@ struct PaperPDFPageTests {
     await #expect(throws: CancellationError.self) { try await task.value }
     #expect(await gate.waitStopped(), "cancel reached the request")
     #expect(await loader.cached(url) == nil)
+  }
+
+  /// Cancelling ends the download's loop without an error, so half a file must
+  /// not reach the session cache as the whole paper.
+  @Test func cancellingMidDownloadCachesNothing() async throws {
+    let file = try Self.file(Self.classicB64)
+    let gate = SplitGate()
+    let host = SplitPDF.register(body: file, first: file.count / 2, ranges: false, gate: gate)
+    let loader = PaperPDFLoader(session: SplitPDF.session())
+    let url = URL(string: "https://\(host)/pdf/half")!
+    let received = OSAllocatedUnfairLock(initialState: false)
+    let task = Task {
+      for try await event in await loader.read(url) {
+        if case .progress(let fraction?) = event, fraction > 0 { received.withLock { $0 = true } }
+      }
+    }
+    defer {
+      gate.allow()
+      task.cancel()
+    }
+    #expect(await gate.waitStarted(), "the download started")
+    for _ in 0..<50 where !received.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(40)) }
+    #expect(received.withLock({ $0 }), "the first half is in hand")
+    task.cancel()
+    #expect(await gate.waitStopped(), "cancel reached the request")
+    // The loader's own task unwinds after the cancel, so watch for a while.
+    for _ in 0..<25 {
+      if await loader.cached(url) != nil { break }
+      try await Task.sleep(for: .milliseconds(40))
+    }
+    #expect(await loader.cached(url) == nil)
+  }
+
+  @Test func aBodyShorterThanItsAnnouncedLengthFailsClosed() async throws {
+    let server = StubServer { _ in Reply(headers: ["Content-Length": "4096"], body: Data("%PDF-1.4\n".utf8)) }
+    let loader = PaperPDFLoader(session: server.session)
+    let url = server.base.appending(path: "pdf/short")
+    await #expect(throws: PaperPDFLoader.Failure.network) { try await self.events(loader, url) }
+    #expect(await loader.cached(url) == nil)
+  }
+
+  /// A download in progress is read back only as far as page 1 needs: the first
+  /// 8 KB for the hint, then the prefix up to /E once that has arrived.
+  @Test func pageOneNeverReadsBackTheWholeDownload() throws {
+    let padding = Data(repeating: 0x20, count: 20_000)
+    let linear = try Self.file(Self.linearizedB64)
+    let end = try #require(Self.earliestPageOne(linear))
+    func reads(_ file: Data, received: Int) -> (found: Bool, ranges: [Range<Int>]) {
+      var ranges: [Range<Int>] = []
+      let doc = PaperPDFPages.pageOne(received: received, fileLength: file.count) { range in
+        ranges.append(range)
+        return file.subdata(in: range)
+      }
+      return (doc != nil, ranges)
+    }
+
+    let early = reads(linear + padding, received: end - 1)
+    #expect(!early.found)
+    #expect(early.ranges == [0..<(end - 1)], "page 1 has not arrived, so only the hint is read")
+
+    let ready = reads(linear + padding, received: linear.count + padding.count)
+    #expect(ready.found)
+    #expect(ready.ranges == [0..<8192, 0..<end])
+
+    let classic = try Self.file(Self.classicB64) + padding
+    let normal = reads(classic, received: classic.count)
+    #expect(!normal.found)
+    #expect(normal.ranges == [0..<8192])
   }
 
   @Test func theReaderSeesPageOneBeforeTheDownloadFinishes() async throws {
