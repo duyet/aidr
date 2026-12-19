@@ -315,7 +315,10 @@ export function versionBucket(day: string, client: string): string {
   return `${day}|${client}`;
 }
 
-export function versionIdentity(bucket: string): { day: string; client: string } {
+export function versionIdentity(bucket: string): {
+  day: string;
+  client: string;
+} {
   const match = VERSION_DAY.exec(bucket);
   if (!match?.[1] || match[2] === undefined) return { day: "", client: bucket };
   return { day: match[1], client: match[2] };
@@ -574,10 +577,7 @@ FROM ${BASIN_NAMESPACE}.${BASIN_TABLE}`;
 export const BASIN_PAGE_ROWS = 500;
 const BASIN_PAGE_CAP = 40;
 
-export function basinRollupSql(
-  limit = BASIN_PAGE_ROWS,
-  offset = 0
-): string {
+export function basinRollupSql(limit = BASIN_PAGE_ROWS, offset = 0): string {
   if (
     !Number.isInteger(limit) ||
     !Number.isInteger(offset) ||

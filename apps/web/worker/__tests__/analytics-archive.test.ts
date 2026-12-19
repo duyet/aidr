@@ -376,7 +376,9 @@ describe("basin query", () => {
     expect(sql).toContain("ORDER BY kind, account, bucket, dim, as_of");
     expect(sql).toContain("LIMIT 500 OFFSET 0");
     expect(basinRollupSql(500, 500)).toContain("LIMIT 500 OFFSET 500");
-    expect(usageVersionSql(3, "2026-12-11")).toContain("GROUP BY day, client, version");
+    expect(usageVersionSql(3, "2026-12-11")).toContain(
+      "GROUP BY day, client, version"
+    );
   });
 
   it("sends a bearer token only when the stream requires one", () => {
