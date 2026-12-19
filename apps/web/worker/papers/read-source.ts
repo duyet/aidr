@@ -1,10 +1,10 @@
 /**
- * One way to read a public source for a paper dossier (DESIGN.md §6, "Fetch,
- * then Firecrawl"). `readSource` fetches the URL with the SSRF-safe fetch and
- * runs the parser. Only when the fetch is blocked (403, 429, 5xx or a network
- * error), is missing where the caller says a missing page may exist elsewhere
- * (404), or the parser finds nothing, does it ask Firecrawl's /v2/scrape for
- * the page and run the same parser on its markdown.
+ * One way to read a public source for a paper dossier (DESIGN.md §6).
+ * When the caller names a Firecrawl page and this run still has a Firecrawl
+ * credit and a subrequest, `readSource` scrapes that page first and parses
+ * the markdown. No key, a spent cap, a failed scrape, or a parser that finds
+ * nothing falls back to the SSRF-safe fetch of the URL. A source with no
+ * fallback is fetch only, and Firecrawl is never called twice for one read.
  *
  * Every request, Firecrawl's included, takes one unit of the paper's
  * `SubrequestBudget`. A redirect is a further subrequest the budget cannot
@@ -63,7 +63,7 @@ export type SourceRead<T> =
 
 export interface ReadOptions<T> {
   parse: (text: string) => T | null;
-  /** Firecrawl scrapes this page when the fetch is blocked or empty. Absent: a miss is a miss. */
+  /** Firecrawl scrapes this page first. Absent: fetch only. `onNotFound` is unused. */
   fallback?: { url: string; onNotFound?: boolean };
   headers?: Record<string, string>;
 }
@@ -91,10 +91,6 @@ async function cappedBody(res: Response, max: number): Promise<string | null> {
     text += decoder.decode(value, { stream: true });
   }
   return text + decoder.decode();
-}
-
-function blocked(status: number | null): boolean {
-  return status === null || status === 403 || status === 429 || status >= 500;
 }
 
 export async function firecrawlScrape(
@@ -139,6 +135,21 @@ export async function readSource<T>(
   ctx: ReadContext,
   opts: ReadOptions<T>
 ): Promise<SourceRead<T>> {
+  // One scrape per read. A miss here, or no credit, falls through to fetch.
+  if (opts.fallback && ctx.budget.left > 0 && ctx.firecrawl.take()) {
+    ctx.budget.take();
+    try {
+      const md = await firecrawlScrape(
+        opts.fallback.url,
+        ctx.firecrawl.key ?? ""
+      );
+      const value = md === null ? null : opts.parse(md);
+      if (value !== null)
+        return { ok: true, value, via: "firecrawl", status: 200 };
+    } catch {
+      // The scrape failed. The fetch below is the backup.
+    }
+  }
   if (!ctx.budget.take()) return { ok: false, reason: "budget", status: null };
   let status: number | null = null;
   let tooLarge = false;
@@ -160,37 +171,14 @@ export async function readSource<T>(
     status = null;
   }
   const empty = status !== null && status >= 200 && status < 300;
-  const fallbackWanted =
-    opts.fallback !== undefined &&
-    (blocked(status) || empty || (status === 404 && opts.fallback.onNotFound));
-  const miss = (reason: MissReason): SourceRead<T> => ({
-    ok: false,
-    reason,
-    status,
-  });
-  const base: MissReason = tooLarge
+  const reason: MissReason = tooLarge
     ? "too-large"
     : empty
       ? "empty"
       : status === null
         ? "error"
         : "http";
-  if (!fallbackWanted || !opts.fallback) return miss(base);
-  if (ctx.budget.left <= 0) return miss("budget");
-  if (!ctx.firecrawl.take()) return miss("firecrawl-cap");
-  ctx.budget.take();
-  try {
-    const md = await firecrawlScrape(
-      opts.fallback.url,
-      ctx.firecrawl.key ?? ""
-    );
-    const value = md === null ? null : opts.parse(md);
-    return value === null
-      ? miss(base)
-      : { ok: true, value, via: "firecrawl", status: 200 };
-  } catch {
-    return miss(base);
-  }
+  return { ok: false, reason, status };
 }
 
 /** Parses a JSON body with `parse`; a body that is not JSON is empty. */

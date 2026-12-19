@@ -1,7 +1,7 @@
 /**
  * The dossier's parsers on responses cut from the live sources (2026-12-14),
- * `readSource` with its Firecrawl fallback, and the 8-subrequest cap counted
- * at `fetch`.
+ * `readSource` with Firecrawl first and the plain fetch as backup, and the
+ * 8-subrequest cap counted at `fetch`.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -266,11 +266,11 @@ describe("readSource", () => {
     expect(ctx.budget.used).toBe(1);
   });
 
-  it("asks Firecrawl for the fallback page when the fetch is blocked, and parses its markdown", async () => {
+  it("scrapes the fallback page with Firecrawl first and does not fetch when the markdown parses", async () => {
     const calls = stubFetch((url) =>
       url === FIRECRAWL_SCRAPE_URL
         ? okMarkdown("# the page, as markdown")
-        : text("denied", 403)
+        : text("a long enough body")
     );
     const ctx = ctxFor();
     const r = await readSource("https://example.org/a", ctx, {
@@ -282,11 +282,8 @@ describe("readSource", () => {
       via: "firecrawl",
       value: "# the page, as markdown",
     });
-    expect(calls.map((c) => c.url)).toEqual([
-      "https://example.org/a",
-      FIRECRAWL_SCRAPE_URL,
-    ]);
-    const scrape = calls[1].init;
+    expect(calls.map((c) => c.url)).toEqual([FIRECRAWL_SCRAPE_URL]);
+    const scrape = calls[0].init;
     expect(scrape?.method).toBe("POST");
     expect((scrape?.headers as Record<string, string>)?.authorization).toBe(
       "Bearer fc-key"
@@ -295,69 +292,99 @@ describe("readSource", () => {
       url: "https://example.org/page",
       formats: [{ type: "markdown" }],
     });
-    expect(ctx.budget.used).toBe(2);
+    expect(ctx.budget.used).toBe(1);
     expect(ctx.firecrawl.used).toBe(1);
   });
 
-  it("falls back when the page is empty, not on a plain 404 unless the caller allows it", async () => {
-    let calls = stubFetch((url) =>
-      url === FIRECRAWL_SCRAPE_URL
-        ? okMarkdown("# recovered page")
-        : text("tiny")
-    );
-    const empty = await readSource("https://example.org/a", ctxFor(), {
+  it("uses the plain fetch when Firecrawl fails or its markdown does not parse, and scrapes only once", async () => {
+    let calls = stubFetch((url) => {
+      if (url === FIRECRAWL_SCRAPE_URL) throw new Error("down");
+      return text("a long enough body");
+    });
+    const fetched = await readSource("https://example.org/a", ctxFor(), {
       parse,
       fallback: { url: "https://example.org/p" },
     });
-    expect(empty).toMatchObject({ ok: true, via: "firecrawl" });
-    expect(calls).toHaveLength(2);
-
-    calls = stubFetch(() => text("gone", 404));
-    const missing = await readSource("https://example.org/a", ctxFor(), {
-      parse,
-      fallback: { url: "https://example.org/p" },
+    expect(fetched).toMatchObject({
+      ok: true,
+      via: "fetch",
+      status: 200,
+      value: "a long enough body",
     });
-    expect(missing).toMatchObject({ ok: false, reason: "http", status: 404 });
-    expect(calls).toHaveLength(1);
+    expect(calls.map((c) => c.url)).toEqual([
+      FIRECRAWL_SCRAPE_URL,
+      "https://example.org/a",
+    ]);
 
     calls = stubFetch((url) =>
       url === FIRECRAWL_SCRAPE_URL
-        ? okMarkdown("# recovered page")
-        : text("gone", 404)
+        ? okMarkdown("short")
+        : text("a long enough body")
     );
-    const allowed = await readSource("https://example.org/a", ctxFor(), {
+    const unparsed = await readSource("https://example.org/a", ctxFor(), {
+      parse,
+      fallback: { url: "https://example.org/p" },
+    });
+    expect(unparsed).toMatchObject({ ok: true, via: "fetch" });
+    expect(calls.filter((c) => c.url === FIRECRAWL_SCRAPE_URL)).toHaveLength(1);
+
+    calls = stubFetch((url) =>
+      url === FIRECRAWL_SCRAPE_URL ? text("no", 502) : text("gone", 404)
+    );
+    const missing = await readSource("https://example.org/a", ctxFor(), {
       parse,
       fallback: { url: "https://example.org/p", onNotFound: true },
     });
-    expect(allowed).toMatchObject({ ok: true, via: "firecrawl" });
+    expect(missing).toMatchObject({ ok: false, reason: "http", status: 404 });
     expect(calls).toHaveLength(2);
   });
 
   it("never calls Firecrawl for a source with no fallback, with no key, or past the run cap", async () => {
-    let calls = stubFetch(() => text("blocked", 429));
+    let calls = stubFetch((url) =>
+      url === FIRECRAWL_SCRAPE_URL
+        ? okMarkdown("# should not be asked")
+        : text("blocked", 429)
+    );
     expect(
       await readSource("https://example.org/j", ctxFor(), {
         parse: jsonParser((b) => b),
       })
     ).toMatchObject({ ok: false, reason: "http", status: 429 });
-    expect(calls).toHaveLength(1);
+    expect(calls.map((c) => c.url)).toEqual(["https://example.org/j"]);
 
-    calls = stubFetch(() => text("blocked", 403));
-    const noKey = await readSource(
-      "https://example.org/a",
-      ctxFor(new FirecrawlGate(undefined, 2, 20)),
-      { parse, fallback: { url: "https://example.org/p" } }
+    calls = stubFetch((url) =>
+      url === FIRECRAWL_SCRAPE_URL
+        ? okMarkdown("# should not be asked")
+        : text("a long enough body")
     );
-    expect(noKey).toMatchObject({ ok: false, reason: "firecrawl-cap" });
-    expect(calls).toHaveLength(1);
+    const noKeyCtx = ctxFor(new FirecrawlGate(undefined, 2, 20));
+    const noKey = await readSource("https://example.org/a", noKeyCtx, {
+      parse,
+      fallback: { url: "https://example.org/p" },
+    });
+    expect(noKey).toMatchObject({
+      ok: true,
+      via: "fetch",
+      status: 200,
+      value: "a long enough body",
+    });
+    expect(calls.map((c) => c.url)).toEqual(["https://example.org/a"]);
+    expect(noKeyCtx.firecrawl.used).toBe(0);
 
     const spent = gate("k", 1);
     spent.take();
+    calls = stubFetch((url) =>
+      url === FIRECRAWL_SCRAPE_URL
+        ? okMarkdown("# should not be asked")
+        : text("blocked", 403)
+    );
     const capped = await readSource("https://example.org/a", ctxFor(spent), {
       parse,
       fallback: { url: "https://example.org/p" },
     });
-    expect(capped).toMatchObject({ ok: false, reason: "firecrawl-cap" });
+    expect(capped).toMatchObject({ ok: false, reason: "http", status: 403 });
+    expect(calls.map((c) => c.url)).toEqual(["https://example.org/a"]);
+    expect(spent.used).toBe(1);
   });
 
   it("stops at the budget and does not fetch", async () => {
@@ -386,9 +413,25 @@ describe("one paper's sweep", () => {
     "</article>",
     `<figure class="ltx_figure"><img src="2612.05429v3/overview.png" class="ltx_graphics" width="476" height="200" alt="Refer to caption"><figcaption class="ltx_caption">Figure 1: Overview.</figcaption></figure></article>`
   );
+  const PDF_MARKDOWN = [
+    "# Title",
+    "## 1 Introduction",
+    "a".repeat(1000),
+    "## 2 Method",
+    "b".repeat(1000),
+    "## 3 Results",
+    "c".repeat(1000),
+  ].join("\n");
 
   function everything(): Handler {
-    return (url) => {
+    return (url, init) => {
+      if (url === FIRECRAWL_SCRAPE_URL) {
+        const target = JSON.parse(String(init?.body)).url as string;
+        if (target === PDF_URL) return okMarkdown(PDF_MARKDOWN);
+        if (target.startsWith("https://github.com/"))
+          return okMarkdown(fixture("readme-2612.11222.txt"));
+        return text("no", 404);
+      }
       if (url.startsWith("https://huggingface.co/api/papers/"))
         return text(fixture("hf-paper-2612.05429.json"));
       if (url.startsWith("https://paperswithcode.co/api/v1/papers/"))
@@ -430,10 +473,18 @@ describe("one paper's sweep", () => {
       init: { method: "HEAD" },
     });
     expect(d.rows.find((r) => r.kind === "x")?.attached).toBe(true);
-    expect(d.rows.find((r) => r.kind === "fulltext")?.url).toBe(HTML_URL);
-    expect(d.rows.find((r) => r.kind === "repo")?.url).toBe(
-      "https://github.com/shengshu-ai/Vidu-S3"
-    );
+    expect(d.rows.find((r) => r.kind === "fulltext")).toMatchObject({
+      via: "firecrawl",
+      url: PDF_URL,
+    });
+    expect(d.rows.find((r) => r.kind === "repo")).toMatchObject({
+      via: "firecrawl",
+      url: "https://github.com/shengshu-ai/Vidu-S3",
+    });
+    expect(calls.some((c) => c.url === HTML_URL)).toBe(false);
+    expect(
+      calls.some((c) => c.url.startsWith("https://raw.githubusercontent.com/"))
+    ).toBe(false);
     expect(d.rows.find((r) => r.kind === "model-card")?.url).toBe(
       "https://huggingface.co/GensPI/Vidu-S3"
     );
@@ -442,37 +493,46 @@ describe("one paper's sweep", () => {
     expect(JSON.stringify(d.rows)).not.toContain(body.slice(0, 60));
   });
 
-  it("stays at 8 subrequests when the HTML is missing and both text sources go through Firecrawl", async () => {
-    const pdf = [
-      "# Title",
-      "## 1 Introduction",
-      "a".repeat(1000),
-      "## 2 Method",
-      "b".repeat(1000),
-      "## 3 Results",
-      "c".repeat(1000),
-    ].join("\n");
+  it("asks Firecrawl first, so a missing HTML page and a blocked README are never fetched", async () => {
     const calls = stubFetch((url, init) => {
       if (url === HTML_URL) return text("not found", 404);
       if (url.startsWith("https://raw.githubusercontent.com/"))
         return text("blocked", 403);
-      if (url === FIRECRAWL_SCRAPE_URL) {
-        const target = JSON.parse(String(init?.body)).url as string;
-        return okMarkdown(
-          target === PDF_URL ? pdf : fixture("readme-2612.11222.txt")
-        );
-      }
-      return everything()(url);
+      return everything()(url, init);
     });
     const d = await gatherDossier(ref, gate(), deps);
-    expect(calls.length).toBe(8);
-    expect(d.subrequests).toBe(8);
+    expect(calls.some((c) => c.url === HTML_URL)).toBe(false);
+    expect(
+      calls.some((c) => c.url.startsWith("https://raw.githubusercontent.com/"))
+    ).toBe(false);
+    expect(calls.filter((c) => c.url === FIRECRAWL_SCRAPE_URL)).toHaveLength(2);
+    expect(d.subrequests).toBe(7);
     expect(d.firecrawl).toBe(2);
     expect(d.rows.find((r) => r.kind === "fulltext")).toMatchObject({
       via: "firecrawl",
       url: PDF_URL,
     });
     expect(d.rows.find((r) => r.kind === "repo")?.via).toBe("firecrawl");
+  });
+
+  it("falls back to the plain fetch when Firecrawl fails and still stops at 8", async () => {
+    const calls = stubFetch((url, init) =>
+      url === FIRECRAWL_SCRAPE_URL ? text("down", 503) : everything()(url, init)
+    );
+    const d = await gatherDossier(ref, gate(), deps);
+    expect(calls.filter((c) => c.url === FIRECRAWL_SCRAPE_URL)).toHaveLength(2);
+    expect(calls.some((c) => c.url === HTML_URL)).toBe(true);
+    expect(
+      calls.some((c) => c.url.startsWith("https://raw.githubusercontent.com/"))
+    ).toBe(true);
+    expect(calls.length).toBe(8);
+    expect(d.subrequests).toBe(8);
+    expect(d.firecrawl).toBe(2);
+    expect(d.rows.find((r) => r.kind === "fulltext")).toMatchObject({
+      via: "fetch",
+      url: HTML_URL,
+    });
+    expect(d.rows.find((r) => r.kind === "repo")?.via).toBe("fetch");
   });
 
   it("never passes the cap: a smaller budget skips the last kinds and says so", async () => {
@@ -502,22 +562,28 @@ describe("one paper's sweep", () => {
   describe("thumbnail", () => {
     const withHtml =
       (html: string, card: Response): Handler =>
-      (url) =>
+      (url, init) =>
         url === HTML_URL
           ? text(html)
           : url.startsWith(HF_CARD)
             ? card
-            : everything()(url);
+            : everything()(url, init);
 
-    it("takes the figure from the full text it already read, with no extra request", async () => {
+    it("takes the figure from the HTML fetch when Firecrawl is not configured, with no extra request", async () => {
       const calls = stubFetch(withHtml(FIGURE_HTML, text("", 200)));
-      const d = await gatherDossier(ref, gate(), deps);
+      const d = await gatherDossier(
+        ref,
+        new FirecrawlGate(undefined, 2, 20),
+        deps
+      );
       expect(d.thumbnail).toEqual({
         url: "https://arxiv.org/html/2612.05429v3/overview.png",
         source: "figure",
       });
       expect(d.subrequests).toBe(6);
       expect(calls.some((c) => c.url.startsWith(HF_CARD))).toBe(false);
+      expect(calls.some((c) => c.url === FIRECRAWL_SCRAPE_URL)).toBe(false);
+      expect(d.rows.find((r) => r.kind === "fulltext")?.via).toBe("fetch");
     });
 
     it("falls to the Hugging Face card when the page has no figure and the card exists", async () => {
@@ -568,10 +634,10 @@ describe("one paper's sweep", () => {
   });
 
   it("keeps the other sources when one answers with an error", async () => {
-    stubFetch((url) =>
+    stubFetch((url, init) =>
       url.startsWith("https://paperswithcode.co")
         ? text("busy", 429)
-        : everything()(url)
+        : everything()(url, init)
     );
     const d = await gatherDossier(ref, gate(), deps);
     expect(d.coverage.pwc.note).toBe("http 429");

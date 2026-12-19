@@ -5,8 +5,8 @@
  *
  * Order of spending, so a spent budget costs the least useful source:
  *   1. Hugging Face paper and paperswithcode.co paper (JSON, together)
- *   2. arXiv HTML full text (Firecrawl scrape of the PDF when the HTML is
- *      missing or empty) and the repo README (together)
+ *   2. arXiv full text and the repo README, together. Each asks Firecrawl
+ *      first (the PDF, the GitHub page) and fetches only when that misses
  *   3. the X thread an author posted, when a link to it is known, and one
  *      Hugging Face model card that cites the paper (together)
  *   4. the paper's thumbnail: the first figure of the full text (no request),
