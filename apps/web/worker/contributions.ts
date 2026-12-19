@@ -4,6 +4,7 @@ import { RATE_LIMIT_MESSAGES } from "./rate-limit.js";
 import {
   canonicalSubmissionUrl,
   submitStory,
+  validateSubmissionTitle,
   validateSubmissionUrl,
 } from "./submissions.js";
 
@@ -230,6 +231,14 @@ export async function linkAnonymousSubmissions(
     .run();
 }
 
+/** A share sheet title of 1–4 characters, or longer than the cap, is not a title. Drop it so the host name is used and the later crawl can replace it. */
+function clientTitle(title: unknown): string {
+  if (typeof title !== "string") return "";
+  const trimmed = title.trim();
+  if (!trimmed || validateSubmissionTitle(trimmed)) return "";
+  return trimmed;
+}
+
 export async function submitContribution(
   db: D1Database,
   input: {
@@ -268,7 +277,7 @@ export async function submitContribution(
   });
   const result = await submitStory(db, {
     url: input.url,
-    title: typeof input.title === "string" ? input.title : "",
+    title: clientTitle(input.title),
     userId: userId ?? undefined,
     userName: input.userName ?? undefined,
     ip: input.ip ?? undefined,
