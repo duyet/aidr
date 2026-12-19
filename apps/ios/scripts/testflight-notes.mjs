@@ -358,7 +358,10 @@ async function fillReviewContact(token, appId, phone) {
 /** A review form that is already filed, or waiting because Apple's queue is full. */
 export function externalReviewCanWait(error) {
   if (error?.status === 409) return true;
-  return error?.status === 422 && /submission limit/i.test(String(error?.message || ""));
+  return (
+    error?.status === 422 &&
+    /submission limit/i.test(String(error?.message || ""))
+  );
 }
 
 async function submitExternalReview(token, buildId) {
