@@ -98,7 +98,9 @@ final class PerformanceTests: XCTestCase {
   @MainActor
   private func openStoryAndBack(_ app: XCUIApplication) {
     Driver.row(app, 1).tap()
-    if !Driver.element(app, "story-screen").waitForExistence(timeout: 15) {
+    // 30 s, not 15: a shared runner opening the live story can be slow, and a
+    // missed wait used to fail two perf tests with no measurements at all.
+    if !Driver.element(app, "story-screen").waitForExistence(timeout: 30) {
       failWithScreen(app, "perf-story", "the story never opened")
       return
     }
