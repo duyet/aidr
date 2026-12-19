@@ -27,6 +27,7 @@ const HOUR = 3600 * 1000;
 const NOW = Date.UTC(2026, 9, 17, 7, 5);
 const END = settledHourEnd(NOW);
 const token = ["cf", "analytics", "test"].join("-");
+const basinToken = ["basin", "sql", "test"].join("-");
 
 interface Hour {
   requests: number;
@@ -78,6 +79,28 @@ async function report(
 
 const steady = (): Hour => ({ requests: 1000 });
 
+function stubArchiveWithFailedLive() {
+  const archived: Record<string, unknown>[] = [];
+  for (let ago = 4; ago <= 48 + 7 * 24; ago++) {
+    archived.push({
+      kind: "traffic_hour",
+      account: CF_ACCOUNT_ID,
+      bucket: new Date(END - ago * HOUR).toISOString(),
+      dim: "success",
+      requests: 1000,
+      as_of: new Date(NOW).toISOString(),
+    });
+  }
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      String(url).includes("/basin-sql/")
+        ? Response.json({ success: true, result: { rows: archived } })
+        : new Response("{}", { status: 403 })
+    )
+  );
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -116,6 +139,24 @@ describe("fetchTraffic", () => {
     });
     expect(trafficVerdict(result)).toBe("error");
   });
+
+  it.each([
+    [token, "error", "analytics API HTTP 403"],
+    [undefined, "unconfigured", "CF_ANALYTICS_API_TOKEN unset"],
+  ])(
+    "keeps archive hours but reports the live failure (token %s)",
+    async (liveToken, status, reason) => {
+      stubArchiveWithFailedLive();
+      const result = await fetchTraffic(
+        { CF_ANALYTICS_API_TOKEN: liveToken, BASIN_SQL_TOKEN: basinToken },
+        NOW
+      );
+      expect(result).toMatchObject({ status, reason });
+      expect("hours" in result && result.hours?.at(-4)?.requests).toBe(1000);
+      expect(evaluateTraffic(result, new Set())).toEqual([]);
+      expect(trafficVerdict(result)).toBe(status);
+    }
+  );
 
   it("returns 48 settled hours with same-hour 7-day medians", async () => {
     const result = await report((ago) => ({ requests: ago <= 48 ? 500 : 900 }));
