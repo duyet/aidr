@@ -36,7 +36,11 @@ interface TrafficHour {
 
 export type TrafficReport =
   | { status: "ok"; hours: TrafficHour[] }
-  | { status: "unconfigured" | "error"; reason: string };
+  | {
+      status: "unconfigured" | "error";
+      reason: string;
+      hours?: TrafficHour[];
+    };
 
 export type TrafficVerdict =
   "normal" | "low" | "slow" | "unconfigured" | "error";
@@ -174,7 +178,7 @@ export async function fetchTraffic(
   const span = TRAFFIC_WINDOW_HOURS + TRAFFIC_BASELINE_DAYS * 24;
   const asOf = new Date(nowMs).toISOString();
   let liveRows: AnalyticsRow[] = [];
-  let liveError: TrafficReport | null = null;
+  let liveError: Exclude<TrafficReport, { status: "ok" }> | null = null;
   if (!token) {
     liveError = {
       status: "unconfigured",
@@ -245,10 +249,8 @@ export async function fetchTraffic(
     CF_ACCOUNT_ID
   );
   if (liveError && merged.length === 0) return liveError;
-  return {
-    status: "ok",
-    hours: buildTrafficHours(merged.map(fromSample), endMs),
-  };
+  const hours = buildTrafficHours(merged.map(fromSample), endMs);
+  return liveError ? { ...liveError, hours } : { status: "ok", hours };
 }
 
 function hourLine(h: TrafficHour): string {
