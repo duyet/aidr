@@ -69,6 +69,12 @@ binding = "IMAGES"
 binding = "OG_CACHE"
 bucket_name = "aidr-og"
 
+# Settled analytics days. The stream id is aidr_analytics on this account.
+# The binding sends without an HTTP token. HTTP ingest stays the fallback.
+[[pipelines]]
+binding = "ANALYTICS_STREAM"
+stream = "3171dda758dd477985053e1b7a517036"
+
 [version_metadata]
 binding = "CF_VERSION_METADATA"
 

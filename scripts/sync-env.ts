@@ -57,6 +57,7 @@ export const WORKER_OPTIONAL = [
   // the daily Basin rollup; charts then use only the live Analytics Engine window.
   "BASIN_SQL_TOKEN",
   "BASIN_INGEST_URL",
+  "BASIN_INGEST_TOKEN",
   "POSTHOG_PROJECT_TOKEN",
   "POSTHOG_HOST",
   "FACEBOOK_PAGE_ID",

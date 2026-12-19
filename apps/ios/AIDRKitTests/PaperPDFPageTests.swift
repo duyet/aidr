@@ -150,7 +150,8 @@ struct PaperPDFPageTests {
     }
     #expect(await gate.waitStarted(), "the download started")
     for _ in 0..<50 where !received.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(40)) }
-    #expect(received.withLock({ $0 }), "the first half is in hand")
+    let gotHalf = received.withLock { $0 }
+    #expect(gotHalf, "the first half is in hand")
     task.cancel()
     #expect(await gate.waitStopped(), "cancel reached the request")
     // The loader's own task unwinds after the cancel, so watch for a while.

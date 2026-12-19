@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  basinIngestHeaders,
+  basinRollupSql,
   mergeTraffic,
   mergeUsageActive,
   mergeUsageDaily,
@@ -7,6 +9,7 @@ import {
   recordsFromRollup,
   rollupFromBasinRows,
   settledArchiveDay,
+  usageVersionSql,
   windowDaysOf,
 } from "../analytics-archive.js";
 
@@ -89,6 +92,7 @@ describe("mergeUsageVersions", () => {
     const merged = mergeUsageVersions(
       [
         {
+          day: "",
           client: "ios-app",
           version: "0.1.48",
           hits: 5,
@@ -113,6 +117,85 @@ describe("mergeUsageVersions", () => {
         version: "0.1.48",
         hits: 7,
         lastSeen: "2026-12-17T00:00:00Z",
+      },
+    ]);
+  });
+
+  it("sums each day instead of keeping only the newest", () => {
+    const merged = mergeUsageVersions(
+      [
+        {
+          day: "2026-12-01",
+          client: "ios-app",
+          version: "0.1.48",
+          hits: 40,
+          lastSeen: "2026-12-01T00:00:00Z",
+          account: OLD,
+          asOf: "2026-12-02T00:00:00Z",
+        },
+        {
+          day: "2026-12-02",
+          client: "ios-app",
+          version: "0.1.48",
+          hits: 3,
+          lastSeen: "2026-12-02T00:00:00Z",
+          account: OLD,
+          asOf: "2026-12-03T00:00:00Z",
+        },
+      ],
+      [],
+      LIVE
+    );
+    expect(merged).toEqual([
+      {
+        client: "ios-app",
+        version: "0.1.48",
+        hits: 43,
+        lastSeen: "2026-12-02T00:00:00Z",
+      },
+    ]);
+  });
+
+  it("adds a day after a snapshot and not a day already inside it", () => {
+    const merged = mergeUsageVersions(
+      [
+        {
+          day: "",
+          client: "ios-app",
+          version: "0.1.48",
+          hits: 100,
+          lastSeen: "2026-12-10T00:00:00Z",
+          account: OLD,
+          asOf: "2026-12-10T02:00:00Z",
+        },
+        {
+          day: "2026-12-09",
+          client: "ios-app",
+          version: "0.1.48",
+          hits: 5,
+          lastSeen: "2026-12-09T00:00:00Z",
+          account: OLD,
+          asOf: "2026-12-11T00:00:00Z",
+        },
+        {
+          day: "2026-12-11",
+          client: "ios-app",
+          version: "0.1.48",
+          hits: 7,
+          lastSeen: "2026-12-11T08:00:00Z",
+          account: OLD,
+          asOf: "2026-12-12T00:00:00Z",
+        },
+      ],
+      [],
+      LIVE
+    );
+    expect(merged).toEqual([
+      {
+        client: "ios-app",
+        version: "0.1.48",
+        hits: 107,
+        lastSeen: "2026-12-11T08:00:00Z",
       },
     ]);
   });
@@ -249,6 +332,60 @@ describe("basin rows", () => {
         asOf: "2026-12-02T00:00:00Z",
       },
     ]);
+  });
+
+  it("keeps a version day in the bucket and reads it back", () => {
+    const rollup = rollupFromBasinRows(
+      recordsFromRollup(
+        {
+          usageDaily: [],
+          usageVersions: [
+            {
+              day: "2026-12-11",
+              client: "ios-app",
+              version: "0.1.56",
+              hits: 7,
+              lastSeen: "2026-12-11T08:00:00Z",
+              account: OLD,
+              asOf: "2026-12-12T00:00:00Z",
+            },
+          ],
+          usageActive: [],
+          traffic: [],
+        },
+        "2026-12-12T00:00:00Z"
+      ).map((record) => ({ ...record }))
+    );
+    expect(rollup.usageVersions).toEqual([
+      {
+        day: "2026-12-11",
+        client: "ios-app",
+        version: "0.1.56",
+        hits: 7,
+        lastSeen: "2026-12-11T08:00:00Z",
+        account: OLD,
+        asOf: "2026-12-12T00:00:00Z",
+      },
+    ]);
+  });
+});
+
+describe("basin query", () => {
+  it("pages past the 500 row default and orders the pages", () => {
+    const sql = basinRollupSql();
+    expect(sql).toContain("ORDER BY kind, account, bucket, dim, as_of");
+    expect(sql).toContain("LIMIT 500 OFFSET 0");
+    expect(basinRollupSql(500, 500)).toContain("LIMIT 500 OFFSET 500");
+    expect(usageVersionSql(3, "2026-12-11")).toContain("GROUP BY day, client, version");
+  });
+
+  it("sends a bearer token only when the stream requires one", () => {
+    expect(basinIngestHeaders()).toEqual({
+      "content-type": "application/json",
+    });
+    expect(basinIngestHeaders("ingest-token").authorization).toBe(
+      "Bearer ingest-token"
+    );
   });
 });
 

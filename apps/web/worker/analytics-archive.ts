@@ -57,6 +57,8 @@ export interface UsageDailyPoint {
 }
 
 export interface UsageVersionPoint {
+  /** UTC day of this slice. Empty for a legacy snapshot that has no day. */
+  day: string;
   client: string;
   version: string;
   hits: number;
@@ -113,12 +115,12 @@ ORDER BY day DESC, hits DESC`;
 }
 
 export function usageVersionSql(intervalDays: number, day?: string): string {
-  return `SELECT ${CLIENT_BUCKET_SQL} AS client, blob5 AS version,
+  return `SELECT toDate(timestamp) AS day, ${CLIENT_BUCKET_SQL} AS client, blob5 AS version,
        SUM(_sample_interval * double1) AS hits, MAX(timestamp) AS last_seen
 FROM aidr_usage
 WHERE timestamp > NOW() - INTERVAL '${intervalDays}' DAY AND blob5 != ''${dayFilter(day)}
-GROUP BY client, version
-ORDER BY hits DESC`;
+GROUP BY day, client, version
+ORDER BY day DESC, hits DESC`;
 }
 
 export function usageActiveSql(intervalDays: number, day?: string): string {
@@ -208,8 +210,10 @@ export function rollupFromBasinRows(
         asOf,
       });
     } else if (kind === "usage_version") {
+      const identity = versionIdentity(text(row.bucket));
       rollup.usageVersions.push({
-        client: text(row.bucket),
+        day: identity.day,
+        client: identity.client,
         version: text(row.dim),
         hits: num(row.hits),
         lastSeen: text(row.last_seen),
@@ -304,16 +308,79 @@ interface VersionLive {
   lastSeen: string;
 }
 
+const VERSION_DAY = /^(\d{4}-\d{2}-\d{2})\|(.*)$/;
+
+/** One day's version count. A bucket with no day is a legacy snapshot. */
+export function versionBucket(day: string, client: string): string {
+  return `${day}|${client}`;
+}
+
+export function versionIdentity(bucket: string): { day: string; client: string } {
+  const match = VERSION_DAY.exec(bucket);
+  if (!match?.[1] || match[2] === undefined) return { day: "", client: bucket };
+  return { day: match[1], client: match[2] };
+}
+
+/** Dated slices add. A snapshot stays the total, and a day after its as-of
+ *  date adds on top. A day already inside the snapshot does not add again. */
+export function sumVersionDays(
+  rows: readonly UsageVersionPoint[]
+): UsageVersionPoint[] {
+  const dated = latestBy(
+    rows.filter((row) => row.day),
+    (row) => `${row.account}\0${row.day}\0${row.client}\0${row.version}`,
+    (row) => row.asOf
+  );
+  const undated = latestBy(
+    rows.filter((row) => !row.day),
+    (row) => `${row.account}\0${row.client}\0${row.version}`,
+    (row) => row.asOf
+  );
+  const sums = new Map<string, UsageVersionPoint>();
+  for (const row of undated) {
+    sums.set(`${row.account}\0${row.client}\0${row.version}`, { ...row });
+  }
+  const extra = new Map<string, UsageVersionPoint[]>();
+  for (const row of dated) {
+    const id = `${row.account}\0${row.client}\0${row.version}`;
+    const list = extra.get(id) ?? [];
+    list.push(row);
+    extra.set(id, list);
+  }
+  for (const [id, days] of extra) {
+    const snap = sums.get(id);
+    const snapDay = snap?.asOf.slice(0, 10) ?? "";
+    const add = snap ? days.filter((row) => row.day > snapDay) : days;
+    if (!snap) {
+      const first = add[0];
+      if (!first) continue;
+      const latest = (values: string[]) => [...values].sort().at(-1) ?? "";
+      sums.set(id, {
+        day: "",
+        client: first.client,
+        version: first.version,
+        hits: add.reduce((total, row) => total + row.hits, 0),
+        lastSeen: latest(add.map((row) => row.lastSeen)),
+        account: first.account,
+        asOf: latest(add.map((row) => row.asOf)),
+      });
+      continue;
+    }
+    for (const row of add) {
+      snap.hits += row.hits;
+      if (row.lastSeen > snap.lastSeen) snap.lastSeen = row.lastSeen;
+      if (row.asOf > snap.asOf) snap.asOf = row.asOf;
+    }
+  }
+  return [...sums.values()];
+}
+
 export function mergeUsageVersions(
   basin: readonly UsageVersionPoint[],
   live: readonly VersionLive[],
   liveAccount: string
 ): VersionLive[] {
-  const kept = latestBy(
-    basin,
-    (row) => `${row.account}\0${row.client}\0${row.version}`,
-    (row) => row.asOf
-  );
+  const kept = sumVersionDays(basin);
   const liveKeys = new Set(live.map((row) => `${row.client}\0${row.version}`));
   const sums = new Map<string, VersionLive>();
   const add = (
@@ -457,7 +524,7 @@ export function recordsFromRollup(
       basinRecord({
         kind: "usage_version",
         account: row.account,
-        bucket: row.client,
+        bucket: row.day ? versionBucket(row.day, row.client) : row.client,
         dim: row.version,
         hits: row.hits,
         lastSeen: row.lastSeen,
@@ -503,6 +570,28 @@ export const BASIN_ROLLUP_SQL = `SELECT kind, account, bucket, dim, hits, reques
        wall_p50_us, wall_p99_us, duration_p99_us, dau, mau, installs, last_seen, as_of
 FROM ${BASIN_NAMESPACE}.${BASIN_TABLE}`;
 
+/** Basin SQL returns 500 rows when a query sets no LIMIT. */
+export const BASIN_PAGE_ROWS = 500;
+const BASIN_PAGE_CAP = 40;
+
+export function basinRollupSql(
+  limit = BASIN_PAGE_ROWS,
+  offset = 0
+): string {
+  if (
+    !Number.isInteger(limit) ||
+    !Number.isInteger(offset) ||
+    limit < 1 ||
+    limit > BASIN_PAGE_ROWS ||
+    offset < 0
+  ) {
+    throw new Error("bad basin page");
+  }
+  return `${BASIN_ROLLUP_SQL}
+ORDER BY kind, account, bucket, dim, as_of
+LIMIT ${limit} OFFSET ${offset}`;
+}
+
 /** Null when Basin is not configured or the query fails. A failure must not
  *  hide the live Analytics Engine numbers. */
 export async function readBasinRollup(
@@ -511,43 +600,58 @@ export async function readBasinRollup(
   const token = env.BASIN_SQL_TOKEN;
   if (!token) return null;
   try {
-    const response = await fetchWithApiKeys(
-      "basin-sql",
-      parseApiKeys(token, "BASIN_SQL_TOKEN"),
-      (key) =>
-        fetch(basinSqlUrl(), {
-          method: "POST",
-          headers: {
-            authorization: `Bearer ${key}`,
-            "content-type": "application/json",
-          },
-          body: JSON.stringify({
-            warehouse: `${BASIN_ACCOUNT_ID}_${BASIN_BUCKET}`,
-            query: BASIN_ROLLUP_SQL,
-          }),
-          signal: AbortSignal.timeout(SQL_TIMEOUT_MS),
-        })
-    );
-    if (!response.ok) return null;
-    const body = (await response.json()) as {
-      success?: boolean;
-      result?: { rows?: Record<string, unknown>[] };
-    };
-    if (!body.success || !Array.isArray(body.result?.rows)) return null;
-    return rollupFromBasinRows(body.result.rows);
+    const rows: Record<string, unknown>[] = [];
+    for (let page = 0; page < BASIN_PAGE_CAP; page++) {
+      const response = await fetchWithApiKeys(
+        "basin-sql",
+        parseApiKeys(token, "BASIN_SQL_TOKEN"),
+        (key) =>
+          fetch(basinSqlUrl(), {
+            method: "POST",
+            headers: {
+              authorization: `Bearer ${key}`,
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({
+              warehouse: `${BASIN_ACCOUNT_ID}_${BASIN_BUCKET}`,
+              query: basinRollupSql(BASIN_PAGE_ROWS, page * BASIN_PAGE_ROWS),
+            }),
+            signal: AbortSignal.timeout(SQL_TIMEOUT_MS),
+          })
+      );
+      if (!response.ok) return null;
+      const body = (await response.json()) as {
+        success?: boolean;
+        result?: { rows?: Record<string, unknown>[] };
+      };
+      const chunk = body.result?.rows;
+      if (!body.success || !Array.isArray(chunk)) return null;
+      rows.push(...chunk);
+      if (chunk.length < BASIN_PAGE_ROWS) return rollupFromBasinRows(rows);
+    }
+    return null;
   } catch {
     return null;
   }
 }
 
+export function basinIngestHeaders(token?: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    "content-type": "application/json",
+  };
+  if (token) headers.authorization = `Bearer ${token}`;
+  return headers;
+}
+
 export async function postBasinRecords(
   url: string,
-  records: readonly BasinRecord[]
+  records: readonly BasinRecord[],
+  token?: string
 ): Promise<void> {
   if (records.length === 0) return;
   const response = await fetch(url, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: basinIngestHeaders(token),
     body: JSON.stringify(records),
     signal: AbortSignal.timeout(SQL_TIMEOUT_MS),
   });

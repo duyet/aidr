@@ -154,9 +154,13 @@ async function main(): Promise<void> {
     streamBody.success ? "created" : streamBody.errors?.[0]?.message
   );
   if (endpoint && records.length > 0) {
+    const ingestToken = process.env.BASIN_INGEST_TOKEN?.trim();
     const sent = await fetch(endpoint, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        ...(ingestToken ? { authorization: `Bearer ${ingestToken}` } : {}),
+      },
       body: JSON.stringify(records),
     });
     console.log("ingest", sent.status, records.length);

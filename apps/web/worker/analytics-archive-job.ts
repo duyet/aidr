@@ -92,6 +92,7 @@ export async function collectRollup(opts: {
   }
   for (const row of versions) {
     rollup.usageVersions.push({
+      day: text(row.day).slice(0, 10),
       client: text(row.client),
       version: text(row.version),
       hits: num(row.hits),
@@ -234,13 +235,20 @@ async function fetchTrafficSlice(
 /** Appends one settled day to the Basin stream. Returns the day stored, or
  *  null when the stream is unset, the day was already sent, or the read failed. */
 export async function maybeArchiveAnalytics(
-  env: Pick<Env, "BASIN_INGEST_URL" | "CF_ANALYTICS_API_TOKEN">,
+  env: Pick<
+    Env,
+    | "BASIN_INGEST_URL"
+    | "BASIN_INGEST_TOKEN"
+    | "CF_ANALYTICS_API_TOKEN"
+    | "ANALYTICS_STREAM"
+  >,
   storedDay: string | null,
   nowMs: number
 ): Promise<string | null> {
+  const stream = env.ANALYTICS_STREAM;
   const url = env.BASIN_INGEST_URL;
   const token = env.CF_ANALYTICS_API_TOKEN;
-  if (!url || !token) return null;
+  if ((!stream && !url) || !token) return null;
   const day = settledArchiveDay(nowMs);
   if (storedDay === day) return null;
   const from = `${day}T00:00:00.000Z`;
@@ -253,9 +261,8 @@ export async function maybeArchiveAnalytics(
     trafficFrom: from,
     trafficTo: to,
   });
-  await postBasinRecords(
-    url,
-    recordsFromRollup(rollup, new Date(nowMs).toISOString())
-  );
+  const records = recordsFromRollup(rollup, new Date(nowMs).toISOString());
+  if (stream) await stream.send(records);
+  else if (url) await postBasinRecords(url, records, env.BASIN_INGEST_TOKEN);
   return day;
 }

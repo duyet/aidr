@@ -114,4 +114,15 @@ export interface Env {
   BASIN_SQL_TOKEN?: string;
   /** HTTP ingest URL of the Basin stream that appends settled days. */
   BASIN_INGEST_URL?: string;
+  /** Bearer token for that URL when the stream has HTTP authentication on.
+   *  Empty: the Worker binding sends the day, or the URL is posted only when
+   *  the stream itself does not require a token. */
+  BASIN_INGEST_TOKEN?: string;
+  /** Basin stream binding. Present after deploy; no HTTP token required. */
+  ANALYTICS_STREAM?: AnalyticsStreamBinding;
+}
+
+/** `send` resolves once Basin has accepted the records. */
+export interface AnalyticsStreamBinding {
+  send(records: readonly object[]): Promise<void>;
 }
