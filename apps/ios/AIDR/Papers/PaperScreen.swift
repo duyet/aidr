@@ -8,10 +8,14 @@ struct PaperScreen: View {
   @State private var store = SavedContentStore<PapersPage>.papers()
   @State private var web: StoryLink?
   @State private var reader: PaperPDFTarget?
+  /// The paper's own language, like the news page. Nil follows the app language.
+  @State private var textChoice: Lang?
   @Environment(\.scenePhase) private var scenePhase
   @Environment(AppState.self) private var appState
 
   private func t(_ vi: String, _ en: String) -> String { lang.pick(vi, en) }
+
+  private var textLang: Lang { textChoice ?? lang }
 
   private var paper: PaperOfDay? {
     guard let page = store.value else { return nil }
@@ -56,15 +60,16 @@ struct PaperScreen: View {
                 .padding(.bottom, Spacing.md)
             }
             PaperHeader(
-              paper: paper, lang: lang,
+              paper: paper, lang: lang, textLang: textLang,
+              chooseLanguage: { textChoice = $0 },
               didRead: {
                 track(.readOriginal)
                 LearnedTaste.shared.record(.open, id: paper.itemId)
               },
               openReader: { reader = PaperPDFTarget(pdfURL: $0, title: paper.title(lang)) },
               openWeb: { web = StoryLink(url: $0) })
-            if let explainer = paper.explainer(lang) {
-              PaperExplainerView(explainer: explainer, lang: lang)
+            if let explainer = paper.explainer(textLang) {
+              PaperExplainerView(explainer: explainer, lang: textLang)
             } else {
               PaperNotReady(
                 lang: lang, pdfURL: paper.pdfURL, paperURL: paper.paperURL,
@@ -112,18 +117,22 @@ struct PaperScreen: View {
 private struct PaperHeader: View {
   let paper: PaperOfDay
   let lang: Lang
+  let textLang: Lang
+  let chooseLanguage: (Lang) -> Void
   let didRead: () -> Void
   let openReader: (URL) -> Void
   let openWeb: (URL) -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
-      if paper.thumbnailURL != nil {
-        PaperThumbView(spec: paper.thumb, maxPixel: ImagePipeline.card)
-          .frame(maxWidth: .infinity)
+      PaperThumbView(spec: paper.thumb, maxPixel: ImagePipeline.card)
+        .frame(maxWidth: .infinity)
+        .accessibilityIdentifier("paper-hero")
+      HStack(spacing: Spacing.md) {
+        PaperLanguageSwitch(shown: textLang, choose: chooseLanguage)
+        Spacer(minLength: 0)
       }
-      PaperDocPreview(title: paper.title(lang), excerpt: paper.previewExcerpt(lang), decorative: true)
-        .padding(.bottom, Spacing.xs)
+      .padding(.top, Spacing.sm)
       HStack(spacing: Spacing.sm) {
         Text(TodayFormat.dayTitle(paper.date, lang: lang) ?? paper.date)
         Text("Preprint")
@@ -136,24 +145,35 @@ private struct PaperHeader: View {
       .foregroundStyle(Palette.mutedForeground)
       .accessibilityElement(children: .combine)
 
-      Text(paper.title(lang))
+      Text(paper.title(textLang))
         .font(.headline(25, .semibold, relativeTo: .title))
         .tracking(-0.3)
         .foregroundStyle(Palette.foreground)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("paper-title")
-      if let original = paper.originalTitle(lang) {
-        Text(original)
-          .font(.inter(13.5, relativeTo: .footnote))
-          .italic()
-          .foregroundStyle(Palette.mutedForeground)
-      }
       if let authors = paper.authorLine(lang) {
         Text(authors)
           .font(.inter(14, relativeTo: .subheadline))
           .foregroundStyle(Palette.mutedForeground)
           .accessibilityLabel(paper.authors.joined(separator: ", "))
+      }
+      if let summary = paper.summary(textLang) {
+        let fromExplainer = paper.explainer(textLang) != nil
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+          Text("Abstract")
+            .font(.inter(13, .semibold, relativeTo: .footnote))
+            .foregroundStyle(Palette.mutedForeground)
+          Text(summary)
+            .font(.inter(15.5, relativeTo: .body))
+            .foregroundStyle(Palette.body)
+            .fixedSize(horizontal: false, vertical: true)
+            .textSelection(.enabled)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, Spacing.sm)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(fromExplainer ? "paper-tldr" : "paper-abstract-text")
       }
 
       PaperActions(
@@ -168,23 +188,47 @@ private struct PaperHeader: View {
       }
       .font(.inter(14, .medium, relativeTo: .subheadline))
       .padding(.top, Spacing.xs)
-      if let abstract = paper.readableAbstract {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-          Text("Abstract")
-            .font(.inter(13, .semibold, relativeTo: .footnote))
-            .foregroundStyle(Palette.mutedForeground)
-          Text(abstract)
-            .font(.inter(15.5, relativeTo: .body))
-            .foregroundStyle(Palette.body)
-            .fixedSize(horizontal: false, vertical: true)
-            .textSelection(.enabled)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, Spacing.lg)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("paper-abstract-text")
-      }
     }
+  }
+}
+
+/// The same Vietnamese / English capsule as a news story. Both sides stay on:
+/// a paper always has an English title, and Vietnamese falls back to it.
+private struct PaperLanguageSwitch: View {
+  let shown: Lang
+  let choose: (Lang) -> Void
+
+  var body: some View {
+    HStack(spacing: 2) {
+      segment(.vi, "Tiếng Việt")
+      segment(.en, "English")
+    }
+    .padding(2)
+    .background(Palette.muted, in: Capsule())
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("paper-language")
+  }
+
+  private func segment(_ column: Lang, _ title: String) -> some View {
+    let on = shown == column
+    return Button {
+      choose(column)
+    } label: {
+      Text(title)
+        .font(.inter(12, .semibold, relativeTo: .caption))
+        .foregroundStyle(on ? Palette.foreground : Palette.mutedForeground)
+        .padding(.horizontal, Spacing.sm)
+        .frame(minHeight: 28)
+        .background {
+          if on {
+            Capsule().fill(Palette.background).shadow(color: .black.opacity(0.08), radius: 2, y: 1)
+          }
+        }
+        .contentShape(Capsule())
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(on ? .isSelected : [])
+    .accessibilityIdentifier("paper-lang-\(column.rawValue)")
   }
 }
 
@@ -194,23 +238,6 @@ private struct PaperExplainerView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      VStack(alignment: .leading, spacing: Spacing.xs) {
-        Text(lang.pick("Tóm tắt một câu", "One sentence"))
-          .font(.inter(13, .semibold, relativeTo: .footnote))
-          .foregroundStyle(Palette.mutedForeground)
-        Text(explainer.tldr)
-          .font(.inter(16.5, relativeTo: .body))
-          .foregroundStyle(Palette.foreground)
-          .fixedSize(horizontal: false, vertical: true)
-          .textSelection(.enabled)
-      }
-      .padding(Spacing.lg)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .background(Palette.muted, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-      .accessibilityElement(children: .combine)
-      .accessibilityIdentifier("paper-tldr")
-      .padding(.top, Spacing.lg)
-
       Text(lang.pick("Sơ đồ", "Diagram"))
         .font(.headline(20, .semibold, relativeTo: .title3))
         .foregroundStyle(Palette.foreground)

@@ -166,6 +166,17 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
   /// The stored abstract when it is at least one sentence (three words and a stop).
   public var readableAbstract: String? { Self.readableAbstract(abstract) }
 
+  /// The first two sentences, for the paper page. A one-sentence abstract is kept whole.
+  public var shortAbstract: String? { Self.shortAbstract(abstract) }
+
+  /// What the paper page shows under the title: the one-sentence explainer in
+  /// this language, or the opening of the abstract when that is not written yet.
+  public func summary(_ lang: Lang) -> String? {
+    let line = explainer(lang)?.tldr.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    if !line.isEmpty { return line }
+    return shortAbstract
+  }
+
   /// First lines for the document preview: the abstract, else the one-sentence explainer.
   public func previewExcerpt(_ lang: Lang) -> String? {
     if let readableAbstract { return readableAbstract }
@@ -179,6 +190,34 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
     let words = text.split { $0.isWhitespace }
     guard words.count >= 3, text.contains(where: { ".!?…".contains($0) }) else { return nil }
     return text
+  }
+
+  /// The opening of an abstract: two sentences, or one when that is all there is.
+  /// A sentence that runs past 320 characters is cut on a word.
+  public static func shortAbstract(_ raw: String?, sentences: Int = 2) -> String? {
+    guard let text = readableAbstract(raw) else { return nil }
+    var stops = 0
+    var end = text.endIndex
+    var index = text.startIndex
+    while index < text.endIndex {
+      if ".!?…".contains(text[index]) {
+        stops += 1
+        if stops == sentences {
+          end = text.index(after: index)
+          break
+        }
+      }
+      index = text.index(after: index)
+    }
+    var clip = String(text[..<end]).trimmingCharacters(in: .whitespacesAndNewlines)
+    guard clip.count > 320 else { return clip.isEmpty ? nil : clip }
+    let cut = clip.prefix(320)
+    if let space = cut.lastIndex(of: " "), cut.distance(from: cut.startIndex, to: space) > 80 {
+      clip = String(cut[..<space])
+    } else {
+      clip = String(cut)
+    }
+    return clip + "…"
   }
 
   public func title(_ lang: Lang) -> String {

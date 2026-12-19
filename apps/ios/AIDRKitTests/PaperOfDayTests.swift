@@ -126,6 +126,11 @@ struct PaperOfDayTests {
     #expect(paper.abstract == "  \(sentence)  ")
     #expect(paper.readableAbstract == sentence)
     #expect(paper.previewExcerpt(.en) == sentence)
+    #expect(paper.shortAbstract == sentence, "one sentence stays whole")
+    let long = "First claim is short. Second claim is also short. The rest of the abstract keeps going."
+    #expect(
+      PaperOfDay.shortAbstract(long) == "First claim is short. Second claim is also short.",
+      "the page shows two sentences, not the whole abstract")
     let stub = String(Self.paper(date: "2026-12-09").dropLast()) + #","abstract":"abs"}"#
     let short = try #require(try Self.page(#"{"papers":[\#(stub)]}"#).papers.first)
     #expect(short.abstract == "abs")
