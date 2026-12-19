@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.59](https://github.com/duyet/aidr/compare/ios-v0.1.58...ios-v0.1.59) (2026-12-19)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** collapse a long paper abstract and keep uploading when Apple's review queue is full ([192e0d4](https://github.com/duyet/aidr/commit/192e0d4832ee7c0a8830d9dff6539e2ad902ba14))
+
 ## [0.1.58](https://github.com/duyet/aidr/compare/ios-v0.1.57...ios-v0.1.58) (2026-12-19)
 
 
