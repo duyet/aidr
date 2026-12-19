@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.58](https://github.com/duyet/aidr/compare/ios-v0.1.57...ios-v0.1.58) (2026-12-19)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** show a paper as one picture, one title, and a short abstract ([de3f9d2](https://github.com/duyet/aidr/commit/de3f9d26535855afed896cb24d523f39b7165d35))
+
 ## [0.1.57](https://github.com/duyet/aidr/compare/ios-v0.1.56...ios-v0.1.57) (2026-12-19)
 
 
