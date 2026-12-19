@@ -449,9 +449,7 @@ describe("Worker locale redirects", () => {
     expect(bareSubmit.headers.get("Location")).toBe(
       "https://aidr.today/contribute/new?lang=vi"
     );
-    expect(bareSubmit.headers.get("Cache-Control")).toBe(
-      "private, max-age=604800"
-    );
+    expect(bareSubmit.headers.get("Cache-Control")).toBe("private, no-store");
 
     for (const path of ["/", "/0544ce90"]) {
       const bare = await fetchLocale(
@@ -464,8 +462,7 @@ describe("Worker locale redirects", () => {
         `https://aidr.today${path === "/" ? "/" : path}?lang=en`
       );
       expect(bare.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
-      expect(bare.headers.get("Cache-Control")).toContain("s-maxage=604800");
-      expect(bare.headers.get("Vary")).toBe("Accept-Language");
+      expect(bare.headers.get("Cache-Control")).toBe("private, no-store");
     }
 
     const privateRoute = await fetchLocale(

@@ -12,9 +12,6 @@ import { isServerFnRequest } from "./server-fn-request";
 import { legacyStoryRedirectPath } from "./slug";
 
 const REDIRECT_STATUS = 307;
-const PUBLIC_REDIRECT =
-  "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400";
-const PRIVATE_REDIRECT = "private, max-age=604800";
 
 function pinsLanguage(pathname: string): boolean {
   return (
@@ -27,8 +24,8 @@ function pinsLanguage(pathname: string): boolean {
 /**
  * A bare localized URL varies by cookie and Accept-Language, so the CDN will
  * not store it. Sending the reader to `?lang=` makes the document one shared
- * cache entry. The redirect itself is shared when the language came from
- * Accept-Language, and kept in the browser when it came from the language cookie.
+ * cache entry. The redirect itself is never stored: a cached one ignores the
+ * language cookie, also after the reader switches language.
  */
 export function edgeLangRedirect(request: Request): Response | null {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
@@ -52,16 +49,11 @@ export function edgeLangRedirect(request: Request): Response | null {
   );
   if (!location) return null;
   const headers = new Headers({
+    "Cache-Control": "private, no-store",
     Location: location.toString(),
     "Content-Language": resolution.lang,
     "Referrer-Policy": "no-referrer",
     "X-Robots-Tag": NOINDEX_NOFOLLOW_ROBOTS,
   });
-  if (resolution.source === "cookie") {
-    headers.set("Cache-Control", PRIVATE_REDIRECT);
-  } else {
-    headers.set("Cache-Control", PUBLIC_REDIRECT);
-    headers.set("Vary", "Accept-Language");
-  }
   return new Response(null, { status: REDIRECT_STATUS, headers });
 }

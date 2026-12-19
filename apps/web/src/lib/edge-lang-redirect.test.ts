@@ -12,11 +12,9 @@ describe("edgeLangRedirect", () => {
     expect(response?.headers.get("Location")).toBe(
       "https://aidr.today/?lang=en"
     );
-    expect(response?.headers.get("Cache-Control")).toContain("s-maxage=604800");
-    expect(response?.headers.get("Vary")).toBe("Accept-Language");
   });
 
-  it("keeps a language-cookie redirect in the browser only", () => {
+  it("follows the language cookie", () => {
     const response = edgeLangRedirect(
       new Request("https://aidr.today/", {
         headers: { Cookie: "news_lang=vi" },
@@ -25,10 +23,18 @@ describe("edgeLangRedirect", () => {
     expect(response?.headers.get("Location")).toBe(
       "https://aidr.today/?lang=vi"
     );
-    expect(response?.headers.get("Cache-Control")).toBe(
-      "private, max-age=604800"
+  });
+
+  it.each<[string, Record<string, string>]>([
+    ["Accept-Language", { "Accept-Language": "en" }],
+    ["the language cookie", { Cookie: "news_lang=vi" }],
+    ["the default", {}],
+  ])("never caches a redirect chosen by %s", (_, headers) => {
+    const response = edgeLangRedirect(
+      new Request("https://aidr.today/", { headers })
     );
-    expect(response?.headers.get("Vary")).toBeNull();
+    expect(response?.status).toBe(307);
+    expect(response?.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
   it("leaves a canonical language URL alone", () => {
