@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.57](https://github.com/duyet/aidr/compare/ios-v0.1.56...ios-v0.1.57) (2026-12-19)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** don't cache a truncated PDF or re-read it for page 1 ([a72549c](https://github.com/duyet/aidr/commit/a72549c4a6377ffdbf3318214ca44f86500ce954)), refs [#1469](https://github.com/duyet/aidr/issues/1469)
+
 ## [0.1.56](https://github.com/duyet/aidr/compare/ios-v0.1.55...ios-v0.1.56) (2026-12-18)
 
 
