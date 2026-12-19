@@ -44,6 +44,16 @@ public enum PaperPDFPages {
       pdf: doc.pdf, pageCount: max(doc.pageCount, hint.pageCount), pages: [0], complete: false)
   }
 
+  /// `pageOne` over a download in progress. The hint is read from the first
+  /// 8 KB and the prefix only once page 1's end (/E) has arrived, so a normal
+  /// file is not read back whole on every chunk.
+  static func pageOne(received: Int, fileLength: Int, read: (Range<Int>) -> Data?) -> PaperPDFPageDocument? {
+    guard let head = read(0..<min(received, 8192)), let hint = linearHint(in: head),
+      received >= hint.endOfFirstPage, let prefix = read(0..<hint.endOfFirstPage)
+    else { return nil }
+    return pageOne(prefix: prefix, fileLength: fileLength)
+  }
+
   /// Page excerpts of a file whose bytes `read` can already see. Nil when the
   /// xref or a needed object is missing, so a short prefix of a normal PDF
   /// does not come back as a page.
