@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.60](https://github.com/duyet/aidr/compare/ios-v0.1.59...ios-v0.1.60) (2026-12-20)
+
+
+### ✨ Features
+
+* **ios:** add a home-screen widget ([94c07d2](https://github.com/duyet/aidr/commit/94c07d216325c19a1a4c2c6ee4f557706dcd126a))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** simplify the paper page and make the widget intent concurrency-safe ([b21a76d](https://github.com/duyet/aidr/commit/b21a76d23c143311f402c9a9734ae2fa705d0522))
+
 ## [0.1.59](https://github.com/duyet/aidr/compare/ios-v0.1.58...ios-v0.1.59) (2026-12-19)
 
 
