@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/duyet/aidr/compare/email-v0.1.2...email-v0.1.3) (2026-12-20)
+
+
+### 🐛 Bug Fixes
+
+* **deps:** update all non-major dependencies ([#1467](https://github.com/duyet/aidr/issues/1467)) ([8370b30](https://github.com/duyet/aidr/commit/8370b301f0f66d8c474fcb6a2f2f3f0106a05efb))
+
 ## [0.1.2](https://github.com/duyet/aidr/compare/email-v0.1.1...email-v0.1.2) (2026-12-14)
 
 
