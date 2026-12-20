@@ -1,14 +1,33 @@
 import Foundation
 
-/// One headline the home-screen widget can draw. Titles are already in the reader's language.
-/// The timeline is which list this row belongs to, not a third field on the row.
+/// One post the home-screen widget can draw. The title and preview are already in the reader's language.
+/// The timeline is which list this row belongs to, not a field on the row.
 public struct WidgetHeadline: Codable, Equatable, Sendable, Identifiable {
   public var id: String
   public var title: String
+  /// The short summary under the title. Nil when the post has none, or when it repeats the title.
+  public var preview: String?
 
-  public init(id: String, title: String) {
+  public init(id: String, title: String, preview: String? = nil) {
     self.id = id
     self.title = title
+    self.preview = preview
+  }
+
+  enum CodingKeys: String, CodingKey { case id, title, preview }
+
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    id = try c.decode(String.self, forKey: .id)
+    title = try c.decode(String.self, forKey: .title)
+    preview = try c.decodeIfPresent(String.self, forKey: .preview)
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var c = encoder.container(keyedBy: CodingKeys.self)
+    try c.encode(id, forKey: .id)
+    try c.encode(title, forKey: .title)
+    try c.encodeIfPresent(preview, forKey: .preview)
   }
 }
 
@@ -107,12 +126,12 @@ public enum WidgetHeadlines {
       let item = row.itemId.flatMap { feed.itemsById[$0] }
       guard let title = line(item?.title(in: lang)) ?? line(row.text) else { return nil }
       let id = row.itemId.flatMap { $0.isEmpty ? nil : $0 } ?? "digest-\(row.rank)"
-      return WidgetHeadline(id: id, title: title)
+      return WidgetHeadline(id: id, title: title, preview: item.flatMap { blurb($0, lang: lang, title: title) })
     }
     if items.isEmpty {
       items = TodayStories.scope(feed, lang: lang).compactMap { story in
         guard let title = line(story.title) else { return nil }
-        return WidgetHeadline(id: story.id, title: title)
+        return WidgetHeadline(id: story.id, title: title, preview: blurb(story.item, lang: lang, title: title))
       }
     }
     return unique(items)
@@ -123,7 +142,8 @@ public enum WidgetHeadlines {
     let ordered = (today.map { [$0] } ?? []) + (today.map { page.earlier(than: $0.date) } ?? page.papers)
     return unique(ordered.compactMap { paper in
       guard !paper.itemId.isEmpty, let title = line(paper.title(lang)) else { return nil }
-      return WidgetHeadline(id: paper.itemId, title: title)
+      let opening = PaperOfDay.shortAbstract(paper.abstract, sentences: 1)
+      return WidgetHeadline(id: paper.itemId, title: title, preview: opening == title ? nil : opening)
     })
   }
 
@@ -131,13 +151,24 @@ public enum WidgetHeadlines {
   public static func models(_ page: ModelReleasesPage) -> [WidgetHeadline] {
     unique(page.releases.compactMap { release in
       guard !release.id.isEmpty, let title = line(release.family) else { return nil }
-      return WidgetHeadline(id: release.id, title: title)
+      return WidgetHeadline(id: release.id, title: title, preview: aside(release.summary, title: title))
     })
+  }
+
+  /// The very-short summary in this language, else the short one. Never the other language, and never a repeat of the title.
+  private static func blurb(_ item: Item, lang: Lang, title: String) -> String? {
+    let versions = SummaryVersions(item, lang: lang)
+    return aside(versions.veryShort ?? versions.short, title: title)
+  }
+
+  private static func aside(_ raw: String?, title: String) -> String? {
+    guard let text = line(raw), text != title else { return nil }
+    return text
   }
 
   private static func line(_ raw: String?) -> String? {
     guard let raw else { return nil }
-    let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    let text = raw.split { $0.isWhitespace }.joined(separator: " ")
     return text.isEmpty ? nil : text
   }
 

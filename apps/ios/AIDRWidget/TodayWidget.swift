@@ -30,9 +30,9 @@ enum TodayWidgetFeed: String, AppEnum {
 struct TodayWidgetIntent: WidgetConfigurationIntent {
   // `let` satisfies the protocol and stays concurrency-safe. A stored `var` is shared mutable state.
   static let title: LocalizedStringResource = "AI;DR"
-  static let description = IntentDescription("AI;DR")
+  static let description = IntentDescription("The latest post. Choose News, Paper of the day, or Models.")
 
-  @Parameter(title: "AI;DR", default: .news)
+  @Parameter(title: "Show", default: .news)
   var feed: TodayWidgetFeed
 }
 
@@ -70,8 +70,8 @@ struct TodayWidget: Widget {
         .containerBackground(Palette.background, for: .widget)
     }
     .configurationDisplayName("AI;DR")
-    .description("AI;DR")
-    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    .description("The latest post. Choose News, Paper of the day, or Models. Every size.")
+    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge])
   }
 }
 
@@ -87,42 +87,95 @@ struct TodayWidgetView: View {
   let entry: TodayEntry
 
   var body: some View {
-    let shown = Array(entry.headlines.prefix(limit))
+    let latest = entry.headlines.first
+    let more = Array(entry.headlines.dropFirst().prefix(moreLimit))
     VStack(alignment: .leading, spacing: Spacing.sm) {
-      BrandMark(size: family == .systemSmall ? 22 : 18)
-      if shown.isEmpty {
+      header
+      if let latest {
+        Text(latest.title)
+          .font(.headline(titleSize, .semibold, relativeTo: .headline))
+          .foregroundStyle(Palette.foreground)
+          .lineLimit(titleLines)
+          .minimumScaleFactor(0.85)
+        if let preview = latest.preview {
+          Text(preview)
+            .font(.inter(previewSize, .regular, relativeTo: .caption))
+            .foregroundStyle(Palette.mutedForeground)
+            .lineLimit(previewLines)
+        }
+        if !more.isEmpty {
+          VStack(alignment: .leading, spacing: Spacing.xs) {
+            ForEach(more) { item in
+              Text(item.title)
+                .font(.headline(14, .medium, relativeTo: .subheadline))
+                .foregroundStyle(Palette.foreground)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+          }
+          .padding(.top, Spacing.xs)
+        }
+      } else {
         Text("Open AI;DR")
           .font(.inter(15, .medium, relativeTo: .body))
           .foregroundStyle(Palette.mutedForeground)
           .lineLimit(2)
-      } else if family == .systemSmall, let title = shown.first?.title {
-        Text(title)
-          .font(.headline(16, .semibold, relativeTo: .headline))
-          .foregroundStyle(Palette.foreground)
-          .lineLimit(4)
-          .minimumScaleFactor(0.85)
-      } else {
-        ForEach(shown) { item in
-          Text(item.title)
-            .font(.headline(15, .semibold, relativeTo: .subheadline))
-            .foregroundStyle(Palette.foreground)
-            .lineLimit(family == .systemLarge ? 1 : 2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
       }
       Spacer(minLength: 0)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .widgetURL(WidgetLink.url(entry.timeline))
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(shown.isEmpty ? "Open AI;DR" : shown.map(\.title).joined(separator: ", "))
+    .accessibilityLabel(label(latest, more))
   }
 
-  private var limit: Int {
-    switch family {
-    case .systemSmall: 1
-    case .systemMedium: 3
-    default: 6
+  private var header: some View {
+    HStack(spacing: Spacing.sm) {
+      BrandMark(size: family == .systemSmall ? 18 : 16)
+      Text(feedName)
+        .font(.inter(12, .medium, relativeTo: .caption))
+        .foregroundStyle(Palette.mutedForeground)
+        .lineLimit(1)
     }
+  }
+
+  private var feedName: String {
+    switch entry.timeline {
+    case .news: "News"
+    case .papers: "Paper of the day"
+    case .models: "Models"
+    }
+  }
+
+  /// Small is the latest post only. Medium adds one more title. Large and extra large add the rest.
+  private var moreLimit: Int {
+    switch family {
+    case .systemSmall: 0
+    case .systemMedium: 1
+    default: 4
+    }
+  }
+
+  private var titleSize: CGFloat { family == .systemSmall ? 15 : 17 }
+
+  private var titleLines: Int { family == .systemSmall ? 3 : 2 }
+
+  private var previewSize: CGFloat { family == .systemSmall ? 12 : 13 }
+
+  private var previewLines: Int {
+    switch family {
+    case .systemSmall: 3
+    case .systemMedium: 3
+    default: 4
+    }
+  }
+
+  private func label(_ latest: WidgetHeadline?, _ more: [WidgetHeadline]) -> String {
+    guard let latest else { return "Open AI;DR" }
+    let titles = [latest.title] + more.map(\.title)
+    if let preview = latest.preview {
+      return (titles + [preview]).joined(separator: ", ")
+    }
+    return titles.joined(separator: ", ")
   }
 }
