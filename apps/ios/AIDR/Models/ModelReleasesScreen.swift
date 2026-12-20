@@ -25,7 +25,7 @@ struct ModelReleasesScreen: View {
 
   private var widgetToken: String {
     guard let page = timeline.page else { return "none" }
-    return WidgetHeadlines.models(page).map { "\($0.id)\t\($0.title)" }.joined(separator: "\n")
+    return WidgetHeadlines.models(page).map { "\($0.id)\t\($0.title)\t\($0.image ?? "")" }.joined(separator: "\n")
   }
 
   private var filterBinding: Binding<ModelFilter> {

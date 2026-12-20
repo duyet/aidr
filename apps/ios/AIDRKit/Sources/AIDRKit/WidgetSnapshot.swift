@@ -7,20 +7,24 @@ public struct WidgetHeadline: Codable, Equatable, Sendable, Identifiable {
   public var title: String
   /// The short summary under the title. Nil when the post has none, or when it repeats the title.
   public var preview: String?
+  /// The post's picture, already a URL the widget can load. Nil when the post has none.
+  public var image: String?
 
-  public init(id: String, title: String, preview: String? = nil) {
+  public init(id: String, title: String, preview: String? = nil, image: String? = nil) {
     self.id = id
     self.title = title
     self.preview = preview
+    self.image = image
   }
 
-  enum CodingKeys: String, CodingKey { case id, title, preview }
+  enum CodingKeys: String, CodingKey { case id, title, preview, image }
 
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     id = try c.decode(String.self, forKey: .id)
     title = try c.decode(String.self, forKey: .title)
     preview = try c.decodeIfPresent(String.self, forKey: .preview)
+    image = try c.decodeIfPresent(String.self, forKey: .image)
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -28,6 +32,7 @@ public struct WidgetHeadline: Codable, Equatable, Sendable, Identifiable {
     try c.encode(id, forKey: .id)
     try c.encode(title, forKey: .title)
     try c.encodeIfPresent(preview, forKey: .preview)
+    try c.encodeIfPresent(image, forKey: .image)
   }
 }
 
@@ -126,12 +131,16 @@ public enum WidgetHeadlines {
       let item = row.itemId.flatMap { feed.itemsById[$0] }
       guard let title = line(item?.title(in: lang)) ?? line(row.text) else { return nil }
       let id = row.itemId.flatMap { $0.isEmpty ? nil : $0 } ?? "digest-\(row.rank)"
-      return WidgetHeadline(id: id, title: title, preview: item.flatMap { blurb($0, lang: lang, title: title) })
+      return WidgetHeadline(
+        id: id, title: title, preview: item.flatMap { blurb($0, lang: lang, title: title) },
+        image: picture(itemId: item?.id, image: item?.imageUrl))
     }
     if items.isEmpty {
       items = TodayStories.scope(feed, lang: lang).compactMap { story in
         guard let title = line(story.title) else { return nil }
-        return WidgetHeadline(id: story.id, title: title, preview: blurb(story.item, lang: lang, title: title))
+        return WidgetHeadline(
+          id: story.id, title: title, preview: blurb(story.item, lang: lang, title: title),
+          image: picture(itemId: story.item.id, image: story.item.imageUrl))
       }
     }
     return unique(items)
@@ -143,7 +152,9 @@ public enum WidgetHeadlines {
     return unique(ordered.compactMap { paper in
       guard !paper.itemId.isEmpty, let title = line(paper.title(lang)) else { return nil }
       let opening = PaperOfDay.shortAbstract(paper.abstract, sentences: 1)
-      return WidgetHeadline(id: paper.itemId, title: title, preview: opening == title ? nil : opening)
+      return WidgetHeadline(
+        id: paper.itemId, title: title, preview: opening == title ? nil : opening,
+        image: paper.thumbnailURL?.absoluteString)
     })
   }
 
@@ -151,7 +162,9 @@ public enum WidgetHeadlines {
   public static func models(_ page: ModelReleasesPage) -> [WidgetHeadline] {
     unique(page.releases.compactMap { release in
       guard !release.id.isEmpty, let title = line(release.family) else { return nil }
-      return WidgetHeadline(id: release.id, title: title, preview: aside(release.summary, title: title))
+      return WidgetHeadline(
+        id: release.id, title: title, preview: aside(release.summary, title: title),
+        image: release.shots.first?.imageURL.absoluteString ?? release.logoURL?.absoluteString)
     })
   }
 
@@ -164,6 +177,12 @@ public enum WidgetHeadlines {
   private static func aside(_ raw: String?, title: String) -> String? {
     guard let text = line(raw), text != title else { return nil }
     return text
+  }
+
+  /// The same `/api/thumb` picture the Today rows use. A raw publisher URL is not stored.
+  private static func picture(itemId: String?, image: String?) -> String? {
+    guard let itemId else { return nil }
+    return ThumbURL.url(itemId: itemId, image: image)?.absoluteString
   }
 
   private static func line(_ raw: String?) -> String? {

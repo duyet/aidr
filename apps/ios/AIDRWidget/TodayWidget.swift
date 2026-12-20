@@ -40,26 +40,64 @@ struct TodayEntry: TimelineEntry {
   let date: Date
   let timeline: TodayTimeline
   let headlines: [WidgetHeadline]
+  /// Pictures already decoded, keyed by headline id. Missing when the post has none or it did not load.
+  let images: [String: UIImage]
 }
 
 struct TodayProvider: AppIntentTimelineProvider {
   func placeholder(in context: Context) -> TodayEntry {
-    TodayEntry(date: .now, timeline: .news, headlines: [])
+    TodayEntry(date: .now, timeline: .news, headlines: [], images: [:])
   }
 
   func snapshot(for configuration: TodayWidgetIntent, in context: Context) async -> TodayEntry {
-    entry(configuration)
+    await entry(configuration)
   }
 
   func timeline(for configuration: TodayWidgetIntent, in context: Context) async -> Timeline<TodayEntry> {
     let next = Calendar.current.date(byAdding: .minute, value: 30, to: .now) ?? .now.addingTimeInterval(1800)
-    return Timeline(entries: [entry(configuration)], policy: .after(next))
+    return Timeline(entries: [await entry(configuration)], policy: .after(next))
   }
 
-  private func entry(_ configuration: TodayWidgetIntent) -> TodayEntry {
+  private func entry(_ configuration: TodayWidgetIntent) async -> TodayEntry {
     let timeline = configuration.feed.timeline
     let headlines = WidgetSnapshotFile.load()?.headlines(timeline) ?? []
-    return TodayEntry(date: .now, timeline: timeline, headlines: headlines)
+    let images = await WidgetPictures.load(headlines)
+    return TodayEntry(date: .now, timeline: timeline, headlines: headlines, images: images)
+  }
+}
+
+/// Loads the pictures named in the snapshot. The edition itself stays in the app-group file.
+enum WidgetPictures {
+  static func load(_ headlines: [WidgetHeadline]) async -> [String: UIImage] {
+    var images: [String: UIImage] = [:]
+    await withTaskGroup(of: (String, UIImage)?.self) { group in
+      for item in headlines {
+        guard let raw = item.image, let url = URL(string: raw) else { continue }
+        group.addTask { await Self.one(item.id, url) }
+      }
+      for await found in group {
+        if let found { images[found.0] = found.1 }
+      }
+    }
+    return images
+  }
+
+  /// Eight seconds, then the widget draws without that picture. A hung download must not block the timeline.
+  private static func one(_ id: String, _ url: URL) async -> (String, UIImage)? {
+    await withTaskGroup(of: UIImage?.self) { group in
+      group.addTask {
+        guard let loaded = await ImagePipeline.shared.load(url, maxPixel: 640) else { return nil }
+        return loaded.image
+      }
+      group.addTask {
+        try? await Task.sleep(for: .seconds(8))
+        return nil
+      }
+      let image = await group.next() ?? nil
+      group.cancelAll()
+      guard let image else { return nil }
+      return (id, image)
+    }
   }
 }
 
@@ -67,11 +105,11 @@ struct TodayWidget: Widget {
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: "oneni.aidr.today", intent: TodayWidgetIntent.self, provider: TodayProvider()) { entry in
       TodayWidgetView(entry: entry)
-        .containerBackground(Palette.background, for: .widget)
     }
     .configurationDisplayName("AI;DR")
-    .description("The latest post. Choose News, Paper of the day, or Models. Every size.")
+    .description("The latest post, on its picture. Choose News, Paper of the day, or Models.")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge])
+    .contentMarginsDisabled()
   }
 }
 
@@ -91,26 +129,29 @@ struct TodayWidgetView: View {
     let more = Array(entry.headlines.dropFirst().prefix(moreLimit))
     VStack(alignment: .leading, spacing: Spacing.sm) {
       header
+      Spacer(minLength: 0)
       if let latest {
         Text(latest.title)
           .font(.headline(titleSize, .semibold, relativeTo: .headline))
-          .foregroundStyle(Palette.foreground)
+          .foregroundStyle(ink)
           .lineLimit(titleLines)
           .minimumScaleFactor(0.85)
-        if let preview = latest.preview {
+        if showsPreview, let preview = latest.preview {
           Text(preview)
             .font(.inter(previewSize, .regular, relativeTo: .caption))
-            .foregroundStyle(Palette.mutedForeground)
+            .foregroundStyle(mute)
             .lineLimit(previewLines)
         }
         if !more.isEmpty {
           VStack(alignment: .leading, spacing: Spacing.xs) {
             ForEach(more) { item in
-              Text(item.title)
-                .font(.headline(14, .medium, relativeTo: .subheadline))
-                .foregroundStyle(Palette.foreground)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
+              HStack(spacing: Spacing.sm) {
+                thumb(item)
+                Text(item.title)
+                  .font(.headline(14, .medium, relativeTo: .subheadline))
+                  .foregroundStyle(ink)
+                  .lineLimit(1)
+              }
             }
           }
           .padding(.top, Spacing.xs)
@@ -118,15 +159,56 @@ struct TodayWidgetView: View {
       } else {
         Text("Open AI;DR")
           .font(.inter(15, .medium, relativeTo: .body))
-          .foregroundStyle(Palette.mutedForeground)
+          .foregroundStyle(mute)
           .lineLimit(2)
       }
-      Spacer(minLength: 0)
     }
+    .padding(Spacing.md)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .containerBackground(for: .widget) { backdrop }
     .widgetURL(WidgetLink.url(entry.timeline))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(label(latest, more))
+  }
+
+  private var hero: UIImage? {
+    entry.headlines.first.flatMap { entry.images[$0.id] }
+  }
+
+  /// White type on the photograph. The plain background keeps the app's own colors.
+  private var onPhoto: Bool { hero != nil }
+  private var ink: Color { onPhoto ? .white : Palette.foreground }
+  private var mute: Color { onPhoto ? .white.opacity(0.86) : Palette.mutedForeground }
+
+  @ViewBuilder private var backdrop: some View {
+    if let hero {
+      Image(uiImage: hero)
+        .resizable()
+        .scaledToFill()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
+        .overlay {
+          LinearGradient(
+            colors: [.black.opacity(0.15), .black.opacity(0.05), .black.opacity(0.78)],
+            startPoint: .top, endPoint: .bottom)
+        }
+    } else {
+      Palette.background
+    }
+  }
+
+  @ViewBuilder private func thumb(_ item: WidgetHeadline) -> some View {
+    let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
+    if let image = entry.images[item.id] {
+      Image(uiImage: image)
+        .resizable()
+        .scaledToFill()
+        .frame(width: 28, height: 28)
+        .clipShape(shape)
+    } else {
+      shape.fill(onPhoto ? Color.white.opacity(0.2) : Palette.muted)
+        .frame(width: 28, height: 28)
+    }
   }
 
   private var header: some View {
@@ -134,7 +216,7 @@ struct TodayWidgetView: View {
       BrandMark(size: family == .systemSmall ? 18 : 16)
       Text(feedName)
         .font(.inter(12, .medium, relativeTo: .caption))
-        .foregroundStyle(Palette.mutedForeground)
+        .foregroundStyle(mute)
         .lineLimit(1)
     }
   }
@@ -147,14 +229,16 @@ struct TodayWidgetView: View {
     }
   }
 
-  /// Small is the latest post only. Medium adds one more title. Large and extra large add the rest.
+  /// Small is the latest title on its picture. Medium adds the summary. Large and extra large add more posts.
   private var moreLimit: Int {
     switch family {
-    case .systemSmall: 0
-    case .systemMedium: 1
+    case .systemSmall, .systemMedium: 0
+    case .systemLarge: 3
     default: 4
     }
   }
+
+  private var showsPreview: Bool { family != .systemSmall }
 
   private var titleSize: CGFloat { family == .systemSmall ? 15 : 17 }
 

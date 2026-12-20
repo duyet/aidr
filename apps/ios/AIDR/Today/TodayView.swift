@@ -92,12 +92,12 @@ struct TodayView: View {
 
   private var newsWidgetToken: String {
     guard let feed = store.feed else { return "none" }
-    return WidgetHeadlines.news(feed, lang: lang).map { "\($0.id)\t\($0.title)" }.joined(separator: "\n")
+    return WidgetHeadlines.news(feed, lang: lang).map { "\($0.id)\t\($0.title)\t\($0.image ?? "")" }.joined(separator: "\n")
   }
 
   private var paperWidgetToken: String {
     guard let page = papers.value else { return "none" }
-    return WidgetHeadlines.papers(page, lang: lang).map { "\($0.id)\t\($0.title)" }.joined(separator: "\n")
+    return WidgetHeadlines.papers(page, lang: lang).map { "\($0.id)\t\($0.title)\t\($0.image ?? "")" }.joined(separator: "\n")
   }
 
   @ToolbarContentBuilder private var masthead: some ToolbarContent {

@@ -27,9 +27,13 @@ struct WidgetSnapshotTests {
   }
 
   @Test func theLatestPostKeepsItsPreview() throws {
-    let snapshot = WidgetSnapshot(news: [WidgetHeadline(id: "a", title: "Title", preview: "The short summary.")])
+    let snapshot = WidgetSnapshot(news: [
+      WidgetHeadline(id: "a", title: "Title", preview: "The short summary.", image: "https://aidr.today/api/thumb/a?u=x")
+    ])
     let data = try #require(WidgetSnapshotFile.encode(snapshot))
-    #expect(WidgetSnapshotFile.decode(data)?.news.first?.preview == "The short summary.")
+    let row = WidgetSnapshotFile.decode(data)?.news.first
+    #expect(row?.preview == "The short summary.")
+    #expect(row?.image == "https://aidr.today/api/thumb/a?u=x")
   }
 
   @Test func garbageIsNotASnapshot() {
@@ -98,6 +102,19 @@ struct WidgetSnapshotTests {
     #expect(WidgetHeadlines.news(feed, lang: .vi).map(\.title) == ["Chỉ tiếng Việt"])
   }
 
+  @Test func aNewsPictureUsesTheThumbProxy() throws {
+    let feed = try decoded(Feed.self, """
+    {"days":[{"date":"2026-12-19","items":[
+      {"id":"aaaa1111","title":"With a picture","imageUrl":"https://cdn.example/a.jpg"},
+      {"id":"bbbb2222","title":"No picture"}
+    ]}]}
+    """)
+    let rows = WidgetHeadlines.news(feed, lang: .en)
+    #expect(rows[0].image?.contains("/api/thumb/aaaa1111") == true)
+    #expect(rows[0].image?.contains("u=") == true)
+    #expect(rows[1].image == nil)
+  }
+
   @Test func papersPutTodayFirstAndKeepTheLanguage() throws {
     let page = try decoded(PapersPage.self, """
     {"papers":[
@@ -123,6 +140,20 @@ struct WidgetSnapshotTests {
     #expect(WidgetHeadlines.papers(page, lang: .en, now: now).first?.preview == "The model gains 2.4 points.")
   }
 
+  @Test func aPaperPictureIsTheServerThumb() throws {
+    let page = try decoded(PapersPage.self, """
+    {"papers":[
+      {"date":"2026-12-19","itemId":"today","title":"Today paper","authors":[],"paperUrl":"https://aidr.today/papers/2026-12-19","thumbnailUrl":"https://aidr.today/api/paper-thumb/today"},
+      {"date":"2026-12-18","itemId":"older","title":"Older","authors":[],"paperUrl":"https://aidr.today/papers/2026-12-18","thumbnailUrl":"https://arxiv.org/abs/1"}
+    ]}
+    """)
+    let epoch = try #require(ArchiveCalendar.epochDay("2026-12-19"))
+    let now = Date(timeIntervalSince1970: TimeInterval(epoch) * 86_400)
+    let rows = WidgetHeadlines.papers(page, lang: .en, now: now)
+    #expect(rows.first?.image == "https://aidr.today/api/paper-thumb/today")
+    #expect(rows.last?.image == nil)
+  }
+
   @Test func modelsKeepTheFamilyNameAndStopAtSix() throws {
     let releases = (0..<7).map { index in
       #"{"id":"id-\#(index)","family":"Family \#(index)","org":"Org","date":"2026-12-19","kind":"api"}"#
@@ -141,6 +172,16 @@ struct WidgetSnapshotTests {
     ]}]}
     """)
     #expect(WidgetHeadlines.models(page).first?.preview == "A reasoning model for long work.")
+    #expect(WidgetHeadlines.models(page).first?.image == nil)
+  }
+
+  @Test func aModelPictureUsesTheAnnouncement() throws {
+    let page = try decoded(ModelReleasesPage.self, """
+    {"releases":[{"id":"id-0","family":"Family 0","org":"Org","date":"2026-12-19","kind":"api","models":[
+      {"key":"k","name":"Family 0","announcementUrl":"https://lab.example/post","announcementImageUrl":"https://lab.example/og.jpg"}
+    ]}]}
+    """)
+    #expect(WidgetHeadlines.models(page).first?.image == "https://lab.example/og.jpg")
   }
 
   private func decoded<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
