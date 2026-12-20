@@ -130,16 +130,22 @@ export function isReaderFacing(subject: string): boolean {
   return !CODE_TOKEN.test(subject.replace(NAMES_WITH_INNER_CAPITAL, ""));
 }
 
-/** Cuts the trailing "([#12](url)) ([abc1234](url))" links, a bare "(#12)",
- * bold marks, code ticks and markdown links, then makes it a sentence. */
+/** Cuts the trailing "([#12](url)) ([abc1234](url))" links, a parenthetical
+ * commit hash, a trailing ", refs #12" tail, bold marks, code ticks and
+ * markdown links, then makes it a sentence. */
 export function readerWording(subject: string): string {
   let s = subject
     .replace(
       /,?\s*\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\s+(?:\[#\d+\]\([^)]*\)|#\d+)(?:\s*,?\s*(?:\[#\d+\]\([^)]*\)|#\d+))*/gi,
       ""
     )
+    .replace(
+      /\s*\(\s*(?:\[[0-9a-f]{7,40}\]\([^)]*\)|[0-9a-f]{7,40})\s*\)/g,
+      ""
+    )
     .replace(/(?:\s*\(\[[^\]]*\]\([^)]*\)\))+\s*$/, "")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/,\s*refs?\s+#\d+(?:\s*,\s*#\d+)*\s*$/i, "")
     .replace(/\s*\(#\d+\)/g, "")
     .replace(/\*\*/g, "")
     .replace(/`/g, "")

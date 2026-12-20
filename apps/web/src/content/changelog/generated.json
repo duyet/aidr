@@ -1,5 +1,202 @@
 [
   {
+    "id": "ios-0.1.62",
+    "date": "2026-12-20",
+    "product": "ios",
+    "version": "0.1.62",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Put post pictures behind the widget and shrink the paper link."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.61",
+    "date": "2026-12-20",
+    "product": "ios",
+    "version": "0.1.61",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Keep numbers whole in the short paper abstract."
+      },
+      {
+        "stage": "fixed",
+        "en": "Show the latest post preview on every widget size."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.60",
+    "date": "2026-12-20",
+    "product": "ios",
+    "version": "0.1.60",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Add a home-screen widget."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.59",
+    "date": "2026-12-19",
+    "product": "ios",
+    "version": "0.1.59",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Collapse a long paper abstract and keep uploading when Apple's review queue is full."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.58",
+    "date": "2026-12-19",
+    "product": "ios",
+    "version": "0.1.58",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Show a paper as one picture, one title, and a short abstract."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.57",
+    "date": "2026-12-19",
+    "product": "ios",
+    "version": "0.1.57",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Don't cache a truncated PDF or re-read it for page 1."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.56",
+    "date": "2026-12-18",
+    "product": "ios",
+    "version": "0.1.56",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Give each lab its own banner and land the latest model notes."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.55",
+    "date": "2026-12-18",
+    "product": "ios",
+    "version": "0.1.55",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "The PDF stream's task delivers to its pull."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.54",
+    "date": "2026-12-18",
+    "product": "ios",
+    "version": "0.1.54",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "A long press on the lead row keeps the menu."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.53",
+    "date": "2026-12-18",
+    "product": "ios",
+    "version": "0.1.53",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Open a link in an app-owned web sheet."
+      },
+      {
+        "stage": "fixed",
+        "en": "Box the PDF stream's state for Swift 6."
+      },
+      {
+        "stage": "fixed",
+        "en": "Pull to next story keeps working, counts once, reaches the list."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.52",
+    "date": "2026-12-18",
+    "product": "ios",
+    "version": "0.1.52",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Open the paper stream from outside the PDF loader."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.51",
+    "date": "2026-12-18",
+    "product": "ios",
+    "version": "0.1.51",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Open the first PDF page before the rest of the file arrives."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.50",
+    "date": "2026-12-18",
+    "product": "ios",
+    "version": "0.1.50",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Contribute to AI;DR in the share sheet, with the page title."
+      },
+      {
+        "stage": "new",
+        "en": "Show the lab announcement, one X post, and its picture."
+      },
+      {
+        "stage": "new",
+        "en": "Show the abstract and open the PDF from the waiting card."
+      },
+      {
+        "stage": "fixed",
+        "en": "Read the shared title with its public type."
+      },
+      {
+        "stage": "fixed",
+        "en": "One Pareto point per model, and no axis label over the footnote."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.49",
     "date": "2026-12-18",
     "product": "ios",

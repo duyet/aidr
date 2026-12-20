@@ -119,6 +119,20 @@ describe("reader wording", () => {
     );
   });
 
+  it("cuts a commit hash before a trailing refs link", () => {
+    expect(
+      readerWording(
+        `keep numbers whole in the short paper abstract ${link("e7434b5")}, refs [#1496](${HOST}/issues/1496)`
+      )
+    ).toBe("Keep numbers whole in the short paper abstract.");
+  });
+
+  it("cuts a bare refs tail after a parenthetical commit hash", () => {
+    expect(readerWording("keep numbers whole (e7434b5), refs #1496")).toBe(
+      "Keep numbers whole."
+    );
+  });
+
   it("leaves no link, ticket number or markup in the published entries", () => {
     const text = readFileSync(
       new URL("../../content/changelog/generated.json", import.meta.url),
