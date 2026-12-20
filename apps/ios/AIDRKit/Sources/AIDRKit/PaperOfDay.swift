@@ -193,6 +193,7 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
   }
 
   /// The opening of an abstract: two sentences, or one when that is all there is.
+  /// A stop counts only before a space or the end, so "2.4" stays whole.
   /// A sentence that runs past 320 characters is cut on a word.
   public static func shortAbstract(_ raw: String?, sentences: Int = 2) -> String? {
     guard let text = readableAbstract(raw) else { return nil }
@@ -200,14 +201,15 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
     var end = text.endIndex
     var index = text.startIndex
     while index < text.endIndex {
-      if ".!?…".contains(text[index]) {
+      let next = text.index(after: index)
+      if ".!?…".contains(text[index]), next == text.endIndex || text[next].isWhitespace {
         stops += 1
         if stops == sentences {
-          end = text.index(after: index)
+          end = next
           break
         }
       }
-      index = text.index(after: index)
+      index = next
     }
     var clip = String(text[..<end]).trimmingCharacters(in: .whitespacesAndNewlines)
     guard clip.count > 320 else { return clip.isEmpty ? nil : clip }

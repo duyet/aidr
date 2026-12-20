@@ -142,6 +142,14 @@ struct PaperOfDayTests {
     #expect(older.readableAbstract == nil)
   }
 
+  /// The paper page must not cut a number in half: "2.4" is not two sentences.
+  @Test func aDotInsideANumberDoesNotEndASentence() {
+    #expect(
+      PaperOfDay.shortAbstract("First claim. It gains 2.4 points. The rest keeps going.")
+        == "First claim. It gains 2.4 points.")
+    #expect(PaperOfDay.shortAbstract("It gains 2.4 points.") == "It gains 2.4 points.")
+  }
+
   /// A server from before the catalog sends neither field: nothing is lost.
   @Test func anOlderResponseHasNoRelationsAndNoCatalog() throws {
     let page = try APIClient.decode(PapersPage.self, from: Fixtures.data("papers"))
