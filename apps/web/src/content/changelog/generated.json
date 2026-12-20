@@ -1,5 +1,22 @@
 [
   {
+    "id": "ios-0.1.63",
+    "date": "2026-12-20",
+    "product": "ios",
+    "version": "0.1.63",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Paint the widget photo and page the next story."
+      },
+      {
+        "stage": "fixed",
+        "en": "Return the widget picture after the file miss."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.62",
     "date": "2026-12-20",
     "product": "ios",
