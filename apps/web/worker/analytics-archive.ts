@@ -573,63 +573,62 @@ export const BASIN_ROLLUP_SQL = `SELECT kind, account, bucket, dim, hits, reques
        wall_p50_us, wall_p99_us, duration_p99_us, dau, mau, installs, last_seen, as_of
 FROM ${BASIN_NAMESPACE}.${BASIN_TABLE}`;
 
-/** Basin SQL returns 500 rows when a query sets no LIMIT. */
-export const BASIN_PAGE_ROWS = 500;
-const BASIN_PAGE_CAP = 40;
+/** The largest LIMIT Basin SQL takes. It has no OFFSET, so one query is all. */
+const BASIN_MAX_ROWS = 10_000;
 
-export function basinRollupSql(limit = BASIN_PAGE_ROWS, offset = 0): string {
-  if (
-    !Number.isInteger(limit) ||
-    !Number.isInteger(offset) ||
-    limit < 1 ||
-    limit > BASIN_PAGE_ROWS ||
-    offset < 0
-  ) {
-    throw new Error("bad basin page");
-  }
+/** Traffic hours are most of the table and only the traffic report reads them,
+ *  from `trafficSinceMs` on. Every other reader takes the usage rows. Newest
+ *  buckets come first, so a full result drops the oldest days. */
+export function basinRollupSql(trafficSinceMs?: number): string {
+  const where =
+    trafficSinceMs === undefined
+      ? "kind != 'traffic_hour'"
+      : `kind = 'traffic_hour' AND bucket >= '${new Date(trafficSinceMs).toISOString().slice(0, 10)}'`;
   return `${BASIN_ROLLUP_SQL}
-ORDER BY kind, account, bucket, dim, as_of
-LIMIT ${limit} OFFSET ${offset}`;
+WHERE ${where}
+ORDER BY bucket DESC, kind, account, dim, as_of DESC
+LIMIT ${BASIN_MAX_ROWS}`;
 }
 
 /** Null when Basin is not configured or the query fails. A failure must not
  *  hide the live Analytics Engine numbers. */
 export async function readBasinRollup(
-  env: Pick<Env, "BASIN_SQL_TOKEN">
+  env: Pick<Env, "BASIN_SQL_TOKEN">,
+  trafficSinceMs?: number
 ): Promise<AnalyticsRollup | null> {
   const token = env.BASIN_SQL_TOKEN;
   if (!token) return null;
   try {
-    const rows: Record<string, unknown>[] = [];
-    for (let page = 0; page < BASIN_PAGE_CAP; page++) {
-      const response = await fetchWithApiKeys(
-        "basin-sql",
-        parseApiKeys(token, "BASIN_SQL_TOKEN"),
-        (key) =>
-          fetch(basinSqlUrl(), {
-            method: "POST",
-            headers: {
-              authorization: `Bearer ${key}`,
-              "content-type": "application/json",
-            },
-            body: JSON.stringify({
-              warehouse: `${BASIN_ACCOUNT_ID}_${BASIN_BUCKET}`,
-              query: basinRollupSql(BASIN_PAGE_ROWS, page * BASIN_PAGE_ROWS),
-            }),
-            signal: AbortSignal.timeout(SQL_TIMEOUT_MS),
-          })
+    const response = await fetchWithApiKeys(
+      "basin-sql",
+      parseApiKeys(token, "BASIN_SQL_TOKEN"),
+      (key) =>
+        fetch(basinSqlUrl(), {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${key}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            warehouse: `${BASIN_ACCOUNT_ID}_${BASIN_BUCKET}`,
+            query: basinRollupSql(trafficSinceMs),
+          }),
+          signal: AbortSignal.timeout(SQL_TIMEOUT_MS),
+        })
+    );
+    if (!response.ok) return null;
+    const body = (await response.json()) as {
+      success?: boolean;
+      result?: { rows?: Record<string, unknown>[] };
+    };
+    const rows = body.result?.rows;
+    if (!body.success || !Array.isArray(rows)) return null;
+    if (rows.length >= BASIN_MAX_ROWS) {
+      console.warn(
+        `basin rollup hit ${BASIN_MAX_ROWS} rows, older rows are left out`
       );
-      if (!response.ok) return null;
-      const body = (await response.json()) as {
-        success?: boolean;
-        result?: { rows?: Record<string, unknown>[] };
-      };
-      const chunk = body.result?.rows;
-      if (!body.success || !Array.isArray(chunk)) return null;
-      rows.push(...chunk);
-      if (chunk.length < BASIN_PAGE_ROWS) return rollupFromBasinRows(rows);
     }
-    return null;
+    return rollupFromBasinRows(rows);
   } catch {
     return null;
   }

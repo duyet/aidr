@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   basinIngestHeaders,
   basinRollupSql,
@@ -6,6 +6,7 @@ import {
   mergeUsageActive,
   mergeUsageDaily,
   mergeUsageVersions,
+  readBasinRollup,
   recordsFromRollup,
   rollupFromBasinRows,
   settledArchiveDay,
@@ -371,11 +372,46 @@ describe("basin rows", () => {
 });
 
 describe("basin query", () => {
-  it("pages past the 500 row default and orders the pages", () => {
-    const sql = basinRollupSql();
-    expect(sql).toContain("ORDER BY kind, account, bucket, dim, as_of");
-    expect(sql).toContain("LIMIT 500 OFFSET 0");
-    expect(basinRollupSql(500, 500)).toContain("LIMIT 500 OFFSET 500");
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("keeps the newest rows and warns when the table outgrows one query", async () => {
+    const row = {
+      kind: "usage_daily",
+      account: LIVE,
+      bucket: "2026-12-16",
+      dim: "web",
+      hits: 1,
+      as_of: "2026-12-17T02:00:00Z",
+    };
+    // Answers every query with as many rows as its LIMIT allows.
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
+      const limit = Number(/LIMIT (\d+)/.exec(String(init.body))?.[1]);
+      const rows = Array.from({ length: limit }, () => row);
+      return Response.json({ success: true, result: { rows } });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const rollup = await readBasinRollup({
+      BASIN_SQL_TOKEN: ["basin", "sql", "test"].join("-"),
+    });
+
+    expect(rollup?.usageDaily).toHaveLength(10_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const { query } = JSON.parse(String(fetchMock.mock.calls[0]?.[1].body));
+    expect(query).toContain("ORDER BY bucket DESC");
+    expect(query).not.toContain("OFFSET");
+    expect(warn).toHaveBeenCalledOnce();
+  });
+
+  it("reads traffic hours only for the traffic window", () => {
+    expect(basinRollupSql()).toContain("WHERE kind != 'traffic_hour'");
+    expect(basinRollupSql(Date.parse("2026-12-10T05:00:00Z"))).toContain(
+      "WHERE kind = 'traffic_hour' AND bucket >= '2026-12-10'"
+    );
     expect(usageVersionSql(3, "2026-12-11")).toContain(
       "GROUP BY day, client, version"
     );

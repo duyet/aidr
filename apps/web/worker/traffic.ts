@@ -170,12 +170,12 @@ export async function fetchTraffic(
   nowMs: number
 ): Promise<TrafficReport> {
   const token = env.CF_ANALYTICS_API_TOKEN;
-  const basin = await readBasinRollup(env);
+  const endMs = settledHourEnd(nowMs);
+  const span = TRAFFIC_WINDOW_HOURS + TRAFFIC_BASELINE_DAYS * 24;
+  const basin = await readBasinRollup(env, endMs - span * HOUR_MS);
   if (!token && !basin?.traffic.length) {
     return { status: "unconfigured", reason: "CF_ANALYTICS_API_TOKEN unset" };
   }
-  const endMs = settledHourEnd(nowMs);
-  const span = TRAFFIC_WINDOW_HOURS + TRAFFIC_BASELINE_DAYS * 24;
   const asOf = new Date(nowMs).toISOString();
   let liveRows: AnalyticsRow[] = [];
   let liveError: Exclude<TrafficReport, { status: "ok" }> | null = null;
