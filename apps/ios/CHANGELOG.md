@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.62](https://github.com/duyet/aidr/compare/ios-v0.1.61...ios-v0.1.62) (2026-12-20)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** put post pictures behind the widget and shrink the paper link ([3f1c514](https://github.com/duyet/aidr/commit/3f1c514ce213e1dd588cb6789856cf39ca66d07d))
+
 ## [0.1.61](https://github.com/duyet/aidr/compare/ios-v0.1.60...ios-v0.1.61) (2026-12-20)
 
 
