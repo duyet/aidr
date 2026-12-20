@@ -174,7 +174,7 @@ enum WidgetPictures {
     if let data = WidgetPictureFile.read(id), let saved = ImagePipeline.decode(data, maxPixel: 480) {
       return (id, saved.image)
     }
-    await withTaskGroup(of: UIImage?.self) { group in
+    return await withTaskGroup(of: UIImage?.self) { group in
       group.addTask {
         guard let loaded = await ImagePipeline.shared.load(url, maxPixel: 640) else { return nil }
         return loaded.image
