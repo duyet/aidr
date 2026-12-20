@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.61](https://github.com/duyet/aidr/compare/ios-v0.1.60...ios-v0.1.61) (2026-12-20)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** keep numbers whole in the short paper abstract ([e7434b5](https://github.com/duyet/aidr/commit/e7434b5321e45461d883c0ee5bd29cac2622f640)), refs [#1496](https://github.com/duyet/aidr/issues/1496)
+* **ios:** show the latest post preview on every widget size ([f608903](https://github.com/duyet/aidr/commit/f6089037030ec8ad96498bcc06a65e3de9b84523))
+
 ## [0.1.60](https://github.com/duyet/aidr/compare/ios-v0.1.59...ios-v0.1.60) (2026-12-20)
 
 
