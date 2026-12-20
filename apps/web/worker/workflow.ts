@@ -86,6 +86,7 @@ import {
   ingestRunId,
   persistOpenedWorkflowRun,
   persistWorkflowRun,
+  pruneWorkflowRuns,
 } from "./workflow-run.js";
 import { safeStep } from "./workflow-step.js";
 
@@ -170,6 +171,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
     await pruneLlmCalls(this.env);
     await pruneSubscribeAttempts(this.env.DB);
     await pruneReaderReports(this.env.DB);
+    await pruneWorkflowRuns(this.env.DB);
 
     const ingestFreshItems = async (): Promise<{
       itemsFetched: number;

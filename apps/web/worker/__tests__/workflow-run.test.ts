@@ -8,9 +8,11 @@ import {
   persistOpenedWorkflowRun,
   persistOpenedWorkflowRunVerified,
   persistWorkflowRun,
+  pruneWorkflowRuns,
   SELECT_LATEST_WORKFLOW_RUN_ID_SQL,
   SELECT_RECENT_WORKFLOW_RUNS_SQL,
   UPSERT_WORKFLOW_RUN_SQL,
+  WORKFLOW_RUN_RETENTION_DAYS,
   WORKFLOW_RUN_STARTED_AT_ORDER_SQL,
 } from "../workflow-run.js";
 
@@ -90,6 +92,34 @@ describe("persistWorkflowRun", () => {
     });
     expect(JSON.stringify(args)).not.toContain("sk-live-secret");
     expect(JSON.stringify(args)).not.toContain("provider.test");
+  });
+});
+
+describe("pruneWorkflowRuns", () => {
+  it("deletes rows older than the retention window by normalized time", async () => {
+    const run = vi.fn().mockResolvedValue({ success: true });
+    const bind = vi.fn().mockReturnValue({ run });
+    const prepare = vi.fn().mockReturnValue({ bind });
+    const now = Date.UTC(2026, 11, 21);
+    await pruneWorkflowRuns({ prepare }, now);
+    const [sql] = prepare.mock.calls[0] as [string];
+    expect(sql).toContain("DELETE FROM workflow_runs");
+    expect(sql).toContain(WORKFLOW_RUN_STARTED_AT_ORDER_SQL);
+    expect(bind).toHaveBeenCalledWith(
+      Math.floor((now - WORKFLOW_RUN_RETENTION_DAYS * 86_400_000) / 1000)
+    );
+    expect(run).toHaveBeenCalledOnce();
+  });
+
+  it("never fails the ingest run when the delete fails", async () => {
+    const prepare = vi.fn().mockReturnValue({
+      bind: () => ({
+        run: async () => {
+          throw new Error("D1 down");
+        },
+      }),
+    });
+    await expect(pruneWorkflowRuns({ prepare })).resolves.toBeUndefined();
   });
 });
 

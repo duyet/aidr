@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { verifyClerkToken } from "../../../worker/admin/clerk.js";
+import { readTextCapped } from "../../../worker/request-body.js";
 import type { Env } from "../../../worker/types.js";
 import { isStoryId, listReaderVotes, setVote } from "../../../worker/votes.js";
 import { idPrefixBinds, idPrefixPredicate } from "../../lib/story-queries";
@@ -16,6 +17,7 @@ import { resolveWorkerEnv } from "../../lib/system-api";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
 const MAX_BODY_CHARS = 512;
+const MAX_BODY_BYTES = 4 * MAX_BODY_CHARS;
 const MAX_IDS = 90;
 
 type HandlerArgs = { request: Request; context: any };
@@ -76,10 +78,13 @@ export const Route = createFileRoute("/api/votes")({
         try {
           const auth = await signIn(request, context);
           if (auth instanceof Response) return auth;
-          const text = await request.text();
+          const text = await readTextCapped(request, MAX_BODY_BYTES);
           let body: { item_id?: unknown; value?: unknown } | null = null;
           try {
-            body = text.length <= MAX_BODY_CHARS ? JSON.parse(text) : null;
+            body =
+              text !== null && text.length <= MAX_BODY_CHARS
+                ? JSON.parse(text)
+                : null;
           } catch {}
           const sent = body?.item_id;
           const value = body?.value;
