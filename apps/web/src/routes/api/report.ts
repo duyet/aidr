@@ -1,5 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { decideReaderReport } from "../../../worker/reader-reports.js";
+import {
+  decideReaderReport,
+  MAX_REPORT_BODY_BYTES,
+} from "../../../worker/reader-reports.js";
+import { readTextCapped } from "../../../worker/request-body.js";
 import type { Env } from "../../../worker/types.js";
 import { resolveWorkerEnv } from "../../lib/system-api";
 
@@ -16,7 +20,13 @@ export const Route = createFileRoute("/api/report")({
           if (!env?.DB) {
             return new Response(null, { status: 503, headers: NO_STORE });
           }
-          const body = await request.text();
+          const body = await readTextCapped(request, MAX_REPORT_BODY_BYTES);
+          if (body === null) {
+            return Response.json(
+              { error: "too_large" },
+              { status: 413, headers: NO_STORE }
+            );
+          }
           const status = await decideReaderReport({
             headers: request.headers,
             ip: request.headers.get("CF-Connecting-IP"),

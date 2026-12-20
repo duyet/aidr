@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { readTextCapped } from "../../../worker/request-body.js";
 import { preflight, withCors } from "../../../worker/subscribe/cors.js";
 import {
   getPrefsByToken,
@@ -11,6 +12,8 @@ import {
 } from "../../../worker/subscribe/handlers.js";
 import type { Env } from "../../../worker/types.js";
 import { resolveWorkerEnv } from "../../lib/system-api";
+
+const MAX_BODY_BYTES = 16 * 1024;
 
 async function resolveWaitUntil(): Promise<Schedule> {
   return (await import("cloudflare:workers")).waitUntil;
@@ -69,8 +72,14 @@ export const Route = createFileRoute("/api/subscribe")({
         }
         const token = new URL(request.url).searchParams.get("token");
         let body: Record<string, unknown> = {};
+        const raw = await readTextCapped(request, MAX_BODY_BYTES);
+        if (raw === null) {
+          return withCors(
+            request,
+            Response.json({ error: "payload too large" }, { status: 413 })
+          );
+        }
         try {
-          const raw = await request.text();
           body = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
         } catch {
           return withCors(
@@ -100,7 +109,13 @@ export const Route = createFileRoute("/api/subscribe")({
         }
         const url = new URL(request.url);
         const token = url.searchParams.get("token");
-        const raw = await request.text();
+        const raw = await readTextCapped(request, MAX_BODY_BYTES);
+        if (raw === null) {
+          return withCors(
+            request,
+            Response.json({ error: "payload too large" }, { status: 413 })
+          );
+        }
         if (token && (raw.length === 0 || isOneClickBody(request, raw))) {
           const result = await unsubscribe(env, token);
           if (isSubscribeError(result)) {

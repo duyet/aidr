@@ -235,16 +235,15 @@ function allowedBadHits(source: string, rule: KnowledgeRule): number {
 }
 
 export async function recordRuleHits(env: Env, ids: string[]): Promise<void> {
-  for (const id of new Set(ids)) {
-    try {
-      await env.DB.prepare(
-        "UPDATE translation_knowledge SET hits = hits + 1 WHERE id = ?"
-      )
-        .bind(nn(id))
-        .run();
-    } catch (error) {
-      console.error("recordRuleHits failed:", error);
-    }
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return;
+  const stmt = env.DB.prepare(
+    "UPDATE translation_knowledge SET hits = hits + 1 WHERE id = ?"
+  );
+  try {
+    await env.DB.batch(unique.map((id) => stmt.bind(nn(id))));
+  } catch (error) {
+    console.error("recordRuleHits failed:", error);
   }
 }
 

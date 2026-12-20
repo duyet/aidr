@@ -92,6 +92,23 @@ describe("POST /api/subscribe", () => {
     await Promise.all(scheduled);
   });
 
+  it("refuses a body over the cap before parsing or writing", async () => {
+    const { db, writes } = fakeDb();
+    const res = await handlers(SubscribeRoute).POST({
+      request: new Request("https://aidr.today/api/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: "reader@aidr.today",
+          pad: "x".repeat(32 * 1024),
+        }),
+      }),
+      context: { env: { DB: db } },
+    });
+    expect(res.status).toBe(413);
+    expect(writes).toHaveLength(0);
+  });
+
   it("rejects reserved domains that can only bounce", async () => {
     const { res, insert } = await post({ email: "cors-test@example.com" });
     expect(res.status).toBe(400);

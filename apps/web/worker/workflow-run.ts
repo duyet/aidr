@@ -25,6 +25,26 @@ export const SELECT_LATEST_WORKFLOW_RUN_ID_SQL = `SELECT id FROM workflow_runs O
 
 export const SELECT_RECENT_WORKFLOW_RUNS_SQL = `SELECT * FROM workflow_runs ORDER BY ${WORKFLOW_RUN_STARTED_AT_ORDER_SQL} DESC, id DESC LIMIT 10`;
 
+export const WORKFLOW_RUN_RETENTION_DAYS = 90;
+
+export async function pruneWorkflowRuns(
+  db: D1Runner,
+  nowMs = Date.now()
+): Promise<void> {
+  try {
+    await db
+      .prepare(
+        `DELETE FROM workflow_runs WHERE ${WORKFLOW_RUN_STARTED_AT_ORDER_SQL} < ?`
+      )
+      .bind(
+        Math.floor((nowMs - WORKFLOW_RUN_RETENTION_DAYS * 86_400_000) / 1000)
+      )
+      .run();
+  } catch (error) {
+    console.error("workflow_runs retention delete failed:", error);
+  }
+}
+
 const PERSIST_ATTEMPTS = 3;
 
 interface WorkflowRunRecord {

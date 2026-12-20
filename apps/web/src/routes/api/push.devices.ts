@@ -6,6 +6,7 @@ import {
   parseRegistration,
   upsertDevice,
 } from "../../../worker/push/devices.js";
+import { readTextCapped } from "../../../worker/request-body.js";
 import type { Env } from "../../../worker/types.js";
 import { resolveWorkerEnv } from "../../lib/system-api";
 
@@ -28,8 +29,10 @@ async function open(
   if (env.PUSH_LIMITER && !(await env.PUSH_LIMITER.limit({ key })).success) {
     return fail(429, "rate_limited");
   }
-  const text = await request.text();
-  if (text.length > MAX_BODY_CHARS) return fail(400, "invalid_body");
+  const text = await readTextCapped(request, MAX_BODY_CHARS * 4);
+  if (text === null || text.length > MAX_BODY_CHARS) {
+    return fail(400, "invalid_body");
+  }
   try {
     return { env, body: JSON.parse(text) };
   } catch {

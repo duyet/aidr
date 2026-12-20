@@ -8,6 +8,7 @@ import {
   type ContributionPostError,
   submitContribution,
 } from "../../../worker/contributions.js";
+import { readTextCapped } from "../../../worker/request-body.js";
 import type { Env } from "../../../worker/types.js";
 import { resolveWorkerEnv } from "../../lib/system-api";
 import { CLIENT_HEADER } from "../../lib/usage";
@@ -46,8 +47,10 @@ export const Route = createFileRoute("/api/contribute")({
         try {
           const env = await resolveWorkerEnv<Env>(context);
           if (!env?.DB) return fail(503, "unavailable");
-          const text = await request.text();
-          if (text.length > MAX_BODY_CHARS) return fail(400, "invalid_body");
+          const text = await readTextCapped(request, MAX_BODY_CHARS * 4);
+          if (text === null || text.length > MAX_BODY_CHARS) {
+            return fail(400, "invalid_body");
+          }
           let json: unknown;
           try {
             json = JSON.parse(text);

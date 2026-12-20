@@ -92,39 +92,50 @@ async function existingCanonicalStatements(
   update: CanonicalUpdate,
   now: number
 ): Promise<D1PreparedStatement[]> {
-  const existingRow = await env.DB.prepare(
-    `SELECT tags, url, image_url, media_manifest, source_id,
+  const [existingRow, existingSources, mergedMembers] = await Promise.all([
+    env.DB.prepare(
+      `SELECT tags, url, image_url, media_manifest, source_id,
             published_at, llm_importance, llm_quality, category,
             (SELECT COALESCE(SUM(value), 0) FROM item_votes WHERE item_id = items.id) AS vote_net
      FROM items WHERE id = ?`
-  )
-    .bind(canonicalId)
-    .first<
-      ExistingCanonicalRow & {
+    )
+      .bind(canonicalId)
+      .first<
+        ExistingCanonicalRow & {
+          source_id: string;
+          published_at: number;
+          llm_importance: number | null;
+          llm_quality: number | null;
+          category: string | null;
+          vote_net: number | null;
+        }
+      >(),
+    env.DB.prepare(
+      "SELECT kind, author, posted_at, quote, url FROM item_sources WHERE item_id = ? ORDER BY position"
+    )
+      .bind(canonicalId)
+      .all<{
+        kind: "source" | "support" | "discussion";
+        author: string | null;
+        posted_at: number | null;
+        quote: string | null;
+        url: string | null;
+      }>(),
+    env.DB.prepare(
+      "SELECT source_id, points, comments, url FROM items WHERE status = 'merged' AND duplicate_of = ?"
+    )
+      .bind(canonicalId)
+      .all<{
         source_id: string;
-        published_at: number;
-        llm_importance: number | null;
-        llm_quality: number | null;
-        category: string | null;
-        vote_net: number | null;
-      }
-    >();
+        points: number;
+        comments: number;
+        url: string;
+      }>(),
+  ]);
   const media = planExistingCanonicalMedia(existingRow, update);
 
-  const { results: existingSourceRows } = await env.DB.prepare(
-    "SELECT kind, author, posted_at, quote, url FROM item_sources WHERE item_id = ? ORDER BY position"
-  )
-    .bind(canonicalId)
-    .all<{
-      kind: "source" | "support" | "discussion";
-      author: string | null;
-      posted_at: number | null;
-      quote: string | null;
-      url: string | null;
-    }>();
-
   const mergedSources = unionSources(
-    (existingSourceRows ?? []).map((r) => ({
+    (existingSources.results ?? []).map((r) => ({
       kind: r.kind,
       author: r.author ?? undefined,
       postedAt: r.posted_at ?? undefined,
@@ -136,16 +147,7 @@ async function existingCanonicalStatements(
     existingRow?.url
   );
 
-  const { results: mergedRows } = await env.DB.prepare(
-    "SELECT source_id, points, comments, url FROM items WHERE status = 'merged' AND duplicate_of = ?"
-  )
-    .bind(canonicalId)
-    .all<{
-      source_id: string;
-      points: number;
-      comments: number;
-      url: string;
-    }>();
+  const mergedRows = mergedMembers.results;
 
   const rank = existingRow
     ? rankScore({
