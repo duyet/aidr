@@ -197,6 +197,112 @@ public enum WidgetHeadlines {
   }
 }
 
+/// The headlines a widget shows, starting at `index` and wrapping. Count is at least one.
+public enum WidgetWindow {
+  public static func slice(_ items: [WidgetHeadline], index: Int, count: Int) -> [WidgetHeadline] {
+    guard !items.isEmpty else { return [] }
+    let start = ((index % items.count) + items.count) % items.count
+    let shown = min(max(count, 1), items.count)
+    return (0..<shown).map { items[(start + $0) % items.count] }
+  }
+}
+
+/// A small JPEG the app writes and the widget reads. The widget's own download is the backup.
+public enum WidgetPictureFile {
+  public static func fileName(for id: String) -> String {
+    let cleaned = String(id.unicodeScalars.map { scalar in
+      let ok = CharacterSet.alphanumerics.contains(scalar) || scalar == "-" || scalar == "_"
+      return ok ? Character(scalar) : "-"
+    })
+    let name = cleaned.isEmpty ? "item" : String(cleaned.prefix(80))
+    return name + ".jpg"
+  }
+
+  public static func write(_ id: String, jpeg: Data, fileManager: FileManager = .default) {
+    guard let directory = directory(fileManager) else { return }
+    try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+    try? jpeg.write(to: directory.appendingPathComponent(fileName(for: id)), options: .atomic)
+  }
+
+  public static func read(_ id: String, fileManager: FileManager = .default) -> Data? {
+    guard let directory = directory(fileManager) else { return nil }
+    return try? Data(contentsOf: directory.appendingPathComponent(fileName(for: id)))
+  }
+
+  private static func directory(_ fileManager: FileManager) -> URL? {
+    WidgetSnapshotFile.fileURL(fileManager)?
+      .deletingLastPathComponent()
+      .appendingPathComponent("widget-pictures", isDirectory: true)
+  }
+}
+
+/// Which story the widget is showing. Next moves it, and the list wraps.
+public enum WidgetPageFile {
+  public static let fileName = "widget-page.json"
+
+  public static func index(_ timeline: TodayTimeline, fileManager: FileManager = .default) -> Int {
+    guard let directory = container(fileManager) else { return 0 }
+    return index(timeline, in: directory)
+  }
+
+  public static func index(_ timeline: TodayTimeline, in directory: URL) -> Int {
+    pages(in: directory).value(timeline)
+  }
+
+  @discardableResult
+  public static func advance(
+    _ timeline: TodayTimeline, count: Int, fileManager: FileManager = .default
+  ) -> Int {
+    guard let directory = container(fileManager) else { return 0 }
+    return advance(timeline, count: count, in: directory)
+  }
+
+  @discardableResult
+  public static func advance(_ timeline: TodayTimeline, count: Int, in directory: URL) -> Int {
+    var current = pages(in: directory)
+    let next = count > 0 ? (current.value(timeline) + 1) % count : 0
+    current.set(timeline, next)
+    if let data = try? JSONEncoder().encode(current) {
+      try? data.write(to: directory.appendingPathComponent(fileName), options: .atomic)
+    }
+    return next
+  }
+
+  private struct Pages: Codable {
+    var news = 0
+    var papers = 0
+    var models = 0
+
+    func value(_ timeline: TodayTimeline) -> Int {
+      switch timeline {
+      case .news: news
+      case .papers: papers
+      case .models: models
+      }
+    }
+
+    mutating func set(_ timeline: TodayTimeline, _ index: Int) {
+      switch timeline {
+      case .news: news = index
+      case .papers: papers = index
+      case .models: models = index
+      }
+    }
+  }
+
+  private static func container(_ fileManager: FileManager) -> URL? {
+    WidgetSnapshotFile.fileURL(fileManager)?.deletingLastPathComponent()
+  }
+
+  private static func pages(in directory: URL) -> Pages {
+    let url = directory.appendingPathComponent(fileName)
+    guard let data = try? Data(contentsOf: url), let pages = try? JSONDecoder().decode(Pages.self, from: data) else {
+      return Pages()
+    }
+    return pages
+  }
+}
+
 /// `aidr://today?timeline=news|papers|models`. The app has no other custom scheme.
 public enum WidgetLink {
   public static func url(_ timeline: TodayTimeline) -> URL? {

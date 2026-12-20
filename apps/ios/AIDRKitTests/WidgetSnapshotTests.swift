@@ -175,6 +175,28 @@ struct WidgetSnapshotTests {
     #expect(WidgetHeadlines.models(page).first?.image == nil)
   }
 
+  @Test func theWindowWrapsAndKeepsTheAskedCount() {
+    let items = (0..<4).map { WidgetHeadline(id: "\($0)", title: "T\($0)") }
+    #expect(WidgetWindow.slice(items, index: 3, count: 3).map(\.id) == ["3", "0", "1"])
+    #expect(WidgetWindow.slice(items, index: -1, count: 6).count == 4)
+    #expect(WidgetWindow.slice([], index: 2, count: 3).isEmpty)
+  }
+
+  @Test func nextStoryWrapsPerTimeline() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    #expect(WidgetPageFile.advance(.news, count: 3, in: directory) == 1)
+    #expect(WidgetPageFile.index(.news, in: directory) == 1)
+    #expect(WidgetPageFile.index(.papers, in: directory) == 0)
+    #expect(WidgetPageFile.advance(.news, count: 3, in: directory) == 2)
+    #expect(WidgetPageFile.advance(.news, count: 3, in: directory) == 0)
+  }
+
+  @Test func aPictureFileNameDropsPathCharacters() {
+    #expect(WidgetPictureFile.fileName(for: "ab/cd") == "ab-cd.jpg")
+    #expect(WidgetPictureFile.fileName(for: "") == "item.jpg")
+  }
+
   @Test func aModelPictureUsesTheAnnouncement() throws {
     let page = try decoded(ModelReleasesPage.self, """
     {"releases":[{"id":"id-0","family":"Family 0","org":"Org","date":"2026-12-19","kind":"api","models":[
