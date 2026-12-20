@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.1.29](https://github.com/duyet/aidr/compare/web-v0.1.28...web-v0.1.29) (2026-12-20)
+
+
+### ✨ Features
+
+* add an admin inbox for inbound mail ([4111266](https://github.com/duyet/aidr/commit/41112666aa72567a16f1a24a0112742913901c2e))
+* **models:** keep the listing description, reasoning level, and release pictures ([21b4ef1](https://github.com/duyet/aidr/commit/21b4ef10732ab4b5743eb0a6e45e13144bcd7ca8))
+* **sources:** read Qwen, Stability, Cohere, and Replicate model posts ([6038d21](https://github.com/duyet/aidr/commit/6038d21137df9e494808528e3ef4c8737494d910))
+* stop storing page HTML in R2 ([77abd11](https://github.com/duyet/aidr/commit/77abd11fe6db9bc61029d97e19d66cbafa31b426))
+* **web:** read paper sources with Firecrawl before the plain fetch ([3587ff9](https://github.com/duyet/aidr/commit/3587ff96a2dcc8c4783a86e2e9f864a608723608))
+
+
+### 🐛 Bug Fixes
+
+* **deps:** update all non-major dependencies ([#1467](https://github.com/duyet/aidr/issues/1467)) ([8370b30](https://github.com/duyet/aidr/commit/8370b301f0f66d8c474fcb6a2f2f3f0106a05efb))
+* **models:** keep the best score when AA lists a model per effort ([538348b](https://github.com/duyet/aidr/commit/538348b5fcaaf80021b3d30b55784509fbac98eb)), refs [#1421](https://github.com/duyet/aidr/issues/1421)
+* **web:** cap colo HTML freshness at an hour so admin changes show ([5cd83ea](https://github.com/duyet/aidr/commit/5cd83eacbdaa19deb3e0653d69bfa45ce80a02af)), refs [#1494](https://github.com/duyet/aidr/issues/1494)
+* **web:** drop a share-sheet title that is too short to keep ([3c4b048](https://github.com/duyet/aidr/commit/3c4b048beec8b84047bcc5dce2b055f7c13c8f12))
+* **web:** page the analytics archive and sum version days ([a36c751](https://github.com/duyet/aidr/commit/a36c75192f0e63d43c4302f1a461b272ca87dcb5)), refs [#1468](https://github.com/duyet/aidr/issues/1468)
+* **web:** read the Basin archive in one bounded query ([9e077d5](https://github.com/duyet/aidr/commit/9e077d58fefaaffa54178108b8f3d8a43bd7de9b)), refs [#1498](https://github.com/duyet/aidr/issues/1498)
+* **web:** skip the traffic alert when the live analytics query fails ([fc37821](https://github.com/duyet/aidr/commit/fc37821e091e283c79a1fccc17a499f7252c029f)), refs [#1472](https://github.com/duyet/aidr/issues/1472)
+* **web:** stop caching the language redirect ([7b49f32](https://github.com/duyet/aidr/commit/7b49f329fd09c1dd0733025a50e890e0f6c920c0)), refs [#1471](https://github.com/duyet/aidr/issues/1471)
+
 ## [0.1.28](https://github.com/duyet/aidr/compare/web-v0.1.27...web-v0.1.28) (2026-12-18)
 
 
