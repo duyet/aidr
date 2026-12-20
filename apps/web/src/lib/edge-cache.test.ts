@@ -11,9 +11,8 @@ import {
   sharedMaxAge,
 } from "./edge-cache";
 import {
-  EDGE_CACHE_SETTLED_FRESH_S,
+  EDGE_CACHE_FRESH_MAX_S,
   EDGE_FRESH_HINT_HEADER,
-  STORY_SETTLED_FRESH_S,
 } from "./edge-cache-window";
 import { globalHtmlCache, purgeStoryHtml } from "./global-html-cache";
 import { hasCanonicalLocaleQuery } from "./locale-url";
@@ -115,12 +114,12 @@ describe("edgeCacheKey", () => {
     const key = (url: string) =>
       new URL(edgeCacheKey(get(url))?.url ?? "").searchParams;
     expect(key("https://aidr.today/74c9e10c?lang=en")?.get("__v")).toBe(
-      "3.test-render"
+      "4.test-render"
     );
-    expect(key("https://aidr.today/?lang=en")?.get("__v")).toBe("3");
-    expect(key("https://aidr.today/about?lang=en")?.get("__v")).toBe("3");
+    expect(key("https://aidr.today/?lang=en")?.get("__v")).toBe("4");
+    expect(key("https://aidr.today/about?lang=en")?.get("__v")).toBe("4");
     expect(key("https://aidr.today/date/2026-10-12?lang=en")?.get("__v")).toBe(
-      "3"
+      "4"
     );
   });
 
@@ -750,15 +749,21 @@ describe("settled story hint", () => {
   const settled = (headers: Record<string, string> = {}) =>
     page({ [EDGE_FRESH_HINT_HEADER]: "settled", ...headers });
 
-  it("keeps a settled story fresh for hours, not the 300s it declares, and hides the hint", async () => {
+  it("keeps a settled story fresh for an hour, not the 300s it declares, and hides the hint", async () => {
     const { ctx, pending } = setup();
     const render = vi.fn(async () => settled());
     const first = await cachedSsrResponse(get(STORY), ctx, render);
     await Promise.all(pending);
     expect(first.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
-    advance(STORY_SETTLED_FRESH_S - 1);
+    expect(first.headers.get("cache-control")).toContain(
+      `s-maxage=${EDGE_CACHE_FRESH_MAX_S},`
+    );
+    advance(EDGE_CACHE_FRESH_MAX_S - 1);
     const hit = await cachedSsrResponse(get(STORY), ctx, render);
     expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    expect(hit.headers.get("cache-control")).toContain(
+      `s-maxage=${EDGE_CACHE_FRESH_MAX_S},`
+    );
     expect(hit.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
     expect(render).toHaveBeenCalledOnce();
     advance(2);
@@ -766,13 +771,13 @@ describe("settled story hint", () => {
     expect(stale.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
   });
 
-  it("keeps a settled day page to the shorter settled window", async () => {
+  it("keeps a settled day page fresh for no more than an hour", async () => {
     const { ctx, pending } = setup();
     const DAY = "https://aidr.today/date/2026-01-01?lang=en";
     const render = vi.fn(async () => settled());
     await cachedSsrResponse(get(DAY), ctx, render);
     await Promise.all(pending);
-    advance(EDGE_CACHE_SETTLED_FRESH_S + 1);
+    advance(EDGE_CACHE_FRESH_MAX_S + 1);
     const later = await cachedSsrResponse(get(DAY), ctx, render);
     expect(later.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
   });
@@ -785,7 +790,7 @@ describe("settled story hint", () => {
     for (const [, stored] of fake.put.mock.calls) {
       expect(stored.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
     }
-    advance(STORY_SETTLED_FRESH_S + 1);
+    advance(EDGE_CACHE_FRESH_MAX_S + 1);
     const stale = await cachedSsrResponse(get(STORY), ctx, render);
     await Promise.all(pending);
     expect(stale.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
@@ -1185,7 +1190,7 @@ describe("global R2 tier", () => {
     expect(fake.put).toHaveBeenCalled();
   });
 
-  it("keeps a settled story in the colo past an hour and does not purge html/ keys", async () => {
+  it("drops a purged settled story from the colo after an hour and leaves html/ keys", async () => {
     const { ctx, pending } = setup();
     const { tier, objects, kv } = kvTier();
     const id = "74c9e10c0123";
@@ -1208,17 +1213,6 @@ describe("global R2 tier", () => {
     await Promise.all(pending);
     expect(kv.put).not.toHaveBeenCalled();
 
-    advance(3601);
-    const render = vi.fn(v2);
-    const hit = await cachedSsrResponse(
-      get("https://aidr.today/74c9e10c?lang=en"),
-      ctx,
-      render,
-      tier
-    );
-    expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
-    expect(render).not.toHaveBeenCalled();
-
     await purgeStoryHtml({ OG_CACHE: kv as unknown as R2Bucket }, [id]);
     expect(kv.delete).not.toHaveBeenCalled();
     expect(htmlObjectKeys(objects)).toEqual([htmlKey]);
@@ -1226,15 +1220,21 @@ describe("global R2 tier", () => {
       "static-off/74c9e10c",
     ]);
 
-    advance(3601);
-    const still = await cachedSsrResponse(
-      get("https://aidr.today/74c9e10c?lang=en"),
-      ctx,
-      render,
-      tier
-    );
-    expect(still.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
-    expect(render).not.toHaveBeenCalled();
+    advance(EDGE_CACHE_FRESH_MAX_S + 1);
+    const render = vi.fn(v2);
+    const read = () =>
+      cachedSsrResponse(
+        get("https://aidr.today/74c9e10c?lang=en"),
+        ctx,
+        render,
+        tier
+      );
+    const old = await read();
+    expect(old.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
+    await Promise.all(pending);
+    expect(render).toHaveBeenCalledOnce();
+    const next = await read();
+    expect(await next.text()).toBe("<html>v2</html>");
   });
 
   it("holds a tag view for 30 minutes and the plain homepage for its 300s", async () => {

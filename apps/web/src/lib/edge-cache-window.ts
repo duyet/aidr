@@ -7,4 +7,4 @@ export const EDGE_FRESH_HINT_HEADER = "x-aidr-edge-fresh";
 export const STORY_RENDER_HEADER = "x-aidr-story-render";
 export const EDITION_TTL_S = 6 * 3600;
 export const CONTENT_VERSION_PARAM = "__c";
-export const EDGE_CACHE_VERSION = "3";
+export const EDGE_CACHE_VERSION = "4";

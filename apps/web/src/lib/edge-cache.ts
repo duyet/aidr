@@ -218,7 +218,8 @@ function toStored(response: Response, fresh: number): Response {
   return stored;
 }
 
-function raiseSharedMaxAge(headers: Headers, fresh: number): void {
+function raiseSharedMaxAge(headers: Headers, stored: number): void {
+  const fresh = Math.min(stored, EDGE_CACHE_FRESH_MAX_S);
   if (fresh <= 0) return;
   const control = headers.get("cache-control") ?? "";
   if (/\b(private|no-store|no-cache)\b/i.test(control)) return;
@@ -323,7 +324,7 @@ async function serveThroughCache(
   const store = (rendered: Rendered, fresh: number) => {
     const local = toStored(
       rendered.response,
-      shared ? Math.min(fresh, EDGE_CACHE_FRESH_MAX_S) : fresh
+      Math.min(fresh, EDGE_CACHE_FRESH_MAX_S)
     );
     const forGlobal =
       shared &&
