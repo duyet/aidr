@@ -598,15 +598,17 @@ async function promoteEmergingTopics(
   const minToday = opts.minToday ?? 2;
   const minGrowthRatio = opts.minGrowthRatio ?? 1.5;
 
-  const { results: todayRows } = await db
-    .prepare("SELECT topic, count FROM topic_daily WHERE day = ?")
-    .bind(opts.day)
-    .all<{ topic: string; count: number }>();
-
-  const { results: yesterdayRows } = await db
-    .prepare("SELECT topic, count FROM topic_daily WHERE day = ?")
-    .bind(opts.yesterday)
-    .all<{ topic: string; count: number }>();
+  const [{ results: todayRows }, { results: yesterdayRows }] =
+    await Promise.all([
+      db
+        .prepare("SELECT topic, count FROM topic_daily WHERE day = ?")
+        .bind(opts.day)
+        .all<{ topic: string; count: number }>(),
+      db
+        .prepare("SELECT topic, count FROM topic_daily WHERE day = ?")
+        .bind(opts.yesterday)
+        .all<{ topic: string; count: number }>(),
+    ]);
 
   const yesterdayByTopic = new Map(
     (yesterdayRows ?? []).map((r) => [r.topic, r.count])
