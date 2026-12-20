@@ -96,8 +96,8 @@ struct TodayWidgetIntent: WidgetConfigurationIntent {
 
 /// Moves the widget to the next story. A widget cannot scroll, so this is the stack's swipe.
 struct NextWidgetStory: AppIntent {
-  static var title: LocalizedStringResource = "Next story"
-  static var isDiscoverable: Bool = false
+  static let title: LocalizedStringResource = "Next story"
+  static var isDiscoverable: Bool { false }
 
   @Parameter(title: "Show")
   var feed: TodayWidgetFeed
