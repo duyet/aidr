@@ -7,6 +7,122 @@
 import type { ChangelogItem } from "../../lib/changelog/types";
 
 export const IOS_NOTES: Record<string, ChangelogItem[]> = {
+  "0.1.62": [
+    {
+      stage: "improved",
+      en: "The home-screen widget shows the latest post's picture behind a short title.",
+    },
+    {
+      stage: "improved",
+      en: "Paper of the day on Today is one line. Tap it to open the paper.",
+    },
+  ],
+  "0.1.61": [
+    {
+      stage: "fixed",
+      en: "A short paper abstract keeps a number such as 2.4 whole.",
+    },
+    {
+      stage: "improved",
+      en: "Every widget size leads with the latest post and one short line under the title.",
+    },
+  ],
+  "0.1.60": [
+    {
+      stage: "new",
+      en: "Long-press the home-screen widget and pick News, Paper of the day, or Models.",
+    },
+  ],
+  "0.1.59": [
+    {
+      stage: "improved",
+      en: "A long paper abstract starts short, and you can open the rest.",
+    },
+  ],
+  "0.1.58": [
+    {
+      stage: "improved",
+      en: "A paper is one picture, a title, and a short abstract.",
+    },
+  ],
+  "0.1.57": [
+    {
+      stage: "fixed",
+      en: "The first page of a paper stays up while the rest of the PDF loads.",
+    },
+  ],
+  "0.1.56": [
+    {
+      stage: "new",
+      en: "Each lab has its own banner on the model page.",
+    },
+  ],
+  "0.1.55": [
+    {
+      stage: "new",
+      en: "A model keeps its description, its reasoning level, and the pictures from the release post.",
+    },
+  ],
+  "0.1.54": [
+    {
+      stage: "fixed",
+      en: "Press and hold the top story and the menu stays open.",
+    },
+  ],
+  "0.1.53": [
+    {
+      stage: "new",
+      en: "A link in a story opens inside the app.",
+    },
+    {
+      stage: "improved",
+      en: "Pull up on a story and the next one slides in from the bottom.",
+    },
+  ],
+  "0.1.52": [
+    {
+      stage: "improved",
+      en: "Open a paper's PDF from the paper card.",
+    },
+  ],
+  "0.1.51": [
+    {
+      stage: "new",
+      en: "The first page of a paper shows up before the rest of the PDF has downloaded.",
+    },
+  ],
+  "0.1.50": [
+    {
+      stage: "new",
+      en: "Share a page to AI;DR from another app, and the suggestion keeps the page title.",
+    },
+    {
+      stage: "new",
+      en: "A model page shows the lab announcement, one post from X, and its picture.",
+    },
+    {
+      stage: "new",
+      en: "While a paper is still loading, you can read the abstract and open the PDF.",
+    },
+    {
+      stage: "fixed",
+      en: "The Pareto chart has one point per model, and the axis label sits clear of the footnote.",
+    },
+  ],
+  "0.1.49": [
+    {
+      stage: "new",
+      en: "Share a link to AI;DR from another app.",
+    },
+    {
+      stage: "improved",
+      en: "Setup in Vietnamese is shorter, the Remind button is easy to read, and an X photo is credited to the post.",
+    },
+    {
+      stage: "improved",
+      en: "Settings can open the interest setup again, and a story slides up to the next one.",
+    },
+  ],
   "0.1.48": [
     {
       stage: "improved",

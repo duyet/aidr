@@ -7,8 +7,12 @@
     "component": "ios",
     "items": [
       {
-        "stage": "fixed",
-        "en": "Put post pictures behind the widget and shrink the paper link."
+        "stage": "improved",
+        "en": "The home-screen widget shows the latest post's picture behind a short title."
+      },
+      {
+        "stage": "improved",
+        "en": "Paper of the day on Today is one line. Tap it to open the paper."
       }
     ]
   },
@@ -21,11 +25,11 @@
     "items": [
       {
         "stage": "fixed",
-        "en": "Keep numbers whole in the short paper abstract."
+        "en": "A short paper abstract keeps a number such as 2.4 whole."
       },
       {
-        "stage": "fixed",
-        "en": "Show the latest post preview on every widget size."
+        "stage": "improved",
+        "en": "Every widget size leads with the latest post and one short line under the title."
       }
     ]
   },
@@ -38,7 +42,7 @@
     "items": [
       {
         "stage": "new",
-        "en": "Add a home-screen widget."
+        "en": "Long-press the home-screen widget and pick News, Paper of the day, or Models."
       }
     ]
   },
@@ -50,8 +54,8 @@
     "component": "ios",
     "items": [
       {
-        "stage": "fixed",
-        "en": "Collapse a long paper abstract and keep uploading when Apple's review queue is full."
+        "stage": "improved",
+        "en": "A long paper abstract starts short, and you can open the rest."
       }
     ]
   },
@@ -63,8 +67,8 @@
     "component": "ios",
     "items": [
       {
-        "stage": "fixed",
-        "en": "Show a paper as one picture, one title, and a short abstract."
+        "stage": "improved",
+        "en": "A paper is one picture, a title, and a short abstract."
       }
     ]
   },
@@ -77,7 +81,7 @@
     "items": [
       {
         "stage": "fixed",
-        "en": "Don't cache a truncated PDF or re-read it for page 1."
+        "en": "The first page of a paper stays up while the rest of the PDF loads."
       }
     ]
   },
@@ -90,7 +94,7 @@
     "items": [
       {
         "stage": "new",
-        "en": "Give each lab its own banner and land the latest model notes."
+        "en": "Each lab has its own banner on the model page."
       }
     ]
   },
@@ -102,8 +106,8 @@
     "component": "ios",
     "items": [
       {
-        "stage": "fixed",
-        "en": "The PDF stream's task delivers to its pull."
+        "stage": "new",
+        "en": "A model keeps its description, its reasoning level, and the pictures from the release post."
       }
     ]
   },
@@ -116,7 +120,7 @@
     "items": [
       {
         "stage": "fixed",
-        "en": "A long press on the lead row keeps the menu."
+        "en": "Press and hold the top story and the menu stays open."
       }
     ]
   },
@@ -129,15 +133,11 @@
     "items": [
       {
         "stage": "new",
-        "en": "Open a link in an app-owned web sheet."
+        "en": "A link in a story opens inside the app."
       },
       {
-        "stage": "fixed",
-        "en": "Box the PDF stream's state for Swift 6."
-      },
-      {
-        "stage": "fixed",
-        "en": "Pull to next story keeps working, counts once, reaches the list."
+        "stage": "improved",
+        "en": "Pull up on a story and the next one slides in from the bottom."
       }
     ]
   },
@@ -149,8 +149,8 @@
     "component": "ios",
     "items": [
       {
-        "stage": "fixed",
-        "en": "Open the paper stream from outside the PDF loader."
+        "stage": "improved",
+        "en": "Open a paper's PDF from the paper card."
       }
     ]
   },
@@ -163,7 +163,7 @@
     "items": [
       {
         "stage": "new",
-        "en": "Open the first PDF page before the rest of the file arrives."
+        "en": "The first page of a paper shows up before the rest of the PDF has downloaded."
       }
     ]
   },
@@ -176,23 +176,19 @@
     "items": [
       {
         "stage": "new",
-        "en": "Contribute to AI;DR in the share sheet, with the page title."
+        "en": "Share a page to AI;DR from another app, and the suggestion keeps the page title."
       },
       {
         "stage": "new",
-        "en": "Show the lab announcement, one X post, and its picture."
+        "en": "A model page shows the lab announcement, one post from X, and its picture."
       },
       {
         "stage": "new",
-        "en": "Show the abstract and open the PDF from the waiting card."
+        "en": "While a paper is still loading, you can read the abstract and open the PDF."
       },
       {
         "stage": "fixed",
-        "en": "Read the shared title with its public type."
-      },
-      {
-        "stage": "fixed",
-        "en": "One Pareto point per model, and no axis label over the footnote."
+        "en": "The Pareto chart has one point per model, and the axis label sits clear of the footnote."
       }
     ]
   },
@@ -205,31 +201,15 @@
     "items": [
       {
         "stage": "new",
-        "en": "Suggest a link from the share sheet."
+        "en": "Share a link to AI;DR from another app."
       },
       {
-        "stage": "fixed",
-        "en": "Accept a story whose two headlines match."
+        "stage": "improved",
+        "en": "Setup in Vietnamese is shorter, the Remind button is easy to read, and an X photo is credited to the post."
       },
       {
-        "stage": "fixed",
-        "en": "Plainer Vietnamese in setup, a readable Remind button, X photo credit."
-      },
-      {
-        "stage": "fixed",
-        "en": "Reach the rows the failing UI journeys tap."
-      },
-      {
-        "stage": "fixed",
-        "en": "Read share-sheet text without two awaits."
-      },
-      {
-        "stage": "fixed",
-        "en": "Reopen onboarding for interests, and slide to the next story."
-      },
-      {
-        "stage": "fixed",
-        "en": "Wait longer for a TestFlight build to appear."
+        "stage": "improved",
+        "en": "Settings can open the interest setup again, and a story slides up to the next one."
       }
     ]
   },
