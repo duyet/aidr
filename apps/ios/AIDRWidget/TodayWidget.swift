@@ -28,8 +28,9 @@ enum TodayWidgetFeed: String, AppEnum {
 }
 
 struct TodayWidgetIntent: WidgetConfigurationIntent {
-  static var title: LocalizedStringResource = "AI;DR"
-  static var description = IntentDescription("AI;DR")
+  // `let` satisfies the protocol and stays concurrency-safe. A stored `var` is shared mutable state.
+  static let title: LocalizedStringResource = "AI;DR"
+  static let description = IntentDescription("AI;DR")
 
   @Parameter(title: "AI;DR", default: .news)
   var feed: TodayWidgetFeed

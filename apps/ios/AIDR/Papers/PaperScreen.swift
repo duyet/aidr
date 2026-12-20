@@ -68,9 +68,7 @@ struct PaperScreen: View {
               },
               openReader: { reader = PaperPDFTarget(pdfURL: $0, title: paper.title(lang)) },
               openWeb: { web = StoryLink(url: $0) })
-            if let explainer = paper.explainer(textLang) {
-              PaperExplainerView(explainer: explainer, lang: textLang)
-            } else {
+            if paper.explainer(textLang) == nil {
               PaperNotReady(
                 lang: lang, pdfURL: paper.pdfURL, paperURL: paper.paperURL,
                 didRead: {
@@ -80,19 +78,7 @@ struct PaperScreen: View {
                 openReader: { reader = PaperPDFTarget(pdfURL: $0, title: paper.title(lang)) },
                 openWeb: { web = StoryLink(url: $0) })
             }
-            Text(t(
-              "Đây là bản preprint. Bài chưa qua bình duyệt. Toàn văn và hình ảnh thuộc về các tác giả. AI;DR vẽ sơ đồ từ bản tóm tắt mà AI;DR đã viết.",
-              "This is a preprint. It has not been peer reviewed. The full text and the figures belong to the authors. AI;DR drew this diagram from the summary it wrote."))
-              .font(.inter(12.5, relativeTo: .caption))
-              .foregroundStyle(Palette.mutedForeground)
-              .textSelection(.enabled)
-              .padding(.top, Spacing.lg)
-              .accessibilityIdentifier("paper-credit")
-            PaperRelated(news: paper.relatedNews, models: paper.models, lang: lang) { web = StoryLink(url: $0) }
             PaperArchive(papers: page.earlier(than: paper.date), lang: lang)
-            if let catalog = page.catalog {
-              PaperCatalogList(catalog: catalog, lang: lang)
-            }
           }
           .padding(.horizontal, Spacing.lg)
           .padding(.top, Spacing.sm)
@@ -267,23 +253,6 @@ private struct PaperLanguageSwitch: View {
     .buttonStyle(.plain)
     .accessibilityAddTraits(on ? .isSelected : [])
     .accessibilityIdentifier("paper-lang-\(column.rawValue)")
-  }
-}
-
-private struct PaperExplainerView: View {
-  let explainer: PaperExplainer
-  let lang: Lang
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      Text(lang.pick("Sơ đồ", "Diagram"))
-        .font(.headline(20, .semibold, relativeTo: .title3))
-        .foregroundStyle(Palette.foreground)
-        .accessibilityAddTraits(.isHeader)
-        .padding(.top, Spacing.xl)
-        .padding(.bottom, Spacing.md)
-      PaperDiagram(explainer: explainer, lang: lang)
-    }
   }
 }
 

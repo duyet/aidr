@@ -46,7 +46,7 @@ final class PapersJourneyTests: XCTestCase {
   }
 
   @MainActor
-  func testTheCardOpensThePaperWithItsDiagramAndEarlierPicks() {
+  func testTheCardOpensThePaperAndEarlierPicks() {
     let app = launch()
     guard waitFor(app, "paper-card", "Today shows no paper card on a day with a pick", timeout: 45) else { return }
     XCTAssertTrue(Driver.waitForDigest(app), "the brief still shows under the card")
@@ -59,13 +59,6 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertTrue(element(app, "paper-tldr").exists, "the one-line take")
     XCTAssertTrue(element(app, "paper-open").exists && element(app, "paper-story").exists, "links to the paper and the story")
     attachShot(app, "papers-paper-top-en")
-
-    for node in ["paper-node-problem", "paper-node-idea", "paper-node-steps", "paper-node-result", "paper-node-limits"] {
-      XCTAssertTrue(Driver.reveal(app, element(app, node)), "the diagram draws \(node)")
-    }
-    XCTAssertTrue(element(app, "paper-node-steps").label.contains("Step 3"), "the steps are numbered in order")
-    attachShot(app, "papers-paper-diagram-en")
-    XCTAssertTrue(Driver.reveal(app, element(app, "paper-credit")), "the preprint label and the authors' credit")
 
     let earlier = element(app, "paper-archive-1")
     Driver.tap(app, earlier)
