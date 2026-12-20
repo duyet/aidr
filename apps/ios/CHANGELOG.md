@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.63](https://github.com/duyet/aidr/compare/ios-v0.1.62...ios-v0.1.63) (2026-12-20)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** make the next-story intent concurrency-safe ([52aeed8](https://github.com/duyet/aidr/commit/52aeed8bc594163fee182ffd3928150f1bf3dfda))
+* **ios:** paint the widget photo and page the next story ([a90fc64](https://github.com/duyet/aidr/commit/a90fc64b809ca073b1e0e103a0da2d93982e777f))
+* **ios:** return the widget picture after the file miss ([a2018b2](https://github.com/duyet/aidr/commit/a2018b24840159c323cc57148fb287b37ebb744d))
+
 ## [0.1.62](https://github.com/duyet/aidr/compare/ios-v0.1.61...ios-v0.1.62) (2026-12-20)
 
 
