@@ -38,6 +38,9 @@ enum TodayWidgetFeed: String, AppEnum {
 enum WidgetStyle: String, AppEnum {
   case photo, list, grid, stack
 
+  /// The plate needs a full picture. A list only needs a thumb, and a 480px file looks soft when it is scaled up.
+  var pixels: Int { self == .list || self == .grid ? 360 : 1280 }
+
   static var typeDisplayRepresentation: TypeDisplayRepresentation {
     TypeDisplayRepresentation(name: "Layout")
   }
@@ -146,7 +149,7 @@ struct TodayProvider: AppIntentTimelineProvider {
     let timeline = configuration.feed.timeline
     let all = WidgetSnapshotFile.load()?.headlines(timeline) ?? []
     let headlines = WidgetWindow.slice(all, index: WidgetPageFile.index(timeline), count: configuration.stories.count)
-    let images = configuration.pictures ? await WidgetPictures.load(headlines) : [:]
+    let images = configuration.pictures ? await WidgetPictures.load(headlines, maxPixel: configuration.layout.pixels) : [:]
     return TodayEntry(
       date: .now, timeline: timeline, headlines: headlines, images: images,
       style: configuration.layout, pictures: configuration.pictures, canAdvance: all.count > 1)
@@ -155,12 +158,12 @@ struct TodayProvider: AppIntentTimelineProvider {
 
 /// Loads the pictures named in the snapshot. The edition itself stays in the app-group file.
 enum WidgetPictures {
-  static func load(_ headlines: [WidgetHeadline]) async -> [String: UIImage] {
+  static func load(_ headlines: [WidgetHeadline], maxPixel: Int) async -> [String: UIImage] {
     var images: [String: UIImage] = [:]
     await withTaskGroup(of: (String, UIImage)?.self) { group in
       for item in headlines {
         guard let raw = item.image, let url = URL(string: raw) else { continue }
-        group.addTask { await Self.one(item.id, url) }
+        group.addTask { await Self.one(item.id, url, maxPixel: maxPixel) }
       }
       for await found in group {
         if let found { images[found.0] = found.1 }
@@ -169,14 +172,16 @@ enum WidgetPictures {
     return images
   }
 
-  /// The file the app already saved, then a short download. Eight seconds, then the widget draws without that picture.
-  private static func one(_ id: String, _ url: URL) async -> (String, UIImage)? {
-    if let data = WidgetPictureFile.read(id), let saved = ImagePipeline.decode(data, maxPixel: 480) {
+  /// The file the app already saved, then a short download. A 480px file is too soft for the plate, so it is replaced.
+  private static func one(_ id: String, _ url: URL, maxPixel: Int) async -> (String, UIImage)? {
+    if let data = WidgetPictureFile.read(id), let saved = ImagePipeline.decode(data, maxPixel: maxPixel),
+      max(saved.image.size.width, saved.image.size.height) >= CGFloat(min(maxPixel, 900))
+    {
       return (id, saved.image)
     }
     return await withTaskGroup(of: UIImage?.self) { group in
       group.addTask {
-        guard let loaded = await ImagePipeline.shared.load(url, maxPixel: 640) else { return nil }
+        guard let loaded = await ImagePipeline.shared.load(url, maxPixel: maxPixel) else { return nil }
         return loaded.image
       }
       group.addTask {
@@ -186,6 +191,9 @@ enum WidgetPictures {
       let image = await group.next() ?? nil
       group.cancelAll()
       guard let image else { return nil }
+      if let jpeg = image.jpegData(compressionQuality: 0.86) {
+        WidgetPictureFile.write(id, jpeg: jpeg)
+      }
       return (id, image)
     }
   }
@@ -215,15 +223,24 @@ struct TodayWidgetView: View {
   let entry: TodayEntry
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.sm) {
-      header
-      content
+    GeometryReader { proxy in
+      VStack(alignment: .leading, spacing: Spacing.sm) {
+        header
+        content
+      }
+      .padding(Spacing.md)
+      .padding(.trailing, textGutter(proxy.size.width))
+      .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
     }
-    .padding(Spacing.md)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .containerBackground(for: .widget) { backdrop }
     .widgetURL(WidgetLink.url(entry.timeline))
     .accessibilityElement(children: .contain)
+  }
+
+  /// Leaves the right side for the sharp picture. Small has no room for a second plate.
+  private func textGutter(_ width: CGFloat) -> CGFloat {
+    guard onPhoto, family != .systemSmall else { return 0 }
+    return width * 0.40
   }
 
   @ViewBuilder private var content: some View {
@@ -250,12 +267,14 @@ struct TodayWidgetView: View {
           .font(.headline(titleSize, .semibold, relativeTo: .headline))
           .foregroundStyle(ink)
           .lineLimit(titleLines)
-          .minimumScaleFactor(0.85)
+          .minimumScaleFactor(0.9)
+          .shadow(color: onPhoto ? .black.opacity(0.45) : .clear, radius: 3, y: 1)
         if showsPreview, let preview = latest.preview, entry.style == .photo {
           Text(preview)
             .font(.inter(previewSize, .regular, relativeTo: .caption))
             .foregroundStyle(mute)
             .lineLimit(previewLines)
+            .shadow(color: onPhoto ? .black.opacity(0.4) : .clear, radius: 2, y: 1)
         }
       }
       if entry.style == .stack, let next = entry.headlines.dropFirst().first {
@@ -309,22 +328,79 @@ struct TodayWidgetView: View {
   /// White type on the photograph. List and grid keep the app's own colors.
   private var onPhoto: Bool { hero != nil && (entry.style == .photo || entry.style == .stack) }
   private var ink: Color { onPhoto ? .white : Palette.foreground }
-  private var mute: Color { onPhoto ? .white.opacity(0.86) : Palette.mutedForeground }
+  private var mute: Color { onPhoto ? .white.opacity(0.92) : Palette.mutedForeground }
 
-  /// An unbounded frame here collapses, so the photo never paints and the panel stays the system black.
-  /// The stack takes the size WidgetKit proposes, and the picture fills that.
+  /// The type sits on a blur. The sharp picture keeps its own aspect on the right, instead of a soft center crop.
   @ViewBuilder private var backdrop: some View {
     ZStack {
       Palette.background
       if let hero, onPhoto {
+        photoPlate(hero)
+      }
+    }
+  }
+
+  private func photoPlate(_ hero: UIImage) -> some View {
+    GeometryReader { proxy in
+      let size = proxy.size
+      ZStack(alignment: .trailing) {
         Image(uiImage: hero)
           .resizable()
           .scaledToFill()
-        LinearGradient(
-          colors: [.black.opacity(0.2), .black.opacity(0.05), .black.opacity(0.78)],
-          startPoint: .top, endPoint: .bottom)
+          .frame(width: size.width, height: size.height)
+          .blur(radius: family == .systemSmall ? 16 : 26)
+          .clipped()
+        if family == .systemSmall {
+          Image(uiImage: hero)
+            .resizable()
+            .scaledToFill()
+            .frame(width: size.width, height: size.height, alignment: .trailing)
+            .mask(sharpMask)
+            .clipped()
+        } else {
+          Image(uiImage: hero)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size.width * 0.42, height: size.height - 20)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .shadow(color: .black.opacity(0.28), radius: 14, y: 5)
+            .padding(.trailing, 10)
+        }
+        LinearGradient(stops: scrim, startPoint: .leading, endPoint: .trailing)
+          .frame(width: size.width, height: size.height)
+        if family == .systemSmall {
+          LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom)
+            .frame(width: size.width, height: size.height)
+        }
       }
+      .frame(width: size.width, height: size.height)
+      .clipped()
     }
+  }
+
+  private var sharpMask: LinearGradient {
+    LinearGradient(
+      stops: [
+        .init(color: .clear, location: 0.08),
+        .init(color: .black.opacity(0.35), location: 0.42),
+        .init(color: .black, location: 0.72),
+      ],
+      startPoint: .leading, endPoint: .trailing)
+  }
+
+  private var scrim: [Gradient.Stop] {
+    if family == .systemSmall {
+      return [
+        .init(color: .black.opacity(0.78), location: 0),
+        .init(color: .black.opacity(0.55), location: 0.42),
+        .init(color: .black.opacity(0.12), location: 0.78),
+      ]
+    }
+    return [
+      .init(color: .black.opacity(0.62), location: 0),
+      .init(color: .black.opacity(0.38), location: 0.32),
+      .init(color: .clear, location: 0.58),
+    ]
   }
 
   private var nextButton: some View {
@@ -426,7 +502,13 @@ struct TodayWidgetView: View {
 
   private var showsPreview: Bool { family != .systemSmall }
 
-  private var titleSize: CGFloat { family == .systemSmall ? 15 : 17 }
+  private var titleSize: CGFloat {
+    switch family {
+    case .systemSmall: 16
+    case .systemMedium: 18
+    default: 20
+    }
+  }
 
   private var titleLines: Int { family == .systemSmall ? 3 : 2 }
 
@@ -434,9 +516,9 @@ struct TodayWidgetView: View {
 
   private var previewLines: Int {
     switch family {
-    case .systemSmall: 3
-    case .systemMedium: 3
-    default: 4
+    case .systemSmall: 2
+    case .systemMedium: 2
+    default: 3
     }
   }
 
