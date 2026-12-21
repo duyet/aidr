@@ -6,6 +6,7 @@ import {
   decideReaderReports,
   listReaderReports,
   MAX_NOTES_PER_READER_PER_DAY,
+  MAX_REPORT_BODY_BYTES,
   MAX_REPORTS_PER_READER_PER_DAY,
   parseReaderReport,
   pruneReaderReports,
@@ -250,6 +251,22 @@ describe("decideReaderReport", () => {
     });
     expect(await decideReaderReport(input(db, { headers: cross }))).toBe(403);
     expect(rows()).toHaveLength(0);
+  });
+
+  it("keeps the client gate ahead of the size cap", async () => {
+    const { db } = database();
+    const body = "x".repeat(MAX_REPORT_BODY_BYTES + 1);
+    const cross = new Headers({
+      "Sec-Fetch-Site": "cross-site",
+      Origin: "https://evil.example",
+    });
+    expect(await decideReaderReport(input(db, { headers: cross, body }))).toBe(
+      403
+    );
+    expect(
+      await decideReaderReport(input(db, { headers: new Headers(), body }))
+    ).toBe(204);
+    expect(await decideReaderReport(input(db, { body }))).toBe(413);
   });
 
   it("refuses a same-origin header from another Origin", async () => {

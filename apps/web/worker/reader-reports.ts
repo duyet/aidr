@@ -250,6 +250,19 @@ function reportClient(headers: Headers): ReportClient | null {
   return null;
 }
 
+export type ReportGate =
+  { status: 403 | 204 } | { client: ReportClient; ip: string };
+
+export function reportGate(headers: Headers, ip: string | null): ReportGate {
+  const client = reportClient(headers);
+  const site = headers.get("Sec-Fetch-Site");
+  if (!client && site && site !== "same-origin" && site !== "none") {
+    return { status: 403 };
+  }
+  if (!client || !ip) return { status: 204 };
+  return { client, ip };
+}
+
 export async function decideReaderReport(input: {
   headers: Headers;
   ip: string | null;
@@ -257,10 +270,9 @@ export async function decideReaderReport(input: {
   db: D1Database;
   now: number;
 }): Promise<ReaderReportStatus> {
-  const client = reportClient(input.headers);
-  const site = input.headers.get("Sec-Fetch-Site");
-  if (!client && site && site !== "same-origin" && site !== "none") return 403;
-  if (!client || !input.ip) return 204;
+  const gate = reportGate(input.headers, input.ip);
+  if ("status" in gate) return gate.status;
+  const { client, ip } = gate;
   if (new TextEncoder().encode(input.body).byteLength > MAX_REPORT_BODY_BYTES) {
     return 413;
   }
@@ -273,7 +285,7 @@ export async function decideReaderReport(input: {
       .first();
     if (!item) return 404;
   }
-  const reporter = await hashIp(input.ip);
+  const reporter = await hashIp(ip);
   const since = input.now - DAY_MS;
   const appVersion = classifyClient(input.headers).appVersion || null;
   const result = await input.db

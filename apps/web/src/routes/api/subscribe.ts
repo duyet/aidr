@@ -72,7 +72,15 @@ export const Route = createFileRoute("/api/subscribe")({
         }
         const token = new URL(request.url).searchParams.get("token");
         let body: Record<string, unknown> = {};
-        const raw = await readTextCapped(request, MAX_BODY_BYTES);
+        let raw: string | null;
+        try {
+          raw = await readTextCapped(request, MAX_BODY_BYTES);
+        } catch {
+          return withCors(
+            request,
+            Response.json({ error: "invalid JSON body" }, { status: 400 })
+          );
+        }
         if (raw === null) {
           return withCors(
             request,
