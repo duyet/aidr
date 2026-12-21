@@ -1,3 +1,4 @@
+import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 import {
   type D1Runner,
@@ -95,6 +96,25 @@ describe("persistWorkflowRun", () => {
   });
 });
 
+function sqliteRunner(db: DatabaseSync): D1Runner {
+  return {
+    prepare(sql: string) {
+      let args: never[] = [];
+      const stmt = {
+        bind(...values: unknown[]) {
+          args = values as never[];
+          return stmt;
+        },
+        async run() {
+          db.prepare(sql).run(...args);
+          return { success: true };
+        },
+      };
+      return stmt;
+    },
+  } as unknown as D1Runner;
+}
+
 describe("pruneWorkflowRuns", () => {
   it("deletes rows older than the retention window by normalized time", async () => {
     const run = vi.fn().mockResolvedValue({ success: true });
@@ -109,6 +129,27 @@ describe("pruneWorkflowRuns", () => {
       Math.floor((now - WORKFLOW_RUN_RETENTION_DAYS * 86_400_000) / 1000)
     );
     expect(run).toHaveBeenCalledOnce();
+  });
+
+  it("deletes rows outside the window from a real table, ms rows included", async () => {
+    const raw = new DatabaseSync(":memory:");
+    raw.exec(
+      "CREATE TABLE workflow_runs (id TEXT PRIMARY KEY, started_at INTEGER)"
+    );
+    const now = Date.UTC(2026, 11, 21);
+    const day = 86_400_000;
+    const cutoff = Math.floor((now - WORKFLOW_RUN_RETENTION_DAYS * day) / 1000);
+    const insert = raw.prepare("INSERT INTO workflow_runs VALUES (?, ?)");
+    insert.run("old-seconds", Math.floor((now - 120 * day) / 1000));
+    insert.run("old-millis", now - 120 * day);
+    insert.run("at-cutoff", cutoff);
+    insert.run("new-millis", now - day);
+
+    await pruneWorkflowRuns(sqliteRunner(raw), now);
+
+    expect(
+      raw.prepare("SELECT id FROM workflow_runs ORDER BY id").all()
+    ).toEqual([{ id: "at-cutoff" }, { id: "new-millis" }]);
   });
 
   it("never fails the ingest run when the delete fails", async () => {
