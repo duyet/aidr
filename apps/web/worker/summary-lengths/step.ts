@@ -47,7 +47,9 @@ const STORY_LOAD_LIMIT = 300;
 const SOURCE_PROMPT_MAX = 1200;
 const BUDGET_MS = 120_000;
 const CALL_MIN_MS = 20_000;
-const MAX_TOKENS = 1500;
+// 4096, not 1500: SubQ Savant on ANYROUTER_TRANSLATE_MODEL reasons before the
+// JSON and used 1937 tokens on a 4-item summary probe (2026-12-21).
+const MAX_TOKENS = 4096;
 
 type Lang = "en" | "vi";
 type Versions = Partial<Record<GeneratedLength, string>>;

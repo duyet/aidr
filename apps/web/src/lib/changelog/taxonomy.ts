@@ -109,7 +109,7 @@ export function topicsOf(english: string): string[] {
 }
 
 const MODEL_ID =
-  /\b(?:google|openai|deepseek|z-ai|typesafe|anthropic|poolside|nvidia|minimax|moonshotai|meta|qwen|mistralai|x-ai)\/[a-z0-9][a-z0-9.-]*[a-z0-9]/g;
+  /\b(?:google|openai|deepseek|z-ai|typesafe|anthropic|poolside|nvidia|minimax|moonshotai|meta|qwen|mistralai|x-ai|subquadratic)\/[a-z0-9][a-z0-9.-]*[a-z0-9]/g;
 
 export function modelsOf(english: string): string[] {
   return [...new Set(english.match(MODEL_ID) ?? [])].sort();

@@ -164,7 +164,7 @@ describe("live AnyRouter model chains", () => {
     expect(idsOf("ANYROUTER_TRANSLATE_MODEL")).toEqual([
       "google/gemma-latest",
       "deepseek/deepseek-v4-flash",
-      "openai/gpt-5.6-luna",
+      "subquadratic/subq-savant-1.4",
     ]);
     expect(idsOf("ANYROUTER_ENGLISH_TRANSLATE_MODEL")).toEqual([
       "google/gemma-latest",
@@ -174,7 +174,7 @@ describe("live AnyRouter model chains", () => {
 
   it("keeps TL;DR off a single provider, so one rate limit cannot empty it", () => {
     const ids = idsOf("ANYROUTER_TLDR_MODEL");
-    expect(ids[0]).toBe("openai/gpt-6-luna");
+    expect(ids[0]).toBe("subquadratic/subq-savant-1.4");
     expect(ids.length).toBeGreaterThanOrEqual(3);
     expect(ids.some((id) => !id.startsWith("openai/"))).toBe(true);
   });
