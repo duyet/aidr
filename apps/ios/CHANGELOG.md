@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.64](https://github.com/duyet/aidr/compare/ios-v0.1.63...ios-v0.1.64) (2026-12-21)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** put widget type on a blur and keep the picture sharp ([f2c1e1a](https://github.com/duyet/aidr/commit/f2c1e1a61d42f7418a8512a548dd9bd73b86a29a))
+
 ## [0.1.63](https://github.com/duyet/aidr/compare/ios-v0.1.62...ios-v0.1.63) (2026-12-20)
 
 
