@@ -511,7 +511,9 @@ export async function translateItems(
 }
 
 export const EN_SUMMARY_TIMEOUT_MS = 70_000;
-const EN_SUMMARY_MAX_TOKENS = 2048;
+// 4096, not 2048: reasoning models on the chain (SubQ Savant) can spend
+// 2048 tokens thinking before the JSON (2026-12-21).
+const EN_SUMMARY_MAX_TOKENS = 4096;
 
 export async function summarizeEnglishBatch(
   env: Env,
