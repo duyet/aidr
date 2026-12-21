@@ -1,5 +1,18 @@
 [
   {
+    "id": "ios-0.1.64",
+    "date": "2026-12-21",
+    "product": "ios",
+    "version": "0.1.64",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Put widget type on a blur and keep the picture sharp."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.63",
     "date": "2026-12-20",
     "product": "ios",
