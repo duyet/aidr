@@ -1252,3 +1252,17 @@ manual `DELETE` or `UPDATE`):
 These notes are untested against production. Confirming a Time Travel
 timestamp and running any destructive statement needs an operator with D1
 access; nothing here runs from CI.
+
+## 0118_semantic.sql
+
+- Change: adds five tables for embeddings: `semantic_usage` (daily caps),
+  `story_vectors` (what Vectorize holds), `semantic_pairs` (shadow data),
+  `story_similar` (related stories by meaning) and `semantic_searches` (result
+  ids of recent searches, keyed by a hash).
+- Risk: additive. An old Worker ignores the tables. The new one writes them
+  only while a `SEMANTIC_*` var is on. All ship `"off"`.
+- Rollback: set the `SEMANTIC_*` vars to `"off"` or roll the Worker back, then
+  `DROP TABLE IF EXISTS semantic_searches; DROP TABLE IF EXISTS story_similar;
+  DROP TABLE IF EXISTS semantic_pairs; DROP TABLE IF EXISTS story_vectors;
+  DROP TABLE IF EXISTS semantic_usage;`. Nothing else reads them. Delete the
+  Vectorize index too, or a later run could not tell which vectors it holds.

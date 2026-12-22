@@ -48,6 +48,7 @@ import {
   reviewSuggestions,
 } from "./ingest/reviews.js";
 import { scoreNewRows, tallyScored } from "./ingest/score.js";
+import { indexStoryVectors } from "./ingest/semantic-index.js";
 import {
   carrySourceStreaks,
   resolveSkipReasons,
@@ -349,6 +350,10 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
 
       if (!skipUnselectedStep(ctx, "freshness")) {
         await freshnessCheck(ctx);
+      }
+
+      if (!skipUnselectedStep(ctx, "semantic-index")) {
+        await indexStoryVectors(ctx);
       }
 
       if (!skipUnselectedStep(ctx, "tldr")) {

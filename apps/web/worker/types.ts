@@ -18,6 +18,24 @@ export interface Env {
   /** Per-IP cap on `GET/PUT /api/me/prefs` (`[[ratelimits]]`). Optional so
    *  node tests can omit it. */
   PREFS_LIMITER?: RateLimit;
+  /** Per-IP cap on searches that need an embedding (worker/semantic/). */
+  SEARCH_LIMITER?: RateLimit;
+  /** Workers AI, used for embeddings only (worker/semantic/embed.ts). */
+  AI?: Ai;
+  /** Vectorize index `aidr-stories`. Unbound until the operator creates it. */
+  STORY_VECTORS?: Vectorize;
+  SEMANTIC_INDEX?: string;
+  SEMANTIC_DEDUPE?: string;
+  SEMANTIC_RELATED?: string;
+  SEMANTIC_SEARCH?: string;
+  SEMANTIC_DAILY_TEXTS?: string;
+  SEMANTIC_DAILY_QUERIES?: string;
+  SEMANTIC_DAILY_SEARCHES?: string;
+  SEMANTIC_RETENTION_DAYS?: string;
+  SEMANTIC_DUPLICATE_MIN?: string;
+  SEMANTIC_DIFFERENT_MAX?: string;
+  SEMANTIC_RELATED_MIN?: string;
+  SEMANTIC_SEARCH_MIN?: string;
   /** APNs fan-out queue (`worker/push/`). Unbound until the operator creates
    *  `aidr-push` and uncomments it in wrangler.toml. */
   PUSH_QUEUE?: Queue<PushMessage>;

@@ -336,6 +336,11 @@ const OFFICIAL_REWRITE_WINDOW_SEC = 36 * 60 * 60;
 const LATER_DEVELOPMENT_RE =
   /\b(?:stocks?|shares|investors?|markets?|rollouts?|rolls? out|expands?|expansion|capacity|reviews?|reviewed|hands-on|tested|benchmarks?|analysis|lawsuits?|sues?|sued|bans?|banned|outages?|breach(?:es)?|hack(?:ed|s)?|leak(?:s|ed)?|backlash|criticism|criticized|delays?|delayed|paus(?:es|ed)|halts?|halted|cancels?|cancell?ed|recap|roundup|live blog)\b/i;
 
+/** The headline reports what came after an event, not the event. */
+export function isLaterDevelopment(title: string): boolean {
+  return LATER_DEVELOPMENT_RE.test(title);
+}
+
 const LAUNCH_VERB_RE =
   /\b(?:launch(?:es|ed)|releas(?:es|ed)|unveil(?:s|ed)|introduc(?:es|ed)|debut(?:s|ed)|announc(?:es|ed)|open[- ]sourc(?:es|ed)|ships|shipped|rolls? out|unveiling|launching)\b/i;
 

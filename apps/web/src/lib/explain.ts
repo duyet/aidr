@@ -66,6 +66,7 @@ export const RELATED_REASONS = [
   "follow_up",
   "same_field",
   "same_company",
+  "similar",
 ] as const;
 export type RelatedReason = (typeof RELATED_REASONS)[number];
 
