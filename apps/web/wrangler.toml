@@ -64,6 +64,31 @@ new_sqlite_classes = ["NewsIngestScheduler"]
 [images]
 binding = "IMAGES"
 
+# Searches that need a new embedding (worker/semantic/search.ts): 10 a minute
+# per IP. Past it a search returns the word matches only.
+[[ratelimits]]
+name = "SEARCH_LIMITER"
+namespace_id = "8225"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
+# Workers AI, for embeddings only (worker/semantic/, ALGORITHM.md "Semantic
+# matching"). Needs no resource. Nothing calls it while the SEMANTIC_* vars
+# below are "off". No local simulator: vite.config.ts turns remote bindings off.
+[ai]
+binding = "AI"
+
+# Story vectors. Commented out because a deploy fails while the index does not
+# exist. To turn it on, run these from apps/web, in this order (the metadata
+# index only covers vectors added after it), then uncomment the block:
+#   pnpm exec wrangler vectorize create aidr-stories --dimensions=768 --metric=cosine
+#   pnpm exec wrangler vectorize create-metadata-index aidr-stories --property-name=published_at --type=number
+# [[vectorize]]
+# binding = "STORY_VECTORS"
+# index_name = "aidr-stories"
+
 # Rendered OG PNGs shared across every region (src/lib/og-cache.ts).
 [[r2_buckets]]
 binding = "OG_CACHE"
@@ -128,31 +153,6 @@ namespace_id = "8224"
   [ratelimits.simple]
   limit = 30
   period = 60
-
-# Searches that need a new embedding (worker/semantic/search.ts): 10 a minute
-# per IP. Past it a search returns the word matches only.
-[[ratelimits]]
-name = "SEARCH_LIMITER"
-namespace_id = "8225"
-
-  [ratelimits.simple]
-  limit = 10
-  period = 60
-
-# Workers AI, for embeddings only (worker/semantic/, ALGORITHM.md "Semantic
-# matching"). Needs no resource. Nothing calls it while the SEMANTIC_* vars
-# below are "off". No local simulator: vite.config.ts turns remote bindings off.
-[ai]
-binding = "AI"
-
-# Story vectors. Commented out because a deploy fails while the index does not
-# exist. To turn it on, run these from apps/web, in this order (the metadata
-# index only covers vectors added after it), then uncomment the block:
-#   pnpm exec wrangler vectorize create aidr-stories --dimensions=768 --metric=cosine
-#   pnpm exec wrangler vectorize create-metadata-index aidr-stories --property-name=published_at --type=number
-# [[vectorize]]
-# binding = "STORY_VECTORS"
-# index_name = "aidr-stories"
 
 # iPhone push fan-out (worker/push/). Commented out so a deploy never depends on
 # the queue or on the deploy token's Queues permission. To turn push on: run

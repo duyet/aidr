@@ -6,18 +6,6 @@ export interface Env {
   OG_CACHE?: R2Bucket;
   CF_VERSION_METADATA?: { id: string; tag: string; timestamp: string };
   IMAGES?: ImagesBinding;
-  NEWS_INGEST: Workflow;
-  /** Singleton DO that arms a 30-minute alarm and coalesces ingest triggers.
-   *  Optional so node tests can omit it; production wrangler always binds it. */
-  NEWS_INGEST_SCHEDULER?: DurableObjectNamespace;
-  INGEST_SCHEDULER_PAUSED?: string;
-  READ_LIMITER?: RateLimit;
-  EVENTS_LIMITER?: RateLimit;
-  PUSH_LIMITER?: RateLimit;
-  VOTE_LIMITER?: RateLimit;
-  /** Per-IP cap on `GET/PUT /api/me/prefs` (`[[ratelimits]]`). Optional so
-   *  node tests can omit it. */
-  PREFS_LIMITER?: RateLimit;
   /** Per-IP cap on searches that need an embedding (worker/semantic/). */
   SEARCH_LIMITER?: RateLimit;
   /** Workers AI, used for embeddings only (worker/semantic/embed.ts). */
@@ -36,6 +24,18 @@ export interface Env {
   SEMANTIC_DIFFERENT_MAX?: string;
   SEMANTIC_RELATED_MIN?: string;
   SEMANTIC_SEARCH_MIN?: string;
+  NEWS_INGEST: Workflow;
+  /** Singleton DO that arms a 30-minute alarm and coalesces ingest triggers.
+   *  Optional so node tests can omit it; production wrangler always binds it. */
+  NEWS_INGEST_SCHEDULER?: DurableObjectNamespace;
+  INGEST_SCHEDULER_PAUSED?: string;
+  READ_LIMITER?: RateLimit;
+  EVENTS_LIMITER?: RateLimit;
+  PUSH_LIMITER?: RateLimit;
+  VOTE_LIMITER?: RateLimit;
+  /** Per-IP cap on `GET/PUT /api/me/prefs` (`[[ratelimits]]`). Optional so
+   *  node tests can omit it. */
+  PREFS_LIMITER?: RateLimit;
   /** APNs fan-out queue (`worker/push/`). Unbound until the operator creates
    *  `aidr-push` and uncomments it in wrangler.toml. */
   PUSH_QUEUE?: Queue<PushMessage>;
