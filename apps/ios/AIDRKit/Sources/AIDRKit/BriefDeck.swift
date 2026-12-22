@@ -19,6 +19,7 @@ public struct BriefStory: Equatable, Sendable, Identifiable {
   public var publishedAt: Date?
   public var sources: [StorySourceRow] = []
   public var moreSources: [StorySourceRow] = []
+  public var voteNet: Int?
   public var forYou = false
 
   public var id: Int { position }
@@ -88,7 +89,7 @@ public struct BriefDeck: Equatable, Sendable {
         day: nil, row: row, position: row.rank, total: rows.count,
         imageURL: withImages ? row.thumbnail : nil, host: item.flatMap { TodayFormat.host($0.url) },
         publishedAt: item?.publishedDate, sources: item.map { StoryDetail.sources($0).main } ?? [],
-        moreSources: item.map { StoryDetail.sources($0).more } ?? [])
+        moreSources: item.map { StoryDetail.sources($0).more } ?? [], voteNet: item?.voteNet)
     }
     let cover = BriefCover(
       date: tldr.date, day: parts?.day ?? "", line: parts?.line ?? tldr.date,

@@ -7,6 +7,8 @@ struct StoryLikeButton: View {
   var voteNet: Int? = nil
   var onArtwork = false
   var size: CGFloat = 15
+  /// The brief draws the number as a badge on the circle, so the label stays the heart.
+  var showsNumber = true
   let identifier: String
 
   @State private var taps = 0
@@ -17,6 +19,7 @@ struct StoryLikeButton: View {
   var body: some View {
     let marks = ReadingMarks.shared
     let liked = marks.isLiked(id)
+    let count = StoryLikes.shownCount(voteNet: voteNet, liked: liked)
     Button {
       let now = marks.toggleLike(id)
       track(.like(now ? .up : .clear))
@@ -34,8 +37,9 @@ struct StoryLikeButton: View {
           .font(.system(size: size, weight: .semibold))
           .foregroundStyle(liked ? Self.red : ink)
           .scaleEffect(popped ? 1.28 : 1)
-        if let count = StoryLikes.shownCount(voteNet: voteNet) {
+        if showsNumber {
           Text("\(count)")
+            .font(.system(size: max(12, size - 2), weight: .semibold))
             .monospacedDigit()
             .foregroundStyle(ink)
         }
@@ -48,10 +52,16 @@ struct StoryLikeButton: View {
       liked ? SensoryFeedback.impact(weight: .light) : SensoryFeedback.selection
     }
     .accessibilityLabel(lang == .vi ? "Thích" : "Like")
-    .accessibilityValue(Text(liked ? (lang == .vi ? "Đã thích" : "Liked") : ""))
+    .accessibilityValue(Text(heartValue(liked: liked, count: count)))
     .accessibilityAddTraits(liked ? .isSelected : [])
     .accessibilityIdentifier(identifier)
   }
 
   private var ink: Color { onArtwork ? BriefInk.text : Palette.foreground }
+
+  private func heartValue(liked: Bool, count: Int) -> String {
+    let number = lang == .vi ? "\(count) lượt thích" : "\(count) hearts"
+    if liked { return lang == .vi ? "Đã thích, \(number)" : "Liked, \(number)" }
+    return number
+  }
 }
