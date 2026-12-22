@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.65](https://github.com/duyet/aidr/compare/ios-v0.1.64...ios-v0.1.65) (2026-12-22)
+
+
+### ✨ Features
+
+* **ios:** show the heart count on a story ([b3aa5b0](https://github.com/duyet/aidr/commit/b3aa5b055e77f1b1fdee2e7f23702236413112ac))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** readable "Only my topics" switch in the setup ([5a960bf](https://github.com/duyet/aidr/commit/5a960bfec152d28ceaa6151ec7be35c037dea449))
+* **ios:** steady Feed layout, readable switches, whole model names ([7ead459](https://github.com/duyet/aidr/commit/7ead459acd15c202b89f958dd01cee4e34db278e))
+* **ios:** steady Feed picture and buttons, readable switches, clearer day link ([6818e46](https://github.com/duyet/aidr/commit/6818e46c9307fadff92c805d2330d8bff982a61b))
+* **web,ios:** highlight a model name with its whole version ([80b34f6](https://github.com/duyet/aidr/commit/80b34f605f649f04448576fdb2738050ea5a75f5))
+
 ## [0.1.64](https://github.com/duyet/aidr/compare/ios-v0.1.63...ios-v0.1.64) (2026-12-21)
 
 
