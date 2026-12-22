@@ -617,7 +617,7 @@ private struct InterestsReplayExtras: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.md) {
       Toggle(t("Chỉ chủ đề của tôi", "Only my topics"), isOn: $store.prefs.onlyMyTopics)
-        .tint(Palette.signal)
+        .tint(Palette.accent)
         .accessibilityIdentifier("settings-only-my-topics")
       Text(t(
         "Các danh sách tin ở Hôm nay chỉ còn các chủ đề đã chọn. Bản tin vẫn giống với mọi người, và Feed không đổi.",
