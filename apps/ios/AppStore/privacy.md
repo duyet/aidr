@@ -15,6 +15,15 @@ Why the label now also lists Product Interaction and Device ID: the app sends ev
 
 If the operator later stops counting app requests in the worker, change the answer to "No, we do not collect data from this app" and delete the `NSPrivacyCollectedDataTypes` entry below. Change both in the same release.
 
+## Owner steps for "Ask about this story" (C17)
+
+The build that has it ships with the feature hidden: the entry shows only when aidr.today turns `AGENT_ENABLED` on. The data is declared from that build on, before the switch. In App Store Connect, by hand:
+
+1. App Privacy: add **User Content > Other User Content**, App Functionality, linked to the user, not used for tracking. **Other Data Types** stays as it is and now also covers the topics.
+2. App Information > Age Rating: answer the questions again. The app now has an AI chat that answers free-text questions.
+3. App Review Information: before the switch, add the line under "Story questions" in `review-notes.md` to the notes, so the feature is not hidden from Apple (2.3.1(a)).
+4. Turn `AGENT_ENABLED` on only after the label is saved and the policy at `https://aidr.today/privacy` has the "Ask about this story" paragraph.
+
 ## Conditions this answer rests on
 
 The app lane must keep these true. Each one is checkable.
@@ -37,6 +46,7 @@ The app lane must keep these true. Each one is checkable.
 | C14 | Params are enums only, never free text, URLs, titles or story ids. The Worker drops any event or param not in `IOS_EVENTS`, and `ios-events.test.ts` keeps the Swift list and the Worker list equal.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `apps/web/src/lib/analytics/ios-events.test.ts`, `worker/__tests__/ios-events.test.ts`                                                                                                  |
 | C15 | What the reader likes, hides or opens, and the weights the app builds from it to order stories, stay on the iPhone (`UserDefaults` key `aidr.taste`) and are not collected: no request and no analytics event carries a story, topic, tag or source. The App Privacy label does not change.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `rg -n "aidr.taste\|TasteStore" apps/ios/AIDR apps/ios/AIDRKit/Sources` shows reads and writes of `UserDefaults` only; `AnalyticsEvent.swift` holds no taste value                      |
 | C16 | Settings sync only while signed in. `PrefsClient` sends `GET/PUT https://aidr.today/api/me/prefs` with the Clerk session token; the Worker stores one row per Clerk user id (`user_prefs`, migration 0108), and the Clerk `user.deleted` webhook deletes it. The document holds ReaderPrefs (topics, timeline, language, look, text size, layout) and the notification time and kinds, each with the time it was chosen. Never in it: the notification main switch (it stands for the system permission), a push token or install id, the analytics id or switch, the open marker, onboarding state. The request does not go through `APIClient.send`, so it never carries `X-AIDR-Seen`, and it carries no analytics id. No analytics event is added.                                                                                                     | `SyncedPrefsTests`, `PrefsClientTests` (no `X-AIDR-Seen`), `PrefsSyncEngineTests`; `rg -n "api/me/prefs" apps/ios` lists only `PrefsClient.swift`                                       |
+| C17 | "Ask about this story" sends nothing until the reader is signed in, aidr.today says it is on, and the reader has agreed on the consent screen (`StoryAgentConsentView`), which names the data and each company that gets it (guideline 5.1.2(i)). Then `StoryAgentClient` sends the story id, the question, the language and the consent version to `https://aidr.today/api/me/agent` with the Clerk session token. The Worker keeps chats and topics 90 days and notes a year in one object per account, passes the question, story, recent messages, notes and topics to a model provider through AnyRouter, and a short query to Firecrawl when it searches the web, with no name, email or account id. It adds a write to the list in C5. No analytics event and no `X-AIDR-Seen` go with it. The reader sees and deletes it all in Settings > Privacy > Story questions; the Clerk `user.deleted` webhook deletes it too. | `StoryAgentTests`; `rg -n "api/me/agent" apps/ios` lists only `StoryAgentClient.swift` and its tests |
 
 If C5 changes (the app posts a suggestion or signs the reader in itself), also declare Contact Info > Email Address and User Content > Other User Content, purpose App Functionality. The "optional disclosure" exemption does not fit: it needs the reader's account name shown in the form and an affirmative send each time (source 14).
 
@@ -53,7 +63,7 @@ If C5 changes (the app posts a suggestion or signs the reader in itself), also d
 | Location (precise, coarse)                                                                    | not collected                                                                                                                                                                                                            |
 | Sensitive Info                                                                                | not collected                                                                                                                                                                                                            |
 | Contacts                                                                                      | not collected                                                                                                                                                                                                            |
-| User Content (emails or messages, photos or videos, audio, gameplay, customer support, other) | not collected (see C5)                                                                                                                                                                                                   |
+| User Content (emails or messages, photos or videos, audio, gameplay, customer support, other) | **Other User Content**: **App Functionality**, **linked**, **not used for tracking**. Only for a signed-in reader who agreed to ask about stories: the questions, answers and notes (C17). Nothing else (see C5) |
 | Browsing History                                                                              | not collected                                                                                                                                                                                                            |
 | Search History                                                                                | not collected. Search runs over the cached edition on the device.                                                                                                                                                        |
 | Identifiers (user ID, device ID)                                                              | **User ID**: App Functionality, linked, not tracking (optional sign-in, as above). **Device ID**: collected, **Analytics**, **not linked**, **not used for tracking** (the random analytics id, C11)                     |
@@ -62,7 +72,7 @@ If C5 changes (the app posts a suggestion or signs the reader in itself), also d
 | Usage Data: Advertising Data                                                                  | not collected                                                                                                                                                                                                            |
 | Usage Data: **Other Usage Data**                                                              | **collected**                                                                                                                                                                                                            |
 | Diagnostics (crash, performance, other)                                                       | not collected. Apple's own opt-in crash reports are Apple's collection, not ours.                                                                                                                                        |
-| Other Data                                                                                    | **Other Data Types**: **App Functionality**, **linked**, **not used for tracking**. Only for a signed-in reader: the app settings stored with the account so another device gets them (C16). Signed out nothing is sent. |
+| Other Data                                                                                    | **Other Data Types**: **App Functionality**, **linked**, **not used for tracking**. Only for a signed-in reader: the app settings stored with the account so another device gets them (C16), and the topics of the stories they asked about (C17). Signed out nothing is sent. |
 
 For Other Usage Data:
 
@@ -106,6 +116,7 @@ Story pictures, and the picture in the daily notification, load from the publish
 Notifications (the daily edition, a new edition, trending stories and the weekly edition) are local notifications made on your iPhone after it checks aidr.today. They use no push token. Turn each kind off in the app, or all of them in iOS Settings > Notifications.
 The Feed tab can play the day's AI;DR video in YouTube's embedded player (youtube-nocookie.com). YouTube receives your IP address and applies Google's privacy policy.
 Share as image builds the picture on your iPhone. Nothing is uploaded.
+Ask about this story: a signed-in reader who agrees first can ask an AI model about a story. aidr.today receives the question, the story and your language, and keeps the questions, answers and topics with your account for 90 days and the notes you asked it to remember for a year. An AI model provider, reached through AnyRouter (today for models from DeepSeek and Google), receives the question, the story, the last few messages, your notes and topics; Firecrawl, a web search service, receives a short search query when the web is needed; Cloudflare Workers AI may receive search words for older stories. None of them receives your name, email or account id. See and delete all of it in Settings > Privacy > Story questions. Deleting your account deletes it.
 Suggest a story opens aidr.today/contribute in an in-app Safari view. Sending a story there needs a website account, covered by the website sections above, which you can delete at any time.
 The app sends its name and version (for example ios/0.1.0+12) with each request so we can count requests per app. It is not an identifier.
 Your choices and deletion: without an account the app keeps nothing tied to you on our servers. Turn off Share anonymous usage in Settings > Privacy to stop the anonymous counts and delete their random id. Delete the app to remove its local data. Turn off notifications in iOS Settings. To delete an email you sent to submit@aidr.today, write to me@duyet.net.
@@ -124,6 +135,7 @@ Bản tin gần nhất và bộ nhớ đệm ảnh chỉ được lưu trên iPh
 Thông báo (bản tin hằng ngày, bản tin mới, tin Trending và bản tin tuần) là thông báo cục bộ, được tạo ngay trên iPhone sau khi ứng dụng kiểm tra aidr.today. Không dùng mã push. Bạn tắt từng loại trong ứng dụng, hoặc tắt hết trong Cài đặt iOS > Thông báo.
 Tab Feed có thể phát video AI;DR của ngày trong trình phát nhúng của YouTube (youtube-nocookie.com). YouTube nhận địa chỉ IP của bạn và áp dụng chính sách quyền riêng tư của Google.
 Chia sẻ dạng ảnh tạo ảnh ngay trên iPhone. Không có gì được tải lên.
+Hỏi về tin này: người đọc đã đăng nhập và đồng ý trước có thể hỏi một mô hình AI về một tin. aidr.today nhận câu hỏi, tin và ngôn ngữ của bạn, lưu câu hỏi, câu trả lời và chủ đề cùng tài khoản trong 90 ngày và các ghi chú bạn nhờ nhớ trong một năm. Một nhà cung cấp mô hình AI, qua AnyRouter (hiện là mô hình của DeepSeek và Google), nhận câu hỏi, tin, vài tin nhắn gần nhất, ghi chú và chủ đề của bạn; Firecrawl, dịch vụ tìm kiếm web, nhận một truy vấn ngắn khi cần tra cứu trên web; Cloudflare Workers AI có thể nhận từ khóa khi tìm trong các tin cũ. Không bên nào nhận tên, email hay mã tài khoản của bạn. Xem và xóa tất cả trong Cài đặt > Quyền riêng tư > Hỏi về tin. Xóa tài khoản cũng xóa chúng.
 Gợi ý tin mở trang aidr.today/contribute trong khung Safari ngay trong ứng dụng. Gửi tin ở đó cần tài khoản trên website, theo các mục về website ở trên, và bạn có thể xóa tài khoản đó bất cứ lúc nào.
 Ứng dụng gửi tên và phiên bản của nó (ví dụ ios/0.1.0+12) trong mỗi yêu cầu để chúng tôi đếm số yêu cầu theo ứng dụng. Đây không phải mã định danh.
 Lựa chọn và xóa dữ liệu của bạn: nếu không đăng nhập, ứng dụng không giữ gì gắn với bạn trên máy chủ của chúng tôi. Tắt “Chia sẻ số liệu sử dụng ẩn danh” trong Cài đặt để ngừng các lượt đếm ẩn danh và xóa mã ngẫu nhiên của chúng. Xóa ứng dụng để xóa dữ liệu cục bộ. Tắt thông báo trong Cài đặt iOS. Muốn xóa một email đã gửi tới submit@aidr.today, hãy viết tới me@duyet.net.
@@ -173,6 +185,18 @@ Copy to `apps/ios/AIDR/PrivacyInfo.xcprivacy` (target resources). `check-metadat
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeUserID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>

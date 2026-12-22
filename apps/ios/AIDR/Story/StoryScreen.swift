@@ -536,6 +536,7 @@ private struct StoryContent: View {
         length: prefsStore.prefs.summaryLength, scroll: scroll)
       if !item.tags.isEmpty { StoryTags(tags: item.tags).padding(.bottom, Spacing.md) }
       modelPageLink
+      StoryAgentEntry(storyID: item.id, lang: lang, isCurrent: isCurrent)
       actions
       StoryReadNext(currentID: item.id, lang: lang, ids: $readNext)
     }

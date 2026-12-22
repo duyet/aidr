@@ -157,8 +157,8 @@ struct DeleteAccountSection: View {
           Button(t("Hủy", "Cancel"), role: .cancel) {}
         } message: {
           Text(t(
-            "Tài khoản, thông tin đăng nhập và cài đặt lưu cùng tài khoản sẽ bị xóa vĩnh viễn. Cài đặt trên iPhone này vẫn giữ nguyên. Không thể hoàn tác.",
-            "Your account, its sign-in details and the settings kept with it are deleted for good. The settings on this iPhone stay. This cannot be undone."))
+            "Tài khoản, thông tin đăng nhập, cài đặt và câu hỏi về tin lưu cùng tài khoản sẽ bị xóa vĩnh viễn. Cài đặt trên iPhone này vẫn giữ nguyên. Không thể hoàn tác.",
+            "Your account, its sign-in details, and the settings and story questions kept with it are deleted for good. The settings on this iPhone stay. This cannot be undone."))
         }
 
       if let failure {
@@ -169,8 +169,8 @@ struct DeleteAccountSection: View {
       }
     } footer: {
       SettingsFootnote(text: t(
-        "Xóa tài khoản sẽ xóa vĩnh viễn tài khoản AI;DR của bạn và các cài đặt lưu cùng tài khoản. Cài đặt trên iPhone này vẫn giữ nguyên.",
-        "Deleting your account removes your AI;DR account and the settings kept with it for good. The settings on this iPhone stay."))
+        "Xóa tài khoản sẽ xóa vĩnh viễn tài khoản AI;DR của bạn, các cài đặt và câu hỏi về tin lưu cùng tài khoản. Cài đặt trên iPhone này vẫn giữ nguyên.",
+        "Deleting your account removes your AI;DR account and the settings and story questions kept with it for good. The settings on this iPhone stay."))
     }
     .listRowBackground(Palette.muted)
   }
@@ -182,6 +182,7 @@ struct DeleteAccountSection: View {
     PrefsSync.shared.accountDeleted()
     do {
       _ = try await user.delete()
+      StoryAgentConsent.withdraw()
       failure = nil
     } catch {
       PrefsSync.shared.signedIn(user.id)

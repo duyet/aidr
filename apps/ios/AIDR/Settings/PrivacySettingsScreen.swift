@@ -46,6 +46,8 @@ struct PrivacySettingsScreen: View {
       }
       .listRowBackground(Palette.muted)
 
+      StoryAgentDataSection(lang: lang)
+
       if Clerk.shared.user != nil {
         DeleteAccountSection(lang: lang)
       }

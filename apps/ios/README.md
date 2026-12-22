@@ -26,6 +26,10 @@ Signing in is optional. Every screen works signed out. Settings, Privacy holds D
 - **Associated Domains.** `AIDR.entitlements` asks for `webcredentials:aidr.today/__clerk`. Apple's format is a host with no path, so iOS may never match it. This affects only password AutoFill and passkeys. The entitlement and `aps-environment` apply to Release only, so Debug stays unsigned for simulator tests. The TestFlight job checks the capability (`node scripts/ci-signing.mjs capabilities`).
 - **Sign-in methods.** Email code, password, GitHub and X. Sign in with Apple is missing, and guideline 4.8 asks for it next to GitHub and X.
 
+## Story questions
+
+"Ask about this story" (`AIDR/StoryAgent/`, `StoryAgentClient.swift` and `StoryAgentModel.swift` in AIDRKit) shows on a story only for a signed-in reader and only while `/api/me/agent` says it is on (`AGENT_ENABLED` in `apps/web/wrangler.toml`). The first tap opens a consent screen that names the data and each company that gets it. When that text changes, raise `StoryAgentConsent.version` and the server's `AGENT_CONSENT_VERSION` together: an app and a server on different versions offer nothing. Settings, Privacy, Story questions shows and deletes what is stored.
+
 ## Share sheet
 
 `AIDRShare` is the share extension. In another app it is named "Contribute to AI;DR" and appears for a web page, a web URL or text. It posts one shared http(s) link to `POST /api/contribute`, with the page title when the sharing app supplies one (the server crawls the page otherwise), and shows a single line: sent, rate limited, could not be sent, or not a link. The anonymous id is the extension's own. The share extension does not use an App Group, and there is no second review screen.
