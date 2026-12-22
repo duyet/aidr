@@ -50,7 +50,7 @@ export function RailSubscribe({ lang }: { lang: Lang }) {
         <button
           type="submit"
           disabled={status === "loading"}
-          className="btn-primary"
+          className="btn-primary h-9"
         >
           <Bi vi="Đăng ký" en="Subscribe" inline />
         </button>

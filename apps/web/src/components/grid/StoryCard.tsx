@@ -26,7 +26,7 @@ export function CardMeta({ item, lang }: { item: FeedItem; lang: Lang }) {
       ) : null}
       {host && (
         <>
-          <span aria-hidden="true">·</span>
+          {item.category && <span aria-hidden="true">·</span>}
           <span className="min-w-0 truncate">{host}</span>
         </>
       )}
