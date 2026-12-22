@@ -29,9 +29,26 @@ const NUMBER_RE = new RegExp(
     `(?:\\s(?<scale>${SCALE_WORD}))?` +
     `(?:\\s(?<curword>${CUR_WORD}))?` +
     `(?<pct>${PERCENT})?` +
+    String.raw`\+?` +
     String.raw`(?![\p{L}\p{N}])`,
   "giu"
 );
+
+/** The rest of a version after a matched name: "-5.6", "3.5", "-4o", or ".6"
+    when the name already ends in a digit. */
+const VERSION_TAIL_RE =
+  /^(?:-?\d+(?:\.\d+)*|(?:\.\d+)+)\p{L}?(?![\p{L}\p{N}])/u;
+
+function versionTail(name: string, rest: string): string {
+  const tail = VERSION_TAIL_RE.exec(rest)?.[0] ?? "";
+  if (tail.startsWith(".") && !/\d$/.test(name)) return "";
+  return tail;
+}
+
+/** The name without its version, so every GPT keeps the GPT color. */
+export function withoutVersion(name: string): string {
+  return name.replace(/[\s-]?\d+(?:\.\d+)*\p{L}?$/u, "") || name;
+}
 
 interface Range {
   start: number;
@@ -109,7 +126,8 @@ export function entityRanges(
     const start = cursor;
     cursor += seg.text.length;
     if (seg.highlighted && /\p{Lu}/u.test(seg.text)) {
-      out.push({ start, end: cursor });
+      const end = cursor + versionTail(seg.text, masked.slice(cursor)).length;
+      out.push({ start, end });
     }
   }
   return out;

@@ -1,12 +1,12 @@
 import type { CSSProperties, ReactElement } from "react";
-import { highlightKeywords } from "../lib/keyword-highlight";
+import { highlightKeywords, withoutVersion } from "../lib/keyword-highlight";
 import { topicStyle } from "../lib/topic";
 import { topicColor } from "../lib/topic-color";
 
 const KIND_CLASS = { num: "kw-num", entity: "kw-entity" } as const;
 
 function keywordStyle(word: string): CSSProperties {
-  const color = topicColor(word.trim().toLowerCase());
+  const color = topicColor(withoutVersion(word.trim()).toLowerCase());
   return {
     "--tc-light": color.light,
     "--tc-dark": color.dark,

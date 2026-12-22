@@ -130,7 +130,7 @@ public enum Highlight {
     let lookbehind = #"(?<![\p{L}\p{N}_\-./:@#])"#
     let end = #"(?![\p{L}\p{N}])"#
     let pattern =
-      "\(lookbehind)(?<approx>\(approx))?(?<cur>\(curPrefix))?\(num)(?:(?<letter>\(scaleLetter))|(?<mult>\(multiplier)))?(?:\\s(?<scale>\(scaleWord)))?(?:\\s(?<curword>\(curWord)))?(?<pct>\(percent))?\(end)"
+      "\(lookbehind)(?<approx>\(approx))?(?<cur>\(curPrefix))?\(num)(?:(?<letter>\(scaleLetter))|(?<mult>\(multiplier)))?(?:\\s(?<scale>\(scaleWord)))?(?:\\s(?<curword>\(curWord)))?(?<pct>\(percent))?\\+?\(end)"
     return try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
   }()
 
@@ -175,6 +175,18 @@ public enum Highlight {
     return false
   }
 
+  static let versionTailPattern = try! NSRegularExpression(
+    pattern: #"^(?:-?[0-9]+(?:\.[0-9]+)*|(?:\.[0-9]+)+)\p{L}?(?![\p{L}\p{N}])"#)
+
+  /// The rest of a version after a matched name: "-5.6", "3.5", "-4o", or ".6" when the name ends in a digit.
+  static func versionTail(_ name: String, in text: NSString, at end: Int) -> Int {
+    let rest = slice(text, end, text.length)
+    guard let hit = versionTailPattern.firstMatch(in: rest, range: NSRange(location: 0, length: rest.utf16.count))
+    else { return 0 }
+    if rest.hasPrefix("."), name.last?.isNumber != true { return 0 }
+    return hit.range.length
+  }
+
   static func entityRanges(_ text: String, tags: [String], learned: [String]) -> [NSRange] {
     let masked = NSMutableString(string: text)
     for u in urlRanges(text as NSString).reversed() {
@@ -190,7 +202,9 @@ public enum Highlight {
     for seg in title(maskedNS as String, tags: candidates) {
       let start = cursor
       cursor += seg.text.utf16.count
-      if seg.highlighted && hasUppercase(seg.text) { out.append(NSRange(location: start, length: cursor - start)) }
+      if seg.highlighted && hasUppercase(seg.text) {
+        out.append(NSRange(location: start, length: cursor - start + versionTail(seg.text, in: maskedNS, at: cursor)))
+      }
     }
     return out
   }

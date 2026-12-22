@@ -13,8 +13,16 @@ public enum KeywordColor {
     "mistral": 2, "xai": 0, "grok": 0, "alibaba": 9, "qwen": 9,
   ]
 
+  /// Every GPT keeps the GPT color, whatever its version. Port of `withoutVersion` in keyword-highlight.ts.
+  public static func withoutVersion(_ text: String) -> String {
+    let word = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    let name = word.replacingOccurrences(
+      of: #"[\s_-]?[0-9]+(?:\.[0-9]+)*\p{L}?$"#, with: "", options: .regularExpression)
+    return name.isEmpty ? word : name
+  }
+
   public static func color(for text: String) -> TopicColor {
-    let key = key(text)
+    let key = key(withoutVersion(text))
     if let slot = pinned[key] { return Topic.palette[slot] }
     return Topic.color(forTag: key)
   }

@@ -43,7 +43,7 @@ struct InterestsSettingsScreen: View {
 
       Section {
         Toggle(t("Chỉ chủ đề của tôi", "Only my topics"), isOn: $store.prefs.onlyMyTopics)
-          .tint(Palette.signal)
+          .tint(Palette.accent)
           .accessibilityIdentifier("settings-only-my-topics")
       } footer: {
         SettingsFootnote(text: t(

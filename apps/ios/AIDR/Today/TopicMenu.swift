@@ -286,7 +286,7 @@ struct TopicSheet: View {
       Toggle(lang.pick("Chỉ chủ đề của tôi", "Only my topics"), isOn: isOn)
         .font(.inter(15, .medium, relativeTo: .body))
         .foregroundStyle(none ? Palette.mutedForeground : Palette.foreground)
-        .tint(Palette.signal)
+        .tint(Palette.accent)
         .frame(minHeight: 44)
         .disabled(none)
         .accessibilityIdentifier("topic-sheet-only-mine")
