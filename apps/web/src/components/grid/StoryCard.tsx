@@ -27,7 +27,10 @@ export function CardMeta({ item, lang }: { item: FeedItem; lang: Lang }) {
       {host && (
         <>
           {item.category && <span aria-hidden="true">·</span>}
-          <span className="min-w-0 truncate">{host}</span>
+          {/* The host gives way first; the time only when nothing is left of it. */}
+          <span className="min-w-0 truncate" style={{ flexShrink: 1e6 }}>
+            {host}
+          </span>
         </>
       )}
       {hn && (
@@ -37,7 +40,7 @@ export function CardMeta({ item, lang }: { item: FeedItem; lang: Lang }) {
             href={hn}
             target="_blank"
             rel="noopener noreferrer"
-            className="relative z-[2] shrink-0 after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-accent hover:underline"
+            className="relative z-[2] shrink-0 after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-accent hover:underline"
           >
             HN
           </a>
@@ -46,7 +49,7 @@ export function CardMeta({ item, lang }: { item: FeedItem; lang: Lang }) {
       {time && (
         <>
           <span aria-hidden="true">·</span>
-          <span className="shrink-0" suppressHydrationWarning>
+          <span className="min-w-0 truncate" suppressHydrationWarning>
             {time}
           </span>
         </>

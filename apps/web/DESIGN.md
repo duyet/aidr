@@ -275,9 +275,7 @@ portal to `<body>`, outside `.app-shell`, so they do not see these values.
   two-line title, topic dot, source, time, thumbnail.
 - **Keyword highlights**: `.kw-num` for numbers, money and percentages,
   `.kw-entity` for companies, products and people. Color plus weight 600,
-  no background, no underline. Use at most a few per title or paragraph. A
-  model name keeps its whole version ("GPT-5.6", not "GPT") and every version
-  has the color of its family.
+  no background, no underline. Use at most a few per title or paragraph.
   `KeywordText` (`lib/keyword-highlight.ts`) applies them everywhere a
   title or AI;DR bullet is shown.
 - **Vote thumb**: a compact 14px glyph and count; on touch screens

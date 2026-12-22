@@ -114,7 +114,11 @@ export const Route = createFileRoute("/date/$date")({
 function DayName({ date, lang }: { date: string; lang: Lang }) {
   const short = new Date(`${date}T00:00:00Z`).toLocaleDateString(
     lang === "vi" ? "vi-VN" : "en-US",
-    { month: "short", day: "numeric", timeZone: "UTC" }
+    {
+      month: lang === "vi" ? "numeric" : "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }
   );
   return (
     <>
@@ -126,6 +130,7 @@ function DayName({ date, lang }: { date: string; lang: Lang }) {
 
 function DayNav({ archive, lang }: { archive: DayArchive; lang: Lang }) {
   const pill = "btn-soft max-[699px]:h-11";
+  const datePill = `${pill} gap-1 px-3`;
   const iconPill = `${pill} max-[699px]:w-11 max-[699px]:px-0`;
   const muted = `${pill} pointer-events-none opacity-40`;
   const prevLabel = lang === "vi" ? "Ngày trước" : "Previous day";
@@ -133,13 +138,13 @@ function DayNav({ archive, lang }: { archive: DayArchive; lang: Lang }) {
   return (
     <nav
       aria-label={lang === "vi" ? "Chuyển ngày" : "Day navigation"}
-      className="flex flex-wrap items-center justify-between gap-2 py-4"
+      className="flex flex-wrap items-center justify-between gap-1 py-4"
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-1">
         {archive.prevDate ? (
           <a
             href={dayArchivePath(archive.prevDate, lang)}
-            className={pill}
+            className={datePill}
             title={prevLabel}
           >
             <ChevronLeft className="size-4" aria-hidden />
@@ -149,7 +154,7 @@ function DayNav({ archive, lang }: { archive: DayArchive; lang: Lang }) {
         {archive.nextDate ? (
           <a
             href={dayArchivePath(archive.nextDate, lang)}
-            className={pill}
+            className={datePill}
             title={nextLabel}
           >
             <DayName date={archive.nextDate} lang={lang} />
@@ -162,7 +167,7 @@ function DayNav({ archive, lang }: { archive: DayArchive; lang: Lang }) {
           </span>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-1">
         {archive.week ? (
           <a href={weekPath(archive.week, lang)} className={iconPill}>
             <Newspaper className="size-4" aria-hidden />
