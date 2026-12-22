@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-21",
+    text: {
+      en: "The English card summary, Vietnamese translation fallback, TL;DR and paper decks now use subquadratic/subq-savant-1.4 in place of openai/gpt-5.6-luna. Both luna models reach AI;DR through one provider that ran out of credit, and from 02:00 UTC every luna call failed. Savant comes first on the TL;DR and paper deck chains, with openai/gpt-6-luna kept behind it. English card summaries may now use up to 4096 tokens, because Savant reasons before it writes.",
+      vi: "Bản tóm tắt tiếng Anh trên thẻ tin, bước dự phòng của bản dịch tiếng Việt, TL;DR và slide bài báo giờ dùng subquadratic/subq-savant-1.4 thay cho openai/gpt-5.6-luna. Cả hai model luna đến AI;DR qua một nhà cung cấp đã hết tín dụng, và từ 02:00 UTC mọi lần gọi luna đều lỗi. Savant đứng đầu chuỗi TL;DR và slide bài báo, openai/gpt-6-luna vẫn được giữ phía sau. Bản tóm tắt tiếng Anh trên thẻ giờ được dùng tới 4096 token, vì Savant suy luận trước khi viết.",
+    },
+  },
+  {
     date: "2026-12-18",
     text: {
       en: "Vietnamese translation and the English card summary no longer fall back to anthropic/claude-sonnet-5-5. At 07:17 UTC every model on that chain returned HTTP 503. A check after that got answers from google/gemma-latest and deepseek/deepseek-v4-flash, and a refusal from Sonnet because its credit balance is too low. The third model is now openai/gpt-5.6-luna, which answered the same check. It writes only when the first two fail. Gemma stays first.",

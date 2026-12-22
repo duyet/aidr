@@ -4062,7 +4062,8 @@ draws a sparkline from 3 or more days.
 checks), `worker/ingest/paper-deck.ts`, step `paper-deck` (last, after `push`,
 so a slow deck delays no email, post or push; a new deck shows after the next
 run's edge purge), table `paper_decks` (0108). Chain
-`ANYROUTER_PAPER_DECK_MODEL` (`openai/gpt-6-luna,openai/gpt-5.6-luna`). Unit 5
+`ANYROUTER_PAPER_DECK_MODEL` (`subquadratic/subq-savant-1.4,openai/gpt-6-luna`;
+until 2026-12-21 `openai/gpt-6-luna,openai/gpt-5.6-luna`). Unit 5
 of [`plans/paper-analyzer-2026-12/DESIGN.md`](../../plans/paper-analyzer-2026-12/DESIGN.md);
 quality in `fulltext-results.md` there.
 
@@ -5237,9 +5238,15 @@ nothing since 10-12, so both left every chain (#663). The rolling
 aliases follow new models without a deploy, so re-probe what they serve
 before reading a bench row as a fixed model.
 
-TL;DR runs without Jev on `openai/gpt-6-luna`, then `openai/gpt-5.6-luna`, then
-`minimax/minimax-m3.1-flash` (`ANYROUTER_TLDR_MODEL`; the paper of the day, the
-weekly and the story explainer use it too). It was one model until 2026-12-14,
+TL;DR runs without Jev on `subquadratic/subq-savant-1.4`, then
+`openai/gpt-6-luna`, then `minimax/minimax-m3.1-flash` (`ANYROUTER_TLDR_MODEL`;
+the paper of the day, the weekly and the story explainer use it too). Savant
+took the head on 2026-12-21: both lunas reach AI;DR only through Llamport, which
+ran out of credit, and every luna call failed from about 02:00 UTC that day.
+Savant reasons before it writes, so the explainer, the card summary and the
+summary lengths now ask for up to 4096 output tokens. It has not been run on
+the TL;DR bench below. Before 2026-12-21 the chain was `openai/gpt-6-luna`, then
+`openai/gpt-5.6-luna`, then `minimax/minimax-m3.1-flash`. It was one model until 2026-12-14,
 when a luna rate limit at 07:07 UTC failed the TL;DR and the paper step together
 ("rate limit cooldown", and the 429 skip is model-wide). In the local bench on
 the 6 TL;DR cases (3 runs for gpt-6-luna, 2 for gpt-5.6-luna and Haiku, 1 for the rest):
@@ -5263,7 +5270,9 @@ Vietnamese judged weaker (natural-VI 0.48 against 0.46-0.67 for the lunas).
 Claude Sonnet also served every case but costs 30 to 60 times more per run and
 stays off this chain. Translate and
 summarize run `google/gemma-latest`, then `deepseek/deepseek-v4-flash`, then
-`anthropic/claude-sonnet-5-5` (all concrete ids). The VI→EN generator keeps
+`subquadratic/subq-savant-1.4` (all concrete ids; the third was
+`anthropic/claude-sonnet-5-5` until 2026-12-18 and `openai/gpt-5.6-luna` until
+2026-12-21). The VI→EN generator keeps
 its first 2 ids, so it stays on Gemma, then DeepSeek. Sonnet joined on
 2026-12-12, when DeepSeek's route started refusing about a third of calls as
 BYOK-only and the translate chain was down in 2 runs in 2 hours; in the local
