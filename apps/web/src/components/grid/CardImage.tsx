@@ -22,7 +22,7 @@ export function CardImage({
       <span
         aria-hidden
         style={topicStyle(category)}
-        className={`${className} ${category ? "paper-tile" : "bg-muted"} flex select-none items-center justify-center [&>svg]:h-auto [&>svg]:w-[14%] [&>svg]:min-w-6`}
+        className={`${className} ${category ? "paper-tile" : "bg-muted"} flex select-none items-center justify-center [&_svg]:size-7`}
       >
         <CategoryIcon name={category ?? ""} />
       </span>

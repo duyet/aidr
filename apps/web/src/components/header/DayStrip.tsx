@@ -67,7 +67,7 @@ export function DayStrip({ lang }: { lang: Lang }) {
       </Arrow>
       <a
         href={dayArchivePath(first.date, lang)}
-        className="flex min-w-0 items-baseline gap-2 rounded-md px-2 max-[699px]:flex-1"
+        className="flex min-w-0 flex-1 items-baseline gap-2 rounded-md px-2 min-[700px]:flex-none"
       >
         <span className="truncate text-[14px] font-semibold text-foreground">
           {formatDayHeading(first.date, lang)}
