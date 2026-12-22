@@ -20,6 +20,22 @@ export function modelAttemptTimeoutMs(
 
 export const FIRST_TOKEN_MAX_MS = 20_000;
 
+/**
+ * Models that send no stream chunk until they have finished reasoning, so a
+ * first-token cap cuts them off mid-thought. SubQ Savant 1.4 (2026-12-22, prod
+ * llm_calls after the deploy): 3 of 8 card-summary batches answered in 11-26s,
+ * the other 5 and all 4 translate calls hit the 35s first-token cap with no
+ * token, while SubQ itself logged no error. These get only the attempt's slice.
+ */
+const HOLDS_FIRST_TOKEN = new Set(["subquadratic/subq-savant-1.4"]);
+
+export function firstTokenWaitMs(
+  model: string,
+  firstTokenMs: number
+): number | undefined {
+  return HOLDS_FIRST_TOKEN.has(model) ? undefined : firstTokenMs;
+}
+
 export function raceTimeout<T>(
   start: (onToken: () => void) => Promise<T>,
   ms: number,
