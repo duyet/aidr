@@ -25,6 +25,7 @@ import {
   scoreItems,
 } from "../llm/score.js";
 import {
+  firstTokenWaitMs,
   modelAttemptTimeoutMs,
   raceTimeout,
   SCORE_SLICE_MAX_MS,
@@ -2825,6 +2826,27 @@ describe("tldr chain budget", () => {
     const hops = entries.filter((e) => e.task === "tldr");
     expect(hops[0]?.durationMs).toBe(TLDR_FIRST_TOKEN_MS);
     expect(TLDR_FIRST_TOKEN_MS).toBeGreaterThan(20_000);
+  });
+
+  it("lets SubQ Savant reason past the first-token cap, within its slice", async () => {
+    expect(firstTokenWaitMs("subquadratic/subq-savant-1.4", 35_000)).toBe(
+      undefined
+    );
+    expect(firstTokenWaitMs("openai/gpt-6-luna", 35_000)).toBe(35_000);
+    vi.useFakeTimers();
+    const entries: LlmCallLogEntry[] = [];
+    setLlmCallLogger((entry) => {
+      entries.push(entry);
+    });
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(abortingHang));
+    const pending = generateTldr(
+      { ...env, ANYROUTER_TLDR_MODEL: "subquadratic/subq-savant-1.4" },
+      [{ id: "1", title: "Story" }]
+    );
+    await vi.advanceTimersByTimeAsync(300_000);
+    await pending;
+    const hops = entries.filter((e) => e.task === "tldr");
+    expect(hops[0]?.durationMs).toBeGreaterThan(TLDR_FIRST_TOKEN_MS);
   });
 
   it("returns 0 once the shared deadline has passed", () => {

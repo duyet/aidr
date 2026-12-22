@@ -12,6 +12,7 @@ import { logLlmCall, newLlmCallId, sanitizeProviderError } from "./call-log.js";
 import { parseJson } from "./json.js";
 import {
   FIRST_TOKEN_MAX_MS,
+  firstTokenWaitMs,
   MODEL_SLICE_MAX_MS,
   modelAttemptTimeoutMs,
   raceTimeout,
@@ -115,7 +116,7 @@ export async function callAnyrouter(
         timeoutMs,
         `anyrouter model ${model}`,
         abort,
-        opts.firstTokenMs ?? FIRST_TOKEN_MAX_MS
+        firstTokenWaitMs(model, opts.firstTokenMs ?? FIRST_TOKEN_MAX_MS)
       );
       if (opts.accept && !opts.accept(result.content)) {
         logLlmCall({
