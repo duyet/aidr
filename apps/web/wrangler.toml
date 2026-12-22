@@ -129,18 +129,19 @@ namespace_id = "8224"
   limit = 30
   period = 60
 
-# iPhone push fan-out (worker/push/). Commented out so a deploy never depends on
-# the queue or on the deploy token's Queues permission. To turn push on: run
-# `wrangler queues create aidr-push`, uncomment both blocks, set the APNS_*
-# secrets, then set PUSH_ENABLED.
-# [[queues.producers]]
-# binding = "PUSH_QUEUE"
-# queue = "aidr-push"
-#
-# [[queues.consumers]]
-# queue = "aidr-push"
-# max_batch_size = 1
-# max_retries = 3
+# iPhone push fan-out (worker/push/). A deploy needs two things outside this
+# file: the queue (`wrangler queues create aidr-push`) and the Queues Edit
+# permission on the deploy token, because wrangler looks the queue up before
+# the upload and registers the consumer after it. Nothing is sent until the
+# APNS_* secrets are set and PUSH_ENABLED is "true".
+[[queues.producers]]
+binding = "PUSH_QUEUE"
+queue = "aidr-push"
+
+[[queues.consumers]]
+queue = "aidr-push"
+max_batch_size = 1
+max_retries = 3
 
 # Aggregate request counts (src/lib/usage.ts): surface, route template, MCP
 # tool, client bucket and status. No IP, user agent or query string.

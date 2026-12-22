@@ -4858,6 +4858,9 @@ runs.
   fallback across languages. The paper alert shows the paper's title and
   the explainer's one-line summary. APNs expiry is 6 hours for trending, 12
   for the paper and 1 hour for a refresh, with a collapse id, so old news is not delivered late.
+- _Queue setup_: producer and consumer are in `wrangler.toml`. The queue must
+  exist and the deploy token needs Account, Queues, Edit, or `wrangler deploy`
+  fails.
 - _Fan-out_: Queue `aidr-push`, one message per 200 devices, 6 requests in
   flight. `410`, `BadDeviceToken` and `DeviceTokenNotForTopic` disable the
   token; a refused provider token stops the job and reports to Bugsink.
