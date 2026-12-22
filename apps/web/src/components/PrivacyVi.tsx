@@ -263,6 +263,30 @@ export function PrivacyVi() {
             bộ không thêm số liệu phân tích nào.
           </li>
           <li>
+            <strong className={strong}>Hỏi về tin này.</strong> Khi tính năng
+            này được bật, người đọc đã đăng nhập có thể hỏi một mô hình AI về
+            tin đang mở. Trước tiên ứng dụng cho bạn biết những gì sẽ được gửi
+            và hỏi bạn có đồng ý không; trước lúc đó không có gì được gửi. Mỗi
+            câu hỏi gửi tới aidr.today câu hỏi của bạn, tin đang đọc và ngôn
+            ngữ. Máy chủ của chúng tôi chuyển cho một nhà cung cấp mô hình AI,
+            qua AnyRouter (hiện là mô hình của DeepSeek và Google), câu hỏi, tin
+            đó, vài tin nhắn gần nhất về tin đó, các ghi chú bạn nhờ nhớ và các
+            chủ đề bạn hay hỏi, không kèm tên, email hay mã tài khoản của bạn.
+            Khi câu trả lời cần tra cứu trên web, một truy vấn ngắn do mô hình
+            viết được gửi tới Firecrawl, một dịch vụ tìm kiếm web, cũng không
+            kèm tên, email hay mã tài khoản. Nếu tính năng tìm theo nghĩa đang
+            bật, từ khóa mô hình dùng để tìm được gửi tới Cloudflare Workers AI.
+            Xin đừng ghi thông tin cá nhân trong câu hỏi. Chúng tôi lưu câu hỏi,
+            câu trả lời và chủ đề trong 90 ngày, tối đa 400 tin nhắn, và các ghi
+            chú trong một năm, tối đa 20 ghi chú, gắn với mã tài khoản của bạn
+            và tách riêng khỏi mọi người đọc khác. Chúng chỉ được dùng để trả
+            lời bạn. Chúng tôi cũng đếm số câu hỏi của bạn trong ngày để giữ
+            giới hạn hằng ngày. Bạn có thể xem và xóa tất cả trong ứng dụng ở
+            Cài đặt, Quyền riêng tư, Hỏi về tin, và khi bạn xóa tài khoản thì
+            chúng cũng bị xóa. Số đếm trong ngày được giữ tới ngày hôm sau. Câu
+            trả lời của AI có thể sai, nên hãy kiểm tra các nguồn được dẫn.
+          </li>
+          <li>
             Ảnh thu nhỏ trong danh sách đi qua aidr.today. Ảnh lớn hơn, và ảnh
             trong thông báo bản tin hằng ngày, được tải từ máy chủ của nhà xuất
             bản, nơi nhận địa chỉ IP của bạn như mọi máy chủ web. Đọc bài gốc mở

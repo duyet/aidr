@@ -288,6 +288,29 @@ function PrivacyPage() {
             what is on the iPhone. Syncing adds no analytics.
           </li>
           <li>
+            <strong className="text-foreground">Ask about this story.</strong>{" "}
+            When this is switched on, a signed-in reader can ask an AI model
+            about the story on screen. The app first shows what is sent and asks
+            you to agree; until then nothing is sent. Each question sends
+            aidr.today your question, the story and your language. Our server
+            passes to an AI model provider, through AnyRouter (today for models
+            from DeepSeek and Google), the question, the story, the last few
+            messages about that story, the notes you asked it to remember and
+            the topics you ask about, without your name, email or account id.
+            When the answer needs the web, a short search query the model writes
+            goes to Firecrawl, a web search service, also without your name,
+            email or account id. Search by meaning, if on, sends the model's
+            search words to Cloudflare Workers AI. Please keep personal details
+            out of your questions. We store the questions, answers and topics
+            for 90 days, up to 400 messages, and the notes for a year, up to 20,
+            linked to your account id and kept apart from every other reader's.
+            They are used only to answer you. We also count your questions for
+            the day, to keep the daily limit. You can read and delete all of it
+            in the app under Settings, Privacy, Story questions, and deleting
+            your account deletes it. The count for the day stays until the next
+            day. AI answers can be wrong, so check the linked sources.
+          </li>
+          <li>
             List thumbnails come through aidr.today. Larger pictures, and the
             picture in the daily reminder, load from the publisher, which
             receives your IP address like any web server. Read original opens

@@ -42,6 +42,22 @@ describe("privacy page", () => {
     expect(page).toContain("/account");
   });
 
+  it("names who receives a story question, in both languages", () => {
+    const vi = read("../components/PrivacyVi.tsx");
+    for (const policy of [page, vi]) {
+      for (const party of ["AnyRouter", "Firecrawl", "Workers AI"]) {
+        expect(policy).toContain(party);
+      }
+    }
+    // The way to the stored chats, as the app names it.
+    expect(page.replace(/\s+/g, " ")).toContain(
+      "Settings, Privacy, Story questions"
+    );
+    expect(vi.replace(/\s+/g, " ")).toContain(
+      "Cài đặt, Quyền riêng tư, Hỏi về tin"
+    );
+  });
+
   it("serves a Vietnamese policy that keeps the iPhone app and website facts of the English page", () => {
     const vi = read("../components/PrivacyVi.tsx");
     expect(page).toContain("PrivacyVi");

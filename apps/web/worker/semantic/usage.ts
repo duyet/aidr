@@ -1,4 +1,4 @@
-type UsageKind = "texts" | "queries" | "search";
+type UsageKind = "texts" | "queries" | "search" | "agent" | "agent_web";
 
 const KEEP_DAYS = 90;
 

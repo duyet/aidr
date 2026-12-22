@@ -7,6 +7,7 @@ import {
   upsertClerkUser,
 } from "./clerk-users.js";
 import { toEpochSeconds } from "./time.js";
+import type { Env } from "./types.js";
 import { deleteUserPrefs } from "./user-prefs.js";
 
 export const CLERK_WEBHOOK_PATH = "/api/webhooks/clerk";
@@ -29,6 +30,7 @@ type ClerkWebhookEventType = "user.created" | "user.updated" | "user.deleted";
 export interface ClerkWebhookEnv {
   DB?: D1Database;
   CLERK_WEBHOOK_SECRET?: string;
+  STORY_AGENT?: Env["STORY_AGENT"];
 }
 
 type ClerkWebhookVerifyReason =
@@ -348,6 +350,9 @@ export async function handleClerkWebhook(
     if (event.type === "user.deleted") {
       await softDeleteClerkUser(env.DB, event.id, event.receivedAt);
       await deleteUserPrefs(env.DB, event.id);
+      // A failure answers 500, so Clerk delivers the deletion again.
+      const agents = env.STORY_AGENT;
+      if (agents) await agents.get(agents.idFromName(event.id)).purge();
       await recordWebhookId(env.DB, svixId, event.receivedAt);
       return json(200, { received: true, action: "deleted" });
     }

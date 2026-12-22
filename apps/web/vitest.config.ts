@@ -7,6 +7,12 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      "cloudflare:workers": fileURLToPath(
+        new URL(
+          "./worker/__tests__/stubs/cloudflare-workers.ts",
+          import.meta.url
+        )
+      ),
       "cloudflare:workflows": fileURLToPath(
         new URL(
           "./worker/__tests__/stubs/cloudflare-workflows.ts",

@@ -42,7 +42,13 @@ function mode(value: string | undefined): SemanticMode {
   return value === "on" || value === "shadow" ? value : "off";
 }
 
-function limit(value: string | undefined, fallback: number, max: number) {
+/** A daily cap from a var: `fallback` when it is not a whole number, never
+ * more than `max`. */
+export function limit(
+  value: string | undefined,
+  fallback: number,
+  max: number
+) {
   const n = Number(value);
   if (!value?.trim() || !Number.isInteger(n) || n < 0) return fallback;
   return Math.min(n, max);

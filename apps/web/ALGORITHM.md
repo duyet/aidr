@@ -28,6 +28,7 @@ bilingual feed.
   - [10e. Paper of the day (LLM)](#10e-paper-of-the-day-llm)
   - [10f. Explain (LLM)](#10f-explain-llm)
   - [10g. Related stories (no LLM)](#10g-related-stories-no-llm)
+  - [10h. Story questions (LLM, off)](#10h-story-questions-llm-off)
   - [11. Email digest](#11-email-digest)
   - [12. Notify (`worker/notify/`)](#12-notify-workernotify)
   - [13. Review gates (LLM, rating ≥ 0.6)](#13-review-gates-llm-rating--06)
@@ -4313,6 +4314,46 @@ call, so no model var.
   story is unchecked and a few hundred row writes a day. Estimates, not
   measured.
 
+### 10h. Story questions (LLM, off)
+
+`worker/story-agent/`, for "Ask about this story" in the iPhone app. Not an
+ingest step: it runs per request and never touches ranking or what is
+published. **Off while `AGENT_ENABLED` is not `"true"`**: status says so, a
+question gets 403, no object is opened and no model is called.
+
+- **Endpoints**, all behind a verified Clerk session token (`http.ts`).
+  `GET /api/me/agent` is the status. `POST /api/me/agent` asks
+  (`{story_id, question, lang, consent}`; an older `consent` than
+  `AGENT_CONSENT_VERSION` gets 403). `GET /api/me/agent/history` lists
+  everything stored, `?story=` one chat. `DELETE` takes exactly one of
+  `story=`, `note=` or `all=1`. History and deletion work while it is off.
+- **Object.** One `StoryAgent` Durable Object per reader (`object.ts`, SQLite,
+  migration tag `v2`), named by the token's user id. It holds the chats (40
+  messages per story, 400 in all, 90 days), the topics of the stories asked
+  about (20, 90 days) and notes (20, one year). An alarm deletes what expired
+  and drops the database once it is empty. The Clerk `user.deleted` webhook
+  wipes it; a failed wipe answers 500 so Clerk sends the event again.
+- **Notes** are saved only by `remember.ts`, from a question that starts with
+  "remember that" or "nhớ rằng". The model cannot save one, so a story or a
+  web page cannot write to a reader's memory.
+- **Answer** (`run.ts`). `callAnyrouter` on `ANYROUTER_AGENT_MODEL`, JSON
+  replies that name one tool or give the answer. At most 2 searches, so 3
+  calls, 2,048 output tokens and 35 s each, 75 s together, and a prompt under
+  26,000 characters. Story, chat and results sit in data fences. The answer is
+  plain text; every URL in it is removed and the source list is built by code
+  from what was read, so the model cannot make up a link.
+- **Tools** (`tools.ts`, `AGENT_TOOLS`), read-only: `search_archive` is MCP
+  `search_news` (5b search by meaning when it is on, else LIKE), `search_web`
+  is Firecrawl search without scraping, offered only with `FIRECRAWL_API_KEY`.
+  There is no tool that runs code. To add a tool, add an entry there.
+- **Caps** per UTC day, each taken in one statement before the paid call:
+  `AGENT_READER_DAILY` (10) in the reader's object, `AGENT_DAILY` (200) and
+  `AGENT_WEB_DAILY` (15) in D1 (`semantic_usage`, kinds `agent`,
+  `agent_web`). A failed question still counts. Deleting the history does not
+  reset the count. A reader has one question at a time.
+- **Logs.** `llm_calls` gets task `agent` with model, tokens and cost. No log
+  or table outside the object holds a question, an answer or a user id.
+
 ### 11. Email digest
 
 Per-subscriber language and digest size (3/5/10
@@ -5231,7 +5272,7 @@ All calls go through `callAnyrouter` (`worker/llm/call.ts`):
   is skipped for that task for the rest of the run; a served call resets
   the count.
 - Per-task overrides (`ANYROUTER_TRANSLATE_MODEL` /
-  `ANYROUTER_TLDR_MODEL`).
+  `ANYROUTER_TLDR_MODEL` / `ANYROUTER_AGENT_MODEL`).
 
 ### API key chains
 

@@ -98,6 +98,10 @@ const CALL_SITES: Record<string, { readerData: boolean; why: string }> = {
     readerData: false,
     why: "a published paper's title and abstract",
   },
+  "story-agent/run.ts#answerQuestion": {
+    readerData: true,
+    why: "a reader's question, chat and saved notes",
+  },
   "papers/deck.ts#attemptLoop": {
     readerData: false,
     why: "a public paper's abstract, summaries, author thread and full text",

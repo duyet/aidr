@@ -63,6 +63,7 @@ import { Route as WeekWeekRouteImport } from './routes/week.$week'
 import { Route as ApiAdminSplatRouteImport } from './routes/api/admin.$'
 import { Route as ApiFeedFreshnessRouteImport } from './routes/api/feed.freshness'
 import { Route as ApiInternalYoutubeTokenRouteImport } from './routes/api/internal.youtube-token'
+import { Route as ApiMeAgentRouteImport } from './routes/api/me.agent'
 import { Route as ApiMePrefsRouteImport } from './routes/api/me.prefs'
 import { Route as ApiModelsCompareRouteImport } from './routes/api/models.compare'
 import { Route as ApiModelsLeaderboardRouteImport } from './routes/api/models.leaderboard'
@@ -95,6 +96,7 @@ import { Route as ModelsBenchmarksBenchmarkRouteImport } from './routes/models_.
 import { Route as PapersPPaperIdRouteImport } from './routes/papers.p.$paperId'
 import { Route as ApiInternalYoutubeAuthCallbackRouteImport } from './routes/api/internal.youtube-auth.callback'
 import { Route as ApiInternalYoutubeAuthStartRouteImport } from './routes/api/internal.youtube-auth.start'
+import { Route as ApiMeAgentHistoryRouteImport } from './routes/api/me.agent.history'
 import { Route as ApiOgDateDateRouteImport } from './routes/api/og.date.$date'
 import { Route as ModelsSourceOrgNameRouteImport } from './routes/models_.$source.$org.$name'
 
@@ -368,6 +370,11 @@ const ApiInternalYoutubeTokenRoute = ApiInternalYoutubeTokenRouteImport.update({
   path: '/api/internal/youtube-token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMeAgentRoute = ApiMeAgentRouteImport.update({
+  id: '/api/me/agent',
+  path: '/api/me/agent',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMePrefsRoute = ApiMePrefsRouteImport.update({
   id: '/api/me/prefs',
   path: '/api/me/prefs',
@@ -531,6 +538,11 @@ const ApiInternalYoutubeAuthStartRoute =
     path: '/api/internal/youtube-auth/start',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiMeAgentHistoryRoute = ApiMeAgentHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => ApiMeAgentRoute,
+} as any)
 const ApiOgDateDateRoute = ApiOgDateDateRouteImport.update({
   id: '/api/og/date/$date',
   path: '/api/og/date/$date',
@@ -597,6 +609,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/$': typeof ApiAdminSplatRoute
   '/api/feed/freshness': typeof ApiFeedFreshnessRoute
   '/api/internal/youtube-token': typeof ApiInternalYoutubeTokenRoute
+  '/api/me/agent': typeof ApiMeAgentRouteWithChildren
   '/api/me/prefs': typeof ApiMePrefsRoute
   '/api/models/compare': typeof ApiModelsCompareRoute
   '/api/models/leaderboard': typeof ApiModelsLeaderboardRoute
@@ -629,6 +642,7 @@ export interface FileRoutesByFullPath {
   '/papers/p/$paperId': typeof PapersPPaperIdRoute
   '/api/internal/youtube-auth/callback': typeof ApiInternalYoutubeAuthCallbackRoute
   '/api/internal/youtube-auth/start': typeof ApiInternalYoutubeAuthStartRoute
+  '/api/me/agent/history': typeof ApiMeAgentHistoryRoute
   '/api/og/date/$date': typeof ApiOgDateDateRoute
   '/models/$source/$org/$name': typeof ModelsSourceOrgNameRoute
 }
@@ -687,6 +701,7 @@ export interface FileRoutesByTo {
   '/api/admin/$': typeof ApiAdminSplatRoute
   '/api/feed/freshness': typeof ApiFeedFreshnessRoute
   '/api/internal/youtube-token': typeof ApiInternalYoutubeTokenRoute
+  '/api/me/agent': typeof ApiMeAgentRouteWithChildren
   '/api/me/prefs': typeof ApiMePrefsRoute
   '/api/models/compare': typeof ApiModelsCompareRoute
   '/api/models/leaderboard': typeof ApiModelsLeaderboardRoute
@@ -719,6 +734,7 @@ export interface FileRoutesByTo {
   '/papers/p/$paperId': typeof PapersPPaperIdRoute
   '/api/internal/youtube-auth/callback': typeof ApiInternalYoutubeAuthCallbackRoute
   '/api/internal/youtube-auth/start': typeof ApiInternalYoutubeAuthStartRoute
+  '/api/me/agent/history': typeof ApiMeAgentHistoryRoute
   '/api/og/date/$date': typeof ApiOgDateDateRoute
   '/models/$source/$org/$name': typeof ModelsSourceOrgNameRoute
 }
@@ -778,6 +794,7 @@ export interface FileRoutesById {
   '/api/admin/$': typeof ApiAdminSplatRoute
   '/api/feed/freshness': typeof ApiFeedFreshnessRoute
   '/api/internal/youtube-token': typeof ApiInternalYoutubeTokenRoute
+  '/api/me/agent': typeof ApiMeAgentRouteWithChildren
   '/api/me/prefs': typeof ApiMePrefsRoute
   '/api/models/compare': typeof ApiModelsCompareRoute
   '/api/models/leaderboard': typeof ApiModelsLeaderboardRoute
@@ -810,6 +827,7 @@ export interface FileRoutesById {
   '/papers/p/$paperId': typeof PapersPPaperIdRoute
   '/api/internal/youtube-auth/callback': typeof ApiInternalYoutubeAuthCallbackRoute
   '/api/internal/youtube-auth/start': typeof ApiInternalYoutubeAuthStartRoute
+  '/api/me/agent/history': typeof ApiMeAgentHistoryRoute
   '/api/og/date/$date': typeof ApiOgDateDateRoute
   '/models_/$source/$org/$name': typeof ModelsSourceOrgNameRoute
 }
@@ -870,6 +888,7 @@ export interface FileRouteTypes {
     | '/api/admin/$'
     | '/api/feed/freshness'
     | '/api/internal/youtube-token'
+    | '/api/me/agent'
     | '/api/me/prefs'
     | '/api/models/compare'
     | '/api/models/leaderboard'
@@ -902,6 +921,7 @@ export interface FileRouteTypes {
     | '/papers/p/$paperId'
     | '/api/internal/youtube-auth/callback'
     | '/api/internal/youtube-auth/start'
+    | '/api/me/agent/history'
     | '/api/og/date/$date'
     | '/models/$source/$org/$name'
   fileRoutesByTo: FileRoutesByTo
@@ -960,6 +980,7 @@ export interface FileRouteTypes {
     | '/api/admin/$'
     | '/api/feed/freshness'
     | '/api/internal/youtube-token'
+    | '/api/me/agent'
     | '/api/me/prefs'
     | '/api/models/compare'
     | '/api/models/leaderboard'
@@ -992,6 +1013,7 @@ export interface FileRouteTypes {
     | '/papers/p/$paperId'
     | '/api/internal/youtube-auth/callback'
     | '/api/internal/youtube-auth/start'
+    | '/api/me/agent/history'
     | '/api/og/date/$date'
     | '/models/$source/$org/$name'
   id:
@@ -1050,6 +1072,7 @@ export interface FileRouteTypes {
     | '/api/admin/$'
     | '/api/feed/freshness'
     | '/api/internal/youtube-token'
+    | '/api/me/agent'
     | '/api/me/prefs'
     | '/api/models/compare'
     | '/api/models/leaderboard'
@@ -1082,6 +1105,7 @@ export interface FileRouteTypes {
     | '/papers/p/$paperId'
     | '/api/internal/youtube-auth/callback'
     | '/api/internal/youtube-auth/start'
+    | '/api/me/agent/history'
     | '/api/og/date/$date'
     | '/models_/$source/$org/$name'
   fileRoutesById: FileRoutesById
@@ -1140,6 +1164,7 @@ export interface RootRouteChildren {
   ReleaseIndexRoute: typeof ReleaseIndexRoute
   ApiAdminSplatRoute: typeof ApiAdminSplatRoute
   ApiInternalYoutubeTokenRoute: typeof ApiInternalYoutubeTokenRoute
+  ApiMeAgentRoute: typeof ApiMeAgentRouteWithChildren
   ApiMePrefsRoute: typeof ApiMePrefsRoute
   ApiOgIdRoute: typeof ApiOgIdRoute
   ApiPaperThumbIdRoute: typeof ApiPaperThumbIdRoute
@@ -1536,6 +1561,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiInternalYoutubeTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/me/agent': {
+      id: '/api/me/agent'
+      path: '/api/me/agent'
+      fullPath: '/api/me/agent'
+      preLoaderRoute: typeof ApiMeAgentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/me/prefs': {
       id: '/api/me/prefs'
       path: '/api/me/prefs'
@@ -1760,6 +1792,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiInternalYoutubeAuthStartRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/me/agent/history': {
+      id: '/api/me/agent/history'
+      path: '/history'
+      fullPath: '/api/me/agent/history'
+      preLoaderRoute: typeof ApiMeAgentHistoryRouteImport
+      parentRoute: typeof ApiMeAgentRoute
+    }
     '/api/og/date/$date': {
       id: '/api/og/date/$date'
       path: '/api/og/date/$date'
@@ -1868,6 +1907,18 @@ const ApiSystemRouteWithChildren = ApiSystemRoute._addFileChildren(
   ApiSystemRouteChildren,
 )
 
+interface ApiMeAgentRouteChildren {
+  ApiMeAgentHistoryRoute: typeof ApiMeAgentHistoryRoute
+}
+
+const ApiMeAgentRouteChildren: ApiMeAgentRouteChildren = {
+  ApiMeAgentHistoryRoute: ApiMeAgentHistoryRoute,
+}
+
+const ApiMeAgentRouteWithChildren = ApiMeAgentRoute._addFileChildren(
+  ApiMeAgentRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
@@ -1922,6 +1973,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReleaseIndexRoute: ReleaseIndexRoute,
   ApiAdminSplatRoute: ApiAdminSplatRoute,
   ApiInternalYoutubeTokenRoute: ApiInternalYoutubeTokenRoute,
+  ApiMeAgentRoute: ApiMeAgentRouteWithChildren,
   ApiMePrefsRoute: ApiMePrefsRoute,
   ApiOgIdRoute: ApiOgIdRoute,
   ApiPaperThumbIdRoute: ApiPaperThumbIdRoute,

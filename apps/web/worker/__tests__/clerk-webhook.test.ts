@@ -518,6 +518,39 @@ describe("handleClerkWebhook", () => {
     expect(statements[1].args).toEqual(["user_2abc"]);
   });
 
+  it("wipes the reader's story agent, and answers 500 when that fails", async () => {
+    const purge = vi.fn(async () => {});
+    const names: string[] = [];
+    const deliver = async (db: D1Database) =>
+      handleClerkWebhook(
+        await signedRequest(JSON.stringify(userEvent("user.deleted")), {
+          type: "user.deleted",
+        }),
+        {
+          DB: db,
+          CLERK_WEBHOOK_SECRET: SECRET,
+          STORY_AGENT: {
+            idFromName: (name: string) => {
+              names.push(name);
+              return name;
+            },
+            get: () => ({ purge }),
+          } as never,
+        }
+      );
+    expect((await deliver(fakeDb().db)).status).toBe(200);
+    expect(names).toEqual(["user_2abc"]);
+    expect(purge).toHaveBeenCalledOnce();
+
+    purge.mockRejectedValueOnce(new Error("unreachable"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { db, statements } = fakeDb();
+    expect((await deliver(db)).status).toBe(500);
+    expect(
+      statements.some(({ sql }) => sql.includes("clerk_webhook_ids (svix_id"))
+    ).toBe(false);
+  });
+
   it("rejects a bad signature with 401 and writes nothing", async () => {
     const { db, statements } = fakeDb();
     const response = await handleClerkWebhook(
