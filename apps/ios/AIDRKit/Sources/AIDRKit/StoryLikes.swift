@@ -30,9 +30,10 @@ public struct StoryLikes: Equatable, Sendable {
     return true
   }
 
-  public static func shownCount(voteNet: Int?) -> Int? {
-    guard let voteNet, voteNet > 0 else { return nil }
-    return voteNet
+  /// Hearts drawn next to the icon. `voteNet` is everyone else's votes. The
+  /// heart on this phone is not in that number, so a liked story counts as one more.
+  public static func shownCount(voteNet: Int?, liked: Bool = false) -> Int {
+    max(0, voteNet ?? 0) + (liked ? 1 : 0)
   }
 }
 

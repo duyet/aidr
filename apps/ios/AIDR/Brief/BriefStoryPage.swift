@@ -248,6 +248,23 @@ struct BriefStoryPage: View {
       .map { $0 }
   }
 
+  /// Sits on the corner of the heart circle. Zero stays off the circle; the story page shows that.
+  @ViewBuilder private func heartCount(_ id: String) -> some View {
+    let liked = ReadingMarks.shared.isLiked(id)
+    let count = StoryLikes.shownCount(voteNet: story.voteNet, liked: liked)
+    if count > 0 {
+      Text("\(count)")
+        .font(.system(size: 11, weight: .bold))
+        .monospacedDigit()
+        .foregroundStyle(.white)
+        .padding(.horizontal, 5)
+        .padding(.vertical, 1)
+        .background(Capsule().fill(StoryLikeButton.red))
+        .offset(x: 10, y: -6)
+        .accessibilityHidden(true)
+    }
+  }
+
   private func actionRow(_ id: String) -> some View {
     HStack(spacing: Spacing.md) {
       Button { open(id) } label: {
@@ -262,9 +279,13 @@ struct BriefStoryPage: View {
       .controlSize(.large)
       .accessibilityIdentifier("brief-read-more")
       Spacer(minLength: 0)
-      StoryLikeButton(id: id, lang: lang, onArtwork: kind == .photo, size: 22, identifier: "brief-like")
-        .frame(width: 52, height: 52)
-        .aidrGlass(.regularInteractive, in: Circle())
+      StoryLikeButton(
+        id: id, lang: lang, voteNet: story.voteNet, onArtwork: kind == .photo, size: 22,
+        showsNumber: false, identifier: "brief-like"
+      )
+      .frame(width: 52, height: 52)
+      .aidrGlass(.regularInteractive, in: Circle())
+      .overlay(alignment: .topTrailing) { heartCount(id) }
       if story.shareURL(lang: lang) != nil {
         Button { sharePage() } label: {
           Image(systemName: "square.and.arrow.up")

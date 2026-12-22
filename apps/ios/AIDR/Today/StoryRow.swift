@@ -142,11 +142,18 @@ struct StoryRow: View {
       if isLead && newspaper { LeadCoverage(item: story.item, lang: lang) }
       if trending { TrendingBadge(lang: lang) }
       if let mark { RankMarkText(mark: mark, lang: lang) }
-      if marks.isLiked(story.id) {
-        Image(systemName: "heart.fill")
-          .font(.system(size: 10, weight: .semibold))
-          .foregroundStyle(StoryLikeButton.red)
-          .accessibilityLabel(lang == .vi ? "Đã thích" : "Liked")
+      let hearts = StoryLikes.shownCount(voteNet: story.item.voteNet, liked: marks.isLiked(story.id))
+      if hearts > 0 {
+        HStack(spacing: 3) {
+          Image(systemName: marks.isLiked(story.id) ? "heart.fill" : "heart")
+            .font(.system(size: 10, weight: .semibold))
+          Text("\(hearts)")
+            .font(.system(size: 11, weight: .semibold))
+            .monospacedDigit()
+        }
+        .foregroundStyle(marks.isLiked(story.id) ? StoryLikeButton.red : Palette.mutedForeground)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(lang == .vi ? "\(hearts) lượt thích" : "\(hearts) hearts")
       }
     }
   }

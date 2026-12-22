@@ -26,11 +26,14 @@ struct StoryLikesTests {
     #expect(likes.contains(String(format: "%08x", StoryLikes.cap)))
   }
 
-  @Test func theCountIsTheSitesNetVotesAboveZero() {
-    #expect(StoryLikes.shownCount(voteNet: nil) == nil)
-    #expect(StoryLikes.shownCount(voteNet: 0) == nil)
-    #expect(StoryLikes.shownCount(voteNet: -2) == nil)
+  @Test func theCountIsOtherVotesPlusTheHeartOnThisPhone() {
+    #expect(StoryLikes.shownCount(voteNet: nil) == 0)
+    #expect(StoryLikes.shownCount(voteNet: 0) == 0)
+    #expect(StoryLikes.shownCount(voteNet: -2) == 0)
     #expect(StoryLikes.shownCount(voteNet: 3) == 3)
+    #expect(StoryLikes.shownCount(voteNet: 0, liked: true) == 1)
+    #expect(StoryLikes.shownCount(voteNet: nil, liked: true) == 1)
+    #expect(StoryLikes.shownCount(voteNet: 3, liked: true) == 4)
   }
 
   @Test func storeKeepsLikesAcrossLaunches() throws {
