@@ -111,6 +111,8 @@ struct StoryAgentClientTests {
     #expect(request.httpMethod == "POST")
     let sent = try body(request)
     #expect(Set(sent.keys) == ["story_id", "question", "lang", "consent"])
+    #expect(sent["story_id"] as? String == story)
+    #expect(sent["question"] as? String == "What?")
     #expect(sent["lang"] as? String == "vi")
     #expect(sent["consent"] as? Int == StoryAgentConsent.version)
   }
@@ -163,6 +165,19 @@ struct StoryAgentClientTests {
     #expect(overview.stories.first?.name(.en) == "T")
     #expect(overview.notes.map(\.text) == ["n"])
     #expect(!overview.isEmpty)
+  }
+
+  @Test func aReplyFromTheNetworkInBetweenIsNotAFinalNo() async throws {
+    let server = StubServer { _ in Reply(status: 504, body: Data("<html>".utf8)) }
+    await #expect(throws: StoryAgentError.interrupted) {
+      try await client(server).ask(story: story, question: "What?", lang: .en)
+    }
+    #expect(server.requests.count == 1)
+  }
+
+  @Test(arguments: ["https://w.example/1", "HTTP://w.example/a?b=c"])
+  func aWebAddressOpens(url: String) {
+    #expect(StoryAgentSource(n: 1, kind: "web", title: "t", url: url).link == URL(string: url))
   }
 
   @Test(arguments: ["javascript:alert(1)", "file:///etc/passwd", "aidr://today", "not a url", ""])
@@ -225,6 +240,17 @@ struct StoryAgentAvailabilityTests {
     clock.ms = 601_000
     await availability.check("user_a")
     #expect(remote.statusCalls == 3)
+  }
+
+  @Test func aCancelledStoryDoesNotCancelTheCheckTheNextOneWaitsFor() async {
+    let remote = FakeAgent()
+    let availability = StoryAgentAvailability(remote: remote)
+    let left = Task { await availability.check("user_a") }
+    left.cancel()
+    await availability.check("user_a")
+    await left.value
+    #expect(availability.isOffered(to: "user_a"))
+    #expect(remote.statusCalls == 1)
   }
 
   @Test func anotherAccountStartsOver() async {
@@ -300,6 +326,29 @@ struct StoryAgentChatTests {
     chat.draft = "Again?"
     #expect(await chat.send(lang: .en) == nil)
     #expect(chat.error == .interrupted)
+  }
+
+  @Test func anotherDevicesAnswerIsNotTakenForThisOne() async {
+    let remote = FakeAgent(ask: .failure(.interrupted))
+    let chat = await chat(remote)
+    chat.draft = "Mine?"
+    remote.setStored(turn)
+    #expect(await chat.send(lang: .en) == nil)
+    #expect(chat.draft == "Mine?")
+    #expect(chat.messages.isEmpty)
+  }
+
+  @Test func theCountComesBackAfterTheReset() async {
+    let remote = FakeAgent(
+      status: [.success(FakeAgent.on(remaining: 1)), .success(FakeAgent.on())], ask: .failure(.readerLimit))
+    let chat = await chat(remote)
+    chat.draft = "What?"
+    await chat.send(lang: .en)
+    #expect(!chat.canSend)
+    await chat.refreshLimit()
+    #expect(chat.remaining == 10)
+    #expect(chat.error == nil)
+    #expect(chat.canSend)
   }
 
   @Test func aQuestionHasToFit() async {

@@ -123,6 +123,9 @@ public enum StoryAgentError: Error, Sendable, Equatable {
     case "disabled", "consent_required": self = .disabled
     case "not_found": self = .storyGone
     case "account_deleted": self = .signedOut
+    // A 5xx without our own code came from the network in between, so the
+    // question may have been answered.
+    case nil where status >= 500: self = .interrupted
     default: self = status == 401 ? .signedOut : .failed
     }
   }

@@ -109,6 +109,7 @@ struct StoryAgentChatView: View {
 
   @State private var web: StoryLink?
   @FocusState private var typing: Bool
+  @Environment(\.scenePhase) private var scenePhase
 
   private static let bottom = "story-agent-bottom"
 
@@ -154,6 +155,9 @@ struct StoryAgentChatView: View {
     }
     .safeAreaInset(edge: .bottom) { composer }
     .task { await chat.load() }
+    .onChange(of: scenePhase) { _, phase in
+      if phase == .active { Task { await chat.refreshLimit() } }
+    }
     .fullScreenCover(item: $web) { StorySafariView(url: $0.url) }
     .accessibilityIdentifier("story-agent-chat")
   }

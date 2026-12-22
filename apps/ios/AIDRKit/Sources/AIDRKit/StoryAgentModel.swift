@@ -35,7 +35,10 @@ public final class StoryAgentAvailability {
   @ObservationIgnored private let remote: any StoryAgentRemote
   @ObservationIgnored private let now: () -> Date
   @ObservationIgnored private var checkedAt: Date?
-  @ObservationIgnored private var checking = false
+  /// Its own task, so leaving a story does not cancel the check the next one
+  /// waits for.
+  @ObservationIgnored private var inFlight: Task<StoryAgentStatus?, Never>?
+  @ObservationIgnored private var round = 0
   private var user: String?
   private var status: StoryAgentStatus?
 
@@ -54,14 +57,18 @@ public final class StoryAgentAvailability {
       self.user = user
       status = nil
       checkedAt = nil
-      checking = false
+      inFlight = nil
+      round += 1
     }
-    guard let user, !checking else { return }
+    guard user != nil else { return }
     if let checkedAt, now().timeIntervalSince(checkedAt) < Self.freshFor { return }
-    checking = true
-    let answer = try? await remote.status()
-    guard user == self.user else { return }
-    checking = false
+    let started = round
+    let task = inFlight ?? Task { [remote] in try? await remote.status() }
+    inFlight = task
+    let answer = await task.value
+    // The account changed meanwhile, or another caller already took this answer.
+    guard started == round, inFlight == task else { return }
+    inFlight = nil
     // A failed check is not remembered, so the next story asks again.
     guard let answer else { return }
     status = answer
@@ -76,7 +83,7 @@ public final class StoryAgentChat {
   public static let questionLimit = 500
 
   public enum Phase: Equatable, Sendable {
-    case loading, ready, asking
+    case loading, ready, asking, deleting
   }
 
   public private(set) var phase: Phase = .loading
@@ -120,6 +127,14 @@ public final class StoryAgentChat {
     phase = .ready
   }
 
+  /// The day's count again, for a chat left open past the reset.
+  public func refreshLimit() async {
+    guard phase == .ready, let known = try? await remote.status(), phase == .ready else { return }
+    remaining = known.remaining
+    limit = known.limit
+    if known.remaining > 0, error == .readerLimit { error = nil }
+  }
+
   /// Returns the new answer, for VoiceOver.
   @discardableResult
   public func send(lang: Lang) async -> StoryAgentMessage? {
@@ -143,7 +158,8 @@ public final class StoryAgentChat {
       let failure = error as? StoryAgentError ?? .failed
       // The connection dropped, not the answer: it may be stored already.
       if failure == .interrupted, let stored = try? await remote.messages(story: storyID),
-        let answer = stored.last, !answer.isReader, answer.id > lastSeen
+        let at = stored.lastIndex(where: { $0.isReader && $0.text == asked && $0.id > lastSeen }),
+        let answer = stored[at...].dropFirst().first, !answer.isReader
       {
         messages = stored
         remaining = remaining.map { max(0, $0 - 1) }
@@ -159,6 +175,8 @@ public final class StoryAgentChat {
 
   public func deleteChat() async {
     guard phase == .ready else { return }
+    phase = .deleting
+    defer { phase = .ready }
     do {
       try await remote.delete(.story(storyID))
       messages = []
@@ -185,22 +203,26 @@ public final class StoryAgentData {
 
   @ObservationIgnored private let remote: any StoryAgentRemote
 
+  /// The newest load wins: one that began before a deletion must not bring
+  /// the deleted rows back.
+  @ObservationIgnored private var round = 0
+
   public init(remote: any StoryAgentRemote) {
     self.remote = remote
   }
 
   public func load() async {
-    do {
-      overview = try await remote.overview()
-      failed = false
-    } catch is CancellationError {
-    } catch {
-      failed = true
-    }
+    round += 1
+    let started = round
+    let loaded = try? await remote.overview()
+    guard started == round, !Task.isCancelled else { return }
+    failed = loaded == nil
+    if let loaded { overview = loaded }
   }
 
   @discardableResult
   public func delete(_ target: StoryAgentDeletion) async -> Bool {
+    round += 1
     do {
       try await remote.delete(target)
     } catch {

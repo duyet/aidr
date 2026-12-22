@@ -1,10 +1,24 @@
 import AIDRKit
 import ClerkKit
+import Observation
 
 @MainActor
 enum StoryAgent {
   static let remote = StoryAgentClient.live(token: { try await Clerk.shared.auth.getToken() })
   static let availability = StoryAgentAvailability(remote: remote)
+  static let stored = StoryAgentStored()
+}
+
+/// The account that has something stored on the server, from any device.
+@MainActor
+@Observable
+final class StoryAgentStored {
+  private(set) var user: String?
+
+  func check(_ user: String?) async {
+    guard let user, user != self.user else { return }
+    if let overview = try? await StoryAgent.remote.overview(), !overview.isEmpty { self.user = user }
+  }
 }
 
 enum StoryAgentCopy {

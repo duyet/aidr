@@ -3,14 +3,16 @@ import ClerkKit
 import SwiftUI
 
 /// The row in Settings, Privacy. It stays after the feature is switched off
-/// for a reader who used it, so what is stored can still be seen and deleted.
+/// while anything is stored, also from another device, so it can be deleted.
 struct StoryAgentDataSection: View {
   let lang: Lang
 
   var body: some View {
     let user = Clerk.shared.user?.id
     Group {
-      if let user, StoryAgentConsent.given(by: user) || StoryAgent.availability.isOffered(to: user) {
+      if let user,
+        StoryAgent.stored.user == user || StoryAgentConsent.given(by: user) || StoryAgent.availability.isOffered(to: user)
+      {
         Section {
           NavigationLink {
             StoryAgentDataScreen(lang: lang)
@@ -146,9 +148,9 @@ struct StoryAgentDataScreen: View {
   }
 
   private func deleteEverything() {
-    run {
-      if await data.delete(.everything) { StoryAgentConsent.withdraw() }
-    }
+    // First, so a lost reply cannot leave the consent standing.
+    StoryAgentConsent.withdraw()
+    run { await data.delete(.everything) }
   }
 
   private func run(_ work: @escaping @MainActor () async -> Void) {
