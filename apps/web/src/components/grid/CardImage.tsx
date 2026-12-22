@@ -1,33 +1,30 @@
 import { useState } from "react";
 import { resizeCdnImageUrl } from "../../lib/tldr-images";
-import type { Lang } from "../../lib/types";
-import { storyOgThumbUrl } from "../StoryThumb";
+import { topicStyle } from "../../lib/topic";
+import { CategoryIcon } from "../CategoryIcon";
 
 export function CardImage({
   src,
-  itemId,
-  lang,
+  category,
   priority = false,
   className,
 }: {
   src: string | null;
-  itemId: string;
-  lang: Lang;
+  category: string | null;
   priority?: boolean;
   className: string;
 }) {
-  const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
-  const shown = [resizeCdnImageUrl(src, "card"), storyOgThumbUrl(itemId, lang)]
-    .filter((url): url is string => Boolean(url))
-    .find((url) => !failed.has(url));
+  const [failed, setFailed] = useState<string | null>(null);
+  const shown = resizeCdnImageUrl(src, "card");
 
-  if (!shown) {
+  if (!shown || shown === failed) {
     return (
       <span
         aria-hidden
-        className={`${className} flex select-none items-center justify-center bg-brand-soft text-foreground dark:text-brand`}
+        style={topicStyle(category)}
+        className={`${className} paper-tile flex select-none items-center justify-center [&>svg]:h-auto [&>svg]:w-[18%] [&>svg]:min-w-6`}
       >
-        <span className="font-serif text-5xl leading-none">;</span>
+        <CategoryIcon name={category ?? ""} />
       </span>
     );
   }
@@ -39,7 +36,7 @@ export function CardImage({
       fetchPriority="low"
       decoding="async"
       referrerPolicy="no-referrer"
-      onError={() => setFailed((current) => new Set(current).add(shown))}
+      onError={() => setFailed(shown)}
       className={`${className} bg-muted object-cover`}
     />
   );

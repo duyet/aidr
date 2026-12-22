@@ -110,6 +110,7 @@ export async function listWeekEditions(db: DbReader): Promise<WeekSummary[]> {
       intro_vi: r.intro_vi?.trim() || null,
       stories: Number(r.stories) || 0,
       image_url: lead?.image_url ?? null,
+      lead_id: lead?.id ?? null,
       lead_tags: lead?.tags ?? [],
     };
   });

@@ -56,15 +56,24 @@ export function TopicsPrompt() {
   return (
     <section
       aria-labelledby="topics-prompt-title"
-      className="fixed inset-x-3 bottom-3 z-40 flex max-h-[70dvh] flex-col gap-3 overflow-y-auto rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-xl sm:left-auto sm:w-[360px]"
+      className="fixed inset-x-3 bottom-3 max-[699px]:bottom-[calc(64px+env(safe-area-inset-bottom))] z-40 flex max-h-[70dvh] flex-col gap-3 overflow-y-auto rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-xl sm:left-auto sm:w-[360px]"
     >
-      <h2 id="topics-prompt-title" className="text-[15px] font-semibold">
-        {panel === "test" ? (
-          <Bi vi="Làm bài thử gu" en="Quick taste test" inline />
-        ) : (
-          <Bi vi="Bạn quan tâm chủ đề nào?" en="What do you follow?" inline />
-        )}
-      </h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="topics-prompt-title" className="text-[15px] font-semibold">
+          {panel === "test" ? (
+            <Bi vi="Làm bài thử gu" en="Quick taste test" inline />
+          ) : (
+            <Bi vi="Bạn quan tâm chủ đề nào?" en="What do you follow?" inline />
+          )}
+        </h2>
+        <Button onClick={close} className="btn-link shrink-0">
+          {panel === "picker" ? (
+            <Bi vi="Xong" en="Done" inline />
+          ) : (
+            <Bi vi="Để sau" en="Not now" inline />
+          )}
+        </Button>
+      </div>
       {panel !== "closed" && (
         <Suspense fallback={null}>
           {panel === "test" ? (
@@ -80,30 +89,24 @@ export function TopicsPrompt() {
           )}
         </Suspense>
       )}
-      <div className="flex flex-wrap gap-2">
-        {panel === "closed" && (
-          <>
-            <Button onClick={() => setPanel("test")} className="btn-soft">
+      {panel !== "picker" && (
+        <div className="flex flex-wrap gap-2">
+          {panel === "closed" && (
+            <Button
+              onClick={() => setPanel("test")}
+              className="btn-soft flex-1"
+            >
               <Bi vi="Làm bài thử gu" en="Take the taste test" inline />
             </Button>
-            <Button onClick={() => setPanel("picker")} className="btn-soft">
-              <Bi vi="Chọn chủ đề" en="Pick topics" inline />
-            </Button>
-          </>
-        )}
-        {panel === "test" && (
-          <Button onClick={() => setPanel("picker")} className="btn-soft">
+          )}
+          <Button
+            onClick={() => setPanel("picker")}
+            className="btn-soft flex-1"
+          >
             <Bi vi="Chọn chủ đề" en="Pick topics" inline />
           </Button>
-        )}
-        <Button onClick={close} className="btn-soft">
-          {panel === "picker" ? (
-            <Bi vi="Xong" en="Done" inline />
-          ) : (
-            <Bi vi="Để sau" en="Not now" inline />
-          )}
-        </Button>
-      </div>
+        </div>
+      )}
     </section>
   );
 }

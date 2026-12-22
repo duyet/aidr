@@ -43,12 +43,12 @@ export function WeeklySubscribeBlock({ lang }: { lang: Lang }) {
       </div>
       <a
         href={weeklySubscribeHref(lang)}
-        className="inline-flex shrink-0 items-center justify-center gap-2 bg-foreground px-4 py-2.5 text-sm font-semibold text-background transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+        className="btn-primary shrink-0 max-[699px]:h-11"
       >
         {vi ? "Đăng ký bản tin tuần" : "Subscribe to the weekly email"}
         <ArrowRight
           aria-hidden
-          className="size-4 transition-transform duration-300 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"
+          className="transition-transform duration-300 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"
         />
       </a>
     </div>
@@ -60,7 +60,7 @@ export function WeeklySubscribeCta({ lang }: { lang: Lang }) {
   return (
     <aside
       aria-label={vi ? "Đăng ký bản tin tuần" : "Subscribe to the weekly email"}
-      className="my-8 border-y-2 border-foreground py-5"
+      className="my-8 rounded-[10px] bg-muted p-4"
     >
       <WeeklySubscribeBlock lang={lang} />
     </aside>

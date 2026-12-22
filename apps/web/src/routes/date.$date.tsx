@@ -110,8 +110,23 @@ export const Route = createFileRoute("/date/$date")({
   errorComponent: () => <LoadErrorPage subject="day" />,
 });
 
+/** The full date, or day and month alone on a phone. */
+function DayName({ date, lang }: { date: string; lang: Lang }) {
+  const short = new Date(`${date}T00:00:00Z`).toLocaleDateString(
+    lang === "vi" ? "vi-VN" : "en-US",
+    { month: "short", day: "numeric", timeZone: "UTC" }
+  );
+  return (
+    <>
+      <span className="min-[700px]:hidden">{short}</span>
+      <span className="max-[699px]:hidden">{formatDayHeading(date, lang)}</span>
+    </>
+  );
+}
+
 function DayNav({ archive, lang }: { archive: DayArchive; lang: Lang }) {
-  const pill = "btn-soft max-sm:h-11";
+  const pill = "btn-soft max-[699px]:h-11";
+  const iconPill = `${pill} max-[699px]:w-11 max-[699px]:px-0`;
   const muted = `${pill} pointer-events-none opacity-40`;
   const prevLabel = lang === "vi" ? "Ngày trước" : "Previous day";
   const nextLabel = lang === "vi" ? "Ngày sau" : "Next day";
@@ -128,7 +143,7 @@ function DayNav({ archive, lang }: { archive: DayArchive; lang: Lang }) {
             title={prevLabel}
           >
             <ChevronLeft className="size-4" aria-hidden />
-            {formatDayHeading(archive.prevDate, lang)}
+            <DayName date={archive.prevDate} lang={lang} />
           </a>
         ) : null}
         {archive.nextDate ? (
@@ -137,7 +152,7 @@ function DayNav({ archive, lang }: { archive: DayArchive; lang: Lang }) {
             className={pill}
             title={nextLabel}
           >
-            {formatDayHeading(archive.nextDate, lang)}
+            <DayName date={archive.nextDate} lang={lang} />
             <ChevronRight className="size-4" aria-hidden />
           </a>
         ) : (
@@ -149,14 +164,18 @@ function DayNav({ archive, lang }: { archive: DayArchive; lang: Lang }) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {archive.week ? (
-          <a href={weekPath(archive.week, lang)} className={pill}>
+          <a href={weekPath(archive.week, lang)} className={iconPill}>
             <Newspaper className="size-4" aria-hidden />
-            {lang === "vi" ? "Bản tin tuần" : "Weekly edition"}
+            <span className="max-[699px]:sr-only">
+              {lang === "vi" ? "Bản tin tuần" : "Weekly edition"}
+            </span>
           </a>
         ) : null}
-        <Link to="/" search={{ lang }} className={pill}>
+        <Link to="/" search={{ lang }} className={iconPill}>
           <Home className="size-4" aria-hidden />
-          {lang === "vi" ? "Bảng tin hôm nay" : "Live feed"}
+          <span className="max-[699px]:sr-only">
+            {lang === "vi" ? "Bảng tin hôm nay" : "Live feed"}
+          </span>
         </Link>
       </div>
     </nav>

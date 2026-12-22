@@ -9,6 +9,7 @@ const open: OpenWeekSummary = {
   start_date: "2026-11-09",
   end_date: "2026-11-15",
   image_url: null,
+  lead_id: null,
   lead_tags: ["Models"],
   stories: 10,
 };

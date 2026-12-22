@@ -1,4 +1,4 @@
-import { BLANK_IF_BROKEN } from "./calendar/shared";
+import { BLANK_IF_BROKEN, smallPicture } from "./calendar/shared";
 
 export function WeekThumb({
   week,
@@ -6,6 +6,7 @@ export function WeekThumb({
   week: {
     issue: number;
     image_url: string | null;
+    lead_id: string | null;
     week: string;
   };
 }) {
@@ -14,7 +15,7 @@ export function WeekThumb({
     return (
       <span className="block h-[72px] w-[72px] shrink-0 overflow-hidden rounded-lg border border-border bg-muted sm:h-[84px] sm:w-[84px]">
         <img
-          src={week.image_url}
+          src={smallPicture(week.lead_id, week.image_url)}
           alt=""
           loading="lazy"
           referrerPolicy="no-referrer"

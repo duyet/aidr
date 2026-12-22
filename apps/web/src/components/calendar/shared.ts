@@ -1,5 +1,6 @@
 import type { SyntheticEvent } from "react";
 import type { CalendarDay } from "../../lib/calendar";
+import { thumbRouteUrl } from "../../lib/tldr-images";
 import type { Lang } from "../../lib/types";
 
 export const WEEKDAYS: Record<Lang, string[]> = {
@@ -25,6 +26,11 @@ export const BLANK_IF_BROKEN = {
   onError: (event: SyntheticEvent<HTMLImageElement>) =>
     blank(event.currentTarget),
 };
+
+/** The small stored picture. The publisher's own file can be 2 MB. */
+export function smallPicture(leadId: string | null, imageUrl: string): string {
+  return thumbRouteUrl(leadId, imageUrl) ?? imageUrl;
+}
 
 export function storiesLabel(n: number, lang: Lang): string {
   if (lang === "vi") return `${n} tin`;

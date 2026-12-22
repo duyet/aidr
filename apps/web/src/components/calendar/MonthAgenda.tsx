@@ -5,6 +5,7 @@ import { KeywordText } from "../KeywordText";
 import {
   BLANK_IF_BROKEN,
   dayTitle,
+  smallPicture,
   storiesLabel,
   weekdayShort,
 } from "./shared";
@@ -63,7 +64,7 @@ export function MonthAgenda({
               {day.image_url ? (
                 <img
                   key={day.image_url}
-                  src={day.image_url}
+                  src={smallPicture(day.lead_id, day.image_url)}
                   alt=""
                   width={72}
                   height={54}

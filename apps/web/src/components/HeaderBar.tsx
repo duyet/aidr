@@ -37,7 +37,7 @@ export function HeaderBar({
           lang={lang}
           onLangChange={onLangChange}
           langToggleDisabled={langToggleDisabled}
-          searchPlaceholder={searchPlaceholder}
+          searchPlaceholder={lang === "vi" ? "Tìm" : "Search"}
           menu={menu}
         />
         <DayStrip lang={lang} />

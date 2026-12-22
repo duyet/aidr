@@ -213,7 +213,7 @@ describe("CalendarPage agenda", () => {
     expect(rows[0].textContent).toContain("33 tin");
     expect(rows[0].textContent).toContain("Tin chính 2026-10-11");
     expect(rows[0].querySelector("img")?.getAttribute("src")).toBe(
-      "https://img.example/2026-10-11.jpg"
+      `/api/thumb/lead-2026-10-11?u=${encodeURIComponent("https://img.example/2026-10-11.jpg")}`
     );
   });
 });

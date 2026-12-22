@@ -1,7 +1,7 @@
 import type { CalendarDay } from "../../lib/calendar";
 import { dayArchivePath } from "../../lib/day-archive";
 import type { Lang } from "../../lib/types";
-import { BLANK_IF_BROKEN, dayTitle, formatDay } from "./shared";
+import { BLANK_IF_BROKEN, dayTitle, formatDay, smallPicture } from "./shared";
 
 export function DayPreview({ day, lang }: { day: CalendarDay; lang: Lang }) {
   const title = dayTitle(day, lang);
@@ -13,7 +13,7 @@ export function DayPreview({ day, lang }: { day: CalendarDay; lang: Lang }) {
       {day.image_url ? (
         <img
           key={day.image_url}
-          src={day.image_url}
+          src={smallPicture(day.lead_id, day.image_url)}
           alt=""
           width={64}
           height={64}
