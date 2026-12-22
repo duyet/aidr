@@ -9,6 +9,13 @@ struct KeywordColorTests {
     #expect(KeywordColor.key("Hugging  Face") == "hugging face")
   }
 
+  @Test func everyVersionKeepsTheColorOfItsFamily() {
+    #expect(KeywordColor.color(for: "GPT-5.6") == KeywordColor.color(for: "GPT"))
+    #expect(KeywordColor.color(for: "Qwen3.5") == KeywordColor.color(for: "Qwen"))
+    #expect(KeywordColor.withoutVersion("Claude Opus 5") == "Claude Opus")
+    #expect(KeywordColor.withoutVersion("OpenAI") == "OpenAI")
+  }
+
   @Test func theColorDoesNotChangeBetweenCalls() {
     for word in ["Zyphra", "Cerebras", "Perplexity", "Ollama", "vLLM"] {
       #expect(KeywordColor.color(for: word) == KeywordColor.color(for: word))

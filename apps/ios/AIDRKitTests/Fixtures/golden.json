@@ -960,19 +960,19 @@
      "kind": null
     },
     {
-     "text": "GPT",
+     "text": "GPT-5",
      "kind": "entity"
     },
     {
-     "text": "-5 and ",
+     "text": " and ",
      "kind": null
     },
     {
-     "text": "Qwen",
+     "text": "Qwen3",
      "kind": "entity"
     },
     {
-     "text": "3-235B beat ",
+     "text": "-235B beat ",
      "kind": null
     },
     {
@@ -992,6 +992,47 @@
    "segments": [
     {
      "text": "See https://example.com/raise-30%25/$11B and www.x.com/11B now",
+     "kind": null
+    }
+   ]
+  },
+  {
+   "text": "Claude Opus 5.6 and GPT-4o cut costs 40%+ against Qwen3.5.",
+   "tags": [
+    "Claude Opus 5"
+   ],
+   "learned": [],
+   "segments": [
+    {
+     "text": "Claude Opus 5.6",
+     "kind": "entity"
+    },
+    {
+     "text": " and ",
+     "kind": null
+    },
+    {
+     "text": "GPT-4o",
+     "kind": "entity"
+    },
+    {
+     "text": " cut costs ",
+     "kind": null
+    },
+    {
+     "text": "40%+",
+     "kind": "num"
+    },
+    {
+     "text": " against ",
+     "kind": null
+    },
+    {
+     "text": "Qwen3.5",
+     "kind": "entity"
+    },
+    {
+     "text": ".",
      "kind": null
     }
    ]

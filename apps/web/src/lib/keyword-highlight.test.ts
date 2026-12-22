@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setLearnedKeywords } from "./highlight";
-import { highlightKeywords, numberRanges } from "./keyword-highlight";
+import {
+  highlightKeywords,
+  numberRanges,
+  withoutVersion,
+} from "./keyword-highlight";
 
 function nums(text: string): string[] {
   return numberRanges(text).map((r) => text.slice(r.start, r.end));
@@ -85,5 +89,41 @@ describe("entity highlights", () => {
         .map((s) => s.text)
         .join("")
     ).toBe(text);
+  });
+});
+
+describe("version numbers", () => {
+  it("marks the whole model name, not half of its version", () => {
+    expect(
+      marked("Anthropic ships Claude Opus 5.6", ["Claude Opus 5"])
+    ).toEqual([
+      ["entity", "Anthropic"],
+      ["entity", "Claude Opus 5.6"],
+    ]);
+    expect(marked("OpenAI ships GPT-5.6 Sol")).toEqual([
+      ["entity", "OpenAI"],
+      ["entity", "GPT-5.6"],
+    ]);
+    expect(marked("Qwen3.5 beats GPT-4o")).toEqual([
+      ["entity", "Qwen3.5"],
+      ["entity", "GPT-4o"],
+    ]);
+  });
+
+  it("leaves a sentence end and a loose number out of the name", () => {
+    expect(marked("It runs on Claude Opus 5.", ["Claude Opus 5"])).toEqual([
+      ["entity", "Claude Opus 5"],
+    ]);
+    expect(marked("Nvidia 2026 plans")).toEqual([["entity", "Nvidia"]]);
+  });
+
+  it("keeps the plus with its number", () => {
+    expect(nums("Costs fall 40%+ this year")).toEqual(["40%+"]);
+  });
+
+  it("gives every version of a model the color of its family", () => {
+    expect(withoutVersion("GPT-5.6")).toBe("GPT");
+    expect(withoutVersion("Claude Opus 5")).toBe("Claude Opus");
+    expect(withoutVersion("OpenAI")).toBe("OpenAI");
   });
 });

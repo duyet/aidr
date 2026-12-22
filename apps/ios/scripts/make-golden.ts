@@ -183,6 +183,11 @@ const keywordCases: Array<{ text: string; tags: string[]; learned: string[] }> =
       tags: [],
       learned: [],
     },
+    {
+      text: "Claude Opus 5.6 and GPT-4o cut costs 40%+ against Qwen3.5.",
+      tags: ["Claude Opus 5"],
+      learned: [],
+    },
     { text: "1% 2% 3% 4% 5% 6%", tags: [], learned: [] },
     { text: "11 tỷlệ", tags: [], learned: [] },
     { text: "11 tỷ đồng", tags: [], learned: [] },
