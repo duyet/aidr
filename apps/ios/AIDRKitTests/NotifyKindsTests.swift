@@ -170,6 +170,21 @@ struct NotifyKindsTests {
     #expect(Set(defaults.stringArray(forKey: NotifyMemory.trendingKey(.en)) ?? []) == ["a", "b", "c"], "turning it on later replays nothing")
   }
 
+  @Test func aTrendingStoryTheServerPushesGetsNoLocalBanner() async throws {
+    let defaults = enabled()
+    let center = FakeCenter()
+    let sut = scheduler(center, defaults)
+    let items = [Self.story("a")]
+    await sut.noteTrending(feed: try Self.feed(items: items, posts: []), lang: .en)
+    let fresh = try Self.feed(items: items, posts: [Self.post("a", "en", at: seconds - 60)])
+    defaults.set("trending", forKey: SettingsKey.pushSending)
+    await sut.noteTrending(feed: fresh, lang: .en)
+    #expect(center.added.isEmpty)
+    defaults.removeObject(forKey: SettingsKey.pushSending)
+    await sut.noteTrending(feed: fresh, lang: .en)
+    #expect(center.added.isEmpty, "it was remembered, so it is not announced late")
+  }
+
   // MARK: Edition ready
 
   @Test func aNewEditionIsAnnouncedOncePerLanguage() async throws {
