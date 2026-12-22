@@ -8,7 +8,7 @@ import type { FeedResponse, Lang } from "../../lib/types";
 import { dayBefore } from "../DayHeader";
 
 const ARROW =
-  "inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
+  "relative inline-flex size-8 shrink-0 after:absolute after:-inset-1.5 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
 
 function Arrow({
   href,
@@ -67,7 +67,7 @@ export function DayStrip({ lang }: { lang: Lang }) {
       </Arrow>
       <a
         href={dayArchivePath(first.date, lang)}
-        className="flex min-w-0 items-baseline gap-2 rounded-md px-2"
+        className="flex min-w-0 flex-1 items-baseline gap-2 rounded-md px-2 min-[700px]:flex-none"
       >
         <span className="truncate text-[14px] font-semibold text-foreground">
           {formatDayHeading(first.date, lang)}

@@ -12,6 +12,7 @@ const LATEST: WeekSummary = {
   intro_vi: "giới thiệu",
   stories: 10,
   image_url: null,
+  lead_id: null,
   lead_tags: [],
 };
 

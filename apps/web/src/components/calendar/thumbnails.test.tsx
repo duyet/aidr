@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CalendarDay } from "../../lib/calendar";
+import { WeekThumb } from "../WeekThumb";
 import { DayCard } from "./DayCard";
 import { DayPreview } from "./DayPreview";
 import { MonthAgenda } from "./MonthAgenda";
@@ -43,6 +44,27 @@ function thumb(container: HTMLElement): HTMLImageElement {
 }
 
 describe("calendar thumbnails", () => {
+  it.each([
+    ["agenda row", <MonthAgenda key="a" days={[DAY]} lang="en" />],
+    ["phone preview", <DayPreview key="p" day={DAY} lang="en" />],
+    [
+      "week row",
+      <WeekThumb
+        key="w"
+        week={{
+          issue: 1,
+          week: "2026-W41",
+          image_url: DAY.image_url,
+          lead_id: DAY.lead_id,
+        }}
+      />,
+    ],
+  ])("loads the small stored picture in the %s, not the original", (_, ui) => {
+    expect(thumb(render(ui).container).getAttribute("src")).toBe(
+      `/api/thumb/${DAY.lead_id}?u=${encodeURIComponent(DAY.image_url ?? "")}`
+    );
+  });
+
   it.each(CASES)(
     "swaps the dead %s image for the muted placeholder",
     (_, ui) => {

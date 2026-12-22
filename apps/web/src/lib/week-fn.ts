@@ -97,6 +97,7 @@ export const fetchCurrentOpenWeek = createServerFn({ method: "GET" }).handler(
         start_date: edition.start_date,
         end_date: edition.end_date,
         image_url: lead?.image_url ?? null,
+        lead_id: lead?.id ?? null,
         lead_tags: lead?.tags ?? [],
         stories: edition.stories.length,
       };

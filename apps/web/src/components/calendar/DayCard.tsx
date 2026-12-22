@@ -10,6 +10,7 @@ import {
   dayTitle,
   formatDay,
   runnerTitles,
+  smallPicture,
   storiesLabel,
 } from "./shared";
 
@@ -22,7 +23,7 @@ export function DayCard({ day, lang }: { day: CalendarDay; lang: Lang }) {
       {day.image_url ? (
         <img
           key={day.image_url}
-          src={day.image_url}
+          src={smallPicture(day.lead_id, day.image_url)}
           alt=""
           width={640}
           height={360}

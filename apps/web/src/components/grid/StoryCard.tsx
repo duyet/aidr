@@ -15,14 +15,22 @@ export function CardMeta({ item, lang }: { item: FeedItem; lang: Lang }) {
     ? timeAgo(item.published_at, Date.now(), lang)
     : "";
   return (
-    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px] text-muted-foreground">
+    <p className="flex items-center gap-x-1.5 whitespace-nowrap text-[12.5px] text-muted-foreground">
       {item.category ? (
-        <CategoryLabel name={item.category} lang={lang} quiet />
+        <CategoryLabel
+          name={item.category}
+          lang={lang}
+          quiet
+          className="shrink-0"
+        />
       ) : null}
       {host && (
         <>
-          <span aria-hidden="true">·</span>
-          <span>{host}</span>
+          {item.category && <span aria-hidden="true">·</span>}
+          {/* The host gives way first; the time only when nothing is left of it. */}
+          <span className="min-w-0 truncate" style={{ flexShrink: 1e6 }}>
+            {host}
+          </span>
         </>
       )}
       {hn && (
@@ -32,7 +40,7 @@ export function CardMeta({ item, lang }: { item: FeedItem; lang: Lang }) {
             href={hn}
             target="_blank"
             rel="noopener noreferrer"
-            className="relative z-[2] hover:text-accent hover:underline"
+            className="relative z-[2] shrink-0 after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-accent hover:underline"
           >
             HN
           </a>
@@ -41,7 +49,9 @@ export function CardMeta({ item, lang }: { item: FeedItem; lang: Lang }) {
       {time && (
         <>
           <span aria-hidden="true">·</span>
-          <span suppressHydrationWarning>{time}</span>
+          <span className="min-w-0 truncate" suppressHydrationWarning>
+            {time}
+          </span>
         </>
       )}
     </p>
@@ -105,8 +115,7 @@ export function StoryCard({
       </div>
       <CardImage
         src={item.image_url}
-        itemId={item.id}
-        lang={lang}
+        category={item.category}
         priority={priority}
         className="h-[78px] w-[104px] shrink-0 rounded-md min-[700px]:order-first min-[700px]:aspect-[16/10] min-[700px]:h-auto min-[700px]:w-full min-[700px]:rounded-[10px]"
       />

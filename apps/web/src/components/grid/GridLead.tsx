@@ -19,8 +19,7 @@ export function GridLead({ item, lang }: { item: FeedItem; lang: Lang }) {
     >
       <CardImage
         src={item.image_url}
-        itemId={item.id}
-        lang={lang}
+        category={item.category}
         priority
         className="aspect-[16/10] w-full rounded-[10px]"
       />

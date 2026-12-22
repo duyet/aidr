@@ -30,6 +30,7 @@ export interface WeekSummary {
   intro_vi: string | null;
   stories: number;
   image_url: string | null;
+  lead_id: string | null;
   lead_tags: string[];
 }
 
@@ -39,6 +40,7 @@ export interface OpenWeekSummary {
   start_date: string;
   end_date: string;
   image_url: string | null;
+  lead_id: string | null;
   lead_tags: string[];
   stories: number;
 }

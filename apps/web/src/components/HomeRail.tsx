@@ -79,7 +79,7 @@ export function HomeRail({
       aria-label={lang === "vi" ? "Bên lề" : "Sidebar"}
       className={
         strip
-          ? "grid min-w-0 items-start gap-x-10 gap-y-8 min-[700px]:grid-cols-3"
+          ? "grid min-w-0 grid-cols-1 items-start gap-x-10 gap-y-8 min-[700px]:grid-cols-3"
           : "flex min-w-0 flex-col gap-(--home-rail-gap) min-[900px]:sticky min-[900px]:top-[72px] min-[900px]:self-start"
       }
     >
@@ -96,32 +96,34 @@ export function HomeRail({
           <Bi vi="Bản tin mỗi sáng" en="Every morning" inline />
         </RailHeading>
         <RailSubscribe lang={lang} />
-        <a
-          href={telegram.url}
-          onClick={() =>
-            track("channel_click", {
-              channel: "telegram",
-              placement: "home_rail",
-              lang,
-            })
-          }
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn-link mt-3.5"
-        >
-          <Send aria-hidden="true" />
-          Telegram {telegram.handle}
-        </a>
-        <a
-          href={withLang("/ios", lang)}
-          onClick={() =>
-            track("nav_click", { to: "/ios", placement: "home_rail" })
-          }
-          className="btn-link mt-2"
-        >
-          <Smartphone aria-hidden="true" />
-          <Bi vi="Ứng dụng iPhone" en="iPhone app" inline />
-        </a>
+        <div className="mt-3.5 flex flex-wrap gap-x-5 gap-y-2">
+          <a
+            href={telegram.url}
+            onClick={() =>
+              track("channel_click", {
+                channel: "telegram",
+                placement: "home_rail",
+                lang,
+              })
+            }
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-link"
+          >
+            <Send aria-hidden="true" />
+            Telegram {telegram.handle}
+          </a>
+          <a
+            href={withLang("/ios", lang)}
+            onClick={() =>
+              track("nav_click", { to: "/ios", placement: "home_rail" })
+            }
+            className="btn-link"
+          >
+            <Smartphone aria-hidden="true" />
+            <Bi vi="Ứng dụng iPhone" en="iPhone app" inline />
+          </a>
+        </div>
         <div className="mt-3 flex flex-col items-start gap-3">
           <AppStoreBadge lang={lang} placement="home_rail" />
           <AppStoreQr lang={lang} size={84} />

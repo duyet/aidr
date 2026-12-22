@@ -223,7 +223,10 @@ off keep the older list (`FeedDays`).
 - **Cards.** 3 columns from 960px, 2 from 700px. Under 700px a card is a row:
   headline and meta on the left, a 104 x 78px picture on the right, no
   summary. The headline is the one link, stretched over the card; the picture
-  is a plain image (no zoom button inside the link).
+  is a plain image (no zoom button inside the link). A story with no picture
+  shows its topic glyph on a wash of the topic color, as the iPhone app does,
+  never its share card: that card repeats the headline beside it. The meta
+  line never wraps; a long host is cut.
 - **Whole day, server-rendered.** `shapeHomepageFeed` keeps every story of the
   newest day. The lead and the cards carry their summaries (`getItemsByIds`);
   the rest stay collapsed (`lazyDetail`).
@@ -296,6 +299,9 @@ portal to `<body>`, outside `.app-shell`, so they do not see these values.
 - The phone breakpoint is 700px. The story grid goes to one column under
   900px, and the AI;DR card to one column under 760px.
 - Every touch target is at least 44px on phones.
+- A floating panel sits above the phone tab bar, never on it.
+- A small picture loads the stored thumbnail (`thumbRouteUrl`), never the
+  publisher's file: those run to 2 MB each.
 - No horizontal scroll at 320px and up. Long words and URLs wrap
   (`overflow-wrap: anywhere`).
 - Respect `env(safe-area-inset-*)` on the bars.
