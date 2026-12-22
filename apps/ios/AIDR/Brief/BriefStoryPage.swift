@@ -86,15 +86,18 @@ struct BriefStoryPage: View {
     VStack(alignment: .leading, spacing: 0) {
       header
         .padding(.top, insets.top + 28)
-      Spacer(minLength: Spacing.lg)
       if showsCard {
         pictureCard
+          .padding(.top, Spacing.lg)
           .padding(.bottom, Spacing.xs)
         credit
           .padding(.bottom, Spacing.lg)
-      } else if onPhoto {
-        credit
-          .padding(.bottom, Spacing.sm)
+      } else {
+        Spacer(minLength: Spacing.lg)
+        if onPhoto {
+          credit
+            .padding(.bottom, Spacing.sm)
+        }
       }
       attributed
         .lineSpacing(5)
@@ -106,6 +109,7 @@ struct BriefStoryPage: View {
           id: story.row.itemId, lang: lang, title: story.row.text, imageURL: story.imageURL,
           open: { if let id = story.row.itemId { open(id) } })
         .layoutPriority(1)
+      if showsCard { Spacer(minLength: 0) }
       actions
       if !showsCard && !onPhoto { Spacer(minLength: Spacing.lg) }
     }

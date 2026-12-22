@@ -285,7 +285,7 @@ Do: month grid where intensity shows the number of stories and today has a ring;
 
 ### AI;DR brief
 
-Do: a finite edition. Cover shows date, story count and reading time. One story per page, vertical swipe. Ends on "You're all caught up". Presented as a full screen cover with an explicit Close, because it is immersive and modal [ui-taste navigation law 2]. Gradient backgrounds when the image is a text card.
+Do: on a story page with a picture card, the picture sits right under the meta line and the buttons at the bottom, so neither moves from page to page; the spare height goes between the text and the buttons. Do: a finite edition. Cover shows date, story count and reading time. One story per page, vertical swipe. Ends on "You're all caught up". Presented as a full screen cover with an explicit Close, because it is immersive and modal [ui-taste navigation law 2]. Gradient backgrounds when the image is a text card.
 Don't: use an OG text card as a full-bleed background under white text (measured contrast of the counter against the image: 1.4:1); show a video from another day inside today's brief; show a flame streak with loss framing (see §5); hide the tab bar and leave an unlabeled icon as the only way out.
 
 ### Settings

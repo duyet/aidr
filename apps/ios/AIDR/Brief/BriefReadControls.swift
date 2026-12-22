@@ -18,7 +18,7 @@ struct BriefShowReadToggle: View {
           .foregroundStyle(Palette.mutedForeground)
       }
     }
-    .tint(Palette.signal)
+    .tint(Palette.accent)
     .accessibilityIdentifier(identifier)
   }
 

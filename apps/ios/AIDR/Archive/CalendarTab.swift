@@ -457,7 +457,7 @@ private struct AgendaRow: View {
         .frame(width: 44)
         VStack(alignment: .leading, spacing: 4) {
           if compact {
-            Text(ArchiveCalendar.storiesLabel(summary.count, lang: lang))
+            Text(lang == .vi ? "Xem cả \(summary.count) tin" : summary.count == 1 ? "See the 1 story" : "See all \(summary.count) stories")
               .font(.inter(15, .medium, relativeTo: .body))
               .foregroundStyle(Palette.foreground)
           } else if let title = summary.leadTitle {
