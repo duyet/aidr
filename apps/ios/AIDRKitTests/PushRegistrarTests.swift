@@ -27,8 +27,8 @@ struct InstallIDTests {
 
 @MainActor
 struct PushRegistrarTests {
-  static let token = Data((0..<32).map { UInt8($0) })
-  static let hexToken = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+  static let token = Data(repeating: 0x0a, count: 32)
+  static let hexToken = String(repeating: "0a", count: 32)
 
   let defaults: UserDefaults
   let reader = PushReader()
