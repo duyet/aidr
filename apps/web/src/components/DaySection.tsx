@@ -59,6 +59,7 @@ export function DaySection({
   onLoadAll,
   firstRank = 1,
   label,
+  underDayTitle = false,
   showVotes = anyVotes(day.items),
 }: {
   day: DayGroup;
@@ -69,6 +70,8 @@ export function DaySection({
   onLoadAll?: (day: DayGroup) => Promise<boolean>;
   firstRank?: number;
   label?: ReactNode;
+  /** The page already shows the date and the count above this list. */
+  underDayTitle?: boolean;
   showVotes?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -107,7 +110,7 @@ export function DaySection({
           <h3 className={LABEL}>{label}</h3>
         ) : (
           <>
-            <h2 className={LABEL}>
+            <h2 className={underDayTitle ? "sr-only" : LABEL}>
               {linkToDay ? (
                 <a
                   href={dayArchivePath(day.date, lang)}
@@ -119,10 +122,12 @@ export function DaySection({
                 formatDayHeading(day.date, lang)
               )}
             </h2>
-            <span className="text-[12.5px] tabular-nums text-muted-foreground">
-              {total}{" "}
-              {lang === "vi" ? "tin" : total === 1 ? "story" : "stories"}
-            </span>
+            {!underDayTitle && (
+              <span className="text-[12.5px] tabular-nums text-muted-foreground">
+                {total}{" "}
+                {lang === "vi" ? "tin" : total === 1 ? "story" : "stories"}
+              </span>
+            )}
             <span className="hidden flex-wrap gap-x-3.5 text-[12.5px] text-muted-foreground md:flex">
               {shown.map(([name, count]) => (
                 <span key={name}>

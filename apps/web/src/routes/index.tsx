@@ -306,15 +306,16 @@ function IndexPage() {
     date === undefined
       ? null
       : (feed.days[1]?.date ?? (feed.hasMore ? dayBefore(date) : null));
-  const topics = prefs.sections.categories ? (
-    <CategoryNav
-      categories={feed.categories}
-      selected={selectedCategories}
-      onToggle={toggleCategory}
-      lang={lang}
-      paperCount={paperItemIds.size}
-    />
-  ) : null;
+  const topics =
+    prefs.sections.categories && feed.categories.length > 0 ? (
+      <CategoryNav
+        categories={feed.categories}
+        selected={selectedCategories}
+        onToggle={toggleCategory}
+        lang={lang}
+        paperCount={paperItemIds.size}
+      />
+    ) : null;
   const dayTotal =
     firstDay?.totalItems ?? firstDay?.items.length ?? feed.totalStories;
 

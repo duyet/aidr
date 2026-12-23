@@ -220,7 +220,7 @@ function DayContent({ archive, lang }: { archive: DayArchive; lang: Lang }) {
       )}
       {archive.day ? (
         <div hidden={!all}>
-          <DaySection day={archive.day} lang={lang} />
+          <DaySection day={archive.day} lang={lang} underDayTitle />
         </div>
       ) : (
         <p className="py-16 text-center text-muted-foreground">
