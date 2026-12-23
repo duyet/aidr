@@ -180,16 +180,17 @@ describe("PrefsPanel trigger and drawer", () => {
 });
 
 describe("PrefsPanel first view", () => {
-  it("opens on the mode and text size, and More shows the rest", async () => {
+  it("opens on the mode, text size and layout, and More shows the rest", async () => {
     renderPanel();
     await openPanel(undefined, { more: false });
     expect(screen.getByRole("radiogroup", { name: "Mode" })).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "Text size" })).toBeTruthy();
-    expect(screen.queryByRole("radiogroup", { name: "Layout" })).toBeNull();
+    expect(screen.getByRole("radiogroup", { name: "Layout" })).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Accent" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "More" }));
     await settle();
-    expect(screen.getByRole("radiogroup", { name: "Layout" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Accent" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Less" })).toBeTruthy();
   });
 });

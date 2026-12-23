@@ -41,26 +41,26 @@ export function HomeHead({
           : categoryLabel(only, lang)
         : `${selected.size} ${vi ? "chủ đề" : "topics"}`;
   return (
-    <header className="flex flex-col gap-1">
-      <h2 className={PAGE_TITLE}>
-        <a
-          href={dayArchivePath(date, lang)}
-          className="rounded-[6px] hover:text-accent"
-        >
-          {formatDayTitle(date, lang)}
-        </a>
-      </h2>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[12.5px] text-muted-foreground">
+    <header className="flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <h2 className={`${PAGE_TITLE} max-[699px]:text-[17px]`}>
+          <a
+            href={dayArchivePath(date, lang)}
+            className="rounded-[6px] hover:text-accent"
+          >
+            {formatDayTitle(date, lang)}
+          </a>
+        </h2>
+        <p className="text-[12.5px] text-muted-foreground max-[699px]:sr-only">
           {count} {stories}
           {inBrief && (vi ? " trong bản tóm tắt" : " in the brief")}
         </p>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           {prevDate && (
             <a
               href={dayArchivePath(prevDate, lang)}
               aria-label={vi ? "Ngày trước" : "Previous day"}
-              className="btn-soft w-11 px-0 max-[699px]:h-11"
+              className="btn-soft tap w-9 px-0"
             >
               <ChevronLeft aria-hidden />
             </a>
@@ -70,7 +70,7 @@ export function HomeHead({
               type="button"
               aria-expanded={open}
               onClick={() => setOpen((v) => !v)}
-              className="btn-soft max-[699px]:h-11"
+              className="btn-soft tap px-3"
             >
               {topicsLabel}
             </button>

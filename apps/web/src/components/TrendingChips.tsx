@@ -28,7 +28,7 @@ export function TrendingChips({
   if (trending.length === 0) return null;
   return (
     <section aria-label={label}>
-      <h3 className="mb-3.5 flex items-center gap-[7px] text-[12.5px] font-bold uppercase tracking-[0.07em] text-foreground">
+      <h3 className="mb-2 flex items-center gap-[7px] text-[12.5px] font-bold uppercase tracking-[0.07em] text-foreground">
         <TrendingUp className="size-[15px]" aria-hidden />
         {label}
       </h3>
@@ -52,7 +52,7 @@ export function TrendingChips({
                   "--tc-dark": color.dark,
                 } as CSSProperties
               }
-              className="-mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-[9px] text-left text-[15px] leading-[calc(var(--reader-leading,1.55)_-_0.175)] hover:bg-muted data-pressed:bg-muted"
+              className="-mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-1 text-left text-[15px] max-[699px]:py-2.5 leading-[calc(var(--reader-leading,1.55)_-_0.175)] hover:bg-muted data-pressed:bg-muted"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <span

@@ -70,7 +70,7 @@ export function HomeBrief({
             meta={lead.item && <CardMeta item={lead.item} lang={lang} />}
             lang={lang}
           />
-          <div className="mt-3 min-[700px]:mt-6">
+          <div className="mt-2">
             <BriefRows stories={rows} first={2} lang={lang} />
           </div>
           <TldrMoreButton {...count} />

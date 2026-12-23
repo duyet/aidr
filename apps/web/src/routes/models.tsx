@@ -26,7 +26,7 @@ import {
 } from "../lib/model-releases";
 import { fetchModelReleases } from "../lib/model-releases-fn";
 import { leadModel, releaseFacts } from "../lib/model-row";
-import { PAGE_LEAD, PAGE_TITLE } from "../lib/page-style";
+import { PAGE_TITLE } from "../lib/page-style";
 import { localizedPageHead } from "../lib/seo";
 import type { Lang } from "../lib/types";
 import { useHorizontalScroll } from "../lib/use-horizontal-scroll";
@@ -148,11 +148,11 @@ function ReleaseRow({
     ...facts,
   ].filter(Boolean);
   return (
-    <li className="group relative flex min-h-14 items-center gap-3 rounded-xl py-2 transition-colors hover:bg-muted/40">
-      <OrgMark org={release.org} logo={release.logo} size={44} />
+    <li className="group relative flex min-h-11 items-center gap-3 rounded-xl py-1 transition-colors hover:bg-muted/40">
+      <OrgMark org={release.org} logo={release.logo} size={28} />
       <div className="min-w-0 flex-1">
         <h3
-          className={`truncate text-[calc(16px*var(--reader-font-size,1))] leading-[1.35] tracking-[-0.01em] text-foreground ${
+          className={`truncate text-[calc(15px*var(--reader-font-size,1))] leading-[1.35] tracking-[-0.01em] text-foreground ${
             release.flagship ? "font-bold" : "font-semibold"
           }`}
         >
@@ -163,7 +163,7 @@ function ReleaseRow({
             {release.family}
           </a>
         </h3>
-        <p className="truncate text-[calc(13px*var(--reader-font-size,1))] leading-[1.5] text-muted-foreground">
+        <p className="truncate text-[12.5px] text-muted-foreground">
           {meta.join(" · ")}
         </p>
       </div>
@@ -251,8 +251,8 @@ function ModelsHistory({
         </p>
       ) : (
         days.map(([date, dayReleases]) => (
-          <section key={date} className="mt-5">
-            <h2 className="mb-1 text-[12.5px] font-semibold text-muted-foreground">
+          <section key={date} className="mt-3">
+            <h2 className="text-[12.5px] font-semibold text-muted-foreground">
               {dayHeading(date, lang, date.slice(0, 4) !== newestYear)}
             </h2>
             <ol>
@@ -295,7 +295,7 @@ function ModelsHistory({
         </div>
       ) : null}
       <CompareTray selected={selected} lang={lang} onClear={clear} />
-      <p className={`${PAGE_LEAD} mt-10`}>
+      <p className={"mt-8 text-[13px] leading-[1.5] text-muted-foreground"}>
         {vi
           ? "Mọi bản phát hành model mà chúng tôi theo dõi, mới nhất trước: trọng số mở trên Hugging Face, model có API trên OpenRouter, và lịch sử từ năm 2020 do Epoch AI cung cấp. Thông số là những gì nguồn công bố; ô trống nghĩa là nguồn chưa nói."
           : "Every model release we track, newest first: open weights on Hugging Face, API models on OpenRouter, and the history back to 2020 from Epoch AI. Specs are what each source states; a missing one means the source did not say."}{" "}
@@ -375,7 +375,7 @@ function ModelsPage() {
   }, []);
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-3xl pt-5 pb-10 max-sm:pt-4">
+    <div className="mx-auto w-full min-w-0 max-w-3xl pt-4 pb-6">
       <div className="flex items-center justify-between gap-3">
         <h1 className={PAGE_TITLE}>
           {vi ? "Model mới phát hành" : "Model releases"}
@@ -393,12 +393,12 @@ function ModelsPage() {
       <nav
         ref={scrollRef}
         aria-label={vi ? "Bảng xếp hạng benchmark" : "Benchmark leaderboards"}
-        className="edge-fade-x scrollbar-hide mt-4 flex items-center gap-2 overflow-x-auto whitespace-nowrap px-0.5 py-1"
+        className="edge-fade-x scrollbar-hide mt-1 flex items-center gap-2 overflow-x-auto whitespace-nowrap px-0.5 py-[7px]"
       >
         <a
           href={withLang(MODEL_RELEASES_PATH, lang)}
           aria-current="page"
-          className="chip bg-foreground text-background max-[699px]:h-11"
+          className="chip bg-foreground text-background tap"
         >
           {vi ? "Mới" : "New"}
         </a>
@@ -408,7 +408,7 @@ function ModelsPage() {
             <a
               key={d.id}
               href={withLang(`/models/benchmarks/${d.id}`, lang)}
-              className="chip max-[699px]:h-11"
+              className="chip tap"
             >
               {d.label}
             </a>

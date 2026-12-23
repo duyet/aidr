@@ -37,13 +37,13 @@ export function LeadStory({
     <article
       aria-label={lang === "vi" ? "Tin hàng đầu" : "Top story"}
       data-keynav={href ? "" : undefined}
-      className={`group relative grid items-center gap-4 rounded-2xl min-[700px]:gap-10 ${
-        picture ? "min-[700px]:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]" : ""
+      className={`group relative grid items-center gap-3 rounded-2xl min-[700px]:gap-6 ${
+        picture ? "min-[700px]:grid-cols-[300px_minmax(0,1fr)]" : ""
       }`}
     >
       {picture}
-      <div className="flex min-w-0 flex-col gap-2 min-[700px]:gap-3.5">
-        <h3 className="break-words text-[22px] font-bold leading-[1.15] tracking-[-0.03em] text-foreground min-[700px]:text-[28px] min-[1000px]:text-[32px]">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <h3 className="break-words text-[20px] font-bold leading-[1.2] tracking-[-0.02em] text-foreground min-[700px]:text-[24px]">
           {href ? (
             <a
               href={href}
@@ -64,7 +64,7 @@ export function LeadStory({
         {summary && (
           <p
             lang={summary.lang}
-            className="line-clamp-3 text-[15.5px] leading-[1.6] text-body"
+            className="line-clamp-2 text-[14px] leading-[1.5] text-body"
           >
             {summary.text}
           </p>
@@ -87,7 +87,7 @@ export function LeadImage({
       src={src}
       category={category}
       priority
-      className="aspect-video w-full rounded-[10px]"
+      className="aspect-video w-full rounded-[10px] max-[699px]:aspect-[5/2]"
     />
   );
 }

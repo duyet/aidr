@@ -120,7 +120,7 @@ function DayArrow({
   lang: Lang;
   children: ReactNode;
 }) {
-  const arrow = "btn-soft size-11 px-0";
+  const arrow = "btn-soft tap w-9 px-0";
   return date ? (
     <a href={dayArchivePath(date, lang)} aria-label={label} className={arrow}>
       {children}
@@ -140,7 +140,7 @@ function DayNav({ archive, lang }: { archive: DayArchive; lang: Lang }) {
   return (
     <nav
       aria-label={vi ? "Chuyển ngày" : "Day navigation"}
-      className="flex items-center justify-between gap-2 pt-4"
+      className="flex items-center justify-between gap-2 pt-3"
     >
       <DayArrow
         date={archive.prevDate}
@@ -150,10 +150,10 @@ function DayNav({ archive, lang }: { archive: DayArchive; lang: Lang }) {
         <ChevronLeft aria-hidden />
       </DayArrow>
       <div className="min-w-0 text-center">
-        <h1 className={`${PAGE_TITLE} max-[699px]:text-[20px]`}>
+        <h1 className={`${PAGE_TITLE} max-[699px]:text-[17px]`}>
           {formatDayTitle(archive.date, lang)}
         </h1>
-        <p className="mt-1 text-[12.5px] text-muted-foreground">
+        <p className="text-[12.5px] text-muted-foreground">
           {archive.date.slice(0, 4)} · {total} {stories}
         </p>
       </div>
@@ -186,14 +186,14 @@ function DayContent({ archive, lang }: { archive: DayArchive; lang: Lang }) {
   return (
     <div>
       <DayNav archive={archive} lang={lang} />
-      <div className="flex items-center gap-2 py-4">
+      <div className="flex items-center gap-2 py-3">
         {brief.length > 0 && archive.day && (
           <>
             <button
               type="button"
               aria-pressed={!all}
               onClick={() => setShowAll(false)}
-              className="chip max-[699px]:h-11"
+              className="chip tap"
             >
               {vi ? "Tóm tắt" : "Brief"}
             </button>
@@ -201,7 +201,7 @@ function DayContent({ archive, lang }: { archive: DayArchive; lang: Lang }) {
               type="button"
               aria-pressed={all}
               onClick={() => setShowAll(true)}
-              className="chip max-[699px]:h-11"
+              className="chip tap"
             >
               {vi ? "Mọi tin" : "All stories"}
             </button>
@@ -238,7 +238,7 @@ function DayContent({ archive, lang }: { archive: DayArchive; lang: Lang }) {
           />
         </div>
       )}
-      <div className="flex flex-wrap gap-2 pt-8">
+      <div className="flex flex-wrap gap-2 pt-5">
         {!all && archive.day && (
           <button
             type="button"
@@ -246,21 +246,18 @@ function DayContent({ archive, lang }: { archive: DayArchive; lang: Lang }) {
               setShowAll(true);
               window.scrollTo({ top: 0 });
             }}
-            className="btn-primary max-[699px]:h-11"
+            className="btn-primary tap"
           >
             {vi ? `Xem cả ${items.length} tin` : `All ${items.length} stories`}
           </button>
         )}
         {archive.week && (
-          <a
-            href={weekPath(archive.week, lang)}
-            className="btn-soft max-[699px]:h-11"
-          >
+          <a href={weekPath(archive.week, lang)} className="btn-soft tap">
             <Newspaper aria-hidden />
             {vi ? "Bản tin tuần" : "Weekly edition"}
           </a>
         )}
-        <Link to="/" search={{ lang }} className="btn-soft max-[699px]:h-11">
+        <Link to="/" search={{ lang }} className="btn-soft tap">
           <Home aria-hidden />
           {vi ? "Bảng tin hôm nay" : "Live feed"}
         </Link>

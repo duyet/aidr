@@ -29,7 +29,7 @@ function RailHeading({
   children: ReactNode;
 }) {
   return (
-    <h3 className="mb-3.5 flex items-center gap-[7px] text-[12.5px] font-bold uppercase tracking-[0.07em] text-foreground">
+    <h3 className="mb-2 flex items-center gap-[7px] text-[12.5px] font-bold uppercase tracking-[0.07em] text-foreground">
       {icon}
       {children}
     </h3>
@@ -40,7 +40,7 @@ function RailLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <a
       href={href}
-      className="-mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-[9px] text-[12.5px] font-semibold text-foreground hover:bg-muted"
+      className="-mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-1 text-[12.5px] max-[699px]:py-2.5 font-semibold text-foreground hover:bg-muted"
     >
       <span className="min-w-0 truncate">{children}</span>
       <ArrowRight
@@ -79,7 +79,7 @@ export function HomeRail({
       aria-label={lang === "vi" ? "Bên lề" : "Sidebar"}
       className={
         strip
-          ? "grid min-w-0 grid-cols-1 items-start gap-x-10 gap-y-8 min-[700px]:grid-cols-3"
+          ? "grid min-w-0 grid-cols-1 items-start gap-x-10 gap-y-6 min-[700px]:grid-cols-3"
           : "flex min-w-0 flex-col gap-(--home-rail-gap) min-[900px]:sticky min-[900px]:top-[72px] min-[900px]:self-start"
       }
     >

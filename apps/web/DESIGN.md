@@ -149,10 +149,10 @@ Scale (about 8%, then 7%, under the previous one):
 
 | Use                             | Desktop                          | Phone (under 700px) |
 | ------------------------------- | -------------------------------- | ------------------- |
-| Page title (`PAGE_TITLE`)       | 34px / 1.1, 700, -0.03em         | 24px                |
-| Story headline                  | 34.5px / 1.15, 600, -0.02em      | 26px (24px narrow)  |
-| Lead headline (home)            | 32px / 1.15, 700, -0.03em        | 22px                |
-| Brief row headline              | 16.5px / 1.35, 600, -0.01em      | 16.5px              |
+| Page title (`PAGE_TITLE`)       | 24px / 1.2, 700, -0.02em         | 20px (day 17px)     |
+| Story headline                  | 28px / 1.15, 600, -0.02em        | 22px                |
+| Lead headline (home)            | 24px / 1.2, 700, -0.02em         | 20px                |
+| Brief row headline              | 15px / 1.35, 600, -0.01em        | 15px                |
 | AI;DR summary (story main text) | 16.5px / 1.65                    | 16.5px              |
 | Body                            | 13 to 14px, body color           | 13 to 14px          |
 | Row title                       | 13.5px / 1.4, 500 (13px compact) | 13.5px              |
@@ -177,10 +177,13 @@ and a hover tint (`--muted`) separate things. The exceptions:
 ## Spacing and radii
 
 - Base unit 4px. Use 4, 8, 12, 16, 24, 32.
-- Home spacing is relaxed in every layout: section gaps 32px
-  (`--home-section-gap`), rows 15px vertical (`--home-row-pad`), 52px row
+- Compact first (owner, 2026-12-23: "too much or too big"). Before adding a
+  control or a larger size, look for one to remove. One title size per page,
+  pictures never wider than 300px beside text, 32px controls.
+- Home spacing is the same in every layout: section gaps 24px
+  (`--home-section-gap`), rows 6px vertical (`--home-row-pad`), 40px row
   thumbnails (`--home-thumb-size`), a 48px gap to the rail and 36px between
-  rail blocks (`--home-rail-gap`). Under 700px: 24px, 13px, 32px and 28px.
+  rail blocks (`--home-rail-gap`). Under 700px: 20px, 6px, 32px and 28px.
 - Lists on other pages use `--row-pad` and `--thumb-size`, set by layout.
 - Max content width 1080px. The rail is 300px (`--rail-width`).
 - Side gutter 16px on phones, 24px from 640px, 32px from 1024px.
@@ -191,8 +194,8 @@ and a hover tint (`--muted`) separate things. The exceptions:
 
 ## Layouts
 
-The `layout` pref, on `.app-shell` as `data-layout`. A three-icon switch sits
-in the menu bar from 700px; under 700px it lives in Customize.
+The `layout` pref, on `.app-shell` as `data-layout`. The choice is
+in Customize ("Aa"), on its first view.
 
 | Layout            | `--row-pad` | `--list-title-size` | `--thumb-size` | Notes                                                                                                                                       |
 | ----------------- | ----------- | ------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -212,17 +215,19 @@ story once. The newspaper layout, a search (`?q=`) and the Daily feed section
 set to off keep the older list (`FeedDays`) with the AI;DR card.
 
 - **One header row** (`HomeHead`): the day as the page title, "8 stories in
-  the brief", a button one day back, and "All topics", which opens the topic
+  the brief" (read out but not drawn on phones), a button one day back, and "All topics", which opens the topic
   chips. With a filter on, the button names the topic.
 - **Order.** The brief, the day's video, then "More today": every other story
   as the compact `StoryRow` list, numbered on from the brief, two columns from
-  900px. Then the sidebar sections as a three-column strip (`HomeRail strip`),
+  900px. A list shows 20 rows; "Show N more" opens the rest in place, and is a
+  link to the day page without JavaScript. A row with no picture has no tile. Then the sidebar sections as a three-column strip (`HomeRail strip`),
   the earlier days, and Load more.
 - **Brief** (`HomeBrief`). Story 1 is the lead: a 16:9 picture (none when the
   story has none), its full headline, the brief's sentence and its source.
-  From 700px the picture is 6fr and the text 5fr. The rest are `BriefRows`:
-  number in the accent, full headline, source line, 60px picture on the right.
-  From 700px a row also carries the brief's sentence. On a phone the sentence
+  From 700px the picture is 300px wide, beside the text; on a phone it is a 5:2
+  strip above it. The rest are `BriefRows`: number in the accent, full
+  headline, source line, 44px picture on the right. From 700px a row also
+  carries one line of the brief's sentence. On a phone the sentence
   shows with "AI;DR as: 3 rows" in Customize. Customize also holds the count
   and the day card view; Show more stays under the rows.
 - **Text.** The headline is the story's own title. In Vietnamese a story with
@@ -233,8 +238,8 @@ set to off keep the older list (`FeedDays`) with the AI;DR card.
   A card with no picture shows its topic glyph on a wash of the topic color,
   as the iPhone app does, never its share card: that card repeats the headline
   beside it. The meta line never wraps; a long host is cut.
-- **Whole day, server-rendered.** `shapeHomepageFeed` keeps every story of the
-  newest day. The lead and the cards carry their summaries (`getItemsByIds`);
+- **Whole day in the page data.** `shapeHomepageFeed` keeps every story of the
+  newest day, so "Show N more" fetches nothing. The lead and the cards carry their summaries (`getItemsByIds`);
   the rest stay collapsed (`lazyDetail`).
 - **Earlier days.** Load more fetches `/api/feed?days=1&before=<oldest>` and
   shows one day (date heading, cards, list). A day with no stories steps the
@@ -263,8 +268,8 @@ sit under the stories.
 
 - **Models** lists releases by day first. Filters sit behind one button, and
   the leaderboards are one row you swipe. The intro and credits close the page.
-- **Weeks** opens with the newest issue: its picture, top three stories and
-  one button, then a one-line sign-up panel, then past issues as rows. The
+- **Weeks** opens with the newest issue: its picture beside its top three
+  stories and one button, then a one-line sign-up panel, then past issues as rows. The
   calendar lives in Calendar.
 
 ## Components
@@ -277,7 +282,7 @@ sit under the stories.
   menu is the last tab of the bottom tab bar.
 - **Buttons**: three styles, all 32px high, 13px, weight 500, fully round,
   with the same focus ring. Icons are lucide-react at 15px, 2px stroke, beside
-  a label (only the layout switch and the header Aa are icon-only).
+  a label (only the header Aa and the topics prompt's close are icon-only).
   - `.btn-primary`: `--primary` fill and `--primary-foreground` text. One per
     area.
   - `.btn-soft`: the secondary action, `--muted` fill, no border.
@@ -322,7 +327,8 @@ sit under the stories.
 
 - The phone breakpoint is 700px. The story grid goes to one column under
   900px, and the AI;DR card to one column under 760px.
-- Every touch target is at least 44px on phones.
+- Every touch target is at least 44px on phones. A 32px button or chip gets
+  there with `.tap`, an invisible box around it, not by growing.
 - A floating panel sits above the phone tab bar, never on it.
 - A small picture loads the stored thumbnail (`thumbRouteUrl`), never the
   publisher's file: those run to 2 MB each.

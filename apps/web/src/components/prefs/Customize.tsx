@@ -394,6 +394,12 @@ export function Customize({
         onPick={pickSize}
       />
 
+      <PrefChoice
+        pref="layout"
+        label={{ vi: "Bố cục", en: "Layout" }}
+        options={LAYOUTS}
+      />
+
       <Button
         onClick={() => setMore((open) => !open)}
         className="btn-soft self-start"
@@ -403,12 +409,6 @@ export function Customize({
 
       {more && (
         <>
-          <PrefChoice
-            pref="layout"
-            label={{ vi: "Bố cục", en: "Layout" }}
-            options={LAYOUTS}
-          />
-
           <div className="flex flex-col gap-2.5">
             <Choice
               label={<Bi vi="Ngôn ngữ" en="Language" inline />}
