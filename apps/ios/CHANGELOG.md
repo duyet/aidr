@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.67](https://github.com/duyet/aidr/compare/ios-v0.1.66...ios-v0.1.67) (2026-12-23)
+
+
+### ✨ Features
+
+* **ios:** headline-first story page and a calendar that lists the day ([d2f30f5](https://github.com/duyet/aidr/commit/d2f30f5091552e899c392dc960b9630e54ef8005))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** keep the story buttons on one row in English ([f75212b](https://github.com/duyet/aidr/commit/f75212b1df611a73a88cd871e2480144dcc0707f))
+* **ios:** widget loads only the pictures it draws, paper summary opens in its own language ([1efbd74](https://github.com/duyet/aidr/commit/1efbd745f8d83a2f0da6e2052c1079185f5f42c2))
+* **ios:** widget loads only the pictures it draws, paper summary opens in its own language ([13c17a8](https://github.com/duyet/aidr/commit/13c17a8e318cde1722c1b1aa5733eabfc7f2bebb))
+
 ## [0.1.66](https://github.com/duyet/aidr/compare/ios-v0.1.65...ios-v0.1.66) (2026-12-23)
 
 
