@@ -144,7 +144,8 @@ describe("story dialog panel", () => {
     await open();
     expect(panel().getAttribute("aria-modal")).toBe("true");
     expect(panel().getAttribute("aria-label")).toBe("Title aaaa1111");
-    expect(trigger.closest("[inert]")).not.toBeNull();
+    // The drawer marks the page inert a moment after it opens.
+    await vi.waitFor(() => expect(trigger.closest("[inert]")).not.toBeNull());
     trigger.remove();
   });
 
