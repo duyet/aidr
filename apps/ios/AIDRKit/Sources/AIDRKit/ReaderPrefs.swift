@@ -68,7 +68,7 @@ public struct ReaderPrefs: Codable, Hashable, Sendable {
   public var digestView: ReaderDigestView = .rows3
   public var digestCount: Int = 8
   public var thumbnails: Bool = true
-  public var summaries: Bool = false
+  public var summaries: Bool = true
   public var bilingual: Bool = false
   public var interests: Set<ReaderInterest> = []
   public var onlyMyTopics: Bool = false
@@ -76,6 +76,14 @@ public struct ReaderPrefs: Codable, Hashable, Sendable {
   public var summaryLength: ReaderSummaryLength = .short
 
   public var topicFilter: Set<ReaderInterest> { onlyMyTopics ? interests : [] }
+
+  /// `summaries` has its own saved name. The old one holds the former default, off, from the
+  /// builds where the switch reached only the day pages, so it is no reader's choice.
+  enum CodingKeys: String, CodingKey {
+    case appearance, language, bodyFont, headFont, textSize, accent, highlight, layout, digestView, digestCount
+    case thumbnails, bilingual, interests, onlyMyTopics, timeline, summaryLength
+    case summaries = "rowSummaries"
+  }
 
   public init() {}
 

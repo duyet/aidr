@@ -319,7 +319,7 @@ private struct LookPreview: View {
           .foregroundStyle(Palette.mutedForeground)
           .lineLimit(1)
       }
-      if let summary = story == nil ? sampleSummary : story?.summary {
+      if prefs.summaries, let summary = story == nil ? sampleSummary : story?.summary {
         Text(summary)
           .font(.inter(14, relativeTo: .callout))
           .foregroundStyle(Palette.mutedForeground)
