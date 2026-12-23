@@ -25,6 +25,7 @@ import {
 } from "./deck.js";
 import { readFulltext } from "./dossier.js";
 import { FirecrawlGate, SubrequestBudget } from "./read-source.js";
+import { saveThumbnail } from "./thumbnail.js";
 import { loadTrendCandidates } from "./trend-load.js";
 
 export type DeckLang = "en" | "vi";
@@ -142,6 +143,7 @@ export function deckInputFromSources(
   const of = (kind: string) => sources.filter((s) => s.kind === kind);
   const hf = of("hf")[0] ? record(of("hf")[0].facts) : null;
   const pwc = of("pwc")[0] ? record(of("pwc")[0].facts) : null;
+  const fulltexts = of("fulltext");
   const xs = of("x").map((s) => record(s.facts));
   const x = xs.find((f) => f.isAuthor === true) ?? xs[0] ?? null;
   const methods = Array.isArray(pwc?.methods)
@@ -171,7 +173,10 @@ export function deckInputFromSources(
           : null,
       fulltext: null,
     },
-    fulltextVia: of("fulltext")[0]?.via ?? null,
+    fulltextVia:
+      fulltexts.find((s) => s.via === "fetch")?.via ??
+      fulltexts[0]?.via ??
+      null,
   };
 }
 
@@ -418,8 +423,8 @@ export async function runPaperDecks(
         continue;
       }
       const arxivId = normalizeArxivId(job.paperId);
-      // A dossier that read the PDF through Firecrawl has no HTML to fetch, and Firecrawl's day cap counts only dossier rows: that deck is written from the summaries.
-      if (fulltextVia === "fetch" && arxivId) {
+      // The dossier asks Firecrawl for the PDF first, so `firecrawl` does not say whether arXiv has the HTML: try it, and without it write the deck from the summaries.
+      if (fulltextVia && arxivId) {
         if (budget.left <= 0) {
           result.notes.push(
             `${job.paperId} left for the next run: request budget spent`
@@ -432,15 +437,25 @@ export async function runPaperDecks(
           firecrawl: new FirecrawlGate(undefined, 0, 0),
         });
         result.subrequests += budget.used - before;
-        if (!read.ok) {
-          await fail(
-            job,
-            job.langs[0],
-            `full text: ${read.reason}${read.status ? ` ${read.status}` : ""}`
-          );
-          continue;
+        if (read.ok) {
+          input.fulltext = read.read.text;
+          // A Firecrawl dossier has no figure; this page may. No extra request.
+          const figure = read.read.text.figure;
+          if (figure && !dry)
+            await saveThumbnail(
+              db,
+              job.paperId,
+              { url: figure, source: "figure" },
+              nowSec
+            );
+        } else {
+          const miss = `full text: ${read.reason}${read.status ? ` ${read.status}` : ""}`;
+          if (fulltextVia === "fetch") {
+            await fail(job, job.langs[0], miss);
+            continue;
+          }
+          result.notes.push(`${job.paperId} ${miss}, written from summaries`);
         }
-        input.fulltext = read.read.text;
       }
       let en =
         job.langs[0] === "vi" ? await storedEnglish(db, job.paperId) : null;

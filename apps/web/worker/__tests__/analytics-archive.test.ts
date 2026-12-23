@@ -377,34 +377,97 @@ describe("basin query", () => {
     vi.restoreAllMocks();
   });
 
-  it("keeps the newest rows and warns when the table outgrows one query", async () => {
-    const row = {
-      kind: "usage_daily",
-      account: LIVE,
-      bucket: "2026-12-16",
-      dim: "web",
-      hits: 1,
-      as_of: "2026-12-17T02:00:00Z",
-    };
-    // Answers every query with as many rows as its LIMIT allows.
+  const env = { BASIN_SQL_TOKEN: ["basin", "sql", "test"].join("-") };
+
+  /** A Basin table that honors the bucket cursor, the order and the LIMIT. */
+  function stubBasin(table: { bucket: string; dim: string }[]) {
+    const sorted = [...table].sort((a, b) =>
+      a.bucket === b.bucket
+        ? a.dim.localeCompare(b.dim)
+        : a.bucket < b.bucket
+          ? 1
+          : -1
+    );
     const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
-      const limit = Number(/LIMIT (\d+)/.exec(String(init.body))?.[1]);
-      const rows = Array.from({ length: limit }, () => row);
+      const { query } = JSON.parse(String(init.body)) as { query: string };
+      const limit = Number(/LIMIT (\d+)/.exec(query)?.[1]);
+      const from = /bucket <= '((?:[^']|'')*)'/
+        .exec(query)?.[1]
+        ?.replaceAll("''", "'");
+      const rows = sorted
+        .filter((row) => from === undefined || row.bucket <= from)
+        .slice(0, limit)
+        .map((row) => ({
+          kind: "usage_daily",
+          account: LIVE,
+          hits: 1,
+          as_of: "2026-12-17T02:00:00Z",
+          ...row,
+        }));
       return Response.json({ success: true, result: { rows } });
     });
     vi.stubGlobal("fetch", fetchMock);
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    return fetchMock;
+  }
+  const day = (back: number) =>
+    new Date(Date.parse("2026-12-16T00:00:00Z") - back * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
 
-    const rollup = await readBasinRollup({
-      BASIN_SQL_TOKEN: ["basin", "sql", "test"].join("-"),
-    });
+  it("reads a table past 10,000 rows whole: every day, no row twice", async () => {
+    // 70 rows a day, so the first page ends in the middle of a day.
+    const table = Array.from({ length: 21_000 }, (_, i) => ({
+      bucket: day(Math.floor(i / 70)),
+      dim: `client-${i % 70}`,
+    }));
+    const fetchMock = stubBasin(table);
 
-    expect(rollup?.usageDaily).toHaveLength(10_000);
+    const rollup = await readBasinRollup(env);
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(rollup?.usageDaily).toHaveLength(21_000);
+    const keys = rollup?.usageDaily.map((row) => `${row.day} ${row.client}`);
+    expect(new Set(keys).size).toBe(21_000);
+    expect(rollup?.usageDaily.at(-1)?.day).toBe(day(299));
+  });
+
+  it("asks once when the rows fit, without OFFSET", async () => {
+    const fetchMock = stubBasin([{ bucket: day(0), dim: "web" }]);
+    expect((await readBasinRollup(env))?.usageDaily).toHaveLength(1);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const { query } = JSON.parse(String(fetchMock.mock.calls[0]?.[1].body));
     expect(query).toContain("ORDER BY bucket DESC");
     expect(query).not.toContain("OFFSET");
-    expect(warn).toHaveBeenCalledOnce();
+    expect(query).not.toContain("bucket <=");
+  });
+
+  it("fails instead of answering short when the rows cannot be paged", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    // One bucket larger than a page: the cursor cannot move past it.
+    let fetchMock = stubBasin(
+      Array.from({ length: 10_001 }, (_, i) => ({
+        bucket: day(0),
+        dim: `client-${i}`,
+      }))
+    );
+    expect(await readBasinRollup(env)).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    fetchMock = stubBasin(
+      Array.from({ length: 110_000 }, (_, i) => ({
+        bucket: day(Math.floor(i / 1000)),
+        dim: `client-${i % 1000}`,
+      }))
+    );
+    expect(await readBasinRollup(env)).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(10);
+    expect(error).toHaveBeenCalledTimes(2);
+  });
+
+  it("escapes a quote in the page cursor", () => {
+    expect(basinRollupSql(undefined, "2026-12-16|o'x")).toContain(
+      "AND bucket <= '2026-12-16|o''x'"
+    );
   });
 
   it("reads traffic hours only for the traffic window", () => {

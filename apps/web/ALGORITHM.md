@@ -770,7 +770,10 @@ keeps the live row, so a day is not counted twice. A different account is
 summed, which is how the old account's history stays visible after the Worker
 moves. Worker request hours (requests, errors, response time) use the same
 rule. The 30-minute alarm appends one settled UTC day when `BASIN_INGEST_URL`
-is set. Without `BASIN_SQL_TOKEN` the reads stay live-only.
+is set. Without `BASIN_SQL_TOKEN` the reads stay live-only. A Basin query
+returns at most 10,000 rows, so a longer read goes on from the last bucket, up
+to 10 pages. Past that, or when a page fails, the read counts as failed rather
+than showing a history with its oldest days missing.
 
 The Worker's own cache (`edge-cache.ts`) keeps an SSR entry fresh for the
 page's `s-maxage`, then serves it stale for up to `EDGE_CACHE_STALE_S` (1h)
@@ -4059,18 +4062,19 @@ draws a sparkline from 3 or more days.
   row keeps only its url, the SHA-256 of the section text, the character count,
   the section headings and the caption count. The deck step calls
   `readFulltext(arxivId, ...)` and reads the text again at deck time (owner
-  decision, 2026-12-14). When the HTML is missing (404, blocked or too thin),
-  Firecrawl scrapes the PDF page and the same row records `via: firecrawl` and
-  the PDF url. arXiv requests are 3 seconds apart; a response over 2.5 MB is
+  decision, 2026-12-14). While Firecrawl has credit it scrapes the PDF page
+  first, and the row records `via: firecrawl` and the PDF url; the HTML is
+  fetched only when that misses. arXiv requests are 3 seconds apart; a response over 2.5 MB is
   dropped.
-- **`readSource(url, ctx, { parse, fallback })`** fetches with the SSRF-safe
-  fetch, then runs the parser. Only when the fetch is blocked (403, 429, 5xx or
-  a network error), empty (the parser finds nothing), or a 404 the caller marks
-  as worth a second try, it calls Firecrawl `/v2/scrape` (markdown) and runs the
-  same parser. Firecrawl is allowed only for the full text and the README, at
-  most 2 a run and 20 a day (the day's count is the stored rows with
-  `via = 'firecrawl'` written that UTC day, so it undercounts a failed scrape);
-  with no `FIRECRAWL_API_KEY` there is no fallback.
+- **`readSource(url, ctx, { parse, fallback })`** scrapes the caller's
+  `fallback` page with Firecrawl `/v2/scrape` (markdown) first and runs the
+  parser. A failed scrape, a page that itself answered an error
+  (`metadata.statusCode`, so a scraped 404 page is never stored), or markdown
+  the parser rejects goes on to the SSRF-safe fetch of `url` and the same
+  parser. Firecrawl is allowed only for the full text and the README, at most 2
+  a run and 20 a UTC day. Each scrape is counted before it is sent, in
+  `semantic_usage` as `paper_firecrawl`, so failed and unchanged ones count.
+  With no `FIRECRAWL_API_KEY` or no credit left, only the fetch runs.
 - **The cap.** One `SubrequestBudget` of 8 per paper counts every request,
   Firecrawl's included. A spent budget marks the remaining kinds
   `skipped: budget`. The best case is 6 requests, the worst 8 (the HTML and the
@@ -4157,10 +4161,11 @@ quality in `fulltext-results.md` there.
 - **Full text.** Read again from the arXiv HTML at deck time with
   `readFulltext` and never stored. The request comes out of the dossier's run
   budget (`DOSSIER_RUN_SUBREQUESTS`, 3 papers × 8 = 24, minus what the sweep
-  spent this run), and Firecrawl is never used here: its day cap counts dossier
-  rows only. A dossier whose full text came through Firecrawl (a PDF) gets a
-  deck from the abstract and summaries, and the deck's `groundedOn` says so. A
-  full text that cannot be read counts as a try.
+  spent this run), and Firecrawl is never used here. A dossier whose full text
+  came through Firecrawl (a PDF) reads the HTML too; when that misses, the deck
+  is written from the abstract and summaries, and its `groundedOn` says so. For
+  any other dossier a full text that cannot be read counts as a try. A figure
+  on the page becomes the paper's thumbnail.
 - **Checks.** English: `parseDeck` (shape, caps, visual limits, variety,
   every number traced to the sources, every term marked). Vietnamese adds the
   skeleton of the English deck, `looksVietnamese`, the voice checks of Explain

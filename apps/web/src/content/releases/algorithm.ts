@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-23",
     text: {
+      en: "Slides for a research paper are written from the paper's full text again whenever arXiv has a web version of it. Since 2026-12-19, papers whose PDF we read through Firecrawl got slides from the abstract and summaries only. Those papers can also show their first figure as the picture sooner. An error page from GitHub is no longer read as a project's README.",
+      vi: "Slide của bài báo nghiên cứu lại được viết từ toàn văn bài báo mỗi khi arXiv có bản web. Từ ngày 2026-12-19, những bài báo có PDF được đọc qua Firecrawl chỉ có slide viết từ phần tóm tắt và các bản tóm lược. Những bài báo đó cũng có thể hiện hình đầu tiên làm ảnh đại diện sớm hơn. Trang báo lỗi của GitHub không còn bị đọc nhầm thành README của dự án.",
+    },
+  },
+  {
+    date: "2026-12-23",
+    text: {
       en: "Translations in both directions and the English card summary now use openai/gpt-5.6-luna when google/gemma-latest fails, in place of deepseek/deepseek-v4-flash, which has not answered a call since 02:15 UTC on 2026-12-21. Gemma stays first, and subquadratic/subq-savant-1.4 stays third for card summaries and English to Vietnamese. The TL;DR now tries openai/gpt-6-luna, then openai/gpt-5.6-luna, then subquadratic/subq-savant-1.4. Both luna models answer again after the outage that began on 2026-12-21. minimax/minimax-m3.1-flash leaves the TL;DR chain, because it has not answered a call since at least 2026-12-20.",
       vi: "Bản dịch cả hai chiều và bản tóm tắt tiếng Anh trên thẻ tin giờ dùng openai/gpt-5.6-luna khi google/gemma-latest lỗi, thay cho deepseek/deepseek-v4-flash, model không trả lời lần gọi nào từ 02:15 UTC ngày 2026-12-21. Gemma vẫn đứng đầu, và subquadratic/subq-savant-1.4 vẫn đứng thứ ba cho bản tóm tắt trên thẻ và bản dịch Anh sang Việt. TL;DR giờ thử openai/gpt-6-luna, rồi openai/gpt-5.6-luna, rồi subquadratic/subq-savant-1.4. Cả hai model luna đã trả lời lại sau đợt gián đoạn bắt đầu từ ngày 2026-12-21. minimax/minimax-m3.1-flash rời chuỗi TL;DR, vì không trả lời lần gọi nào ít nhất từ ngày 2026-12-20.",
     },
