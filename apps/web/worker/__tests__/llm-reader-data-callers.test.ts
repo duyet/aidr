@@ -106,6 +106,10 @@ const CALL_SITES: Record<string, { readerData: boolean; why: string }> = {
     readerData: false,
     why: "a public paper's abstract, summaries, author thread and full text",
   },
+  "papers/finding.ts#ask": {
+    readerData: false,
+    why: "a public paper's abstract, full text and tables, and quotes from them",
+  },
 };
 
 const LLM_CALLS = new Set([
