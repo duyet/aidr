@@ -24,6 +24,8 @@ struct StoryHero: View {
   let count: Int
   let countLabel: String
   let openLabel: String
+  /// True when the image credit sits at the bottom, so the badge steps above it.
+  var creditLift = false
   let open: () -> Void
   var transition: Namespace.ID? = nil
 
@@ -80,7 +82,7 @@ struct StoryHero: View {
     .padding(.vertical, 4)
     .background(.black.opacity(0.55), in: Capsule())
     .padding(.trailing, Spacing.lg)
-    .padding(.bottom, Spacing.xl)
+    .padding(.bottom, creditLift ? Spacing.xxl + Spacing.xl : Spacing.xl)
     .allowsHitTesting(false)
   }
 

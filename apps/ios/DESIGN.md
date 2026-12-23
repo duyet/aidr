@@ -274,7 +274,7 @@ Don't: stack more than three rows of chrome above the first headline; show unlab
 
 ### Story
 
-Do: system navigation bar or a standard back button so edge-swipe back works; content scrolls under the bar with the system scroll edge effect [A24]; headline, source and time, hero at its own aspect ratio, AI;DR summary, one primary action "Read the source" (Safari view), one Share menu (link, copy AI;DR text, image), sources list. Paint from the feed item at once.
+Do: system navigation bar or a standard back button so edge-swipe back works; content scrolls under the bar with the system scroll edge effect [A24]; headline, source and time, hero at its own aspect ratio, AI;DR summary, one primary action "Read the source" (Safari view), one Share menu (link, copy AI;DR text, image), sources list. Paint from the feed item at once. Headline first (owner, 2026-12-23, story screen only): the language switch is one compact "EN / VI" capsule in the bar's trailing slot (`StoryLanguageSwitch`, each side a 44 pt target, the shown language bold); the image credit is small white text on the picture, bottom trailing, over a soft dark glow, not a box and no longer under the picture (this supersedes the older owner decision, build 0.1.22, that put it under the picture; the Feed page keeps its credit as it was); one line of small text, topic and age, is all that sits above the headline; the action row is Read original, N sources, then like, share and More, and the aidr.today link is an item in More (`story-read-page`).
 Don't: let body text pass under the status bar or a floating button; show "Suggest a story" on every story (it belongs in Settings or the overflow menu); duplicate the headline in a cropped hero.
 
 ### Calendar and Weeks
