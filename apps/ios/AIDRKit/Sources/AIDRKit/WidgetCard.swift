@@ -155,13 +155,12 @@ public struct WidgetCard: View {
   private func numbered(
     _ items: [WidgetHeadline], from start: Int, sizes: [CGFloat], sources: Bool = false
   ) -> some View {
-    let tries = Self.tries(items.count, sizes: sizes)
-    return ViewThatFits(in: .vertical) {
-      ForEach(tries, id: \.self) { attempt in
-        rows(Array(items.prefix(attempt.count)), from: start, size: attempt.size, lines: nil, sources: sources)
-      }
-      rows(Array(items.prefix(2)), from: start, size: sizes.last ?? 12.5, lines: 2, sources: false)
-    }
+    firstThatFits(
+      Self.tries(items.count, sizes: sizes).map { attempt in
+        AnyView(rows(Array(items.prefix(attempt.count)), from: start, size: attempt.size, lines: nil, sources: sources))
+      },
+      last: AnyView(rows(Array(items.prefix(2)), from: start, size: sizes.last ?? 12.5, lines: 2, sources: false))
+    )
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
   }
 
@@ -290,21 +289,22 @@ public struct WidgetCard: View {
 
   /// The headline, with its summary only when both are whole.
   private func story(_ item: WidgetHeadline, _ sizes: [CGFloat]) -> some View {
-    ViewThatFits(in: .vertical) {
-      if let preview = item.preview {
-        ForEach(sizes.prefix(2), id: \.self) { size in
+    let summaries = item.preview.map { preview in
+      sizes.prefix(2).map { size in
+        AnyView(
           VStack(alignment: .leading, spacing: 5) {
             title(item.title, size, bold: true)
             Text(preview)
               .font(.inter(13, .regular, relativeTo: .footnote))
               .foregroundStyle(look.mute)
               .multilineTextAlignment(.leading)
-          }
-        }
+          })
       }
-      ForEach(sizes, id: \.self) { title(item.title, $0, bold: true) }
-      title(item.title, sizes.last ?? 13, bold: true).lineLimit(4)
     }
+    return firstThatFits(
+      (summaries ?? []) + sizes.map { AnyView(title(item.title, $0, bold: true)) },
+      last: AnyView(title(item.title, sizes.last ?? 13, bold: true).lineLimit(4))
+    )
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
   }
 
@@ -367,10 +367,11 @@ public struct WidgetCard: View {
     let heights: [CGFloat] = isLarge ? [92, 80, 68, 56] : [68, 58, 48]
     return column {
       header()
-      ViewThatFits(in: .vertical) {
-        ForEach(heights, id: \.self) { gridRows(shown, columns, CGSize(width: width, height: $0), lines: nil) }
-        gridRows(shown, columns, CGSize(width: width, height: heights.last ?? 48), lines: isLarge ? 3 : 2)
-      }
+      firstThatFits(
+        heights.map { AnyView(gridRows(shown, columns, CGSize(width: width, height: $0), lines: nil)) },
+        last: AnyView(
+          gridRows(shown, columns, CGSize(width: width, height: heights.last ?? 48), lines: isLarge ? 3 : 2))
+      )
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
   }
@@ -552,11 +553,11 @@ public struct WidgetCard: View {
         Text(WidgetWords.title(content.timeline, lang: lang)).font(.system(size: 12, weight: .semibold)).lineLimit(1)
       }
       .widgetAccentable()
-      ViewThatFits(in: .vertical) {
-        let words = content.headlines.first?.title ?? WidgetWords.open(lang)
-        ForEach([15, 14, 13, 12] as [CGFloat], id: \.self) { Text(words).font(.system(size: $0, weight: .semibold)) }
-        Text(words).font(.system(size: 12, weight: .semibold)).lineLimit(3)
-      }
+      let words = content.headlines.first?.title ?? WidgetWords.open(lang)
+      firstThatFits(
+        [15, 14, 13, 12].map { AnyView(Text(words).font(.system(size: $0, weight: .semibold))) },
+        last: AnyView(Text(words).font(.system(size: 12, weight: .semibold)).lineLimit(3))
+      )
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
     .accessibilityElement(children: .combine)
@@ -663,12 +664,24 @@ public struct WidgetCard: View {
 
   private var rule: some View { look.line.frame(height: 1) }
 
+  /// The first choice that fits the height, or `last`. `ViewThatFits` traps when two of its children share
+  /// a `ForEach` id, so each step has two fixed children and no ids.
+  private func firstThatFits(_ choices: [AnyView], last: AnyView) -> AnyView {
+    choices.reversed().reduce(last) { rest, choice in
+      AnyView(
+        ViewThatFits(in: .vertical) {
+          choice
+          rest
+        })
+    }
+  }
+
   /// The largest size at which the headline is whole.
   private func fitted(_ text: String, _ sizes: [CGFloat], bold: Bool = true) -> some View {
-    ViewThatFits(in: .vertical) {
-      ForEach(sizes, id: \.self) { title(text, $0, bold: bold) }
-      title(text, sizes.last ?? 12.5, bold: bold).lineLimit(5)
-    }
+    firstThatFits(
+      sizes.map { AnyView(title(text, $0, bold: bold)) },
+      last: AnyView(title(text, sizes.last ?? 12.5, bold: bold).lineLimit(5))
+    )
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
   }
 
