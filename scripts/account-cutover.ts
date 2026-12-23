@@ -162,6 +162,40 @@ export function switchDecision(gate: CutoverGate): {
   return { switchDomain: reasons.length === 0, reasons };
 }
 
+/**
+ * Copies one table's rows in key order, starting after `after`. Stops at the
+ * first failed insert: a rerun resumes from the highest key on the new
+ * database, so a row copied past the failure would hide the gap for good.
+ */
+export async function copyRows(opts: {
+  after: number | null;
+  readPage: (after: number | null) => Promise<D1Row[]>;
+  insert: (row: D1Row) => Promise<unknown>;
+  keyOf: (row: D1Row) => number;
+}): Promise<{ copied: number; error: string | null; more: boolean }> {
+  let after = opts.after;
+  let copied = 0;
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const rows = await opts.readPage(after);
+    for (const row of rows) {
+      try {
+        await opts.insert(row);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return {
+          copied,
+          error: `row ${opts.keyOf(row)}: ${message}`,
+          more: true,
+        };
+      }
+      copied += 1;
+      after = opts.keyOf(row);
+    }
+    if (rows.length < PAGE) return { copied, error: null, more: false };
+  }
+  return { copied, error: null, more: true };
+}
+
 function quoteIdent(name: string): string {
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
     throw new Error(`unsafe identifier ${name}`);
@@ -391,6 +425,7 @@ async function catchup(): Promise<number> {
   );
   let copied = 0;
   let skipped = 0;
+  const failed: string[] = [];
   for (const table of tables) {
     const name = String(table.name ?? "");
     if (
@@ -424,44 +459,36 @@ async function catchup(): Promise<number> {
     );
     if (oldMax == null || (newMax != null && oldMax <= newMax)) continue;
     const columnNames = columns.map((column) => column.name);
-    let after = newMax;
-    for (let page = 0; page < MAX_PAGES; page += 1) {
-      const rows = await d1(
-        token,
-        OLD_ACCOUNT,
-        OLD_D1,
-        `SELECT * FROM ${tableSql} WHERE (? IS NULL OR ${keySql} > ?) ORDER BY ${keySql} LIMIT ${PAGE}`,
-        [after, after]
+    const placeholders = columnNames.map(() => "?").join(", ");
+    const names = columnNames.map(quoteIdent).join(", ");
+    const result = await copyRows({
+      after: newMax,
+      keyOf: (row) => Number(row[key]),
+      readPage: (after) =>
+        d1(
+          token,
+          OLD_ACCOUNT,
+          OLD_D1,
+          `SELECT * FROM ${tableSql} WHERE (? IS NULL OR ${keySql} > ?) ORDER BY ${keySql} LIMIT ${PAGE}`,
+          [after, after]
+        ),
+      insert: (row) =>
+        d1(
+          token,
+          NEW_ACCOUNT,
+          databaseId,
+          `INSERT OR IGNORE INTO ${tableSql} (${names}) VALUES (${placeholders})`,
+          columnNames.map((column) => row[column] ?? null)
+        ),
+    });
+    copied += result.copied;
+    if (result.error) {
+      console.error(`  ${name} insert failed at ${result.error}`);
+      failed.push(name);
+    } else if (result.more) {
+      console.log(
+        `  ${name} still has rows after ${MAX_PAGES * PAGE}. Run catchup again.`
       );
-      if (rows.length === 0) break;
-      for (const row of rows) {
-        const params = columnNames.map((column) => row[column] ?? null);
-        const placeholders = columnNames.map(() => "?").join(", ");
-        const names = columnNames.map(quoteIdent).join(", ");
-        try {
-          await d1(
-            token,
-            NEW_ACCOUNT,
-            databaseId,
-            `INSERT OR IGNORE INTO ${tableSql} (${names}) VALUES (${placeholders})`,
-            params
-          );
-          copied += 1;
-        } catch (error) {
-          const message =
-            error instanceof Error ? error.message : String(error);
-          console.error(`  ${name} insert failed: ${message}`);
-          break;
-        }
-      }
-      const last = rows[rows.length - 1]?.[key];
-      after = typeof last === "number" ? last : Number(last);
-      if (rows.length < PAGE) break;
-      if (page === MAX_PAGES - 1) {
-        console.log(
-          `  ${name} still has rows after ${MAX_PAGES * PAGE}. Run catchup again.`
-        );
-      }
     }
   }
   console.log(
@@ -470,6 +497,12 @@ async function catchup(): Promise<number> {
   console.log(
     `  skipped ${skipped} tables with no single integer primary key. Those need a full export once writes stop.`
   );
+  if (failed.length > 0) {
+    console.error(
+      `  stopped at the first failed insert in: ${failed.join(", ")}. Fix it and run catchup again.`
+    );
+    return 1;
+  }
   return 0;
 }
 

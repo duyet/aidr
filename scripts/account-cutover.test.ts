@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  copyRows,
   integerPrimaryKey,
   rewriteForNewAccount,
   switchDecision,
@@ -109,4 +110,39 @@ assert.equal(
   true
 );
 
-console.log("account-cutover tests passed");
+// catchup: a failed insert stops the table, and a rerun resumes at that row.
+const copyTest = async () => {
+  const source = Array.from({ length: 250 }, (_, i) => ({ id: i + 1 }));
+  const target: number[] = [];
+  let broken: number | null = 150;
+  const copy = () =>
+    copyRows({
+      after: target.at(-1) ?? null,
+      keyOf: (row) => Number(row.id),
+      readPage: async (after) =>
+        source.filter((row) => row.id > (after ?? 0)).slice(0, 100),
+      insert: async (row) => {
+        if (row.id === broken) throw new Error("too big");
+        target.push(Number(row.id));
+      },
+    });
+  assert.deepEqual(await copy(), {
+    copied: 149,
+    error: "row 150: too big",
+    more: true,
+  });
+  assert.equal(target.at(-1), 149);
+  broken = null;
+  assert.deepEqual(await copy(), { copied: 101, error: null, more: false });
+  assert.deepEqual(
+    target,
+    source.map((row) => row.id)
+  );
+};
+
+copyTest()
+  .then(() => console.log("account-cutover tests passed"))
+  .catch((error: unknown) => {
+    console.error(error);
+    process.exit(1);
+  });

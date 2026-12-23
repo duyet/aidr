@@ -119,7 +119,12 @@ afterAll(async () => {
   await mf.dispose();
 });
 
-async function paper(id: string, upvotes: number, dossier: boolean) {
+async function paper(
+  id: string,
+  upvotes: number,
+  dossier: boolean,
+  fulltextVia: "fetch" | "firecrawl" = "fetch"
+) {
   await db
     .prepare(
       `INSERT INTO papers (paper_id, title, authors, listed_on, hf_listed_on, upvotes, first_seen_at, updated_at, dossier_at)
@@ -128,16 +133,17 @@ async function paper(id: string, upvotes: number, dossier: boolean) {
     .bind(id, `Paper ${id}`, upvotes, dossier ? 1 : null)
     .run();
   if (!dossier) return;
-  const source = (kind: string, facts: unknown) =>
+  const source = (kind: string, facts: unknown, via = "fetch") =>
     db
       .prepare(
         `INSERT INTO paper_sources (paper_id, kind, url, via, status, facts, fetched_at)
-         VALUES (?, ?, ?, 'fetch', 200, ?, 0)`
+         VALUES (?, ?, ?, ?, 200, ?, 0)`
       )
       .bind(
         id,
         kind,
         `https://example.org/${kind}/${id}`,
+        via,
         JSON.stringify(facts)
       )
       .run();
@@ -147,7 +153,11 @@ async function paper(id: string, upvotes: number, dossier: boolean) {
     aiSummary: "A summary.",
     keywords: ["k"],
   });
-  await source("fulltext", { kind: "fulltext", sha256: "x", chars: 9 });
+  await source(
+    "fulltext",
+    { kind: "fulltext", sha256: "x", chars: 9 },
+    fulltextVia
+  );
 }
 
 const rows = async () =>
@@ -324,5 +334,50 @@ describe("paper-deck step", () => {
         reject_reason: "full text: http 404",
       },
     ]);
+  });
+
+  describe("a dossier that read the PDF through Firecrawl", () => {
+    const FIGURE = "https://arxiv.org/html/2612.00002v1/x1.png";
+
+    it("gets the arXiv full text, and the paper gets its figure", async () => {
+      await paper("2612.00002", 200, true, "firecrawl");
+      fulltext.mockImplementation(async (_id, ctx) => {
+        ctx.budget.take();
+        return {
+          ok: true,
+          status: 200,
+          read: {
+            url: "https://arxiv.org/html/x",
+            via: "fetch",
+            text: {
+              sections: [{ heading: "Method", text: "How." }],
+              captions: [],
+              figure: FIGURE,
+            },
+          },
+        };
+      });
+      const r = await runPaperDecks(env, NOW, { subrequestsLeft: 24 });
+      expect(r.subrequests).toBe(1);
+      expect(writeEn.mock.calls[0][1].fulltext?.sections).toHaveLength(1);
+      expect(
+        await db
+          .prepare(
+            "SELECT thumbnail_url, thumbnail_source FROM papers WHERE paper_id = '2612.00002'"
+          )
+          .first()
+      ).toEqual({ thumbnail_url: FIGURE, thumbnail_source: "figure" });
+    });
+
+    it("is written from the summaries when arXiv has no HTML", async () => {
+      await paper("2612.00002", 200, true, "firecrawl");
+      fulltext.mockResolvedValue({ ok: false, reason: "http", status: 404 });
+      const r = await runPaperDecks(env, NOW, { subrequestsLeft: 24 });
+      expect(writeEn.mock.calls[0][1].fulltext).toBeNull();
+      expect(r.langs[0]).toMatchObject({ lang: "en", ok: true });
+      expect(r.notes).toContain(
+        "2612.00002 full text: http 404, written from summaries"
+      );
+    });
   });
 });

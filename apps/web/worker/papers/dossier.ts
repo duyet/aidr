@@ -21,6 +21,7 @@ import type {
 } from "../../src/lib/paper-source.js";
 import { SOURCE_KINDS } from "../../src/lib/paper-source.js";
 import type { PaperThumb, ThumbSource } from "../../src/lib/paper-thumb.js";
+import { reserveUsage, usageToday } from "../semantic/usage.js";
 import {
   arxivFullText,
   type FullText,
@@ -472,18 +473,18 @@ function isDue(
     : c.dossierDue !== null && c.dossierDue <= nowSec;
 }
 
-async function firecrawlDayLeft(
+/** Every scrape is counted before it is sent, so a failed one or one that changed no row still spends the day's cap. */
+async function firecrawlGate(
   db: D1Database,
-  nowSec: number
-): Promise<number> {
-  const dayStart = nowSec - (nowSec % 86_400);
-  const row = await db
-    .prepare(
-      "SELECT COUNT(*) AS n FROM paper_sources WHERE via = 'firecrawl' AND fetched_at >= ?"
-    )
-    .bind(dayStart)
-    .first<{ n: number }>();
-  return Math.max(0, FIRECRAWL_DAY_MAX - (row?.n ?? 0));
+  key: string | undefined,
+  runMax: number,
+  nowMs: number
+): Promise<FirecrawlGate> {
+  if (!key) return new FirecrawlGate(undefined, 0, 0);
+  const used = await usageToday(db, "paper_firecrawl", nowMs);
+  return new FirecrawlGate(key, runMax, FIRECRAWL_DAY_MAX - used, () =>
+    reserveUsage(db, "paper_firecrawl", 1, FIRECRAWL_DAY_MAX, nowMs)
+  );
 }
 
 /**
@@ -525,10 +526,11 @@ export async function sweepDossiers(
     );
   }
   if (due.length === 0) return result;
-  const gate = new FirecrawlGate(
+  const gate = await firecrawlGate(
+    db,
     env.FIRECRAWL_API_KEY,
     opts.firecrawlRunMax ?? FIRECRAWL_RUN_MAX,
-    env.FIRECRAWL_API_KEY ? await firecrawlDayLeft(db, nowSec) : 0
+    nowMs
   );
   for (const c of due) {
     if ((deps.now ?? Date.now)() - t0 > (opts.stepMs ?? DOSSIER_STEP_MS)) {
