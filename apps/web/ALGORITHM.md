@@ -618,7 +618,10 @@ URLs, `STORY_OG_RENDER_VERSION`). The Worker never renders a card on the
 normal path (Workers Free, 10 ms CPU):
 
 - `.github/workflows/og-cards.yml` runs `scripts/render-og-cards.ts` at :10
-  and :40 (and on `workflow_dispatch` / `repository_dispatch: og-cards`). It
+  and :40 (and on `workflow_dispatch` / `repository_dispatch: og-cards`). The
+  cron really fires about 5 times a day, so a run that publishes stories also
+  dispatches it (`worker/ingest/dispatch-images.ts`, needs `GITHUB_ALERT_TOKEN`
+  with Actions: write). It
   reads `GET /api/admin/og-cards/candidates` (admin bearer; raw rows of
   published stories of the last 14 days with their rendered state, no
   hashing on the Worker), hashes them itself, picks cards whose rendered hash
@@ -637,7 +640,8 @@ normal path (Workers Free, 10 ms CPU):
   not photoless. Otherwise (new story, late VI title, admin edit) it names
   `/api/og/<id>.png`, the slow path that renders on demand and caches in R2
   under `og-story/<hash>/<lang>` (no `.png`), so it never overwrites a
-  static card. Day cards and the sitemap/thumb links are unchanged.
+  static card. It serves the static card instead once one is stored: that is a
+  palette PNG, while a card drawn on the Worker is full color and up to 765 KB. Day cards and the sitemap/thumb links are unchanged.
 - The slow path renders only stories inside the renderer's 14-day window.
   An older story with no stored card gets a 302 to the home card
   (`/og-home.jpg`), because archive crawlers asked for ~200 such renders an
@@ -689,7 +693,7 @@ kept in the `aidr-og` bucket at `thumb/v1/<sha256 of u>.webp`:
   answers, and uploads through `PUT /api/admin/thumbs/{id}?u=`, which refuses
   a picture the story does not carry and never replaces a key.
 - A run that publishes stories dispatches the workflow
-  (`worker/ingest/dispatch-thumbs.ts`, needs `GITHUB_ALERT_TOKEN` with
+  (`worker/ingest/dispatch-images.ts`, needs `GITHUB_ALERT_TOKEN` with
   Actions: write). Its cron fires only a few times a day.
 - The route serves the R2 copy. A picture not drawn yet is resized through the
   Images binding while the monthly quota lasts and stored the same way;

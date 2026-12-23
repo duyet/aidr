@@ -112,6 +112,7 @@ export const Route = createFileRoute("/api/og/$id")({
         const lang = storyOgLanguage(
           new URL(request.url).searchParams.get("lang")
         );
+        const key = await storyOgObjectKey(item, lang);
         return cachedOgResponse(
           request,
           ctx,
@@ -142,7 +143,12 @@ export const Route = createFileRoute("/api/og/$id")({
           },
           {
             bucket: env?.OG_CACHE,
-            key: await storyOgObjectKey(item, lang),
+            key,
+            staticCard: {
+              // storyOgStaticKey: the same name with an extension.
+              key: `${key}.png`,
+              cacheControl: OG_CACHE_CONTROL,
+            },
           }
         );
       },

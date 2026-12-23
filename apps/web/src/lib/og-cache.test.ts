@@ -11,7 +11,7 @@ import {
   putDayCardStatic,
   validateDayCardPng,
 } from "./og-cache";
-import { storyOgObjectKey, storyOgStaticKey } from "./story-og";
+import { storyOgHash, storyOgObjectKey, storyOgStaticKey } from "./story-og";
 import type { FullFeedItem } from "./types";
 
 function item(overrides: Partial<FullFeedItem> = {}): FullFeedItem {
@@ -116,6 +116,57 @@ describe("OG card keys", () => {
     expect(workerKey).toMatch(/^og-story\/[0-9a-f]{64}\/vi$/);
     expect(storyOgStaticKey(hash, "vi")).toBe(`og-story/${hash}/vi.png`);
     expect(storyOgStaticKey(hash, "vi")).not.toBe(workerKey);
+  });
+});
+
+describe("a card drawn off the Worker", () => {
+  const render = vi.fn(async () => new Response("slow"));
+  const staticCard = {
+    key: "og-story/h/en.png",
+    cacheControl: "public, max-age=60",
+  };
+  const request = () =>
+    new Request("https://aidr.today/api/og/abc.png?lang=en");
+
+  it("wins over the copy the Worker drew", async () => {
+    const { bucket, objects } = memoryBucket();
+    const put = (key: string, text: string) =>
+      objects.set(key, {
+        bytes: new TextEncoder().encode(text).buffer as ArrayBuffer,
+        customMetadata: {},
+      });
+    put("og-story/h/en", "large");
+    put(staticCard.key, "small");
+    const res = await cachedOgResponse(request(), undefined, render, {
+      bucket,
+      key: "og-story/h/en",
+      staticCard,
+    });
+    expect(await res.text()).toBe("small");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=60");
+    expect(res.headers.get("content-type")).toBe("image/png");
+    expect(render).not.toHaveBeenCalled();
+  });
+
+  it("is stored under the Worker copy's key plus .png", async () => {
+    const hash = await storyOgHash(item(), "en");
+    expect(`${await storyOgObjectKey(item(), "en")}.png`).toBe(
+      storyOgStaticKey(hash, "en")
+    );
+  });
+
+  it("falls back to the stored copy when there is none", async () => {
+    const { bucket, objects } = memoryBucket();
+    objects.set("og-story/h/en", {
+      bytes: new TextEncoder().encode("large").buffer as ArrayBuffer,
+      customMetadata: {},
+    });
+    const res = await cachedOgResponse(request(), undefined, render, {
+      bucket,
+      key: "og-story/h/en",
+      staticCard,
+    });
+    expect(await res.text()).toBe("large");
   });
 });
 
