@@ -7,6 +7,10 @@ public struct StorySourceRow: Equatable, Sendable, Identifiable {
   public var host: String?
   public var quote: String?
   public var url: URL?
+
+  static let originalID = "article"
+  /// The article the story is about. It is always the first row.
+  public var isOriginal: Bool { id == Self.originalID }
 }
 
 public struct StoryMetaLine: Equatable, Sendable {
@@ -355,7 +359,7 @@ public enum StoryDetail {
     let rows = item.sources.filter(hasContent)
     if let articleURL = safeURL(item.url) {
       let articleRow = rows.first { $0.kind == "source" && safeURL($0.url) == articleURL }
-      add(articleRow ?? Source(kind: "source", author: nil, postedAt: nil, quote: nil, url: item.url), id: "article")
+      add(articleRow ?? Source(kind: "source", author: nil, postedAt: nil, quote: nil, url: item.url), id: StorySourceRow.originalID)
     }
     for (index, source) in rows.enumerated() where source.kind == "source" { add(source, id: "source-\(index)") }
     let more = rows.enumerated().filter { $0.element.kind != "source" }.map { index, source in

@@ -5,6 +5,7 @@ struct StorySourcesSheet: View {
   let main: [StorySourceRow]
   let more: [StorySourceRow]
   let lang: Lang
+  var didOpenOriginal: () -> Void = {}
 
   @State private var web: StoryLink?
   @Environment(\.dismiss) private var dismiss
@@ -14,7 +15,10 @@ struct StorySourcesSheet: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
           ForEach(main) { row in
-            SourceLine(row: row, lang: lang, open: open)
+            SourceLine(row: row, lang: lang) { url in
+              if row.isOriginal { didOpenOriginal() }
+              open(url)
+            }
           }
           if !more.isEmpty {
             Text(lang == .vi ? "Bài liên quan và thảo luận" : "More posts and discussion")
@@ -126,7 +130,8 @@ private struct SourceLine: View {
   }
 
   private var role: String? {
-    switch row.kind {
+    if row.isOriginal { return lang == .vi ? "Bài gốc" : "Original" }
+    return switch row.kind {
     case "support": lang == .vi ? "Hỗ trợ" : "Support"
     case "discussion": lang == .vi ? "Thảo luận" : "Discussion"
     default: nil

@@ -65,7 +65,8 @@ struct StoryScreen: View {
     .ignoresSafeArea(.container, edges: .top)
     .background(Palette.background)
     .navigationBarTitleDisplayMode(.inline)
-    .toolbarBackgroundVisibility(chrome.heroUnderBar ? .hidden : .automatic, for: .navigationBar)
+    .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+    .aidrClearTopBar()
     .overlay(alignment: .top) {
       ZStack(alignment: .top) {
         if !chrome.heroUnderBar { StoryBarBackdrop().transition(.opacity) }
@@ -369,7 +370,6 @@ private struct StoryContent: View {
     }
     .ignoresSafeArea(.container, edges: .top)
     .scrollBounceBehavior(.always, axes: .vertical)
-    .aidrHeroUnderBar(heroUnderBar)
     .aidrNoBottomEdge()
     .toolbar { languageToolbar }
     .onChange(of: [isCurrent, heroUnderBar], initial: true) { _, _ in
@@ -452,7 +452,7 @@ private struct StoryContent: View {
     }
     .sheet(isPresented: $showingSources) {
       let groups = StoryDetail.sources(item)
-      StorySourcesSheet(main: groups.main, more: groups.more, lang: lang)
+      StorySourcesSheet(main: groups.main, more: groups.more, lang: lang) { recordOriginal() }
     }
     .fullScreenCover(isPresented: $showingMedia) {
       let media = StoryDetail.media(item)
@@ -575,8 +575,7 @@ private struct StoryContent: View {
       item: item, lang: lang, textLang: textLang, headline: headline?.text ?? item.title,
       sourceCount: StoryDetail.sourceCount(item),
       readSource: {
-        track(.readOriginal)
-        LearnedTaste.shared.record(.open, item)
+        recordOriginal()
         web = StoryLink(url: StoryDetail.safeURL(item.url) ?? StoryShare.page(item, lang: textLang))
       },
       readPage: {
@@ -595,6 +594,11 @@ private struct StoryContent: View {
       reportMedia: reportAction,
       modelReleaseID: modelReleaseID
     )
+  }
+
+  private func recordOriginal() {
+    track(.readOriginal)
+    LearnedTaste.shared.record(.open, item)
   }
 
   // MARK: Taste

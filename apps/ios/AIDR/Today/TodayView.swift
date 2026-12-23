@@ -104,7 +104,8 @@ struct TodayView: View {
     ToolbarItem(placement: .topBarLeading) {
       TimelineMenu(lang: lang)
     }
-    .aidrHiddenSharedBackground()
+    // The paper runs under a clear bar, so there the menu needs its own glass to stay readable.
+    .aidrHiddenSharedBackground(timeline != .papers)
     if store.feed != nil, timeline == .news {
       ToolbarItem(placement: .topBarTrailing) {
         TopicMenu(

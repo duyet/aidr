@@ -49,10 +49,12 @@ extension View {
     }
   }
 
+  /// iOS 27 draws a hard blurred band behind the top bar. Here the page runs under the bar's glass buttons instead.
   @ViewBuilder
-  func aidrHeroUnderBar(_ on: Bool) -> some View {
+  func aidrClearTopBar() -> some View {
     if #available(iOS 26, *) {
-      self.scrollEdgeEffectHidden(on, for: .top)
+      self.scrollEdgeEffectHidden(true, for: .top)
+        .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
     } else {
       self
     }
@@ -79,9 +81,9 @@ extension View {
 
 extension ToolbarContent {
   @ToolbarContentBuilder
-  func aidrHiddenSharedBackground() -> some ToolbarContent {
+  func aidrHiddenSharedBackground(_ hidden: Bool = true) -> some ToolbarContent {
     if #available(iOS 26, *) {
-      self.sharedBackgroundVisibility(.hidden)
+      self.sharedBackgroundVisibility(hidden ? .hidden : .automatic)
     } else {
       self
     }
