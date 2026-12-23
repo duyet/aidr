@@ -36,8 +36,8 @@ export interface Env {
   /** Per-IP cap on `GET/PUT /api/me/prefs` (`[[ratelimits]]`). Optional so
    *  node tests can omit it. */
   PREFS_LIMITER?: RateLimit;
-  /** APNs fan-out queue (`worker/push/`). Unbound until the operator creates
-   *  `aidr-push` and uncomments it in wrangler.toml. */
+  /** APNs fan-out queue `aidr-push` (`worker/push/`). Optional so node tests
+   *  can omit it. */
   PUSH_QUEUE?: Queue<PushMessage>;
   PUSH_ENABLED?: string;
   EXPLAIN_ENABLED?: string;

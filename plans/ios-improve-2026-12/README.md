@@ -34,7 +34,7 @@ bugs, perf, accessibility, tests, App Store readiness and direction.
 3. After 001 and 004: 005. The operator deploys 004 with `PUSH_ENABLED = "false"`, runs its probe, and records the result in `docs/decisions/apns-transport.md` (004 step 10).
 4. After the probe says APNs works from the Worker: 012. If it does not, 004's decision record names the fallbacks (an HTTP/2 relay behind the same `PushTransport`, or FCM); write a follow-up plan before 012.
 
-004 operator steps, in order: (1) merge; CI applies `0088_push_devices.sql` before the deploy. (2) `wrangler queues create aidr-push`, then uncomment the two queue blocks in `apps/web/wrangler.toml`. (3) Create the APNs key and set `APNS_KEY_P8_PATH`, `APNS_KEY_ID`, `APNS_TEAM_ID`, then `pnpm sync-env`. (4) Deploy with `PUSH_ENABLED` unset, register a phone (005), run the probe and record it in `docs/decisions/apns-transport.md`. (5) Set `PUSH_ENABLED = "true"` and deploy.
+004 operator steps, in order: (1) merge; CI applies `0088_push_devices.sql` before the deploy. (2) `wrangler queues create aidr-push` and Queues Edit on the deploy token, then merge the PR that turns on the two queue blocks in `apps/web/wrangler.toml`. (3) Create the APNs key and set `APNS_KEY_P8_PATH`, `APNS_KEY_ID`, `APNS_TEAM_ID`, then `pnpm sync-env`. (4) Deploy with `PUSH_ENABLED` unset, register a phone (005), run the probe and record it in `docs/decisions/apns-transport.md`. (5) Set `PUSH_ENABLED = "true"` and deploy.
 
 Migrations: 004 uses `0088`. Any other lane that adds a migration first moves it to the next number (004's STOP conditions cover this).
 
