@@ -6,7 +6,6 @@ import {
 import { useState } from "react";
 import type { Lang } from "../lib/types";
 import { CompactHeaderRow } from "./header/CompactRow";
-import { DayStrip } from "./header/DayStrip";
 import { isLangToggleDisabledPath } from "./header/lib";
 import { PhoneMenu } from "./header/PhoneMenu";
 import { TabBar } from "./header/TabBar";
@@ -38,9 +37,7 @@ export function HeaderBar({
           onLangChange={onLangChange}
           langToggleDisabled={langToggleDisabled}
           searchPlaceholder={lang === "vi" ? "Tìm" : "Search"}
-          menu={menu}
         />
-        <DayStrip lang={lang} />
       </header>
       <TabBar lang={lang} menu={menu} />
       <PhoneMenu

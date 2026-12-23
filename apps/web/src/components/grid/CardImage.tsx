@@ -30,6 +30,10 @@ export function CardImage({
   }
   return (
     <img
+      // A picture can fail before React listens for the error.
+      ref={(el) => {
+        if (el?.complete && el.naturalWidth === 0) setFailed(shown);
+      }}
       src={shown}
       alt=""
       loading={priority ? "eager" : "lazy"}

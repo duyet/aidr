@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { HomeBrief } from "../components/brief/HomeBrief";
+import { HomeHead } from "../components/brief/HomeHead";
 import { CategoryNav } from "../components/CategoryNav";
 import { DayHeader, dayBefore } from "../components/DayHeader";
 import { FeedDays } from "../components/FeedDays";
@@ -17,6 +19,7 @@ import { TldrSection } from "../components/TldrSection";
 import { TopicsPrompt } from "../components/topics/TopicsPrompt";
 import { parseAidrLayout } from "../lib/aidr-layout";
 import { AIDR_END_ID, AIDR_PAINT_GATE_LINK } from "../lib/aidr-paint-gate";
+import { briefStories } from "../lib/brief";
 import { dayArchivePath } from "../lib/day-archive";
 import { showFeedBrowseChrome } from "../lib/empty-feed";
 import { setCachedFeed, setFeedMeta } from "../lib/feed-cache";
@@ -30,7 +33,13 @@ import { usePrefs } from "../lib/prefs";
 import { homepageHead } from "../lib/seo";
 import { storyPath } from "../lib/slug";
 import { displayTldrBullets } from "../lib/tldr-fallback";
-import type { DayGroup, FeedResponse, TldrBullet } from "../lib/types";
+import { tldrShownCount } from "../lib/tldr-links";
+import type {
+  BriefItem,
+  DayGroup,
+  FeedResponse,
+  TldrBullet,
+} from "../lib/types";
 import { useFeedKeyNav } from "../lib/use-feed-keynav";
 import { pollWhileVisible } from "../lib/visible-poll";
 
@@ -165,11 +174,13 @@ function IndexPage() {
   const tagsByItemId = new Map<string, string[]>();
   const imageByItemId = new Map<string, string>();
   const paperItemIds = new Set<string>();
-  const linkedItems = [
+  const itemById = new Map<string, BriefItem>();
+  const linkedItems: BriefItem[] = [
     ...feed.days.flatMap((day) => day.items),
     ...(feed.tldrItems ?? []),
   ];
   for (const item of linkedItems) {
+    itemById.set(item.id, item);
     const topic = item.tags[0] ?? item.category;
     if (topic) topicByItemId.set(item.id, topic);
     if (item.category) categoryByItemId.set(item.id, item.category);
@@ -238,18 +249,37 @@ function IndexPage() {
   const showList = Boolean(q) || prefs.sections.days;
   const grid = browseChrome && showList && prefs.layout !== "newspaper";
 
+  const secondBullets = prefs.bilingual
+    ? chosen(displayTldrBullets(feed.tldr, lang === "vi" ? "en" : "vi"))
+    : undefined;
+  const shortcutsHint = (
+    <button
+      type="button"
+      onClick={() => setKeysOpen((v) => !v)}
+      aria-expanded={keysOpen}
+      className="hidden items-center gap-1.5 rounded-[6px] hover:text-foreground sm:inline-flex [@media(hover:none)]:hidden"
+    >
+      <kbd className={KBD_CLASS}>?</kbd>
+      {lang === "vi" ? "Phím tắt" : "Shortcuts"}
+    </button>
+  );
+  const inBrief = !q && prefs.sections.tldr ? chosen(bullets) : [];
+  const stories = grid
+    ? briefStories(
+        inBrief.slice(0, tldrShownCount(inBrief.length, prefs.tldrCount)),
+        secondBullets ?? [],
+        itemById,
+        lang,
+        prefs
+      )
+    : [];
+
   const digest =
-    !q && prefs.sections.tldr ? (
+    !grid && inBrief.length > 0 ? (
       <div>
         <TldrSection
-          bullets={chosen(bullets)}
-          secondBullets={
-            prefs.bilingual
-              ? chosen(
-                  displayTldrBullets(feed.tldr, lang === "vi" ? "en" : "vi")
-                )
-              : undefined
-          }
+          bullets={inBrief}
+          secondBullets={secondBullets}
           defaultCount={prefs.tldrCount}
           lang={lang}
           totalStories={feed.totalStories}
@@ -266,21 +296,27 @@ function IndexPage() {
           }
           layout={parseAidrLayout(aidr)}
           layoutLabeled={Boolean(aidr)}
-          footerHint={
-            <button
-              type="button"
-              onClick={() => setKeysOpen((v) => !v)}
-              aria-expanded={keysOpen}
-              className="hidden items-center gap-1.5 rounded-[6px] hover:text-foreground sm:inline-flex [@media(hover:none)]:hidden"
-            >
-              <kbd className={KBD_CLASS}>?</kbd>
-              {lang === "vi" ? "Phím tắt" : "Shortcuts"}
-            </button>
-          }
+          footerHint={shortcutsHint}
         />
         <span id={AIDR_END_ID} hidden />
       </div>
     ) : null;
+
+  const prevDate =
+    date === undefined
+      ? null
+      : (feed.days[1]?.date ?? (feed.hasMore ? dayBefore(date) : null));
+  const topics = prefs.sections.categories ? (
+    <CategoryNav
+      categories={feed.categories}
+      selected={selectedCategories}
+      onToggle={toggleCategory}
+      lang={lang}
+      paperCount={paperItemIds.size}
+    />
+  ) : null;
+  const dayTotal =
+    firstDay?.totalItems ?? firstDay?.items.length ?? feed.totalStories;
 
   return (
     <div className="flex flex-col gap-(--home-section-gap) pt-5">
@@ -304,39 +340,39 @@ function IndexPage() {
           )}
         </p>
       ) : null}
-      {browseChrome && ((date && !grid) || prefs.sections.categories) && (
+      {browseChrome && (date || topics) && (
         <div className="flex flex-col gap-4">
-          {date && !grid && (
-            <DayHeader
+          {date && grid ? (
+            <HomeHead
               date={date}
-              prevDate={
-                feed.days[1]?.date ?? (feed.hasMore ? dayBefore(date) : null)
-              }
-              total={
-                firstDay?.totalItems ??
-                firstDay?.items.length ??
-                feed.totalStories
-              }
-              updatedAt={feed.updatedAt}
-              lastFetchedAt={feed.lastFetchedAt}
-              lang={lang}
-            />
-          )}
-          {prefs.sections.categories && (
-            <CategoryNav
-              categories={feed.categories}
+              prevDate={prevDate}
+              count={stories.length || dayTotal}
+              inBrief={stories.length > 0}
               selected={selectedCategories}
-              onToggle={toggleCategory}
+              topics={topics}
               lang={lang}
-              paperCount={paperItemIds.size}
             />
+          ) : (
+            <>
+              {date && (
+                <DayHeader
+                  date={date}
+                  prevDate={prevDate}
+                  total={dayTotal}
+                  updatedAt={feed.updatedAt}
+                  lastFetchedAt={feed.lastFetchedAt}
+                  lang={lang}
+                />
+              )}
+              {topics}
+            </>
           )}
           {selectedCategories.has(PAPERS_TOPIC) && (
             <PaperOfDayCard lang={lang} />
           )}
         </div>
       )}
-      {grid ? null : digest}
+      {digest}
       {grid ? (
         <div className="flex min-w-0 flex-col gap-(--home-section-gap) [--row-pad:var(--home-row-pad)] [--thumb-size:var(--home-thumb-size)]">
           <GridFeed
@@ -344,7 +380,23 @@ function IndexPage() {
             lang={lang}
             selectedTag={selectedTag}
             selectedCategories={selectedCategories}
-            afterCards={digest}
+            brief={
+              stories.length > 0 ? (
+                <div>
+                  <HomeBrief
+                    feed={feed}
+                    stories={stories}
+                    total={inBrief.length}
+                    lang={lang}
+                    footerHint={shortcutsHint}
+                  />
+                  <span id={AIDR_END_ID} hidden />
+                </div>
+              ) : undefined
+            }
+            briefIds={
+              new Set(stories.flatMap((story) => (story.id ? [story.id] : [])))
+            }
             rail={
               prefs.sidebar ? (
                 <HomeRail

@@ -16,14 +16,16 @@ describe("phone chrome", () => {
 });
 
 describe("compact header icon buttons", () => {
-  it("opens the phone menu from the compact row and the follow menu from the wide row", () => {
+  it("opens the phone menu from the tab bar only and the follow menu from the wide row", () => {
     const headerDir = join(
       dirname(fileURLToPath(import.meta.url)),
       "../components/header"
     );
     const compact = readFileSync(join(headerDir, "CompactRow.tsx"), "utf8");
     const wide = readFileSync(join(headerDir, "WideRow.tsx"), "utf8");
-    expect(compact).toContain("<PhoneMenuTrigger");
+    const tabs = readFileSync(join(headerDir, "TabBar.tsx"), "utf8");
+    expect(tabs).toContain("<PhoneMenuTrigger");
+    expect(compact).not.toContain("<PhoneMenuTrigger");
     expect(compact).not.toContain("<GetAIDRMenu");
     expect(wide).toContain('from "./GetAIDRMenu"');
     expect(wide).toContain("<GetAIDRMenu />");

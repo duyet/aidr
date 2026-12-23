@@ -70,6 +70,18 @@ export interface CollapsedFeedItem extends FeedItemBase {
 
 export type FeedItem = FullFeedItem | CollapsedFeedItem;
 
+/** What a brief row needs from its story. A story of an earlier day has no more. */
+export type BriefItem = Pick<
+  FeedItem,
+  "id" | "category" | "tags" | "image_url"
+> &
+  Partial<
+    Pick<
+      FeedItem,
+      "title" | "title_vi" | "source_lang" | "url" | "hn_url" | "published_at"
+    >
+  >;
+
 export interface TldrBullet {
   text: string;
   item_ids?: string[];
@@ -103,5 +115,5 @@ export interface FeedResponse {
   updatedAt: number;
   lastFetchedAt: number | null;
   hasMore: boolean;
-  tldrItems?: Pick<FeedItem, "id" | "category" | "tags" | "image_url">[];
+  tldrItems?: BriefItem[];
 }

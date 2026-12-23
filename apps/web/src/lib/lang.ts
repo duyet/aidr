@@ -206,6 +206,14 @@ export function statusLabel(name: string, lang: Lang): string {
   return STATUS_LABELS_VI[name] ?? name;
 }
 
+/** "Tuesday, December 22": the day as a page heading, without its year. */
+export function formatDayTitle(date: string, lang: Lang): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString(
+    lang === "vi" ? "vi-VN" : "en-US",
+    { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }
+  );
+}
+
 export function formatDayHeading(date: string, lang: Lang): string {
   const d = new Date(`${date}T00:00:00Z`);
   return d.toLocaleDateString(lang === "vi" ? "vi-VN" : "en-US", {
