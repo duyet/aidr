@@ -149,6 +149,20 @@ describe("the finding's words", () => {
     );
   });
 
+  it("drops the paper's reference numbers from a name", () => {
+    const en = {
+      ...WORDS.en,
+      names: ["Self-run team", "Fixed-32 [ 43 ]", "Single [5, 12]"],
+    };
+    const r = buildFindings({ ...WORDS, en }, picked());
+    if (!r.ok || r.value.en.kind !== "scatter") throw new Error(reasons(r));
+    expect(r.value.en.points.map((p) => p.label)).toEqual([
+      "Self-run team",
+      "Fixed-32",
+      "Single",
+    ]);
+  });
+
   it("rejects a number no quote states, a colour and a missing name", () => {
     const bad = {
       en: WORDS.en,

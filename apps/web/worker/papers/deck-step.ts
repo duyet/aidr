@@ -36,7 +36,7 @@ import {
 } from "./finding.js";
 import { FirecrawlGate, SubrequestBudget } from "./read-source.js";
 import { saveThumbnail } from "./thumbnail.js";
-import { loadTrendCandidates } from "./trend-load.js";
+import { loadTrendCandidates, paperPool } from "./trend-load.js";
 
 export type DeckLang = "en" | "vi";
 
@@ -481,7 +481,7 @@ export async function runPaperDecks(
   const candidates = await loadTrendCandidates(db, nowMs);
   const pool = opts.only
     ? candidates.filter((c) => opts.only?.includes(c.paperId))
-    : candidates.slice(0, DECK_POOL);
+    : await paperPool(db, candidates, DECK_POOL);
   const [rows, today] = await Promise.all([
     loadRows(
       db,

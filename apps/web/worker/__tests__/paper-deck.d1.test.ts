@@ -343,6 +343,21 @@ describe("paper-deck step", () => {
     expect(findings).toHaveBeenCalledTimes(1);
   });
 
+  it("reads the Paper of the day first, also when 8 papers rank above it", async () => {
+    for (let i = 1; i <= 9; i++) await paper(`2612.0000${i}`, 1000 - i, true);
+    await db
+      .prepare(
+        `INSERT INTO paper_of_day (date, item_id, paper_id, title, paper_url, abstract, created_at, updated_at)
+         VALUES ('2026-12-14', 'i9', '2612.00009', 'Paper 9', 'https://arxiv.org/abs/2612.00009', 'What it does.', 1, 1)`
+      )
+      .run();
+    findings.mockResolvedValue(FOUND);
+    const r = await runPaperDecks(env, NOW, { subrequestsLeft: 24 });
+    expect(r.pool).toBe(9);
+    expect(r.langs[0].paperId).toBe("2612.00009");
+    expect(r.finding?.paperId).toBe("2612.00009");
+  });
+
   it("tries a failed finding on two runs, and one with no number to show on one", async () => {
     await paper("2612.00002", 200, true);
     for (const minutes of [0, 30, 60])

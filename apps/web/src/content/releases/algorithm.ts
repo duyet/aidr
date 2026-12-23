@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-24",
+    text: {
+      en: "The Paper of the day now gets its slides and its picture first, before the papers that are trending. Until now only the top 8 trending papers got them, so many daily picks had neither. We also fixed a slow database read that stopped this step in most runs on 2026-12-23.",
+      vi: "Bài báo của ngày giờ được làm slide và hình vẽ trước, rồi mới tới các bài đang nổi. Trước đây chỉ 8 bài nổi nhất được làm, nên nhiều bài được chọn trong ngày không có cả hai. Chúng tôi cũng sửa một lượt đọc cơ sở dữ liệu quá chậm khiến bước này dừng giữa chừng trong phần lớn lượt chạy ngày 2026-12-23.",
+    },
+  },
+  {
     date: "2026-12-23",
     text: {
       en: "Research papers now get a picture of their main result: a cost chart, a line chart, a set of dots or bars. openai/gpt-6-luna picks the result and copies the sentence or table row behind each number, with subquadratic/subq-savant-1.4 behind it. Our code checks that every quote is in the paper and names the method it is about, then draws the chart itself. A second call writes the words in English and Vietnamese from those quotes only. A paper with no number that shows its result gets no picture. One paper is done per run.",
