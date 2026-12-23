@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-23",
+    text: {
+      en: "Translations in both directions and the English card summary now use openai/gpt-5.6-luna when google/gemma-latest fails, in place of deepseek/deepseek-v4-flash, which has not answered a call since 02:15 UTC on 2026-12-21. Gemma stays first, and subquadratic/subq-savant-1.4 stays third for card summaries and English to Vietnamese. The TL;DR now tries openai/gpt-6-luna, then openai/gpt-5.6-luna, then subquadratic/subq-savant-1.4. Both luna models answer again after the outage that began on 2026-12-21. minimax/minimax-m3.1-flash leaves the TL;DR chain, because it has not answered a call since at least 2026-12-20.",
+      vi: "Bản dịch cả hai chiều và bản tóm tắt tiếng Anh trên thẻ tin giờ dùng openai/gpt-5.6-luna khi google/gemma-latest lỗi, thay cho deepseek/deepseek-v4-flash, model không trả lời lần gọi nào từ 02:15 UTC ngày 2026-12-21. Gemma vẫn đứng đầu, và subquadratic/subq-savant-1.4 vẫn đứng thứ ba cho bản tóm tắt trên thẻ và bản dịch Anh sang Việt. TL;DR giờ thử openai/gpt-6-luna, rồi openai/gpt-5.6-luna, rồi subquadratic/subq-savant-1.4. Cả hai model luna đã trả lời lại sau đợt gián đoạn bắt đầu từ ngày 2026-12-21. minimax/minimax-m3.1-flash rời chuỗi TL;DR, vì không trả lời lần gọi nào ít nhất từ ngày 2026-12-20.",
+    },
+  },
+  {
     date: "2026-12-22",
     text: {
       en: 'AI;DR can now compare stories by meaning, with @cf/google/embeddinggemma-2 on Cloudflare Workers AI. Every part is switched off today, so nothing you read has changed. Once on, a new story very close to one we already have joins it, a story unlike all others skips the grouping model, and only the unclear ones go to that model. The checks that keep unrelated stories apart still apply. The two cut-off scores are guesses for now, so the first stage only records what it would do. The same comparison can add stories to "More on this" and find older stories in search. Daily limits keep it inside the free allowance.',

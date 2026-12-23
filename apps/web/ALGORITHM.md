@@ -5311,11 +5311,14 @@ nothing since 10-12, so both left every chain (#663). The rolling
 aliases follow new models without a deploy, so re-probe what they serve
 before reading a bench row as a fixed model.
 
-TL;DR runs without Jev on `subquadratic/subq-savant-1.4`, then
-`openai/gpt-6-luna`, then `minimax/minimax-m3.1-flash` (`ANYROUTER_TLDR_MODEL`;
-the paper of the day, the weekly and the story explainer use it too). Savant
-took the head on 2026-12-21: both lunas reach AI;DR only through Llamport, which
-ran out of credit, and every luna call failed from about 02:00 UTC that day.
+TL;DR runs without Jev on `openai/gpt-6-luna`, then `openai/gpt-5.6-luna`, then
+`subquadratic/subq-savant-1.4` (`ANYROUTER_TLDR_MODEL`; the paper of the day,
+the weekly and the story explainer use it too). The lunas took the first two
+slots back on 2026-12-23, when they answered again through AnyRouter, and
+`minimax/minimax-m3.1-flash` left with no success since at least 2026-12-20.
+Savant had the head from 2026-12-21: both lunas then reached AI;DR only through
+Llamport, which ran out of credit, and every luna call failed from about 02:00
+UTC that day.
 Savant reasons before it writes, so the explainer, the card summary and the
 summary lengths now ask for up to 4096 output tokens. It has not been run on
 the TL;DR bench below. Before 2026-12-21 the chain was `openai/gpt-6-luna`, then
@@ -5337,23 +5340,28 @@ Quality is the bench's blend of the bilingual check, the digest checks per
 bullet and a blind judge, and it swings by about 0.08 between runs of one
 model. gpt-6-luna heads the chain because it is valid on every case at half the
 price of gpt-5.6-luna, and the owner asked for the cheap model first; it pays
-for that in length, so gpt-5.6-luna sits second as the better writer. MiniMax is
-the tail so that one provider's rate limit cannot empty the chain; its
-Vietnamese judged weaker (natural-VI 0.48 against 0.46-0.67 for the lunas).
+for that in length, so gpt-5.6-luna sits second as the better writer. Savant is
+the tail so that one provider's rate limit cannot empty the chain. MiniMax was
+the tail until 2026-12-23; its Vietnamese judged weaker (natural-VI 0.48 against 0.46-0.67 for the lunas).
 Claude Sonnet also served every case but costs 30 to 60 times more per run and
 stays off this chain. Translate and
-summarize run `google/gemma-latest`, then `deepseek/deepseek-v4-flash`, then
+summarize run `google/gemma-latest`, then `openai/gpt-5.6-luna`, then
 `subquadratic/subq-savant-1.4` (all concrete ids; the third was
 `anthropic/claude-sonnet-5-5` until 2026-12-18 and `openai/gpt-5.6-luna` until
 2026-12-21). The VI→EN generator keeps
-its first 2 ids, so it stays on Gemma, then DeepSeek. Sonnet joined on
+its first 2 ids, so it runs Gemma, then gpt-5.6-luna. Luna took the second slot
+on both chains from `deepseek/deepseek-v4-flash` on 2026-12-23: DeepSeek had 0
+successes since 02:15 UTC on 2026-12-21 (every key that serves it is out of
+credit or invalid, and it has no platform route), while Gemma answered about 1
+in 3 calls and Savant about 1 in 4. Luna has not been measured on translations
+since it came back. Sonnet joined on
 2026-12-12, when DeepSeek's route started refusing about a third of calls as
 BYOK-only and the translate chain was down in 2 runs in 2 hours; in the local
 model bench it served 24 of 24 translate and summarize calls. The fallback came back on
 2026-12-03 (#1207): alone, gemma-latest served 189 of 2464 translate and 34
 of 276 summarize calls in 24h, and the translate and summarize chains were
-down in 21 and 31 of 46 runs. DeepSeek runs on its own upstream, so the
-Gemma pool's outage does not take it too. `poolside/laguna-s-2.1` left every
+down in 21 and 31 of 46 runs. DeepSeek, the fallback until 2026-12-23, ran on
+its own upstream, so the Gemma pool's outage did not take it too. `poolside/laguna-s-2.1` left every
 generator chain on 2026-11-17: the local model bench got 404/502 on every
 attempt in translate, tldr and vi→en, while luna and gemma served their cases.
 The translation reviewer
@@ -5368,7 +5376,7 @@ translate time, and no site, email or Telegram query filters on the `qa_*`
 columns, so the pause leaves every published translation as it was. While
 paused, `qa-translations` still creates VI→EN candidates, logs one
 `translation_review.paused` line, reports "review paused", and makes no
-review or repair call. `gpt-6-luna`, `gpt-5.6-luna` and `minimax-m3.1-flash` stay off the
+review or repair call. `gpt-6-luna`, `gpt-5.6-luna` and `subq-savant-1.4` stay off the
 reviewer chain while they are on `ANYROUTER_TLDR_MODEL`, and the reviewer
 (`z-ai/glm-4.6`) shares no id with it. Review timeouts no longer trip the id for
 TL;DR, but the 429 skip is model-wide, so a reviewer 429 on gpt-6-luna would move
