@@ -189,15 +189,17 @@ export function rankSignals(
   return { points, comments, sourceCount: families.size };
 }
 
-export const VOTE_NET_COLUMN = "COALESCE(vote_sum.vote_net, 0) AS vote_net";
+const VOTE_NET_COLUMN = "COALESCE(vote_sum.vote_net, 0) AS vote_net";
 const VOTE_NET_JOIN_ITEMS = `LEFT JOIN (
     SELECT item_id, SUM(value) AS vote_net
     FROM item_votes GROUP BY item_id
   ) AS vote_sum ON vote_sum.item_id = items.id`;
-export const VOTE_NET_JOIN_I = `LEFT JOIN (
-    SELECT item_id, SUM(value) AS vote_net
-    FROM item_votes GROUP BY item_id
-  ) AS vote_sum ON vote_sum.item_id = i.id`;
+/**
+ * Net for one `items i` row. Public reads use this instead of the grouped
+ * join: that join scans every vote, and the primary key is (item_id, user_id).
+ */
+export const VOTE_NET_LOOKUP_I =
+  "COALESCE((SELECT SUM(v.value) FROM item_votes v WHERE v.item_id = i.id), 0) AS vote_net";
 
 export const RANK_KIND_COLUMN = `(SELECT t.value FROM item_tags t
     WHERE t.item_id = items.id AND t.facet = 'kind' AND t.source = 'rule') AS rank_kind`;

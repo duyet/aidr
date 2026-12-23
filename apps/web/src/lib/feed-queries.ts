@@ -1,5 +1,5 @@
 import { canonicalizeMediaUrl, publicStoryMedia } from "../../worker/media.js";
-import { VOTE_NET_COLUMN, VOTE_NET_JOIN_I } from "../../worker/ranking.js";
+import { VOTE_NET_LOOKUP_I } from "../../worker/ranking.js";
 import { READ_COUNT_COLUMN, readFactor } from "../../worker/reads.js";
 import { sourceFamily } from "../../worker/source-diversity.js";
 import {
@@ -83,9 +83,8 @@ const ITEM_SELECT_BASE = `
            ORDER BY s.position LIMIT 1) AS hn_url,
          i.source_lang, i.tags,
          COALESCE(i.llm_tokens, 0) AS llm_tokens, i.image_url, i.media_manifest,
-         ${VOTE_NET_COLUMN}{reads}{detail}{lengths}
+         ${VOTE_NET_LOOKUP_I}{reads}{detail}{lengths}
   FROM items i
-  ${VOTE_NET_JOIN_I}
   LEFT JOIN translations t ON t.item_id = i.id AND t.lang = 'vi'
   ${EN_TRANSLATION_JOIN}{lengthJoins}
   WHERE i.status = 'published'
