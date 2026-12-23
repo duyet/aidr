@@ -10,6 +10,7 @@ struct StoryAgentEntry: View {
   let isCurrent: Bool
 
   @State private var showing = false
+  @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
     let user = Clerk.shared.user?.id
@@ -32,8 +33,10 @@ struct StoryAgentEntry: View {
         }
       }
     }
-    .task(id: isCurrent ? user ?? "" : "") {
-      if isCurrent { await StoryAgent.availability.check(user) }
+    // Also when the app comes forward, so a check that failed on this story is
+    // made again without leaving it.
+    .task(id: isCurrent && scenePhase == .active ? user ?? "" : "") {
+      if isCurrent, scenePhase == .active { await StoryAgent.availability.check(user) }
     }
   }
 }
