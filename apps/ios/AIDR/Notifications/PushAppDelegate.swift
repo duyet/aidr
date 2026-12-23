@@ -7,8 +7,12 @@ import os
 final class PushAppDelegate: NSObject, UIApplicationDelegate {
   private static let log = Logger(subsystem: "oneni.aidr.app", category: "push")
 
+  /// Replaced in tests.
+  var received: @MainActor (Data) async -> Void = { await PushRegistrar.shared.received(token: $0) }
+  var refresh: @MainActor () async -> Bool = { await BackgroundRefresh.pushed() }
+
   func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-    Task { await PushRegistrar.shared.received(token: deviceToken) }
+    Task { await received(deviceToken) }
   }
 
   func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
@@ -20,7 +24,7 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate {
     _ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]
   ) async -> UIBackgroundFetchResult {
     guard userInfo["kind"] as? String == "refresh" else { return .noData }
-    return await BackgroundRefresh.pushed() ? .newData : .failed
+    return await refresh() ? .newData : .failed
   }
 }
 
@@ -33,8 +37,12 @@ enum PushRegistration {
       if UIApplication.shared.isRegisteredForRemoteNotifications { UIApplication.shared.unregisterForRemoteNotifications() }
       return await PushRegistrar.shared.sync()
     }
-    guard await NotifyScheduler.shared.authorization() == .authorized else { return }
-    UIApplication.shared.registerForRemoteNotifications()
+    let isPermitted = await NotifyScheduler.shared.authorization() == .authorized
+    if !isPermitted, UIApplication.shared.isRegisteredForRemoteNotifications {
+      UIApplication.shared.unregisterForRemoteNotifications()
+    }
+    await PushRegistrar.shared.permission(isPermitted)
+    if isPermitted { UIApplication.shared.registerForRemoteNotifications() }
   }
 }
 

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import UIKit
+import os
 
 @testable import AIDR
 @testable import AIDRKit
@@ -9,6 +10,12 @@ import UIKit
 final class PushReader {
   var prefs = ReaderPrefs()
   var now = Date(timeIntervalSince1970: 1_800_000_000)
+}
+
+@MainActor
+final class RefreshCalls {
+  var count = 0
+  var works = true
 }
 
 struct InstallIDTests {
@@ -213,7 +220,82 @@ struct PushRegistrarTests {
     #expect(methods(server) == ["PUT", "DELETE"])
   }
 
+  @Test func takingThePermissionBackWithdrawsAndGivingItRegistersAgain() async throws {
+    let server = Self.server()
+    let sut = registrar(server)
+    await sut.permission(true)
+    #expect(server.requests.isEmpty)
+    await sut.received(token: Self.token)
+    await sut.permission(false)
+    await sut.permission(false)
+    #expect(methods(server) == ["PUT", "DELETE"])
+    #expect(!PushRegistrar.serverSends("trending", defaults: defaults))
+    await sut.permission(true)
+    await sut.received(token: Self.token)
+    #expect(methods(server) == ["PUT", "DELETE", "PUT"])
+  }
+
+  @Test func anUnconfirmedChangeForgetsWhatTheServerSends() async throws {
+    let puts = OSAllocatedUnfairLock(initialState: 0)
+    let server = StubServer { _ in
+      let count = puts.withLock { $0 += 1; return $0 }
+      return count == 1 ? Reply(body: Data(#"{"sending":["trending"]}"#.utf8)) : Reply(status: 400)
+    }
+    let sut = registrar(server)
+    await sut.received(token: Self.token)
+    #expect(PushRegistrar.serverSends("trending", defaults: defaults))
+    reader.now += PushRegistrar.renewAfter
+    await sut.sync()
+    #expect(server.requests.count == 2)
+    #expect(PushRegistrar.serverSends("trending", defaults: defaults), "a failed renewal changed nothing")
+    defaults.set(NotifyHours.evening.rawValue, forKey: SettingsKey.notifyHours)
+    await sut.sync()
+    #expect(server.requests.count == 3)
+    #expect(!PushRegistrar.serverSends("trending", defaults: defaults))
+  }
+
+  @Test func turnedOnAgainAfterAnUnansweredDeleteItRegistersAgain() async throws {
+    let server = StubServer { request in
+      request.httpMethod == "PUT" ? Reply(body: Data(#"{"sending":["trending"]}"#.utf8)) : Reply(status: 429)
+    }
+    let sut = registrar(server)
+    await sut.received(token: Self.token)
+    defaults.set(false, forKey: SettingsKey.notifyEnabled)
+    await sut.sync()
+    defaults.set(true, forKey: SettingsKey.notifyEnabled)
+    #expect(!PushRegistrar.serverSends("trending", defaults: defaults))
+    await sut.received(token: Self.token)
+    #expect(methods(server) == ["PUT", "DELETE", "PUT"])
+    #expect(PushRegistrar.serverSends("trending", defaults: defaults))
+  }
+
   // MARK: The app side
+
+  @Test(.timeLimit(.minutes(1)))
+  func theDelegatePassesTheTokenOn() async {
+    let delegate = PushAppDelegate()
+    let (tokens, token) = AsyncStream.makeStream(of: Data.self)
+    delegate.received = { token.yield($0) }
+    delegate.application(.shared, didRegisterForRemoteNotificationsWithDeviceToken: Self.token)
+    var iterator = tokens.makeAsyncIterator()
+    let passed = await iterator.next()
+    #expect(passed == Self.token)
+  }
+
+  @Test(.timeLimit(.minutes(1)))
+  func aRefreshThatRunsLongIsNotWaitedFor() async {
+    let gate = Gate()
+    let late = await BackgroundRefresh.limited(to: .milliseconds(50)) {
+      await gate.wait()
+      return true
+    }
+    #expect(!late)
+    await gate.open()
+    let done = await BackgroundRefresh.limited(to: .seconds(30)) { true }
+    #expect(done)
+    let undone = await BackgroundRefresh.limited(to: .seconds(30)) { false }
+    #expect(!undone)
+  }
 
   @Test func theDelegateReceivesTokensAndSilentPushes() {
     let delegate = PushAppDelegate()
@@ -229,7 +311,22 @@ struct PushRegistrarTests {
   }
 
   @Test func onlyARefreshPushStartsARefresh() async {
-    let result = await PushAppDelegate().application(.shared, didReceiveRemoteNotification: ["kind": "trending"])
-    #expect(result == .noData)
+    let delegate = PushAppDelegate()
+    let calls = RefreshCalls()
+    delegate.refresh = {
+      calls.count += 1
+      return calls.works
+    }
+    let trending = await delegate.application(.shared, didReceiveRemoteNotification: ["kind": "trending"])
+    #expect(trending == .noData)
+    let unnamed = await delegate.application(.shared, didReceiveRemoteNotification: [:])
+    #expect(unnamed == .noData)
+    #expect(calls.count == 0)
+    let refreshed = await delegate.application(.shared, didReceiveRemoteNotification: ["kind": "refresh"])
+    #expect(refreshed == .newData)
+    calls.works = false
+    let failed = await delegate.application(.shared, didReceiveRemoteNotification: ["kind": "refresh"])
+    #expect(failed == .failed)
+    #expect(calls.count == 2)
   }
 }

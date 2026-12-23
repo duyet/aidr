@@ -44,6 +44,8 @@ public final class PushRegistrar {
   private let prefs: @MainActor () -> ReaderPrefs
   private let now: () -> Date
 
+  /// Whether iOS lets the app notify. Without it the registration is withdrawn, as with the switch off.
+  private var isPermitted = true
   private var token: String?
   private var isSyncing = false
   private var needsSync = false
@@ -71,6 +73,13 @@ public final class PushRegistrar {
     await sync()
   }
 
+  /// What iOS says about notifications. The reader can take the permission back in iOS Settings
+  /// while the app's own switch stays on.
+  public func permission(_ granted: Bool) async {
+    isPermitted = granted
+    if !granted { await sync() }
+  }
+
   /// One request at a time. A call during a request makes the running one look again when it
   /// ends, so the last choice always wins.
   public func sync() async {
@@ -81,7 +90,7 @@ public final class PushRegistrar {
     while needsSync {
       needsSync = false
       do {
-        if NotifyPrefs.enabled(defaults) { try await register() } else { try await withdraw() }
+        if isPermitted, NotifyPrefs.enabled(defaults) { try await register() } else { try await withdraw() }
       } catch {
         Self.log.error("push registration not updated: \(String(describing: error), privacy: .public)")
       }
@@ -93,12 +102,13 @@ public final class PushRegistrar {
     let request = try api.jsonRequest("PUT", Self.path, body: registration(token: token))
     let fingerprint = SHA256.hash(data: request.httpBody ?? Data()).map { String(format: "%02x", $0) }.joined()
     let age = now().timeIntervalSince1970 - defaults.double(forKey: SettingsKey.pushSentAt)
-    if defaults.string(forKey: SettingsKey.pushFingerprint) == fingerprint, (0..<Self.renewAfter).contains(age) { return }
+    let isRenewal = defaults.string(forKey: SettingsKey.pushFingerprint) == fingerprint
+    if isRenewal, (0..<Self.renewAfter).contains(age) { return }
 
     // Before the request: the server can store a registration whose answer never arrives,
     // and turning notifications off must still withdraw it.
     defaults.set(true, forKey: SettingsKey.pushRegistered)
-    defaults.removeObject(forKey: SettingsKey.pushFingerprint)
+    if !isRenewal { forgetAnswer() }
     struct Answer: Decodable { let sending: [String] }
     let answer = try APIClient.decode(Answer.self, from: try await perform(request))
     defaults.set(answer.sending.joined(separator: ","), forKey: SettingsKey.pushSending)
@@ -109,12 +119,21 @@ public final class PushRegistrar {
   private func withdraw() async throws {
     token = nil
     guard defaults.bool(forKey: SettingsKey.pushRegistered) else { return }
+    // Before the request: the server can delete the registration and the answer get lost. Turned
+    // on again, the app must then register again, whatever it sent before.
+    forgetAnswer()
     struct Body: Encodable { let installId: String }
     _ = try await perform(try api.jsonRequest("DELETE", Self.path, body: Body(installId: try installID.current())))
-    for key in [SettingsKey.pushRegistered, SettingsKey.pushFingerprint, SettingsKey.pushSentAt, SettingsKey.pushSending] {
+    defaults.removeObject(forKey: SettingsKey.pushRegistered)
+    try installID.reset()
+  }
+
+  /// The last answer no longer describes what the server holds. Until the next one, a trending
+  /// story is a local banner: shown twice at worst, never missed.
+  private func forgetAnswer() {
+    for key in [SettingsKey.pushFingerprint, SettingsKey.pushSentAt, SettingsKey.pushSending] {
       defaults.removeObject(forKey: key)
     }
-    try installID.reset()
   }
 
   private func registration(token: String) throws -> PushDevice {
