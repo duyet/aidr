@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ABOUT_FAQ } from "./about-faq";
 import {
   articleHead,
   feedDiscoveryLink,
@@ -239,6 +240,37 @@ describe("pageHead", () => {
   });
 });
 
+describe("about page questions", () => {
+  it("publishes one FAQPage per language, matching the page text", () => {
+    const head = pageHead({
+      path: "/about",
+      title: "About",
+      route: { pathname: "/about" },
+      faq: ABOUT_FAQ,
+    });
+    const pages = head.jsonLd.filter((n) => n["@type"] === "FAQPage");
+    expect(pages.map((n) => n.inLanguage)).toEqual(["en-US", "vi-VN"]);
+    expect(pages.map((n) => n.mainEntity)).toEqual(
+      ABOUT_FAQ.map(({ entries }) =>
+        entries.map(({ question, answer }) => ({
+          "@type": "Question",
+          name: question,
+          acceptedAnswer: { "@type": "Answer", text: answer },
+        }))
+      )
+    );
+  });
+
+  it("adds no FAQPage to a page without questions", () => {
+    const head = pageHead({
+      path: "/terms",
+      title: "Terms",
+      route: { pathname: "/terms" },
+    });
+    expect(head.jsonLd.some((n) => n["@type"] === "FAQPage")).toBe(false);
+  });
+});
+
 describe("localizedPageHead", () => {
   it("emits explicit canonical and hreflang URLs for a localized static route", () => {
     const head = localizedPageHead({
@@ -329,10 +361,52 @@ describe("articleHead", () => {
     });
   });
 
-  it("falls back to the site blurb when the article has no summary", () => {
-    const head = articleHead({ ...item, summary: null, image_url: null });
-    expect(metaContent(head.meta, "description")).toBe(SITE_DESCRIPTION);
-    expect(metaContent(head.meta, "og:description")).toBe(SITE_DESCRIPTION);
+  it("describes a story without a summary from its own data, in the page's language", () => {
+    const bare = {
+      ...item,
+      title_vi: "Stripe mua lại OpenRouter",
+      summary: "",
+      summary_vi: null,
+      url: "https://www.example.com/a",
+      published_at: 1_700_000_000,
+    };
+    const en =
+      "Stripe buys OpenRouter. Source: example.com, Wednesday, Nov 15, 2023. Category: Industry. On AI;DR, with a link to the original post.";
+    const head = articleHead(bare, "en", { route: STORY_ROUTE });
+    expect(metaContent(head.meta, "description")).toBe(en);
+    expect(node(head, "NewsArticle").description).toBe(en);
+    const vi = metaContent(articleHead(bare, "vi").meta, "description");
+    expect(vi).toMatch(
+      /^Stripe mua lại OpenRouter\. Nguồn: example\.com, Thứ Tư, .*2023\. Chuyên mục: Industry\. Xem trên AI;DR, có link đến bài gốc\.$/
+    );
+    expect(
+      metaContent(
+        articleHead({ ...bare, title_vi: null }, "vi").meta,
+        "description"
+      )
+    ).toBe(en);
+    expect(
+      metaContent(
+        articleHead(
+          { ...bare, title: "Tái tạo OLMo 3", source_lang: "vi" },
+          "en"
+        ).meta,
+        "description"
+      )
+    ).toBe(en.replace("Stripe buys OpenRouter. ", ""));
+  });
+
+  it("still describes a story that has only a title", () => {
+    const head = articleHead({
+      ...item,
+      summary: null,
+      image_url: null,
+      category: null,
+    });
+    const text =
+      "Stripe buys OpenRouter. On AI;DR, with a link to the original post.";
+    expect(metaContent(head.meta, "description")).toBe(text);
+    expect(metaContent(head.meta, "og:description")).toBe(text);
     expect(metaContent(head.meta, "twitter:card")).toBe("summary_large_image");
     expect(metaContent(head.meta, "og:image")).toBe(
       `${SITE_URL}/api/og/${item.id}.png?lang=vi`
