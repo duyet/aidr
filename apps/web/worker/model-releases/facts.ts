@@ -352,6 +352,9 @@ const ALIAS_OR_ROUTER_ID =
   /^(?:anyrouter|openrouter)\/|[-/]latest$|[-/]auto(?:-|$)/;
 
 /** Facts for one AnyRouter catalog entry. The body matches OpenRouter's.
+ *  Its prices are not read (ALGORITHM.md, "Context window and price"): they
+ *  are per 1M tokens, not per token, and carry AnyRouter's margin. The
+ *  `model-specs` step fills the price when OpenRouter lists the model.
  *  A Hugging Face repo keeps that key. Anything else is `anyrouter:<id>`,
  *  so a model only AnyRouter lists is still one row. Null for an alias or a
  *  router. */
@@ -365,6 +368,8 @@ export function anyRouterReleaseFacts(
   const id = str(entry.id);
   return {
     ...facts,
+    priceInPerM: null,
+    priceOutPerM: null,
     key: facts.key.startsWith("hf:") ? facts.key : `anyrouter:${id}`,
     // The entry came from AnyRouter's catalog, so its link is AnyRouter's
     // even when the model is also on Hugging Face.
