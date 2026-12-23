@@ -187,6 +187,10 @@ export function ResultBars({
   const hasBoth =
     visual.bars.some((b) => b.highlight) &&
     visual.bars.some((b) => !b.highlight);
+  // One width for every number, so the tracks are equally long and the bars compare.
+  const digits = Math.max(
+    ...visual.bars.map((b) => withUnit(b.value, visual.unit, lang).length)
+  );
   return (
     <div data-figure="bars" className="flex flex-col gap-2">
       <ul className="flex flex-col gap-1.5">
@@ -211,7 +215,10 @@ export function ResultBars({
                   style={{ width: `${pct}%` } as CSSProperties}
                 />
               </span>
-              <span className="font-mono text-[12px] font-semibold tabular-nums text-foreground">
+              <span
+                className="font-mono text-[12px] font-semibold tabular-nums text-foreground"
+                style={{ minWidth: `${digits}ch` }}
+              >
                 {withUnit(bar.value, visual.unit, lang)}
               </span>
             </li>

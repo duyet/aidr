@@ -4212,6 +4212,37 @@ quality in `fulltext-results.md` there.
   each idea and takeaway) is not built. No admin or MCP tool rebuilds one
   paper's deck.
 
+#### Paper finding
+
+The picture of a paper's main result: `worker/papers/finding.ts`, called at the
+end of the `paper-deck` step, same chain. Shape and drawing rules in
+`src/lib/paper-finding.ts`, drawn by `components/papers/FindingFigure.tsx`.
+
+- **Which paper.** One a run: the best-ranked paper of the deck pool with an
+  English deck, no finding and fewer than 2 tries. It waits when the run's
+  tokens plus 18,000 pass the step's start gate, or after 5 minutes of step
+  time. Papers whose text this run already read are not read again.
+- **Two calls.** The first reads the abstract, larger cuts of the full text
+  than a deck gets and up to 8,000 characters of the paper's tables. It picks
+  the finding, one limit and one of four pictures: `scatter` (cost against
+  result), `lines` (a result along a scale), `dots` (so many out of a total) or
+  `bars`; or `none`, which ends the paper's tries. The second writes title,
+  caption and names in English and Vietnamese from the checked quotes. Each
+  call has 2 attempts, the second with the reasons the first was rejected.
+- **Checks.** Every quote is in the paper word for word, and each number needs
+  a quote that holds both the number and its item's name: one call for both
+  jobs made up numbers, and a looser check let three models share one real
+  cost (2026-12-23). In the words: numbers only from the quotes, length caps
+  with 15% slack, Vietnamese accents, no first person, URL, emoji or colour
+  name. The model never writes a coordinate, an axis or a colour.
+- **Where it is.** In the English row of `paper_decks`, as `$.findings`
+  (`{en, vi}`) with `$.findingTries`; no column of its own. /papers shows it in
+  place of the deck's lead figure on the first card and on ranked paper pages.
+  `/api/papers` returns it as `findings`.
+- **Measured** by hand with openai/gpt-6-luna on 2 papers (2026-12-23). The
+  dot picture passed. In the cost chart one row was changed by the model and
+  the quote check refused it; that chart passed without the row.
+
 ### 10f. Explain (LLM)
 
 `worker/explain/` (`step.ts`, `prompt.ts`, `parse.ts`), step `explain`

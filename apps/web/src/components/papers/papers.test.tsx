@@ -57,6 +57,7 @@ function card(over: Partial<Card>): Card {
     rank: 9,
     trend: [],
     deck: en,
+    finding: null,
     deck_elsewhere: false,
     thumbnail_url: null,
     facts,
@@ -174,6 +175,7 @@ const pick: PaperOfDay = {
   explainer_vi: null,
   related_news: [],
   models: [],
+  findings: null,
   lead_figure: { en: null, vi: null },
   abstract: "",
 };

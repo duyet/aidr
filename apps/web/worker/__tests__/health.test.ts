@@ -159,6 +159,7 @@ describe("evaluateHealth", () => {
       today: 1,
       tokens: 100,
       subrequests: 1,
+      finding: null,
       allowance: { papers: 1, tokens: 40_000, subrequests: 4 },
       notes: [],
       ms: 1000,
