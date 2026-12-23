@@ -7,14 +7,15 @@ public enum SiteLink: Equatable, Sendable {
   case week(id: String)
   case papers(date: String?)
   case models
-  /// The home-screen widget. `aidr://today?timeline=news|papers|models`.
+  /// The widget's own links are in `WidgetLink`.
   case timeline(TodayTimeline)
 }
 
 public extension SiteLink {
   init?(_ url: URL) {
-    if let timeline = Self.widgetTimeline(url) {
-      self = .timeline(timeline)
+    if url.scheme?.lowercased() == "aidr" {
+      guard let link = Self.widgetLink(url) else { return nil }
+      self = link
       return
     }
     guard url.scheme?.lowercased() == "https",
@@ -54,17 +55,23 @@ public extension SiteLink {
     }
   }
 
-  /// The widget scheme only. https links stay on the paths above, including a timeline query on the home page.
-  private static func widgetTimeline(_ url: URL) -> TodayTimeline? {
-    guard url.scheme?.lowercased() == "aidr",
-      url.host(percentEncoded: false)?.lowercased() == "today",
-      let raw = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-        .queryItems?
-        .first(where: { $0.name == "timeline" })?
-        .value?
-        .lowercased()
-    else { return nil }
-    return TodayTimeline(rawValue: raw)
+  /// The widget scheme only (`WidgetLink`). https links stay on the paths above, including a
+  /// timeline query on the home page.
+  private static func widgetLink(_ url: URL) -> SiteLink? {
+    let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+    func value(_ name: String) -> String? { query?.first { $0.name == name }?.value }
+    switch url.host(percentEncoded: false)?.lowercased() {
+    case "today":
+      return value("timeline").flatMap { TodayTimeline(rawValue: $0.lowercased()) }.map { .timeline($0) }
+    case "story":
+      // The whole id, which the app's own rows use. A site path carries only its first 8 characters.
+      guard let id = value("id"), let short = storyID(id), id.hasPrefix(short) else { return nil }
+      return .story(id: id)
+    case "paper":
+      return value("date").flatMap(calendarDay).map { .papers(date: $0) }
+    default:
+      return nil
+    }
   }
 
   private static func pathParts(_ url: URL) -> [String] {

@@ -321,9 +321,9 @@ Don't: clip the card in the preview at 9:16; crop the hero (the card shows half 
 Do: one local request id `daily`, rebuilt after every successful refresh. Content rule: if the edition was validated within 2 h before the fire time, title is the top headline and the attachment is its image. Otherwise generic ("Today's AI;DR is ready", no image), because a saved headline from yesterday must not be delivered as today's. Interruption level Active; never Time Sensitive [H5], [A19]. Tapping opens Today at the top, or the brief if the notification said so. Foreground delivery is silent (the app already shows it) [H6].
 Don't: add action buttons that only open the app [H6]; badge; send a second notification when the first was ignored; include private data [H6].
 
-### Widgets (Phase 4)
+### Widgets
 
-Do: small and medium show the top 1 and top 3 headlines, with "Updated 07:32". A timeline entry per edition, entries at least 5 min apart, `.after(nextEditionBoundary + 5 min)`. The app calls `reloadAllTimelines` after each refresh. A typical budget is 40 to 70 reloads a day, and reloads while the app is in the foreground are free [A15]. Support tinted mode: `widgetAccentable`, `widgetAccentedRenderingMode` (liquid-glass-design skill). The widget reads the cache; it does not call the API.
+Do: draw the numbered brief by default, one whole headline in small, three stories in medium and six in large, with "Updated 07:32" (owner, 2026-12-23). A headline is never cut while a story, a summary or a picture can go instead. White paper follows dark mode; yellow is a setting. A picture keeps its shape, and no text sits on it. Every word follows the language of the stories. The app calls `reloadAllTimelines` after each refresh. A typical budget is 40 to 70 reloads a day, and reloads while the app is in the foreground are free [A15]. Clear and tinted icons get their own drawing: full-strength text, no grey, no picture. The widget reads the saved copy; it does not call the API.
 Don't: ship a Live Activity. They are for ongoing tasks, not news [H18].
 
 ### App Shortcuts

@@ -34,9 +34,13 @@ Signing in is optional. Every screen works signed out. Settings, Privacy holds D
 
 `AIDRShare` is the share extension. In another app it is named "Contribute to AI;DR" and appears for a web page, a web URL or text. `NSExtensionActivationDictionaryVersion: 2` keeps it visible when the other app also offers something else, such as a preview picture. It posts one shared http(s) link to `POST /api/contribute`, with the page title when the sharing app supplies one (the server crawls the page otherwise), and shows a single line: sent, rate limited, could not be sent, or not a link. The anonymous id is the extension's own. The share extension does not use an App Group, and there is no second review screen.
 
-## Home screen widget
+## Widgets
 
-`AIDRWidget` (`oneni.aidr.app.widget`) is the home-screen widget: small (one title and the mark), medium (three titles), large (six). The person picks News, Paper of the day, or Models. Today writes `widget-snapshot.json` into the app group `group.oneni.aidr.app` when it has loaded that feed. The widget only reads the file. A missing file says "Open AI;DR". A tap opens `aidr://today?timeline=news|papers|models`. Debug stays unsigned, so the group exists only on the Release build.
+`AIDRWidget` (`oneni.aidr.app.widget`) is one widget in every Home Screen size and the three Lock Screen shapes (round, rectangle, one line). The person picks what it shows (News, Paper of the day, Models), a layout (Brief, Lead story, Grid, Stack), white or yellow, pictures, and the most stories to show. The raw values of those settings are saved with each placed widget: do not rename them, or the widget kind.
+
+`WidgetCard` in AIDRKit does all the drawing. It fits whole headlines first and drops stories, the summary and the picture before it cuts one. With clear or tinted icons iOS keeps only the opacity of a view, so the card then draws larger text and no picture. `AIDRWidget/TodayWidget.swift` adds what only WidgetKit has: settings, timeline, links and the arrow. No UI test can place a widget, so `WidgetCardTests` draws each size, and `ios.yml` puts the pictures in the `ios-screenshots` artifact (`widget-*.png`). Links, the arrow and the one-line Lock Screen shape still need a look on a phone.
+
+Today and Models write `widget-snapshot.json` into the app group `group.oneni.aidr.app` when they have loaded: the stories, their language, the day, the story count and the time. The widget only reads that file. An older file still decodes, and an old copy says when it was saved. A tap opens `aidr://story?id=…`, `aidr://paper?date=…` or `aidr://today?timeline=…`. Debug stays unsigned, so the group exists only on the Release build.
 
 ## TestFlight
 

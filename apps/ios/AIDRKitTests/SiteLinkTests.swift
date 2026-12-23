@@ -89,6 +89,21 @@ struct SiteLinkTests {
     #expect(try parsed("https://aidr.today/?timeline=news") == .home)
   }
 
+  /// A tap on a widget row opens that story. A row that is not a story opens the list it came from.
+  @Test func aWidgetRowOpensItsOwnStory() throws {
+    func opened(_ timeline: TodayTimeline, _ headline: WidgetHeadline?) throws -> SiteLink? {
+      SiteLink(try #require(WidgetLink.url(timeline, headline: headline)))
+    }
+    #expect(try opened(.news, WidgetHeadline(id: "aaaa1111bbbb", title: "A")) == .story(id: "aaaa1111bbbb"))
+    #expect(try opened(.news, WidgetHeadline(id: "digest-3", title: "A")) == .timeline(.news))
+    #expect(try opened(.news, nil) == .timeline(.news))
+    #expect(try opened(.papers, WidgetHeadline(id: "p", title: "P", date: "2026-12-23")) == .papers(date: "2026-12-23"))
+    #expect(try opened(.papers, WidgetHeadline(id: "p", title: "P")) == .timeline(.papers))
+    #expect(try opened(.models, WidgetHeadline(id: "m", title: "M", date: "2026-12-23")) == .timeline(.models))
+    #expect(try parsed("aidr://story?id=../x") == nil)
+    #expect(try parsed("aidr://paper?date=soon") == nil)
+  }
+
   private func parsed(_ raw: String) throws -> SiteLink? {
     SiteLink(try #require(URL(string: raw)))
   }

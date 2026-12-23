@@ -43,11 +43,14 @@ struct TodayView: View {
     .task { await papers.load() }
     .onChange(of: newsWidgetToken, initial: true) { _, token in
       guard token != "none", let feed = store.feed else { return }
-      WidgetSnapshotWriter.store(.news, WidgetHeadlines.news(feed, lang: lang))
+      WidgetSnapshotWriter.store(
+        .news, WidgetHeadlines.news(feed, lang: lang), edition: newsEdition(feed))
     }
     .onChange(of: paperWidgetToken, initial: true) { _, token in
       guard token != "none", let page = papers.value else { return }
-      WidgetSnapshotWriter.store(.papers, WidgetHeadlines.papers(page, lang: lang))
+      let rows = WidgetHeadlines.papers(page, lang: lang)
+      WidgetSnapshotWriter.store(
+        .papers, rows, edition: WidgetEdition(lang: lang, date: rows.first?.date, updatedAt: papers.savedAt))
     }
     .onChange(of: appState.timelineRequest, initial: true) { _, request in
       guard let request else { return }
@@ -90,14 +93,24 @@ struct TodayView: View {
     return "\(store.tag ?? "")|\(topics)"
   }
 
+  private func newsEdition(_ feed: Feed) -> WidgetEdition {
+    WidgetHeadlines.newsEdition(feed, lang: lang, checkedAt: store.savedAt)
+  }
+
+  /// The widget shows the time to the minute, so a second check in one minute writes nothing.
+  private func minute(_ date: Date?) -> Int { date.map { Int($0.timeIntervalSince1970 / 60) } ?? 0 }
+
   private var newsWidgetToken: String {
     guard let feed = store.feed else { return "none" }
-    return WidgetHeadlines.news(feed, lang: lang).map { "\($0.id)\t\($0.title)\t\($0.image ?? "")" }.joined(separator: "\n")
+    let edition = newsEdition(feed)
+    let rows = WidgetHeadlines.news(feed, lang: lang).map { "\($0.id)\t\($0.title)\t\($0.image ?? "")" }
+    return (["\(edition.count ?? 0)\t\(minute(edition.updatedAt))"] + rows).joined(separator: "\n")
   }
 
   private var paperWidgetToken: String {
     guard let page = papers.value else { return "none" }
-    return WidgetHeadlines.papers(page, lang: lang).map { "\($0.id)\t\($0.title)\t\($0.image ?? "")" }.joined(separator: "\n")
+    let rows = WidgetHeadlines.papers(page, lang: lang).map { "\($0.id)\t\($0.title)\t\($0.image ?? "")" }
+    return (["\(lang.rawValue)\t\(minute(papers.savedAt))"] + rows).joined(separator: "\n")
   }
 
   @ToolbarContentBuilder private var masthead: some ToolbarContent {

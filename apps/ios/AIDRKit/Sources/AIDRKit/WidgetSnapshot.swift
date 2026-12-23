@@ -1,7 +1,8 @@
 import Foundation
 
-/// One post the home-screen widget can draw. The title and preview are already in the reader's language.
+/// One post the widget can draw. The title and preview are already in the reader's language.
 /// The timeline is which list this row belongs to, not a field on the row.
+/// Every field after `title` is optional, so a file an older app wrote still decodes.
 public struct WidgetHeadline: Codable, Equatable, Sendable, Identifiable {
   public var id: String
   public var title: String
@@ -9,30 +10,47 @@ public struct WidgetHeadline: Codable, Equatable, Sendable, Identifiable {
   public var preview: String?
   /// The post's picture, already a URL the widget can load. Nil when the post has none.
   public var image: String?
+  /// Where the story comes from: "metr.org". For a model, who made it.
+  public var source: String?
+  /// The day of a paper or a model release: "2026-12-23".
+  public var date: String?
+  /// The square logo of a model's maker.
+  public var logo: String?
+  /// "API" or "Open Weight".
+  public var kind: String?
+  /// The model's best Intelligence Index score.
+  public var score: Int?
 
-  public init(id: String, title: String, preview: String? = nil, image: String? = nil) {
+  public init(
+    id: String, title: String, preview: String? = nil, image: String? = nil, source: String? = nil,
+    date: String? = nil, logo: String? = nil, kind: String? = nil, score: Int? = nil
+  ) {
     self.id = id
     self.title = title
     self.preview = preview
     self.image = image
+    self.source = source
+    self.date = date
+    self.logo = logo
+    self.kind = kind
+    self.score = score
   }
+}
 
-  enum CodingKeys: String, CodingKey { case id, title, preview, image }
+/// What the widget says about a whole timeline: its language, its day, and how fresh it is.
+public struct WidgetEdition: Codable, Equatable, Sendable {
+  public var lang: Lang
+  /// The edition's day: "2026-12-23". Nil for models, which have no edition.
+  public var date: String?
+  public var updatedAt: Date?
+  /// Every story of the day, the same number the Today header shows.
+  public var count: Int?
 
-  public init(from decoder: Decoder) throws {
-    let c = try decoder.container(keyedBy: CodingKeys.self)
-    id = try c.decode(String.self, forKey: .id)
-    title = try c.decode(String.self, forKey: .title)
-    preview = try c.decodeIfPresent(String.self, forKey: .preview)
-    image = try c.decodeIfPresent(String.self, forKey: .image)
-  }
-
-  public func encode(to encoder: Encoder) throws {
-    var c = encoder.container(keyedBy: CodingKeys.self)
-    try c.encode(id, forKey: .id)
-    try c.encode(title, forKey: .title)
-    try c.encodeIfPresent(preview, forKey: .preview)
-    try c.encodeIfPresent(image, forKey: .image)
+  public init(lang: Lang, date: String? = nil, updatedAt: Date? = nil, count: Int? = nil) {
+    self.lang = lang
+    self.date = date
+    self.updatedAt = updatedAt
+    self.count = count
   }
 }
 
@@ -43,6 +61,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
   public var news: [WidgetHeadline]
   public var papers: [WidgetHeadline]
   public var models: [WidgetHeadline]
+  /// By `TodayTimeline.rawValue`. Empty in a file an older app wrote.
+  private var editions: [String: WidgetEdition]
 
   public init(
     news: [WidgetHeadline] = [], papers: [WidgetHeadline] = [], models: [WidgetHeadline] = []
@@ -50,7 +70,10 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     self.news = news
     self.papers = papers
     self.models = models
+    editions = [:]
   }
+
+  public func edition(_ timeline: TodayTimeline) -> WidgetEdition? { editions[timeline.rawValue] }
 
   public func headlines(_ timeline: TodayTimeline) -> [WidgetHeadline] {
     switch timeline {
@@ -61,8 +84,11 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
   }
 
   /// Keeps the other timelines. A loaded empty list replaces a stale one.
-  public func replacing(_ timeline: TodayTimeline, with items: [WidgetHeadline]) -> WidgetSnapshot {
+  public func replacing(
+    _ timeline: TodayTimeline, with items: [WidgetHeadline], edition: WidgetEdition? = nil
+  ) -> WidgetSnapshot {
     var copy = self
+    copy.editions[timeline.rawValue] = edition
     let clipped = Array(items.prefix(Self.limit))
     switch timeline {
     case .news: copy.news = clipped
@@ -72,20 +98,14 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     return copy
   }
 
-  enum CodingKeys: String, CodingKey { case news, papers, models }
+  enum CodingKeys: String, CodingKey { case news, papers, models, editions }
 
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     news = try c.decodeIfPresent([WidgetHeadline].self, forKey: .news) ?? []
     papers = try c.decodeIfPresent([WidgetHeadline].self, forKey: .papers) ?? []
     models = try c.decodeIfPresent([WidgetHeadline].self, forKey: .models) ?? []
-  }
-
-  public func encode(to encoder: Encoder) throws {
-    var c = encoder.container(keyedBy: CodingKeys.self)
-    try c.encode(news, forKey: .news)
-    try c.encode(papers, forKey: .papers)
-    try c.encode(models, forKey: .models)
+    editions = (try? c.decodeIfPresent([String: WidgetEdition].self, forKey: .editions)) ?? [:]
   }
 }
 
@@ -114,11 +134,12 @@ public enum WidgetSnapshotFile {
 
   /// No-ops when the app group container is missing (Debug is unsigned and has no entitlement).
   public static func save(
-    _ timeline: TodayTimeline, items: [WidgetHeadline], fileManager: FileManager = .default
+    _ timeline: TodayTimeline, items: [WidgetHeadline], edition: WidgetEdition,
+    fileManager: FileManager = .default
   ) {
     guard let url = fileURL(fileManager) else { return }
     let current = (try? Data(contentsOf: url)).flatMap(decode) ?? WidgetSnapshot()
-    guard let data = encode(current.replacing(timeline, with: items)) else { return }
+    guard let data = encode(current.replacing(timeline, with: items, edition: edition)) else { return }
     try? data.write(to: url, options: .atomic)
   }
 }
@@ -133,14 +154,15 @@ public enum WidgetHeadlines {
       let id = row.itemId.flatMap { $0.isEmpty ? nil : $0 } ?? "digest-\(row.rank)"
       return WidgetHeadline(
         id: id, title: title, preview: item.flatMap { blurb($0, lang: lang, title: title) },
-        image: picture(itemId: item?.id, image: item?.imageUrl))
+        image: picture(itemId: item?.id, image: item?.imageUrl), source: item.flatMap { TodayFormat.host($0.url) })
     }
     if items.isEmpty {
       items = TodayStories.scope(feed, lang: lang).compactMap { story in
         guard let title = line(story.title) else { return nil }
         return WidgetHeadline(
           id: story.id, title: title, preview: blurb(story.item, lang: lang, title: title),
-          image: picture(itemId: story.item.id, image: story.item.imageUrl))
+          image: picture(itemId: story.item.id, image: story.item.imageUrl),
+          source: TodayFormat.host(story.item.url))
       }
     }
     return unique(items)
@@ -154,7 +176,7 @@ public enum WidgetHeadlines {
       let opening = PaperOfDay.shortAbstract(paper.abstract, sentences: 1)
       return WidgetHeadline(
         id: paper.itemId, title: title, preview: opening == title ? nil : opening,
-        image: paper.thumbnailURL?.absoluteString)
+        image: paper.thumbnailURL?.absoluteString, source: TodayFormat.host(paper.paperUrl), date: paper.date)
     })
   }
 
@@ -164,8 +186,24 @@ public enum WidgetHeadlines {
       guard !release.id.isEmpty, let title = line(release.family) else { return nil }
       return WidgetHeadline(
         id: release.id, title: title, preview: aside(release.summary, title: title),
-        image: release.shots.first?.imageURL.absoluteString ?? release.logoURL?.absoluteString)
+        image: release.shots.first?.imageURL.absoluteString ?? release.logoURL?.absoluteString,
+        source: line(release.org), date: release.date, logo: release.logoURL?.absoluteString,
+        kind: release.kind.label, score: score(release))
     })
+  }
+
+  /// The day's stories, counted as the Today header counts them.
+  public static func newsEdition(_ feed: Feed, lang: Lang, checkedAt: Date?) -> WidgetEdition {
+    let stories = TodayStories.scope(feed, lang: lang)
+    return WidgetEdition(
+      lang: lang, date: feed.days.first?.date ?? feed.tldr?.date, updatedAt: checkedAt ?? feed.updatedDate,
+      count: stories.count)
+  }
+
+  /// The best Intelligence Index any model of the release has.
+  private static func score(_ release: ModelRelease) -> Int? {
+    release.models.flatMap(\.scores).filter { $0.benchmark == "aa_intelligence" }.map(\.value).max()
+      .map { Int($0.rounded()) }
   }
 
   /// The very-short summary in this language, else the short one. Never the other language, and never a repeat of the title.
@@ -208,28 +246,39 @@ public enum WidgetWindow {
 }
 
 /// The pictures one widget draws, and how large each has to be. The extension has a small memory
-/// limit and a 1280 px picture is about 4 MB decoded, so only the plate gets one.
+/// limit and a 1280 px picture is about 4 MB decoded, so only the lead story gets a large one.
 public enum WidgetPicturePlan {
-  public enum Layout: Sendable { case photo, stack, rows }
+  /// The lead story's picture, a grid of `rows`, or the logos beside `rows` models.
+  /// `all` is what the app saves ahead: every picture, large enough to lead.
+  public enum Layout: Sendable { case lead, grid, logos, all }
 
   public struct Request: Equatable, Sendable {
-    public let headline: WidgetHeadline
+    /// Names the saved file and the drawn picture.
+    public let key: String
+    public let url: String
     public let maxPixel: Int
   }
 
-  public static let platePixels = 1280
-  public static let thumbPixels = 360
+  public static let leadPixels = 1024
+  public static let thumbPixels = 480
+  public static let logoPixels = 120
 
-  /// `rows` is how many stories a list or grid has room for.
+  public static func logoKey(_ id: String) -> String { "logo-" + id }
+
   public static func requests(_ headlines: [WidgetHeadline], layout: Layout, rows: Int) -> [Request] {
-    let plate = headlines.prefix(1).map { Request(headline: $0, maxPixel: platePixels) }
+    func pictures(_ count: Int, _ pixels: Int) -> [Request] {
+      headlines.prefix(max(count, 0)).compactMap { item in
+        item.image.map { Request(key: item.id, url: $0, maxPixel: pixels) }
+      }
+    }
     switch layout {
-    case .photo:
-      return plate
-    case .stack:
-      return plate + headlines.dropFirst().prefix(1).map { Request(headline: $0, maxPixel: thumbPixels) }
-    case .rows:
-      return headlines.prefix(max(rows, 0)).map { Request(headline: $0, maxPixel: thumbPixels) }
+    case .lead: return pictures(1, leadPixels)
+    case .grid: return pictures(rows, thumbPixels)
+    case .all: return pictures(rows, leadPixels)
+    case .logos:
+      return headlines.prefix(max(rows, 0)).compactMap { item in
+        item.logo.map { Request(key: logoKey(item.id), url: $0, maxPixel: logoPixels) }
+      }
     }
   }
 }
@@ -330,13 +379,29 @@ public enum WidgetPageFile {
   }
 }
 
-/// `aidr://today?timeline=news|papers|models`. The app has no other custom scheme.
+/// The links the widget opens. The app has no other custom scheme.
+/// `aidr://today?timeline=news|papers|models`, `aidr://story?id=…` and `aidr://paper?date=…`.
 public enum WidgetLink {
   public static func url(_ timeline: TodayTimeline) -> URL? {
+    url("today", "timeline", timeline.rawValue)
+  }
+
+  /// The story itself, or the paper of that day. A row with nothing to open goes to its timeline.
+  public static func url(_ timeline: TodayTimeline, headline: WidgetHeadline?) -> URL? {
+    let own: URL? = switch timeline {
+    case .news: headline.flatMap { url("story", "id", $0.id) }
+    case .papers: headline?.date.flatMap { url("paper", "date", $0) }
+    case .models: nil
+    }
+    guard let own, SiteLink(own) != nil else { return url(timeline) }
+    return own
+  }
+
+  private static func url(_ host: String, _ name: String, _ value: String) -> URL? {
     var components = URLComponents()
     components.scheme = "aidr"
-    components.host = "today"
-    components.queryItems = [URLQueryItem(name: "timeline", value: timeline.rawValue)]
+    components.host = host
+    components.queryItems = [URLQueryItem(name: name, value: value)]
     return components.url
   }
 }

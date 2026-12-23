@@ -182,17 +182,98 @@ struct WidgetSnapshotTests {
     #expect(WidgetWindow.slice([], index: 2, count: 3).isEmpty)
   }
 
-  /// A 1280 px picture is about 4 MB decoded, and the extension has a small memory limit.
-  @Test func onlyTheDrawnPicturesLoadAndOnlyThePlateIsLarge() {
-    let items = (0..<6).map { WidgetHeadline(id: "\($0)", title: "T\($0)") }
-    func plan(_ layout: WidgetPicturePlan.Layout, rows: Int = 6) -> [String] {
-      WidgetPicturePlan.requests(items, layout: layout, rows: rows).map { "\($0.headline.id)@\($0.maxPixel)" }
+  /// A 1024 px picture is about 3 MB decoded, and the extension has a small memory limit.
+  @Test func onlyTheDrawnPicturesLoadAndOnlyTheLeadIsLarge() {
+    let items = (0..<6).map {
+      WidgetHeadline(
+        id: "\($0)", title: "T\($0)", image: "https://aidr.today/\($0).jpg",
+        logo: $0 == 1 ? nil : "https://aidr.today/logo-\($0).png")
     }
-    #expect(plan(.photo) == ["0@1280"])
-    #expect(plan(.stack) == ["0@1280", "1@360"])
-    #expect(plan(.rows, rows: 2) == ["0@360", "1@360"])
-    #expect(plan(.rows).count == 6)
-    #expect(WidgetPicturePlan.requests([], layout: .stack, rows: 6).isEmpty)
+    func plan(_ layout: WidgetPicturePlan.Layout, rows: Int = 6) -> [String] {
+      WidgetPicturePlan.requests(items, layout: layout, rows: rows).map { "\($0.key)@\($0.maxPixel)" }
+    }
+    #expect(plan(.lead) == ["0@1024"])
+    #expect(plan(.grid, rows: 2) == ["0@480", "1@480"])
+    #expect(plan(.grid).count == 6)
+    #expect(plan(.logos, rows: 3) == ["logo-0@120", "logo-2@120"], "a maker without a logo draws its letters")
+    #expect(WidgetPicturePlan.requests([], layout: .lead, rows: 6).isEmpty)
+    let bare = [WidgetHeadline(id: "a", title: "No picture")]
+    #expect(WidgetPicturePlan.requests(bare, layout: .lead, rows: 1).isEmpty)
+  }
+
+  /// An update must not empty a widget until the app is opened again.
+  @Test func aFileFromAnOlderAppStillShowsItsStories() throws {
+    let raw = Data(#"{"news":[{"id":"a","title":"A","preview":"P"}],"papers":[],"models":[]}"#.utf8)
+    let snapshot = try #require(WidgetSnapshotFile.decode(raw))
+    #expect(snapshot.news.first?.title == "A")
+    #expect(snapshot.edition(.news) == nil)
+  }
+
+  @Test func theEditionIsKeptPerTimeline() throws {
+    let news = WidgetEdition(lang: .vi, date: "2026-12-23", updatedAt: Date(timeIntervalSince1970: 1_798_000_000), count: 136)
+    let snapshot = WidgetSnapshot()
+      .replacing(.news, with: [WidgetHeadline(id: "a", title: "A")], edition: news)
+      .replacing(.models, with: [], edition: WidgetEdition(lang: .en))
+    let data = try #require(WidgetSnapshotFile.encode(snapshot))
+    let back = try #require(WidgetSnapshotFile.decode(data))
+    #expect(back.edition(.news) == news)
+    #expect(back.edition(.models)?.lang == .en)
+    #expect(back.edition(.papers) == nil)
+  }
+
+  /// The widget and the Today header must not show two different counts for one day.
+  @Test func theNewsEditionCountsWhatTheTodayHeaderCounts() throws {
+    let feed = try decoded(Feed.self, """
+    {"days":[{"date":"2026-12-19","items":[
+      {"id":"aaaa1111","title":"One","titleVi":"Một","url":"https://www.metr.org/a"},
+      {"id":"bbbb2222","title":"Two"}
+    ]}]}
+    """)
+    let checked = Date(timeIntervalSince1970: 1_797_700_000)
+    let en = WidgetHeadlines.newsEdition(feed, lang: .en, checkedAt: checked)
+    #expect(en.count == TodayStories.scope(feed, lang: .en).count)
+    #expect(en.count == 2)
+    #expect(WidgetHeadlines.newsEdition(feed, lang: .vi, checkedAt: nil).count == 1)
+    #expect(en.date == "2026-12-19")
+    #expect(en.updatedAt == checked)
+    #expect(WidgetHeadlines.news(feed, lang: .en).first?.source == "metr.org")
+  }
+
+  @Test func aModelKeepsItsMakerAndItsBestScore() throws {
+    let page = try decoded(ModelReleasesPage.self, """
+    {"releases":[{"id":"id-0","family":"Family 0","org":"Org","logo":"https://aidr.today/l.png","date":"2026-12-19","kind":"api","models":[
+      {"key":"a","name":"A","scores":[{"benchmark":"aa_intelligence","source":"aa","value":59,"asOf":"2026-12-19"}]},
+      {"key":"b","name":"B","scores":[{"benchmark":"aa_intelligence","source":"aa","value":64.6,"asOf":"2026-12-19"},
+        {"benchmark":"hle","source":"epoch","value":99,"asOf":"2026-12-19"}]}
+    ]}]}
+    """)
+    let row = try #require(WidgetHeadlines.models(page).first)
+    #expect(row.score == 65)
+    #expect(row.source == "Org")
+    #expect(row.kind == "API")
+    #expect(row.date == "2026-12-19")
+    #expect(row.logo == "https://aidr.today/l.png")
+  }
+
+  @Test func anOldCopySaysWhenItWasSaved() throws {
+    let zone = try #require(TimeZone(identifier: "Asia/Ho_Chi_Minh"))
+    let saved = Date(timeIntervalSince1970: 1_798_042_260)  // 2026-12-23 23:11 in Vietnam
+    func line(_ hours: Double, _ lang: Lang) -> String {
+      WidgetWords.freshness(saved, now: saved.addingTimeInterval(hours * 3600), lang: lang, timeZone: zone, hour24: true)
+    }
+    #expect(line(0.5, .vi) == "Cập nhật 23:11")
+    #expect(line(1, .vi) == "Đã lưu hôm qua, 23:11")
+    #expect(line(1, .en) == "Saved yesterday, 23:11")
+    #expect(line(30, .vi) == "Đã lưu 23/12, 23:11")
+    #expect(line(30, .en) == "Saved Dec 23, 23:11")
+  }
+
+  @Test func theDayIsWrittenInTheStoryLanguage() {
+    #expect(WidgetWords.shortDay("2026-12-23", lang: .vi) == "T4 23")
+    #expect(WidgetWords.shortDay("2026-12-27", lang: .vi) == "CN 27")
+    #expect(WidgetWords.shortDay("2026-12-23", lang: .en) == "Wed 23")
+    #expect(WidgetWords.count(136, lang: .vi, today: true) == "136 tin hôm nay")
+    #expect(WidgetWords.count(1, lang: .en) == "1 story")
   }
 
   @Test func nextStoryWrapsPerTimeline() throws {

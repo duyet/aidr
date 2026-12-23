@@ -173,6 +173,9 @@ jobs:
           xcrun xcresulttool get test-results summary --path build/unit.xcresult --compact > build/part/unit.json
           xcrun xcresulttool get test-results tests --path build/unit.xcresult --compact > build/part/unit-tests.json
           xcrun xcresulttool get test-results metrics --path build/unit.xcresult > build/part/unit-raw.json || echo '[]' > build/part/unit-raw.json
+          # The widgets, drawn in every size: the UI journey cannot reach a Home Screen widget.
+          xcrun xcresulttool export attachments --path build/unit.xcresult --output-path build/attachments
+          python3 scripts/export-screenshots.py build/attachments build/part/screenshots || echo "::warning::no pictures from the unit tests"
 
       - uses: actions/upload-artifact@v7
         if: always()
