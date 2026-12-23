@@ -91,6 +91,8 @@ describe("track() before the vendor scripts load", () => {
           defaults: "2026-05-30",
           capture_exceptions: true,
           before_send: scrubPosthogEvent,
+          disable_surveys: true,
+          disable_session_recording: true,
           session_recording: {
             maskCapturedNetworkRequestFn: maskRecordedRequest,
           },

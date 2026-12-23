@@ -116,7 +116,7 @@ describe("privacy page", () => {
   it("discloses the PostHog features the config leaves on", () => {
     expect(stubs).not.toContain("autocapture: false");
     expect(stubs).not.toContain("capture_exceptions: false");
-    expect(stubs).not.toContain("disable_session_recording");
+    expect(loader).toContain("startSessionRecording");
     expect(page).toContain("autocaptures clicks and form changes");
     expect(page).toContain("captures uncaught errors");
     expect(page).toContain("session replays");
