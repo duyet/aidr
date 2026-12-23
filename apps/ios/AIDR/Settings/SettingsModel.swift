@@ -13,6 +13,8 @@ final class SettingsModel {
   private(set) var storedBytes: Int?
   private(set) var lastChecked: Date?
   private(set) var inventory: ContentInventory?
+  /// The top story of the saved edition, for the preview on the Look page.
+  private(set) var previewItem: Item?
 
   private let scheduler = NotifyScheduler.shared
   private let content = ContentClient.live
@@ -27,7 +29,9 @@ final class SettingsModel {
   }
 
   func refreshEdition() async {
-    editionUpdated = await content.savedFeed()?.value.updatedDate
+    let feed = await content.savedFeed()?.value
+    editionUpdated = feed?.updatedDate
+    previewItem = feed?.days.first?.items.first
   }
 
   func refreshStorage() async {
@@ -51,6 +55,18 @@ final class SettingsModel {
     let granted = await scheduler.enable()
     authorization = granted ? .authorized : .denied
     return granted
+  }
+
+  /// Turns notifications on or off. False when iPhone does not allow them.
+  func setNotify(_ on: Bool, lang: Lang) async -> Bool {
+    guard on, await requestPermission() else {
+      UserDefaults.standard.set(false, forKey: SettingsKey.notifyEnabled)
+      cancel()
+      return false
+    }
+    UserDefaults.standard.set(true, forKey: SettingsKey.notifyEnabled)
+    await reschedule(lang: lang)
+    return true
   }
 
   func cancel() {

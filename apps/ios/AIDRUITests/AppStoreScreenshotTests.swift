@@ -85,8 +85,8 @@ final class AppStoreScreenshotTests: XCTestCase {
 
     app = launch(language, locale, prefs: Self.customized, settings: true)
     require(app, "settings-done", "the Aa sheet")
-    require(app, "settings-row-display", "the Display & text row")
-    element(app, "settings-row-display").tap()
+    require(app, "settings-row-look", "the Look row")
+    element(app, "settings-row-look").tap()
     require(app, "settings-appearance-cream", "the appearance swatches")
     Thread.sleep(forTimeInterval: 2)
     attachShot(app, "\(language)-07-customize")

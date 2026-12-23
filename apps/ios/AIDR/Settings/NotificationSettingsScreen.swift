@@ -25,9 +25,9 @@ struct NotificationSettingsScreen: View {
     Form {
       permissionSection
       if notifyEnabled {
+        daySection
+        kindsSection
         hoursSection
-        dailySection
-        otherSection
       }
       savedSection
       #if DEBUG
@@ -56,7 +56,7 @@ struct NotificationSettingsScreen: View {
   // MARK: Sections
 
   private var permissionSection: some View {
-    Section {
+    SettingsGroup(footer: permissionNote) {
       Toggle(isOn: notifyBinding) {
         Text(t("Cho phép thông báo", "Allow notifications"))
       }
@@ -69,26 +69,73 @@ struct NotificationSettingsScreen: View {
         }
         .accessibilityIdentifier("settings-open-system")
       }
-    } footer: {
-      if model.authorization == .denied {
-        SettingsFootnote(text: t("Thông báo đang tắt cho AI;DR trong Cài đặt của iPhone.", "Notifications are off for AI;DR in iPhone Settings."))
-      } else if !notifyEnabled {
-        SettingsFootnote(text: t("iPhone sẽ hỏi quyền khi bạn bật lần đầu.", "iPhone asks for permission the first time you turn this on."))
-      }
     }
-    .listRowBackground(Palette.muted)
+  }
+
+  private var permissionNote: String? {
+    if model.authorization == .denied {
+      return t("Thông báo đang tắt cho AI;DR trong Cài đặt của iPhone.", "Notifications are off for AI;DR in iPhone Settings.")
+    }
+    guard !notifyEnabled else { return nil }
+    return t("iPhone sẽ hỏi quyền khi bạn bật lần đầu.", "iPhone asks for permission the first time you turn this on.")
+  }
+
+  private var window: NotifyWindow {
+    NotifyWindow(
+      hours: hoursBinding.wrappedValue, customStart: notifyWindowStart, customEnd: notifyWindowEnd,
+      weekdaysOnly: notifyWeekdays)
+  }
+
+  private var daySection: some View {
+    SettingsGroup(header: t("Một ngày của bạn", "Your day")) {
+      DayBar(
+        day: NotifyDay(window: window, daily: notifyDaily ? notifyMinutes : nil, trending: notifyTrending),
+        note: hoursFootnote, lang: shown)
+    }
+  }
+
+  private var kindsSection: some View {
+    SettingsGroup(footer: t(
+      "Bản tin hằng ngày kèm tin nổi bật nhất và ảnh. Tin Trending là những tin kênh Telegram AI;DR đăng trong ngày. Bản tin tuần báo khi số tuần trước đã ra.",
+      "The daily edition comes with the top story and its picture. Trending stories are the ones the AI;DR Telegram channel posts during the day. The weekly edition tells you when last week's issue is out.")
+    ) {
+      HStack(spacing: Spacing.sm) {
+        Text(t("Bản tin hằng ngày", "Daily edition"))
+        Spacer(minLength: Spacing.sm)
+        if notifyDaily {
+          DatePicker(t("Giờ nhận", "Time"), selection: minutesBinding($notifyMinutes), displayedComponents: .hourAndMinute)
+            .labelsHidden()
+            .accessibilityIdentifier("settings-notify-time")
+        }
+        Toggle(t("Bản tin hằng ngày", "Daily edition"), isOn: $notifyDaily)
+          .labelsHidden()
+          .tint(Palette.accent)
+          .accessibilityIdentifier("settings-notify-daily")
+      }
+      if notifyDaily {
+        toggle(t("Báo ngay khi có bản mới", "Also as soon as it's out"), $notifyEditionReady, id: "settings-notify-ready")
+      }
+      toggle(t("Tin Trending", "Trending stories"), $notifyTrending, id: "settings-notify-trending")
+      toggle(t("Bản tin tuần", "Weekly edition"), $notifyWeekly, id: "settings-notify-weekly")
+    }
   }
 
   private var hoursSection: some View {
-    Section {
-      Picker(t("Giờ nhận", "Hours"), selection: hoursBinding) {
-        Text(t("Mọi lúc", "Any time")).tag(NotifyHours.anytime)
-        Text(t("Buổi sáng", "Morning")).tag(NotifyHours.morning)
-        Text(t("Ban ngày", "Day")).tag(NotifyHours.day)
-        Text(t("Buổi tối", "Evening")).tag(NotifyHours.evening)
-        Text(t("Tự chọn", "Custom")).tag(NotifyHours.custom)
+    SettingsGroup {
+      VStack(alignment: .leading, spacing: Spacing.sm) {
+        Text(t("Giờ nhận", "Hours"))
+        Picker(t("Giờ nhận", "Hours"), selection: hoursBinding) {
+          Text(t("Mọi lúc", "Any time")).tag(NotifyHours.anytime)
+          Text(t("Sáng", "Morning")).tag(NotifyHours.morning)
+          Text(t("Ngày", "Day")).tag(NotifyHours.day)
+          Text(t("Tối", "Evening")).tag(NotifyHours.evening)
+          Text(t("Tự chọn", "Custom")).tag(NotifyHours.custom)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .accessibilityIdentifier("settings-notify-hours")
       }
-      .accessibilityIdentifier("settings-notify-hours")
+      .padding(.vertical, Spacing.xs)
 
       if hoursBinding.wrappedValue == .custom {
         DatePicker(selection: minutesBinding($notifyWindowStart), displayedComponents: .hourAndMinute) {
@@ -101,84 +148,23 @@ struct NotificationSettingsScreen: View {
         .accessibilityIdentifier("settings-notify-until")
       }
 
-      Toggle(isOn: $notifyWeekdays) {
-        Text(t("Chỉ ngày thường", "Weekdays only"))
-      }
-      .tint(Palette.accent)
-      .accessibilityIdentifier("settings-notify-weekdays")
-    } header: {
-      SettingsHeader(text: t("Khi nào", "When"), lang: shown)
-    } footer: {
-      SettingsFootnote(text: hoursFootnote)
+      toggle(t("Chỉ ngày thường", "Weekdays only"), $notifyWeekdays, id: "settings-notify-weekdays")
     }
-    .listRowBackground(Palette.muted)
-  }
-
-  private var dailySection: some View {
-    Section {
-      Toggle(isOn: $notifyDaily) {
-        Text(t("Bản tin hằng ngày", "Daily edition"))
-      }
-      .tint(Palette.accent)
-      .accessibilityIdentifier("settings-notify-daily")
-
-      if notifyDaily {
-        DatePicker(selection: timeBinding, displayedComponents: .hourAndMinute) {
-          Text(t("Giờ nhận", "Time"))
-        }
-        .accessibilityIdentifier("settings-notify-time")
-
-        Toggle(isOn: $notifyEditionReady) {
-          Text(t("Báo ngay khi có bản mới", "Also as soon as it's out"))
-        }
-        .tint(Palette.accent)
-        .accessibilityIdentifier("settings-notify-ready")
-      }
-    } header: {
-      SettingsHeader(text: t("Bản tin hằng ngày", "Daily edition"), lang: shown)
-    } footer: {
-      SettingsFootnote(text: t(
-        "Đến vào giờ bạn chọn, kèm tin nổi bật nhất và ảnh. Bật “Báo ngay khi có bản mới” để nhận thêm một thông báo khi bản mới vừa ra.",
-        "Arrives at the time you pick, with the top story and its picture. “Also as soon as it's out” adds a banner when a new edition appears."))
-    }
-    .listRowBackground(Palette.muted)
-  }
-
-  private var otherSection: some View {
-    Section {
-      Toggle(isOn: $notifyTrending) {
-        Text(t("Tin Trending", "Trending stories"))
-      }
-      .tint(Palette.accent)
-      .accessibilityIdentifier("settings-notify-trending")
-
-      Toggle(isOn: $notifyWeekly) {
-        Text(t("Bản tin tuần", "Weekly edition"))
-      }
-      .tint(Palette.accent)
-      .accessibilityIdentifier("settings-notify-weekly")
-    } header: {
-      SettingsHeader(text: t("Trong ngày và tuần", "During the day and week"), lang: shown)
-    } footer: {
-      SettingsFootnote(text: t(
-        "Tin Trending là những tin kênh Telegram AI;DR đăng trong ngày. Bản tin tuần báo khi số tuần trước đã ra.",
-        "Trending stories are the ones the AI;DR Telegram channel posts during the day. The weekly edition tells you when last week's issue is out."))
-    }
-    .listRowBackground(Palette.muted)
   }
 
   private var savedSection: some View {
-    Section {
+    SettingsGroup(footer: savedFootnote) {
       LabeledContent(t("Bản tin đã lưu", "Saved edition")) {
         savedEditionAge
       }
       .accessibilityIdentifier("settings-edition-age")
-    } header: {
-      SettingsHeader(text: t("Trên iPhone này", "On this iPhone"), lang: shown)
-    } footer: {
-      SettingsFootnote(text: savedFootnote)
     }
-    .listRowBackground(Palette.muted)
+  }
+
+  private func toggle(_ title: String, _ isOn: Binding<Bool>, id: String) -> some View {
+    Toggle(title, isOn: isOn)
+      .tint(Palette.accent)
+      .accessibilityIdentifier(id)
   }
 
   private var savedFootnote: String {
@@ -194,7 +180,7 @@ struct NotificationSettingsScreen: View {
 
   #if DEBUG
   private var testSection: some View {
-    Section {
+    SettingsGroup {
       Button {
         Task { await model.sendTest(lang: shown) }
       } label: {
@@ -207,7 +193,6 @@ struct NotificationSettingsScreen: View {
       .disabled(model.test == .sending)
       .accessibilityIdentifier("settings-test-button")
     }
-    .listRowBackground(Palette.muted)
   }
   #endif
 
@@ -245,21 +230,7 @@ struct NotificationSettingsScreen: View {
   private var notifyBinding: Binding<Bool> {
     Binding(
       get: { notifyEnabled },
-      set: { on in Task { await setNotify(on) } })
-  }
-
-  private func setNotify(_ on: Bool) async {
-    guard on else {
-      notifyEnabled = false
-      model.cancel()
-      return
-    }
-    if await model.requestPermission() {
-      notifyEnabled = true
-      await model.reschedule(lang: shown)
-    } else {
-      notifyEnabled = false
-    }
+      set: { on in Task { _ = await model.setNotify(on, lang: shown) } })
   }
 
   private var hoursBinding: Binding<NotifyHours> {
@@ -281,9 +252,6 @@ struct NotificationSettingsScreen: View {
   }
 
   private var hoursFootnote: String {
-    let window = NotifyWindow(
-      hours: hoursBinding.wrappedValue, customStart: notifyWindowStart, customEnd: notifyWindowEnd,
-      weekdaysOnly: notifyWeekdays)
     let range: String
     if let bounds = window.bounds {
       let from = clock(bounds.start)
@@ -309,16 +277,79 @@ struct NotificationSettingsScreen: View {
     return date.formatted(.dateTime.hour().minute().locale(shown.locale))
   }
 
-  private var timeBinding: Binding<Date> {
-    Binding(
-      get: {
-        Calendar.current.date(bySettingHour: notifyMinutes / 60, minute: notifyMinutes % 60, second: 0, of: Date()) ?? Date()
-      },
-      set: { date in
-        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-        notifyMinutes = NotifyPrefs.clamp((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
-      })
+  private func t(_ vi: String, _ en: String) -> String { shown.pick(vi, en) }
+}
+
+/// Midnight to midnight: when AI;DR writes, and when it stays quiet.
+private struct DayBar: View {
+  let day: NotifyDay
+  let note: String
+  let lang: Lang
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Spacing.sm) {
+      GeometryReader { box in
+        let minute = box.size.width / CGFloat(NotifyDay.length)
+        ZStack(alignment: .leading) {
+          Palette.background
+          ForEach(day.quiet, id: \.lowerBound) { range in
+            Palette.foreground.opacity(0.22)
+              .frame(width: CGFloat(range.count) * minute)
+              .offset(x: CGFloat(range.lowerBound) * minute)
+          }
+          if let trending = day.trending { mark(Palette.background).offset(x: x(trending, minute, box.size.width)) }
+          if let daily = day.daily { mark(Palette.signal).offset(x: x(daily, minute, box.size.width)) }
+        }
+      }
+      .frame(height: 30)
+      .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+      .overlay { RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Palette.border, lineWidth: 1) }
+      HStack {
+        ForEach([0, 6, 12, 18, 24], id: \.self) { hour in
+          Text("\(hour):00")
+          if hour < 24 { Spacer(minLength: 0) }
+        }
+      }
+      .monospacedDigit()
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Spacing.md) { legend }
+        VStack(alignment: .leading, spacing: Spacing.xs) { legend }
+      }
+      Text(note)
+    }
+    .font(.inter(12.5, relativeTo: .caption))
+    .foregroundStyle(Palette.mutedForeground)
+    .padding(.vertical, Spacing.xs)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(note)
+    .accessibilityIdentifier("settings-notify-day")
   }
 
-  private func t(_ vi: String, _ en: String) -> String { shown.pick(vi, en) }
+  @ViewBuilder private var legend: some View {
+    if day.daily != nil { key(Palette.signal, t("Bản tin", "Daily edition")) }
+    if day.trending != nil { key(Palette.background, t("Ví dụ tin Trending", "A trending story, as an example")) }
+    if !day.quiet.isEmpty { key(Palette.foreground.opacity(0.22), t("Im lặng", "Quiet")) }
+  }
+
+  private func key(_ color: Color, _ text: String) -> some View {
+    HStack(spacing: 5) {
+      mark(color).frame(height: 20)
+      Text(text).fixedSize()
+    }
+  }
+
+  private func mark(_ color: Color) -> some View {
+    Capsule()
+      .fill(color)
+      .overlay { Capsule().strokeBorder(Palette.foreground.opacity(0.55), lineWidth: 1) }
+      .frame(width: 6)
+      .padding(.vertical, 4)
+  }
+
+  /// The mark is centered on its minute and stays inside the bar.
+  private func x(_ at: Int, _ minute: CGFloat, _ width: CGFloat) -> CGFloat {
+    min(max(CGFloat(at) * minute - 3, 2), width - 8)
+  }
+
+  private func t(_ vi: String, _ en: String) -> String { lang.pick(vi, en) }
 }

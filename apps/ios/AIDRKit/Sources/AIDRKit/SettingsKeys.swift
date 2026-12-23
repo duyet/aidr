@@ -126,8 +126,12 @@ public struct NotifyWindow: Sendable, Equatable {
 
   public func allows(_ date: Date, calendar: Calendar) -> Bool {
     if weekdaysOnly, calendar.isDateInWeekend(date) { return false }
+    return isOpen(Self.minute(date, calendar: calendar))
+  }
+
+  /// Whether a banner may arrive at this minute of a day that is not silent.
+  public func isOpen(_ minute: Int) -> Bool {
     guard let bounds else { return true }
-    let minute = Self.minute(date, calendar: calendar)
     if bounds.start < bounds.end { return minute >= bounds.start && minute < bounds.end }
     return minute >= bounds.start || minute < bounds.end
   }
@@ -168,5 +172,38 @@ public struct NotifyWindow: Sendable, Equatable {
 
   static func date(minutes: Int, on day: Date, calendar: Calendar) -> Date? {
     calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day)
+  }
+}
+
+/// One day of notifications in minutes from midnight, for the bar in Settings.
+public struct NotifyDay: Sendable, Equatable {
+  public static let length = 24 * 60
+
+  /// Hours when nothing arrives.
+  public let quiet: [Range<Int>]
+  /// When the daily edition arrives: its own time, or when the window opens.
+  public let daily: Int?
+  /// An example. Trending stories come when there is news.
+  public let trending: Int?
+
+  public init(window: NotifyWindow, daily minutes: Int?, trending: Bool) {
+    if let bounds = window.bounds {
+      quiet = (bounds.start < bounds.end ? [0..<bounds.start, bounds.end..<Self.length] : [bounds.end..<bounds.start])
+        .filter { !$0.isEmpty }
+    } else {
+      quiet = []
+    }
+    let daily = minutes.map(NotifyPrefs.clamp).map { window.isOpen($0) ? $0 : window.bounds?.start ?? $0 }
+    self.daily = daily
+    guard trending else {
+      self.trending = nil
+      return
+    }
+    let start = window.bounds?.start ?? 0
+    let span = window.bounds.map { ($0.end - $0.start + Self.length) % Self.length } ?? Self.length
+    let tries = [13 * 60, 16 * 60, 10 * 60, start + span / 2, start + span * 3 / 4].map { $0 % Self.length }
+    self.trending = tries.first { minute in
+      window.isOpen(minute) && daily.map { abs($0 - minute) >= 90 } ?? true
+    } ?? tries[3]
   }
 }

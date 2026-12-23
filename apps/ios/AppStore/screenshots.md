@@ -66,7 +66,7 @@ The first one to three show in search results, so the native work comes first. F
 | 04 | `share` | Story > More (bottom bar) > Share as image > Edit, gradient background, a pencil underline in the headline and a text label on the card, Text controls showing | Turn a story into an image | Biến tin thành ảnh để chia sẻ | `AppStoreScreenshotTests`, `04-share` |
 | 05 | `weeks` | Archive tab, Weeks segment, with the weekly edition cards, the current issue first | Each week in one edition | Mỗi tuần gói trong một bản tin | `AppStoreScreenshotTests`, `05-weeks` (waits for the first `weeks-row-*`) |
 | 06 | `calendar` | Archive tab, Calendar segment, previous month (every day has an edition), heat map and day list | Every past edition, one tap away | Mọi bản tin cũ, chỉ một chạm | `AppStoreScreenshotTests`, `06-calendar` |
-| 07 | `customize` | Settings > Display & text with the cream swatch chosen, serif preview | Read it your way | Đọc theo cách của bạn | `AppStoreScreenshotTests`, `07-customize` |
+| 07 | `customize` | Settings > Look with the cream background chosen, serif preview | Read it your way | Đọc theo cách của bạn | `AppStoreScreenshotTests`, `07-customize` |
 | 08 | `notifications` | Settings > Notifications page: Allow notifications on, Daily edition with time 07:00, Also as soon as it's out, Trending stories, Weekly edition | News when you want it | Tin đến đúng lúc bạn muốn | `AppStoreScreenshotTests`, `08-notifications`. Launches with `-aidr.notify.enabled YES -aidr.ui.notifyAuth authorized`, so the switches show without the system permission alert (the hook answers for it in Debug builds) |
 
 Eight shots per language and size: inside Apple's limit of 10.
