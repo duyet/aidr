@@ -240,7 +240,10 @@ function toClient(hit: Response, state: CacheState): Response {
     "cache-control",
     out.headers.get(CLIENT_CC) ?? "private, no-store"
   );
-  raiseSharedMaxAge(out.headers, Number(out.headers.get(FRESH) ?? 0));
+  raiseSharedMaxAge(
+    out.headers,
+    Number(out.headers.get(FRESH) ?? 0) - entryAge(out)
+  );
   const vary = out.headers.get(CLIENT_VARY);
   if (vary) out.headers.set("vary", vary);
   for (const h of [CLIENT_CC, CLIENT_VARY, STORED_AT, FRESH, STALE_FOR]) {

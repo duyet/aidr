@@ -824,7 +824,9 @@ settled story for `STORY_SETTLED_FRESH_S` (7 days), and both survive deploys:
 their HTML names chunks the deploy carries for `ASSET_RETENTION_MS` (9 days)
 after the build that rendered it was replaced, and
 `html-cache.test.ts` holds every layer's sum inside that. A colo keeps a
-shared key at most `EDGE_CACHE_FRESH_MAX_S` (1h) before it asks R2 again, so
+shared key at most `EDGE_CACHE_FRESH_MAX_S` (1h) before it asks R2 again, and
+offers Workers Cache only the part of that hour that is left (a stale copy
+goes out with the page's own `s-maxage`), so
 an admin reject, restore or re-rate and an unmerge apply drop the story's R2
 copies (`purgeStoryHtml`, free deletes) and every colo shows the change
 within about an hour. A settled story's R2 copy is also dropped when the
