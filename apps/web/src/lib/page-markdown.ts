@@ -1,4 +1,5 @@
 import { registrySourceIds } from "../../worker/sources/catalog.js";
+import { ABOUT_FAQ } from "./about-faq";
 import { isLanguageNeutralSsrPath } from "./locale-routing";
 import { absoluteSiteUrl } from "./locale-url";
 import { SITE_NAME, SITE_URL } from "./site";
@@ -64,6 +65,15 @@ const PAGES: Record<PageMarkdownPath, { title: string; body: string }> = {
   },
 };
 
+function aboutFaqMarkdown(): string {
+  return ABOUT_FAQ.map(
+    ({ title, entries }) =>
+      `## ${title}\n\n${entries
+        .map(({ question, answer }) => `### ${question}\n\n${answer}\n\n`)
+        .join("")}`
+  ).join("");
+}
+
 export function pageMarkdown(path: string): string | null {
   if (!isPageMarkdownPath(path)) return null;
   const page = PAGES[path];
@@ -74,7 +84,7 @@ ${rankedEditionLine()}
 
 ${page.body}
 
-- [HTML](${SITE_URL}${htmlPath})
+${path === "/about.md" ? aboutFaqMarkdown() : ""}- [HTML](${SITE_URL}${htmlPath})
 - [llms.txt](${SITE_URL}/llms.txt)
 `;
 }

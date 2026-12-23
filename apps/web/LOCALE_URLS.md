@@ -47,7 +47,8 @@ The Worker applies the locale response policy to every TanStack SSR response:
   entries. Only one valid `lang` is publicly cacheable; bare and header-selected
   variants are private.
 - Language-neutral public pages (`/about`, `/brand`, `/data`, `/privacy`, and
-  `/terms`) render in English, canonicalize to a bare path, and use a neutral
+  `/terms`) render in English (`/about` also carries its questions in
+  Vietnamese, in a `lang="vi"` section, for every reader), canonicalize to a bare path, and use a neutral
   public policy. A locale query on those public pages is redirected to its bare
   canonical URL; an explicit valid locale is also persisted to the
   `news_lang` cookie so a following full-page request keeps the selection. Every
