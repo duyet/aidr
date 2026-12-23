@@ -25,7 +25,7 @@ export const EXPLAIN_MAX_TARGETS = 16;
 export const EXPLAIN_MAX_CALLS = 8;
 const EXPLAIN_BUDGET_MS = 150_000;
 const EXPLAIN_CALL_MIN_MS = 20_000;
-// 4096, not 900: SubQ Savant heads ANYROUTER_TLDR_MODEL and reasons before the
+// 4096, not 900: SubQ Savant is on ANYROUTER_TLDR_MODEL and reasons before the
 // JSON (1937 tokens on a 4-item summary probe, 2026-12-21).
 const EXPLAIN_MAX_TOKENS = 4096;
 const SUMMARY_PROMPT_MAX = 1500;

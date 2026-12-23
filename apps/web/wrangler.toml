@@ -360,7 +360,13 @@ ANYROUTER_MODEL = "deepseek/deepseek-v4-flash,openai/gpt-5.6-luna"
 # takes luna's slots on the summary chains. Probe on 4 real EN items: valid JSON,
 # 140-176 chars each, facts kept. It reasons first: both probes capped at 2048
 # tokens ran out before the JSON, one at 4096 used 1937. EN summaries now get 4096.
-ANYROUTER_TRANSLATE_MODEL = "google/gemma-latest,deepseek/deepseek-v4-flash,subquadratic/subq-savant-1.4"
+# 2026-12-23 (prod llm_calls): deepseek-v4-flash has had 0 successes since
+# 2026-12-21 02:15 UTC (every key that serves it is out of credit or invalid,
+# and it has no platform route). Gemma answers about 1 in 3 calls and Savant
+# about 1 in 4 (timeouts, or output cut at max_tokens). The lunas answer again
+# through AnyRouter, so openai/gpt-5.6-luna takes DeepSeek's slot. It has not
+# been measured on translations since it came back. Gemma stays first (owner).
+ANYROUTER_TRANSLATE_MODEL = "google/gemma-latest,openai/gpt-5.6-luna,subquadratic/subq-savant-1.4"
 # TL;DR used to keep one or two ids: every extra id reserves a 20s fallback
 # slice out of the first hop's budget, and Laguna needed 102-119s on the 26K VI
 # prompt.
@@ -394,7 +400,10 @@ ANYROUTER_TRANSLATE_MODEL = "google/gemma-latest,deepseek/deepseek-v4-flash,subq
 # gets 130s, and gpt-6-luna's p50 is 15-21s.
 # 2026-12-21: Savant heads the chain while Llamport is out of credit (see
 # ANYROUTER_TRANSLATE_MODEL); gpt-6-luna stays second for when it is topped up.
-ANYROUTER_TLDR_MODEL = "subquadratic/subq-savant-1.4,openai/gpt-6-luna,minimax/minimax-m3.1-flash"
+# 2026-12-23: the lunas answer again, so they take the first two slots back.
+# minimax-m3.1-flash leaves: no success since at least 2026-12-20. Savant is
+# the non-OpenAI tail, so an OpenAI-wide limit cannot empty the chain.
+ANYROUTER_TLDR_MODEL = "openai/gpt-6-luna,openai/gpt-5.6-luna,subquadratic/subq-savant-1.4"
 # Paper decks (worker/papers/deck.ts), its own chain since 2026-12-14. Owner:
 # free and cheap models. Free first, cheap paid behind it; a deck the free
 # model writes but parseDeck rejects is retried on the next model. Local key,
@@ -418,7 +427,9 @@ ANYROUTER_PAPER_DECK_MODEL = "subquadratic/subq-savant-1.4,openai/gpt-6-luna"
 # vi→en generator later (z-ai/glm-latest scored 0.903, 3/3 in the same bench).
 # 2026-12-03 (#1207): same Gemma pool outage; deepseek/deepseek-v4-flash is
 # the fallback (VI→EN bench 4 of 4, quality 0.816 against gemma's 0.821).
-ANYROUTER_ENGLISH_TRANSLATE_MODEL = "google/gemma-latest,deepseek/deepseek-v4-flash"
+# 2026-12-23: openai/gpt-5.6-luna replaces DeepSeek here too (0 successes since
+# 2026-12-21, see ANYROUTER_TRANSLATE_MODEL).
+ANYROUTER_ENGLISH_TRANSLATE_MODEL = "google/gemma-latest,openai/gpt-5.6-luna"
 # Translation semantic review: explicit concrete ids, disjoint from every
 # generator id; missing/overlapping config fails closed. Max 2 ids.
 # Review probe on 3 prod pairs with provider.require_parameters (first
