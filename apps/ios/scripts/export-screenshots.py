@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Copy screenshots exported by `xcresulttool export attachments` to
-<out>/<attachment name>.png, using the manifest the tool writes. Crash reports
-(.ips) are kept too: they are the only record of why a test process died.
+<out>/<attachment name>.png, using the manifest the tool writes.
 
 usage: export-screenshots.py <attachments dir> <out dir>
 """
@@ -18,7 +17,7 @@ count = 0
 for test in manifest:
     for a in test.get("attachments", []):
         exported = a["exportedFileName"]
-        if not exported.lower().endswith((".png", ".jpeg", ".jpg", ".txt", ".ips")):
+        if not exported.lower().endswith((".png", ".jpeg", ".jpg", ".txt")):
             continue
         human = a.get("suggestedHumanReadableName") or exported
         # "today-vi_0_6F1C...png" -> "today-vi"

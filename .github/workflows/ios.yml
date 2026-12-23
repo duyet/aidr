@@ -176,6 +176,12 @@ jobs:
           # The widgets, drawn in every size: the UI journey cannot reach a Home Screen widget.
           xcrun xcresulttool export attachments --path build/unit.xcresult --output-path build/attachments
           python3 scripts/export-screenshots.py build/attachments build/part/screenshots || echo "::warning::no pictures from the unit tests"
+          # Xcode attaches only some crash reports. macOS keeps them all, and writes them a little late.
+          if [ "${{ steps.unit.outcome }}" = failure ]; then
+            sleep 20
+            mkdir -p build/part/crashes
+            find ~/Library/Logs/DiagnosticReports -name 'AIDR*.ips' -mmin -30 -exec cp {} build/part/crashes/ \;
+          fi
 
       - uses: actions/upload-artifact@v7
         if: always()
