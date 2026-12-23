@@ -24,7 +24,7 @@ export function BriefRows({
   const sentence =
     prefs.tldrView === "rows3"
       ? "line-clamp-3"
-      : "line-clamp-2 max-[699px]:hidden";
+      : "ab-sentence line-clamp-2 max-[699px]:hidden";
 
   return (
     <>

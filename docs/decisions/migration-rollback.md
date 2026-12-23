@@ -1280,3 +1280,11 @@ access; nothing here runs from CI.
   DROP TABLE IF EXISTS semantic_pairs; DROP TABLE IF EXISTS story_vectors;
   DROP TABLE IF EXISTS semantic_usage;`. Nothing else reads them. Delete the
   Vectorize index too, or a later run could not tell which vectors it holds.
+
+## 0119_ab_counts.sql
+
+- Change: adds `ab_counts`, daily totals for the website's design tests.
+- Risk: additive. An old Worker ignores the table. The new one answers 204
+  when a write fails, so readers see nothing.
+- Rollback: roll the Worker back, then `DROP TABLE IF EXISTS ab_counts;`. Only
+  the "Design tests" card on `/data?tab=audience` reads it.

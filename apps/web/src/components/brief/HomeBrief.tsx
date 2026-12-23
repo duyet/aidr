@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
+import { abSeen } from "../../lib/ab";
 import type { BriefStory } from "../../lib/brief";
 import { dayArchivePath } from "../../lib/day-archive";
 import { usePrefs } from "../../lib/prefs";
@@ -30,6 +31,12 @@ export function HomeBrief({
   const count = useTldrCount(total, prefs.tldrCount);
   const [lead, ...rows] = stories;
   const category = lead.item?.category ?? null;
+  const testsSentence = prefs.tldrView === "rows2" && rows.length > 0;
+  useEffect(() => {
+    if (testsSentence && matchMedia("(max-width: 699px)").matches) {
+      return abSeen("sentence");
+    }
+  }, [testsSentence]);
 
   return (
     <section aria-label="AI;DR">

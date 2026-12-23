@@ -1,4 +1,5 @@
 import type { ReadChannel, ReadKind } from "../../../worker/reads";
+import { abGoal } from "../ab";
 import { landingChannel, readCampaign } from "./landing";
 
 export function readChannelFor(search: string): ReadChannel {
@@ -6,6 +7,7 @@ export function readChannelFor(search: string): ReadChannel {
 }
 
 export function recordRead(itemId: string, kind: ReadKind): void {
+  abGoal("story");
   try {
     const day = new Date().toISOString().slice(0, 10);
     const key = `aidr-read:${day}:${kind}:${itemId}`;

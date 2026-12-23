@@ -335,3 +335,14 @@ sit under the stories.
 ## Writing
 
 Plain English and plain Vietnamese. Short labels. No long dashes.
+
+## Design tests
+
+- `src/lib/ab.ts` lists the running tests. Version A is the page as it is, B is
+  the change. A browser keeps the version it drew.
+- Set the version before paint: a CSS rule on `html[data-ab~=name]`, or a panel
+  that only the client shows. Nothing may move or flash.
+- Count people only: a real tap, key or scroll first, then one "seen" and at
+  most one "goal" per browser.
+- Fix the number of visitors before the test starts. `/data?tab=audience` names
+  a winner only after that. Then build the winner in and delete the test.
