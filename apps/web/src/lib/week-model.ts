@@ -1,3 +1,4 @@
+import { stripTitleMarker } from "./plain-text";
 import type { FeedItem, Lang } from "./types";
 
 export interface WeekStory {
@@ -21,6 +22,15 @@ export interface WeekEdition {
   provisional?: boolean;
 }
 
+/** One of the newest issue's leading stories, as the Weeks page lists it. */
+export interface WeekLeadStory {
+  rank: number;
+  title: string;
+  title_vi: string | null;
+  text_en: string | null;
+  text_vi: string | null;
+}
+
 export interface WeekSummary {
   week: string;
   issue: number;
@@ -32,6 +42,11 @@ export interface WeekSummary {
   image_url: string | null;
   lead_id: string | null;
   lead_tags: string[];
+  /** The lead story's own titles, for the past-issue rows. */
+  lead_title?: string | null;
+  lead_title_vi?: string | null;
+  /** Leading stories, set on the newest issue only. */
+  top?: WeekLeadStory[];
 }
 
 export interface OpenWeekSummary {
@@ -74,6 +89,20 @@ export function weekStoryText(story: WeekStory, lang: Lang): string | null {
 
 export function weekStoriesFor(edition: WeekEdition, lang: Lang): WeekStory[] {
   return edition.stories.filter((s) => weekStoryText(s, lang) !== null);
+}
+
+/**
+ * The headline a lead story gets in `lang`: its title in that language, else
+ * the issue's line in that language. Never the other language's text.
+ */
+export function leadStoryHeadline(
+  story: WeekLeadStory,
+  lang: Lang
+): string | null {
+  const raw = lang === "vi" ? story.title_vi : story.title;
+  const title = raw ? stripTitleMarker(raw).trim() : "";
+  if (title) return title;
+  return (lang === "vi" ? story.text_vi : story.text_en) || null;
 }
 
 export function weekIntro(edition: WeekEdition, lang: Lang): string | null {
