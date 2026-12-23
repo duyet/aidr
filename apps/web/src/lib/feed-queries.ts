@@ -477,6 +477,9 @@ export async function getFeed(
     readOrder?: boolean;
     detail?: boolean;
     summaryLengths?: boolean;
+    /** Stories close in meaning to `q` (worker/semantic/search.ts), added to
+     *  the word matches under the same window and category. */
+    semanticIds?: readonly string[];
   } = {}
 ): Promise<FeedResponse> {
   const detail = opts.detail ?? true;
@@ -510,8 +513,12 @@ export async function getFeed(
   }
   if (queryText) {
     const needle = `%${queryText}%`;
-    sql += ` AND (${EN_TITLE_SQL} LIKE ? OR ${VI_TITLE_SQL} LIKE ? OR ${EN_SUMMARY_SQL} LIKE ? OR ${VI_SUMMARY_SQL} LIKE ? OR IFNULL(i.tags, '') LIKE ?)`;
+    const semantic = opts.semanticIds?.length
+      ? " OR i.id IN (SELECT value FROM json_each(?))"
+      : "";
+    sql += ` AND (${EN_TITLE_SQL} LIKE ? OR ${VI_TITLE_SQL} LIKE ? OR ${EN_SUMMARY_SQL} LIKE ? OR ${VI_SUMMARY_SQL} LIKE ? OR IFNULL(i.tags, '') LIKE ?${semantic})`;
     binds.push(needle, needle, needle, needle, needle);
+    if (semantic) binds.push(JSON.stringify(opts.semanticIds));
   }
   sql += " ORDER BY i.published_at DESC LIMIT 500";
 

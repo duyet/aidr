@@ -28,6 +28,13 @@ import {
 import { parseMediaManifest } from "../media.js";
 import { isMediaManifestSchemaError } from "../media-schema.js";
 import { rankScore, rankSignals, storyCategory } from "../ranking.js";
+import { recordStep } from "../run-stats.js";
+import {
+  planSemanticDedupe,
+  type SemanticNewItem,
+  semanticSummary,
+  storeSemanticPairs,
+} from "../semantic/dedupe.js";
 import { sourceFamily } from "../source-diversity.js";
 import { officialSourceFor } from "../sources/catalog.js";
 import type { FetchedItemSource } from "../sources/types.js";
@@ -256,6 +263,7 @@ async function readDemotedDetails(
 type MergeStepResult = SerializedMergePlan & {
   clusterGate?: ClusterGateTally;
   clusterRefs?: ClusterRefTally;
+  semantic?: { action: string; reason: string };
 };
 
 function logGateRejections(
@@ -301,10 +309,12 @@ export async function planMerges(
       if (newRows.length === 0) return noMerges;
       let clusterGate: ClusterGateTally = {};
       let clusterRefs: ClusterRefTally = {};
+      let semanticStep: MergeStepResult["semantic"];
       const withTallies = (plan: MergePlan): MergeStepResult => ({
         ...serializeMergePlan(plan),
         clusterGate,
         clusterRefs,
+        ...(semanticStep ? { semantic: semanticStep } : {}),
       });
       try {
         const { results: recentForClustering } = await env.DB.prepare(
@@ -332,12 +342,6 @@ export async function planMerges(
           id: r.id,
           title: r.title,
         }));
-        const llm = await clusterSimilar(
-          env,
-          newForCluster,
-          existingForCluster
-        );
-        clusterRefs = tallyClusterRefs(llm.model, llm.refs);
         const newHeadlines = new Map<number, GateHeadline>(
           newRows.map((row, i) => [
             i,
@@ -359,6 +363,39 @@ export async function planMerges(
             },
           ])
         );
+        const semanticItems: SemanticNewItem[] = newRows.map((row, i) => ({
+          i,
+          id: row.id,
+          title: row.item.title,
+          summary: row.item.summary,
+          sourceId: row.source.id,
+          url: row.item.url,
+        }));
+        const semantic = await planSemanticDedupe(
+          env,
+          semanticItems,
+          recent.map((r) => ({
+            id: r.id,
+            title: r.title,
+            sourceId: r.source_id,
+            url: r.url,
+            translation: r.translation,
+          })),
+          toEpochSeconds(now) - MERGE_LOOKBACK_SEC,
+          Date.now()
+        );
+        const applySemantic = semantic.mode === "on" && semantic.complete;
+        if (semantic.mode !== "off") {
+          semanticStep = semanticSummary(semantic, newRows.length);
+        }
+        const llm = await clusterSimilar(
+          env,
+          applySemantic
+            ? newForCluster.filter(({ i }) => semantic.needsModel.has(i))
+            : newForCluster,
+          existingForCluster
+        );
+        clusterRefs = tallyClusterRefs(llm.model, llm.refs);
         const gated = gateLlmClusters(
           llm.clusters,
           newHeadlines,
@@ -389,7 +426,20 @@ export async function planMerges(
           gated.clusters,
           titleClusters,
           officialClusters,
+          // The gate again: it splits a group whose members share no evidence.
+          applySemantic
+            ? gateLlmClusters(
+                semantic.clusters,
+                newHeadlines,
+                existingHeadlines
+              ).clusters
+            : [],
         ]);
+        await storeSemanticPairs(env, semantic, semanticItems, clusters, {
+          runId,
+          llmModel: llm.model,
+          nowMs: Date.now(),
+        });
         if (clusters.length === 0) return withTallies(EMPTY_MERGE_PLAN);
 
         const existing = toExistingCandidates(recent);
@@ -421,6 +471,14 @@ export async function planMerges(
     },
     { config: LLM_STEP }
   );
+  if (result?.semantic) {
+    recordStep(
+      ctx.steps,
+      "semantic-dedupe",
+      result.semantic.action,
+      result.semantic.reason
+    );
+  }
   return {
     plan: restoreMergePlan(result),
     clusterGate: parseClusterGate(result?.clusterGate),

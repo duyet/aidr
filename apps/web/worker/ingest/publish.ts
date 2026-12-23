@@ -6,8 +6,10 @@ import {
   summarizeNotifyReasons,
 } from "../notify/index.js";
 import { ensurePaperOfDay, previewPaperOfDay } from "../paper-of-day.js";
+import { ensureSimilar } from "../related/similar.js";
 import { ensureRelated } from "../related/step.js";
 import { recordStep } from "../run-stats.js";
+import { semanticConfig } from "../semantic/config.js";
 import { sendDailyTldr } from "../subscribe/send.js";
 import { sanitizeError } from "../telemetry-safe.js";
 import {
@@ -240,6 +242,37 @@ export async function generateRelated(ctx: IngestContext): Promise<void> {
     "related",
     stats.checked > 0 ? "generated" : "skipped",
     dry ? `dry run, nothing written: ${stats.reason}` : stats.reason
+  );
+  if (!dry) await generateSimilar(ctx);
+}
+
+/** Embedding matches beside the rule-based ones. No step line while off. */
+async function generateSimilar(ctx: IngestContext): Promise<void> {
+  const { step, env, steps } = ctx;
+  if (semanticConfig(env).related === "off") return;
+  const stats = await safeStep(
+    step,
+    "related-similar",
+    { checked: 0, rows: 0, reason: "step failed" },
+    async () => {
+      try {
+        return await ensureSimilar(env, Date.now());
+      } catch (error) {
+        console.error("related-similar step failed:", error);
+        return {
+          checked: 0,
+          rows: 0,
+          reason: sanitizeError(error)?.message ?? "similar failed",
+        };
+      }
+    },
+    { steps }
+  );
+  recordStep(
+    steps,
+    "related-similar",
+    stats.checked > 0 ? "generated" : "skipped",
+    stats.reason
   );
 }
 

@@ -123,6 +123,8 @@ export interface StoryExtras {
   explain?: boolean;
   summaryLengths?: boolean;
   related?: boolean;
+  /** Fill up `related` with embedding matches (SEMANTIC_RELATED = "on"). */
+  similar?: boolean;
 }
 
 const PREFIX_EXPLAIN_SQL = `SELECT item_id, lang, body FROM story_explain
@@ -146,6 +148,30 @@ WHERE r.item_id IN (
 )
 ORDER BY r.score DESC, r.related_id
 LIMIT ${RELATED_SERVED}`;
+
+const PREFIX_SIMILAR_SQL = `SELECT r.item_id, 'similar' AS reason,
+       NULL AS org, o.id, o.title,
+       t.title AS title_vi, o.url, o.source_id, o.published_at, o.category
+FROM story_similar r
+JOIN items o ON o.id = r.related_id AND +o.status = 'published'
+LEFT JOIN translations t ON t.item_id = o.id AND t.lang = 'vi'
+WHERE r.item_id IN (
+  SELECT id FROM items WHERE ${idPrefixPredicate("id")} AND +status = 'published'
+)
+ORDER BY r.score DESC, r.related_id
+LIMIT ${RELATED_SERVED * 2}`;
+
+/** Rule-based matches first; an embedding match only fills an empty place. */
+function withSimilar(
+  related: RelatedStory[],
+  similar: RelatedStory[]
+): RelatedStory[] {
+  const seen = new Set(related.map((r) => r.id));
+  return [...related, ...similar.filter((r) => !seen.has(r.id))].slice(
+    0,
+    RELATED_SERVED
+  );
+}
 
 function toExplain(
   rows: Record<string, unknown>[],
@@ -259,12 +285,19 @@ async function queryStories(
   let explainRows: Record<string, unknown>[] | null = null;
   let summaryRows: Record<string, unknown>[] | null = null;
   let relatedRows: Record<string, unknown>[] | null = null;
+  let similarRows: Record<string, unknown>[] = [];
   try {
     const statements = [
       db.prepare(itemSql).bind(...idPrefixBinds(idPrefix)),
       db.prepare(sourcesSql).bind(...idPrefixBinds(idPrefix)),
     ];
-    const optional: ("log" | "explain" | "related" | "summaries")[] = [];
+    const optional: (
+      | "log"
+      | "explain"
+      | "related"
+      | "summaries"
+      | "similar"
+    )[] = [];
     const add = (kind: (typeof optional)[number], sql: string) => {
       statements.push(db.prepare(sql).bind(...idPrefixBinds(idPrefix)));
       optional.push(kind);
@@ -273,6 +306,7 @@ async function queryStories(
     if (extras.explain) add("explain", PREFIX_EXPLAIN_SQL);
     if (extras.summaryLengths) add("summaries", PREFIX_SUMMARIES_SQL);
     if (extras.related) add("related", PREFIX_RELATED_SQL);
+    if (extras.related && extras.similar) add("similar", PREFIX_SIMILAR_SQL);
     const [itemRes, sourcesRes, ...rest] = await db.batch(statements);
     const rowsOf = (res: { results?: unknown } | undefined) =>
       Array.isArray(res?.results)
@@ -283,6 +317,7 @@ async function queryStories(
         logRows = rowsOf(rest[i]) as unknown as ContentLogRow[];
       else if (kind === "explain") explainRows = rowsOf(rest[i]);
       else if (kind === "summaries") summaryRows = rowsOf(rest[i]);
+      else if (kind === "similar") similarRows = rowsOf(rest[i]);
       else relatedRows = rowsOf(rest[i]);
     }
     rows = Array.isArray(itemRes.results) ? itemRes.results : [];
@@ -327,7 +362,14 @@ async function queryStories(
           : {}),
         ...(explain ? { explain } : {}),
         ...(summaryRows ? toSummaryVersions(summaryRows, item.id) : {}),
-        ...(relatedRows ? { related: toRelated(relatedRows, item.id) } : {}),
+        ...(relatedRows
+          ? {
+              related: withSimilar(
+                toRelated(relatedRows, item.id),
+                toRelated(similarRows, item.id)
+              ),
+            }
+          : {}),
       };
     });
 }

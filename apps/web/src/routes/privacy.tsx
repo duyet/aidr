@@ -39,7 +39,7 @@ function PrivacyPage() {
       title="Privacy"
       lede={
         <>
-          Effective 12 December 2026. This policy covers{" "}
+          Effective 23 December 2026. This policy covers{" "}
           <a href={SITE_URL}>{SITE_URL}</a>, the aidr Chrome new-tab extension
           and the AI;DR iPhone app. Contact{" "}
           <a href="mailto:me@duyet.net">me@duyet.net</a>.
@@ -171,6 +171,14 @@ function PrivacyPage() {
             a one-way hash, never the address itself. A vote counts toward that
             story's ranking. A suggestion or a story is checked automatically
             before it can change anything.
+          </li>
+          <li>
+            <strong className="text-foreground">Search.</strong> When search by
+            meaning is on, the words you search for are sent to Cloudflare
+            Workers AI, which turns them into numbers we compare with our
+            stories. We store no search words: a repeated search is recognised
+            by a one-way hash, deleted after a few hours. Cloudflare's rate
+            limiter keeps a one-minute counter for a hash of your IP address.
           </li>
           <li>
             <strong className="text-foreground">Sign-in.</strong> The sign-in

@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-22",
+    text: {
+      en: 'AI;DR can now compare stories by meaning, with @cf/google/embeddinggemma-2 on Cloudflare Workers AI. Every part is switched off today, so nothing you read has changed. Once on, a new story very close to one we already have joins it, a story unlike all others skips the grouping model, and only the unclear ones go to that model. The checks that keep unrelated stories apart still apply. The two cut-off scores are guesses for now, so the first stage only records what it would do. The same comparison can add stories to "More on this" and find older stories in search. Daily limits keep it inside the free allowance.',
+      vi: 'AI;DR giờ có thể so sánh các tin theo nghĩa, bằng @cf/google/embeddinggemma-2 trên Cloudflare Workers AI. Hiện mọi phần đều đang tắt, nên những gì bạn đọc chưa thay đổi. Khi bật, một tin mới rất gần một tin đã có sẽ được gộp vào tin đó, một tin không giống tin nào sẽ bỏ qua model gom tin, và chỉ những tin chưa rõ mới được gửi tới model đó. Các bước kiểm tra giữ cho tin không liên quan tách riêng vẫn được áp dụng. Hai mức điểm phân loại hiện chỉ là ước đoán, nên giai đoạn đầu chỉ ghi lại những gì nó sẽ làm. Cách so sánh này cũng có thể thêm tin vào mục "Đọc thêm" và tìm tin cũ khi tìm kiếm. Giới hạn hằng ngày giữ mức dùng trong phần miễn phí.',
+    },
+  },
+  {
     date: "2026-12-21",
     text: {
       en: "The English card summary, Vietnamese translation fallback, TL;DR and paper decks now use subquadratic/subq-savant-1.4 in place of openai/gpt-5.6-luna. Both luna models reach AI;DR through one provider that ran out of credit, and from 02:00 UTC every luna call failed. Savant comes first on the TL;DR and paper deck chains, with openai/gpt-6-luna kept behind it. English card summaries may now use up to 4096 tokens, because Savant reasons before it writes.",

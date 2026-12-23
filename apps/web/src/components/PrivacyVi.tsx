@@ -11,7 +11,7 @@ export function PrivacyVi() {
       title="Quyền riêng tư"
       lede={
         <>
-          Có hiệu lực từ 12 tháng 12 năm 2026. Chính sách này áp dụng cho{" "}
+          Có hiệu lực từ 23 tháng 12 năm 2026. Chính sách này áp dụng cho{" "}
           <a href={SITE_URL}>{SITE_URL}</a>, tiện ích Chrome aidr (trang tab
           mới) và ứng dụng AI;DR cho iPhone. Liên hệ{" "}
           <a href="mailto:me@duyet.net">me@duyet.net</a>.
@@ -143,6 +143,15 @@ export function PrivacyVi() {
             lượt bình chọn được tính vào thứ hạng của tin đó. Một đề xuất hoặc
             một tin được kiểm tra tự động trước khi nó có thể thay đổi bất cứ
             điều gì.
+          </li>
+          <li>
+            <strong className={strong}>Tìm kiếm.</strong> Khi tính năng tìm theo
+            nghĩa được bật, từ bạn tìm được gửi tới Cloudflare Workers AI để đổi
+            thành các con số mà chúng tôi so với các tin của mình. Chúng tôi
+            không lưu từ bạn tìm: một lượt tìm lặp lại được nhận ra bằng mã băm
+            một chiều, và mã này bị xóa sau vài giờ. Bộ giới hạn tốc độ của
+            Cloudflare giữ một bộ đếm một phút cho mã băm của địa chỉ IP của
+            bạn.
           </li>
           <li>
             <strong className={strong}>Đăng nhập.</strong> Các trang đăng nhập,

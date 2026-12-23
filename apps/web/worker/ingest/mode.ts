@@ -17,6 +17,7 @@ export const PIPELINE_STEPS = [
   "review-suggestions",
   "review-submissions",
   "freshness",
+  "semantic-index",
   "tldr",
   "explain",
   "related",

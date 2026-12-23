@@ -32,6 +32,7 @@ import {
 import { isAgentRunId } from "../review-agent/actions.js";
 import { agentToolCall } from "../review-agent/scope.js";
 import { AGENT_RUN_HEADER, isAgentAdminTool } from "../review-agent/tools.js";
+import { semanticSearchIds } from "../semantic/search.js";
 import type { Env } from "../types.js";
 import {
   checkAdminAuthRateLimit,
@@ -227,7 +228,7 @@ async function dispatchCall(
 ): Promise<Response> {
   const prepared =
     method === "tools/call"
-      ? await prepareToolCall(env, auth, id, params)
+      ? await prepareToolCall(request, env, auth, id, params)
       : prepareResourceRead(env, id, params);
   if (!prepared.ok) return prepared.response;
   if (prepared.chargeDatabase && auth.kind === "anonymous") {
@@ -257,6 +258,7 @@ type PreparedCall =
   | { ok: true; chargeDatabase: boolean; run: () => Promise<Response> };
 
 async function prepareToolCall(
+  request: Request,
   env: Env,
   auth: McpAuthState,
   id: unknown,
@@ -308,7 +310,7 @@ async function prepareToolCall(
   return {
     ok: true,
     chargeDatabase: true,
-    run: () => runPublicCall(env, id, name, validated.value),
+    run: () => runPublicCall(request, env, id, name, validated.value),
   };
 }
 
@@ -343,13 +345,19 @@ function prepareResourceRead(
 }
 
 async function runPublicCall(
+  request: Request,
   env: Env,
   id: unknown,
   name: PublicReadToolName,
   args: unknown
 ): Promise<Response> {
   try {
-    const result = await runPublicReadTool(readSession(env.DB), name, args);
+    const result = await runPublicReadTool(
+      readSession(env.DB),
+      name,
+      args,
+      (q) => semanticSearchIds(env, q, request.headers.get("CF-Connecting-IP"))
+    );
     if (!result.ok) return toolErrorResult(id, result.error);
     return rpcResult(id, {
       content: [{ type: "text", text: JSON.stringify(result.value) }],
