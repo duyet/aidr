@@ -9,10 +9,33 @@ import {
   boundFeedResponse,
   FEED_RESPONSE_MAX_BYTES,
   getFeed,
+  publishedPerDay,
 } from "./feed-queries";
 import type { FeedResponse } from "./types";
 
 const here = dirname(fileURLToPath(import.meta.url));
+
+describe("publishedPerDay", () => {
+  const start = dayBoundsSec("2026-12-22").start;
+  const rows = [
+    ...Array.from({ length: 5 }, (_, i) => ({ published_at: start + i })),
+    { published_at: start - 1 },
+    { published_at: start - 2 },
+  ];
+
+  it("counts every story of a day the window holds in full", () => {
+    const counts = publishedPerDay(rows, start - 3_600);
+    expect(counts.get("2026-12-22")).toBe(5);
+    // The window opens partway through this day, so its count would be short.
+    expect(counts.has("2026-12-21")).toBe(false);
+  });
+
+  it("drops the oldest day when the row limit may have cut it", () => {
+    const counts = publishedPerDay(rows, 0, rows.length);
+    expect(counts.get("2026-12-22")).toBe(5);
+    expect(counts.has("2026-12-21")).toBe(false);
+  });
+});
 
 describe("boundFeedResponse", () => {
   it("enforces a total serialized budget for a hostile feed payload", () => {
