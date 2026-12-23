@@ -79,6 +79,10 @@ struct PaperScreen: View {
                 openReader: { reader = PaperPDFTarget(pdfURL: $0, title: paper.title(lang)) },
                 openWeb: { web = StoryLink(url: $0) })
             }
+            if let finding = paper.finding(textLang) {
+              PaperFindingView(finding: finding, lang: textLang)
+                .padding(.top, Spacing.xl)
+            }
             PaperArchive(papers: page.earlier(than: paper.date), lang: lang)
           }
           .padding(.horizontal, Spacing.lg)

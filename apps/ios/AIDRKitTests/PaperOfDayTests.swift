@@ -1,4 +1,5 @@
 import AIDRKit
+import CoreGraphics
 import Foundation
 import Testing
 
@@ -73,6 +74,52 @@ struct PaperOfDayTests {
     #expect(page.papers[1].explainer(.vi)?.figure == nil, "a broken figure keeps the explainer")
     #expect(page.papers[1].explainer(.vi)?.tldr == "T")
     #expect(page.papers[2].explainer(.en)?.figure == nil, "rows written before figures read as before")
+  }
+
+  @Test func aFindingDecodesByKindAndNeverCostsThePaper() throws {
+    let scatter = #"{"kind":"scatter","title":"T","caption":"C","x":{"label":"Cost","unit":"USD"},"y":{"label":"Solved","unit":"%"},"points":[{"label":"A","x":1029,"y":51.66},{"label":"B","x":1731,"y":73.05,"main":true}]}"#
+    let dots = #"{"kind":"dots","title":"T","caption":"C","total":41,"filled":30,"says":"S","split":null}"#
+    let tooMany = #"{"kind":"dots","title":"T","caption":"C","total":41,"filled":50,"says":"S","split":null}"#
+    let shortLine = #"{"kind":"lines","title":"T","caption":"C","x":{"label":"Size","ticks":["1K","2K","4K"]},"y":{"label":"Right","unit":"%"},"series":[{"label":"A","values":[1,2]}]}"#
+    func paper(_ date: String, en: String, vi: String) -> String {
+      String(Self.paper(date: date).dropLast()) + #","findings":{"en":\#(en),"vi":\#(vi)}}"#
+    }
+    let page = try Self.page(
+      #"{"papers":[\#(paper("2026-12-12", en: scatter, vi: dots)),\#(paper("2026-12-11", en: tooMany, vi: shortLine)),\#(Self.paper(date: "2026-12-10"))]}"#)
+    #expect(page.papers.count == 3)
+    guard case let .scatter(x, _, points) = page.papers[0].finding(.en)?.picture else {
+      Issue.record("the cost chart decodes")
+      return
+    }
+    #expect(x.title == "Cost, USD" && points.map(\.main) == [nil, true])
+    #expect(page.papers[0].finding(.vi)?.picture == .dots(total: 41, filled: 30, says: "S", split: nil))
+    #expect(page.papers[1].finding(.en) == nil, "more filled than there are is not drawn")
+    #expect(page.papers[1].finding(.vi) == nil, "a line with a value missing is not drawn")
+    #expect(page.papers[2].findings == nil)
+  }
+
+  @Test func aFindingAxisCoversItsValuesInRoundSteps() {
+    let cost = FindingScale([1029, 1368, 3051, 1731], fromZero: true)
+    #expect(!cost.isLog && cost.ticks == [0, 1000, 2000, 3000, 4000])
+    let wide = FindingScale([1, 10, 50], fromZero: true)
+    #expect(wide.isLog && wide.ticks == [1, 10, 100])
+    #expect(abs(wide.at(10) - 0.5) < 0.001)
+    let same = FindingScale([5, 5], fromZero: false)
+    #expect((0...1).contains(same.at(5)))
+  }
+
+  @Test func aFindingNameNeverCoversAnotherDot() throws {
+    let box = CGRect(x: 0, y: 0, width: 200, height: 100)
+    let dots = [CGPoint(x: 100, y: 50), CGPoint(x: 130, y: 50), CGPoint(x: 195, y: 50)]
+    let spots = FindingLabels.place(
+      dots: dots, sizes: .init(repeating: CGSize(width: 60, height: 14), count: 3), first: 0, in: box)
+    let first = try #require(spots[0])
+    #expect(first.maxX < 100, "the next dot is on the right, so the name goes left")
+    for (index, spot) in spots.enumerated() {
+      guard let spot else { continue }
+      #expect(box.contains(spot))
+      #expect(!dots.indices.contains { $0 != index && spot.contains(dots[$0]) })
+    }
   }
 
   @Test func todayIsTheAudienceZoneDay() throws {

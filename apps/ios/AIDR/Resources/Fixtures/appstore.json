@@ -322,6 +322,70 @@
         "Arun Desai",
         "Jo Brandt"
       ],
+      "findings": {
+        "en": {
+          "kind": "scatter",
+          "title": "One video teaches the arm as well as fifty",
+          "caption": "Further left means less filming. The tests ran in two kitchens only.",
+          "x": {
+            "label": "Videos per task",
+            "unit": ""
+          },
+          "y": {
+            "label": "Tasks done right",
+            "unit": "%"
+          },
+          "points": [
+            {
+              "label": "One clip",
+              "x": 1,
+              "y": 85,
+              "main": true
+            },
+            {
+              "label": "Copying, 10 clips",
+              "x": 10,
+              "y": 61
+            },
+            {
+              "label": "Copying, 50 clips",
+              "x": 50,
+              "y": 83
+            }
+          ]
+        },
+        "vi": {
+          "kind": "scatter",
+          "title": "Một video dạy cánh tay tốt ngang năm mươi video",
+          "caption": "Càng lệch trái càng ít phải quay. Mới thử ở hai căn bếp.",
+          "x": {
+            "label": "Số video cho mỗi việc",
+            "unit": ""
+          },
+          "y": {
+            "label": "Việc làm đúng",
+            "unit": "%"
+          },
+          "points": [
+            {
+              "label": "Một video",
+              "x": 1,
+              "y": 85,
+              "main": true
+            },
+            {
+              "label": "Bắt chước, 10 video",
+              "x": 10,
+              "y": 61
+            },
+            {
+              "label": "Bắt chước, 50 video",
+              "x": 50,
+              "y": 83
+            }
+          ]
+        }
+      },
       "explainer_en": {
         "tldr": "A robot arm learns a new household task after watching one human demonstration video.",
         "problem": "Teaching a robot arm a new task usually needs hundreds of demonstrations collected on the robot itself.",
@@ -354,6 +418,80 @@
       "title": "Synthetic Practice Problems Teach Small Models Multi-Step Math",
       "title_vi": null,
       "authors": ["Sana Ruiz", "Pell Arkwright"],
+      "findings": {
+        "en": {
+          "kind": "lines",
+          "title": "Practice helps most when a problem has many steps",
+          "caption": "The gap between the lines grows to the right.",
+          "x": {
+            "label": "Steps in the problem",
+            "ticks": [
+              "2",
+              "4",
+              "8"
+            ]
+          },
+          "y": {
+            "label": "Problems solved",
+            "unit": "%"
+          },
+          "series": [
+            {
+              "label": "With practice",
+              "values": [
+                78,
+                69,
+                52
+              ],
+              "main": true
+            },
+            {
+              "label": "Without",
+              "values": [
+                71,
+                48,
+                34
+              ]
+            }
+          ]
+        },
+        "vi": {
+          "kind": "lines",
+          "title": "Luyện tập giúp nhiều nhất khi bài toán có nhiều bước",
+          "caption": "Khoảng cách giữa hai đường rộng dần về bên phải.",
+          "x": {
+            "label": "Số bước của bài toán",
+            "ticks": [
+              "2",
+              "4",
+              "8"
+            ]
+          },
+          "y": {
+            "label": "Bài giải đúng",
+            "unit": "%"
+          },
+          "series": [
+            {
+              "label": "Có luyện tập",
+              "values": [
+                78,
+                69,
+                52
+              ],
+              "main": true
+            },
+            {
+              "label": "Không luyện",
+              "values": [
+                71,
+                48,
+                34
+              ]
+            }
+          ]
+        }
+      },
       "explainer_en": {
         "tldr": "Small models solve more multi-step math problems after training on generated practice sets.",
         "problem": "Small language models often stop halfway through math problems that need several steps.",
@@ -374,6 +512,26 @@
       "title": "Finding Made-Up Citations in Long Generated Reports",
       "title_vi": "Tìm trích dẫn bịa trong các báo cáo dài do máy tạo",
       "authors": [],
+      "findings": {
+        "en": {
+          "kind": "dots",
+          "total": 10,
+          "filled": 9,
+          "title": "The checker caught 9 of 10 made-up citations",
+          "caption": "It was tried on test reports only.",
+          "says": "One filled dot is one made-up citation it caught.",
+          "split": null
+        },
+        "vi": {
+          "kind": "dots",
+          "total": 10,
+          "filled": 9,
+          "title": "Công cụ bắt được 9 trên 10 trích dẫn bịa",
+          "caption": "Mới thử trên các báo cáo kiểm tra.",
+          "says": "Mỗi chấm tô kín là một trích dẫn bịa bị bắt.",
+          "split": null
+        }
+      },
       "explainer_en": {
         "tldr": "A checker flags citations in long generated reports that point to sources that do not exist.",
         "problem": "Long generated reports cite papers and pages, and some of those sources do not exist.",
