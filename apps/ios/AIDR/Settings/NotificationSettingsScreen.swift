@@ -16,6 +16,8 @@ struct NotificationSettingsScreen: View {
   @AppStorage(SettingsKey.notifyWindowStart) private var notifyWindowStart = NotifyWindow.defaultCustomStart
   @AppStorage(SettingsKey.notifyWindowEnd) private var notifyWindowEnd = NotifyWindow.defaultCustomEnd
   @AppStorage(SettingsKey.notifyWeekdays) private var notifyWeekdays = false
+  // @AppStorage so the footnote follows the server's answer.
+  @AppStorage(SettingsKey.pushSending) private var pushSending = ""
 
   private var shown: Lang { prefsStore.prefs.language.resolve() }
 
@@ -174,11 +176,20 @@ struct NotificationSettingsScreen: View {
     } header: {
       SettingsHeader(text: t("Trên iPhone này", "On this iPhone"), lang: shown)
     } footer: {
-      SettingsFootnote(text: t(
-        "Thông báo lấy tin từ bản đã lưu. Đây không phải thông báo đẩy tức thì: ứng dụng chỉ thấy tin mới khi bạn mở nó hoặc khi iPhone làm mới nền, nên thông báo có thể đến muộn.",
-        "A notification shows the saved edition. These are not instant push notifications: the app only sees news when you open it or when iPhone refreshes it in the background, so a banner can arrive late."))
+      SettingsFootnote(text: savedFootnote)
     }
     .listRowBackground(Palette.muted)
+  }
+
+  private var savedFootnote: String {
+    if notifyEnabled, pushSending.split(separator: ",").contains("trending") {
+      return t(
+        "Tin Trending đến dưới dạng thông báo đẩy. Bản tin hằng ngày và bản tin tuần vẫn là thông báo cục bộ: ứng dụng chỉ thấy tin mới khi bạn mở nó hoặc khi iPhone làm mới nền, nên thông báo có thể đến muộn.",
+        "Trending stories arrive as push notifications. The daily and weekly editions are still local: the app only sees news when you open it or when iPhone refreshes it in the background, so those can arrive late.")
+    }
+    return t(
+      "Thông báo lấy tin từ bản đã lưu. Đây không phải thông báo đẩy tức thì: ứng dụng chỉ thấy tin mới khi bạn mở nó hoặc khi iPhone làm mới nền, nên thông báo có thể đến muộn.",
+      "A notification shows the saved edition. These are not instant push notifications: the app only sees news when you open it or when iPhone refreshes it in the background, so a banner can arrive late.")
   }
 
   #if DEBUG

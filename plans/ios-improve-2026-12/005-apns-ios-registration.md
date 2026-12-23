@@ -1,6 +1,15 @@
 # Plan 005: The iPhone app registers for push, keeps its registration current, and stops its own trending banner when the server sends one
 
-Status (2026-12-14, ecb98a80): OPEN. No Swift file registers for remote notifications; only `aps-environment` in entitlements. Needs a TestFlight build, and the probe depends on it.
+Status (2026-12-23): IN REVIEW on `feat/ios-push-registration`. The probe still needs a TestFlight build on a phone.
+
+As built, where it differs from the text below:
+
+- `topics` go with the registration while "Only my topics" is on (none when there are more than the server's 12). Only `trending` is registered; `paper` has no switch in the app yet.
+- With hours or "Weekdays only" set, `trending` is not registered: the server does not know the window, and the local banner waits for it.
+- The registration is sent again after 1 day, not 7, so `sending` is not stale for a week after the server switch changes.
+- The token is not saved. The fingerprint is a hash.
+- One modifier on `RootHost` (`PushRegistrationSync`) watches every choice, instead of calls from Settings.
+- Turning notifications off also calls `unregisterForRemoteNotifications()`.
 
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the

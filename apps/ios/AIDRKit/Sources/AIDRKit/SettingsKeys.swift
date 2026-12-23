@@ -14,6 +14,13 @@ public enum SettingsKey {
   public static let lastRefresh = "aidr.refresh.last"
   public static let paperCardDismissed = "aidr.paperCard.dismissed"
   public static let modelsFilter = "aidr.models.filter"
+  /// `PushRegistrar`: the server holds, or may hold, a registration for this iPhone.
+  public static let pushRegistered = "aidr.push.registered"
+  /// A hash of the last registration the server confirmed, never the token itself.
+  public static let pushFingerprint = "aidr.push.fingerprint"
+  public static let pushSentAt = "aidr.push.sentAt"
+  /// Comma list of the kinds the server said it pushes here.
+  public static let pushSending = "aidr.push.sending"
 }
 
 extension Lang {

@@ -139,6 +139,8 @@ public final class NotifyScheduler {
   public func noteTrending(feed: Feed, lang: Lang) async {
     guard let notice = NotifyMemory.trending(feed: feed, lang: lang, now: now(), defaults: defaults) else { return }
     guard NotifyPrefs.enabled(defaults), NotifyPrefs.trending(defaults) else { return }
+    // The server pushes trending to this iPhone, so a local banner would say it twice.
+    guard !PushRegistrar.serverSends("trending", defaults: defaults) else { return }
     await post(notice, id: Self.trendingPrefix + (notice.storyID ?? ""), allowed: { NotifyPrefs.trending($0) })
   }
 
