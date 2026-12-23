@@ -4047,9 +4047,11 @@ draws a sparkline from 3 or more days.
 
 - **Which papers.** The 14-day window is ranked with `trendScore`
   (`trend-load.ts` reads the inputs from D1: upvotes, trending rank, stars and
-  author likes from stored sources, linked stories, new models). The top 8 are
-  the pool. Of those, at most 3 whose sweep is due are read in one run, best
-  score first. A sweep is due at first sight, then 6, 24 and 72 hours after the
+  author likes from stored sources, linked stories, new models). The pool is
+  the 3 latest Papers of the day, then the top 8 of the rest (`paperPool`): the
+  pick is chosen on other signals, and on 2026-12-23 it was outside the top 8,
+  so its page could never get a picture. Of the pool, at most 3 whose sweep is
+  due are read in one run, in that order. A sweep is due at first sight, then 6, 24 and 72 hours after the
   paper was first seen (`first_seen_at`), then the dossier is frozen
   (`dossier_due` NULL). A sweep that finds no source is retried in an hour and
   leaves `dossier_at` NULL. No new paper starts after 20 seconds of step time.
@@ -4157,8 +4159,8 @@ Savant was first from 2026-12-21 to 2026-12-23, and wrote 6 of 20 decks against
 of [`plans/paper-analyzer-2026-12/DESIGN.md`](../../plans/paper-analyzer-2026-12/DESIGN.md);
 quality in `fulltext-results.md` there.
 
-- **Which paper.** The same ranking as the dossier: the top 8 papers by trend
-  score, those with a dossier (`dossier_at` set), best first. A language is due
+- **Which paper.** The same pool as the dossier, those with a dossier
+  (`dossier_at` set), in the pool's order. A language is due
   when it has no row, or its row has no deck, fewer than 3 tries and was last
   tried 6 hours ago or more. A paper with no English deck gets English, then
   Vietnamese in the same step; a paper with English and no Vietnamese gets
@@ -4218,7 +4220,7 @@ The picture of a paper's main result: `worker/papers/finding.ts`, called at the
 end of the `paper-deck` step, same chain. Shape and drawing rules in
 `src/lib/paper-finding.ts`, drawn by `components/papers/FindingFigure.tsx`.
 
-- **Which paper.** One a run: the best-ranked paper of the deck pool with an
+- **Which paper.** One a run: the first paper of the deck pool with an
   English deck, no finding and fewer than 2 tries. It waits when the run's
   tokens plus 18,000 pass the step's start gate, or after 5 minutes of step
   time. Papers whose text this run already read are not read again.

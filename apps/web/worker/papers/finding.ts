@@ -334,7 +334,10 @@ function buildOne(
     ])
       if (t && !looksVietnamese(t))
         reasons.push(`vi ${where} is not Vietnamese`);
-  const names = strs(r.names);
+  // "OpenCUA-72B [ 43 ]": the number points at a reference list the reader does not have.
+  const names = strs(r.names).map((n) =>
+    n.replace(/\s*\[\s*\d+(?:\s*,\s*\d+)*\s*\]/g, "")
+  );
   if (names.length !== pick.items.length)
     reasons.push(
       `${lang} names has ${names.length} entries, needs ${pick.items.length}`
