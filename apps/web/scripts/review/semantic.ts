@@ -14,6 +14,7 @@ import { wranglerSelect } from "../cf-d1";
 export interface PairRow {
   item_id: string;
   other_id: string;
+  other_kind: string;
   title: string | null;
   other_title: string | null;
   score: number | null;
@@ -28,7 +29,7 @@ export function loadPairs(days: number): PairRow[] {
     throw new Error(`bad --days ${days}`);
   }
   return wranglerSelect(
-    `SELECT p.item_id, p.other_id, a.title, b.title AS other_title, p.score,
+    `SELECT p.item_id, p.other_id, p.other_kind, a.title, b.title AS other_title, p.score,
             p.verdict, p.merged
        FROM semantic_pairs p
        LEFT JOIN items a ON a.id = p.item_id
@@ -80,7 +81,9 @@ export function formatPairs(
   );
   const best = new Map<string, number>();
   for (const r of scored) {
-    if (!best.has(r.item_id)) best.set(r.item_id, r.score);
+    const items =
+      r.other_kind === "new" ? [r.item_id, r.other_id] : [r.item_id];
+    for (const id of items) if (!best.has(id)) best.set(id, r.score);
   }
   const clear = [...best.values()].filter((s) => s < different).length;
   lines.push(

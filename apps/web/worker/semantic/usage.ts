@@ -1,6 +1,8 @@
-type UsageKind = "texts" | "queries" | "search";
+type UsageKind = "texts" | "queries" | "search" | "agent" | "agent_web";
 
 const KEEP_DAYS = 90;
+export const SEARCH_CACHE_SEC = 6 * 3600;
+const PAIR_KEEP_SEC = 30 * 86_400;
 
 export function usageDay(nowMs: number): string {
   return new Date(nowMs).toISOString().slice(0, 10);
@@ -32,9 +34,29 @@ export async function reserveUsage(
   return row !== null && row !== undefined;
 }
 
-export async function pruneUsage(db: D1Database, nowMs: number) {
-  await db
-    .prepare("DELETE FROM semantic_usage WHERE day < ?")
-    .bind(usageDay(nowMs - KEEP_DAYS * 86_400_000))
-    .run();
+/**
+ * Drops rows past their keep time. Runs on every ingest, whatever the flags
+ * say: switching a part off, or a quiet day, must not keep its rows. A failure
+ * waits for the next run.
+ */
+export async function pruneSemantic(
+  db: D1Database,
+  nowMs: number = Date.now()
+): Promise<void> {
+  const nowSec = Math.floor(nowMs / 1000);
+  try {
+    await db.batch([
+      db
+        .prepare("DELETE FROM semantic_usage WHERE day < ?")
+        .bind(usageDay(nowMs - KEEP_DAYS * 86_400_000)),
+      db
+        .prepare("DELETE FROM semantic_searches WHERE created_at <= ?")
+        .bind(nowSec - SEARCH_CACHE_SEC),
+      db
+        .prepare("DELETE FROM semantic_pairs WHERE created_at < ?")
+        .bind(nowSec - PAIR_KEEP_SEC),
+    ]);
+  } catch (error) {
+    console.error("semantic retention delete failed:", error);
+  }
 }

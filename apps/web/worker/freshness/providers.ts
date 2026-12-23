@@ -127,17 +127,11 @@ export async function searchGoogleNews(query: string): Promise<SearchHit[]> {
   return parseGoogleNewsRss(await cappedText(res)).slice(0, 30);
 }
 
-/** `apiKey` may be a comma-separated chain. */
-export async function searchFirecrawl(
-  query: string,
+async function firecrawlSearch(
+  input: Record<string, unknown>,
   apiKey: string
-): Promise<SearchHit[]> {
-  const body = JSON.stringify({
-    query,
-    limit: 10,
-    sources: ["news"],
-    tbs: "qdr:w",
-  });
+): Promise<unknown> {
+  const body = JSON.stringify(input);
   const res = await ok(
     await fetchWithApiKeys(
       "firecrawl",
@@ -153,7 +147,60 @@ export async function searchFirecrawl(
         })
     )
   );
-  return parseFirecrawlNews(await res.json());
+  return res.json();
+}
+
+/** `apiKey` may be a comma-separated chain. */
+export async function searchFirecrawl(
+  query: string,
+  apiKey: string
+): Promise<SearchHit[]> {
+  return parseFirecrawlNews(
+    await firecrawlSearch(
+      { query, limit: 10, sources: ["news"], tbs: "qdr:w" },
+      apiKey
+    )
+  );
+}
+
+export interface WebPage {
+  url: string;
+  title: string;
+  snippet: string;
+  date: string | null;
+}
+
+/** Up to 5 web and 5 news results with their snippets, no page is scraped:
+ * 2 credits a call (10 results). */
+export async function searchFirecrawlWeb(
+  query: string,
+  apiKey: string
+): Promise<WebPage[]> {
+  return parseFirecrawlWeb(
+    await firecrawlSearch({ query, limit: 5, sources: ["web", "news"] }, apiKey)
+  );
+}
+
+export function parseFirecrawlWeb(body: unknown): WebPage[] {
+  const data = (body as { data?: Record<string, unknown> } | null)?.data ?? {};
+  const pages: WebPage[] = [];
+  for (const group of [data.news, data.web]) {
+    if (!Array.isArray(group)) continue;
+    for (const row of group as Record<string, unknown>[]) {
+      const { url, title } = row ?? {};
+      if (typeof url !== "string" || typeof title !== "string") continue;
+      if (!/^https?:\/\//i.test(url) || !URL.canParse(url)) continue;
+      if (pages.some((page) => page.url === url)) continue;
+      const snippet = row.snippet ?? row.description;
+      pages.push({
+        url,
+        title,
+        snippet: typeof snippet === "string" ? snippet : "",
+        date: typeof row.date === "string" ? row.date : null,
+      });
+    }
+  }
+  return pages;
 }
 
 export function parseFirecrawlNews(body: unknown): SearchHit[] {

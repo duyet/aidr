@@ -3,9 +3,8 @@ import { hashIp } from "../rate-limit.js";
 import type { Env } from "../types.js";
 import { EMBEDDING_MODEL, semanticConfig } from "./config.js";
 import { embedTexts, queryText, withTimeout } from "./embed.js";
-import { reserveUsage } from "./usage.js";
+import { reserveUsage, SEARCH_CACHE_SEC } from "./usage.js";
 
-const CACHE_SEC = 6 * 3600;
 const MIN_CHARS = 3;
 const MAX_CHARS = 200;
 const TOP_K = 30;
@@ -46,7 +45,7 @@ export async function semanticSearchIds(
     const cached = await env.DB.prepare(
       "SELECT ids FROM semantic_searches WHERE query_hash = ? AND created_at > ?"
     )
-      .bind(key, nowSec - CACHE_SEC)
+      .bind(key, nowSec - SEARCH_CACHE_SEC)
       .first<{ ids: string }>();
     if (cached) return JSON.parse(cached.ids) as string[];
 
@@ -76,14 +75,11 @@ export async function semanticSearchIds(
     const ids = matches
       .filter((m) => m.score >= config.searchMin)
       .map((m) => m.id);
-    await env.DB.batch([
-      env.DB.prepare(
-        "DELETE FROM semantic_searches WHERE created_at <= ?"
-      ).bind(nowSec - CACHE_SEC),
-      env.DB.prepare(
-        "INSERT OR REPLACE INTO semantic_searches (query_hash, ids, created_at) VALUES (?, ?, ?)"
-      ).bind(key, JSON.stringify(ids), nowSec),
-    ]);
+    await env.DB.prepare(
+      "INSERT OR REPLACE INTO semantic_searches (query_hash, ids, created_at) VALUES (?, ?, ?)"
+    )
+      .bind(key, JSON.stringify(ids), nowSec)
+      .run();
     return ids;
   } catch (error) {
     // The message only: an error may quote the request, and so the search.

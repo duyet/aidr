@@ -53,12 +53,20 @@ class_name = "NewsIngestWorkflow"
 # counting against the account's 5 Worker cron slots.
 [durable_objects]
 bindings = [
-  { name = "NEWS_INGEST_SCHEDULER", class_name = "NewsIngestScheduler" }
+  { name = "NEWS_INGEST_SCHEDULER", class_name = "NewsIngestScheduler" },
+  # One object per signed-in reader who asked about a story (worker/story-agent/).
+  { name = "STORY_AGENT", class_name = "StoryAgent" }
 ]
 
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["NewsIngestScheduler"]
+
+# Cloudflare cannot roll the Worker back past the deploy that applies a
+# Durable Object migration (docs/decisions/migration-rollback.md, "v2").
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["StoryAgent"]
 
 # WebP → JPEG for OG card photos (resvg cannot draw WebP).
 [images]
@@ -524,6 +532,23 @@ SEMANTIC_DUPLICATE_MIN = "0.92"
 SEMANTIC_DIFFERENT_MAX = "0.6"
 SEMANTIC_RELATED_MIN = "0.7"
 SEMANTIC_SEARCH_MIN = "0.5"
+# "Ask about this story" in the iPhone app (ALGORITHM.md "Story questions").
+# Only "true" turns it on. Off, no model is called and the app shows no entry.
+AGENT_ENABLED = "false"
+# Questions a day, UTC: per reader (counted in the reader's Durable Object, at
+# most 50) and for everyone (D1 semantic_usage, at most 2,000). A question is at
+# most 3 model calls, each on the next model below when the first one fails.
+# AGENT_WEB_DAILY is Firecrawl searches a day for everyone,
+# 2 credits each: 15 a day is 900 a month, inside its 1,000 free credits when
+# nothing else spends them.
+AGENT_READER_DAILY = "10"
+AGENT_DAILY = "200"
+AGENT_WEB_DAILY = "15"
+# Follow-up questions. The two cheapest ids already proven on JSON prompts here
+# (cluster and translate above). Not benched on this task yet. The app's consent
+# screen and /privacy name the makers (DeepSeek, Google): a model from another
+# maker needs both changed and AGENT_CONSENT_VERSION raised.
+ANYROUTER_AGENT_MODEL = "deepseek/deepseek-v4-flash,google/gemma-latest"
 # Canonical catalog id typesafe/jev (upstream alias jev-latest). System One
 # only: score judgments and review gates try it first; the chat chain above
 # is the backup. BYOK-only — Dashboard → BYOK → TypeSafe. Never add this id

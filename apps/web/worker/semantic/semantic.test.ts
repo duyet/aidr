@@ -19,6 +19,7 @@ import {
 import {
   judgePair,
   numbersDisagree,
+  pairsToStore,
   type SemanticPair,
   settle,
 } from "./dedupe.js";
@@ -26,7 +27,7 @@ import { embedTexts, queryText, storyText } from "./embed.js";
 import { indexStories } from "./index-stories.js";
 import { normalizeQuery, semanticSearchIds } from "./search.js";
 import { fakeAi, fakeVectorize, migratedD1, unit } from "./test-db.js";
-import { reserveUsage } from "./usage.js";
+import { pruneSemantic, reserveUsage } from "./usage.js";
 
 const NOW = Date.now();
 const NOW_SEC = Math.floor(NOW / 1000);
@@ -211,6 +212,68 @@ describe("pair verdicts", () => {
   });
 });
 
+it("keeps the closest pairs of both new items", () => {
+  const items = [0, 1, 2, 3, 4].map((i) => ({
+    i,
+    id: `n${i}`,
+    title: `t${i}`,
+    sourceId: "hn",
+    url: "",
+  }));
+  const pairs: SemanticPair[] = [1, 2, 3, 4].map((other) => ({
+    i: 0,
+    other: { i: other },
+    score: 1 - other / 10,
+    verdict: "ambiguous",
+  }));
+  const plan = {
+    mode: "shadow" as const,
+    complete: true,
+    reason: "",
+    pairs,
+    clusters: [],
+    needsModel: new Set<number>(),
+  };
+  expect(pairsToStore(plan, items, []).map((p) => p.otherId)).toEqual([
+    "n1",
+    "n2",
+    "n3",
+    "n4",
+  ]);
+});
+
+it("drops expired rows whatever the flags say", async () => {
+  const { sqlite, db } = migratedD1();
+  const day = (ago: number) =>
+    new Date(NOW - ago * 86_400_000).toISOString().slice(0, 10);
+  for (const ago of [0, 91]) {
+    sqlite
+      .prepare("INSERT INTO semantic_usage VALUES (?, 'agent', 1)")
+      .run(day(ago));
+  }
+  for (const [id, ago] of [
+    ["new", 60],
+    ["old", 7 * 3600],
+  ] as const) {
+    sqlite
+      .prepare("INSERT INTO semantic_searches VALUES (?, '[]', ?)")
+      .run(id, NOW_SEC - ago);
+  }
+  for (const [id, ago] of [
+    ["new", 60],
+    ["old", 31 * 86_400],
+  ] as const) {
+    sqlite
+      .prepare(
+        "INSERT INTO semantic_pairs VALUES (?, 'o', 'existing', 0.5, 'different', 0, NULL, 'shadow', 1, 'r', ?)"
+      )
+      .run(id, NOW_SEC - ago);
+  }
+  await pruneSemantic(db, NOW);
+  for (const table of ["semantic_usage", "semantic_searches", "semantic_pairs"])
+    expect(count(sqlite, table)).toBe(1);
+});
+
 describe("planMerges with embeddings", () => {
   const OLD = "Mistral releases Codestral 3 for developers";
   const SAME = "Codestral 3 is out: Mistral opens its coding assistant";
@@ -326,6 +389,23 @@ describe("planMerges with embeddings", () => {
     expect(t.prompts).toHaveLength(0);
     expect(used(t.sqlite, "texts")).toBe(2);
     expect(used(t.sqlite, "queries")).toBe(2);
+  });
+
+  it("on asks the model when the vector search returned a full close page", async () => {
+    const t = setup("on", {
+      STORY_VECTORS: {
+        query: async (vector: number[]) => ({
+          matches: Array.from({ length: 10 }, (_, i) => ({
+            id: i === 0 ? "old" : "new0",
+            score: vector[0] === 1 ? 0.97 : 0.1,
+          })),
+        }),
+      },
+    });
+    await t.run([SAME, OTHER]);
+    expect(t.prompts).toHaveLength(1);
+    expect(t.prompts[0]).toContain("Codestral 3 is out");
+    expect(t.prompts[0]).not.toContain("Nvidia opens");
   });
 
   it("on still sends a guarded pair to the model, and only that item", async () => {
@@ -596,6 +676,7 @@ it("the review script lists new merges and lost merges", () => {
   const row = (score: number | null, merged: number, verdict: string) => ({
     item_id: `${score}`,
     other_id: "o",
+    other_kind: "existing",
     title: `T${score}`,
     other_title: "O",
     score,
@@ -615,4 +696,9 @@ it("the review script lists new merges and lost merges", () => {
   expect(text).toContain("(merges that would be lost?): 1");
   expect(text).toContain("not returned by the vector search: 1");
   expect(text).toContain("3 items; 1 have no pair at or above 0.6");
+  const both = formatPairs(
+    [{ ...row(0.4, 0, "different"), other_kind: "new" }],
+    { duplicate: 0.92, different: 0.6 }
+  );
+  expect(both).toContain("2 items; 2 have no pair at or above 0.6");
 });

@@ -1247,6 +1247,20 @@ manual `DELETE` or `UPDATE`):
   row that is still in the catalog only lasts until the next ingest. Remove it
   from the catalog in the same change.
 
+## Worker migration tag v2 (Durable Object `StoryAgent`, no D1 file)
+
+- Change: `wrangler.toml` creates the SQLite-backed class `StoryAgent`, one
+  object per reader who asks about a story. No object exists while
+  `AGENT_ENABLED` is not `"true"`.
+- Risk: Cloudflare refuses `wrangler rollback` to a version from before a
+  Durable Object migration. The automatic rollback in `deploy-web.yml` cannot
+  work for the one deploy that applies this tag: if its smoke fails, fix
+  forward or revert the code and deploy again, keeping the `v2` entry, the
+  binding and the exported class. Later deploys roll back as usual.
+- Rollback: set `AGENT_ENABLED = "false"` and deploy. Readers can still read
+  and delete their history. To remove the class and every stored chat, ship a
+  new tag with `deleted_classes = ["StoryAgent"]`; that cannot be undone.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

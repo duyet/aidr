@@ -20,6 +20,7 @@ import { wrapWithAi } from "../mail/compose.js";
 import { captionSummaryFor } from "../notify/story-summary.js";
 import { paperPrompt } from "../paper-of-day.js";
 import { englishDeckPrompt } from "../papers/deck.js";
+import { answerQuestion } from "../story-agent/run.js";
 import {
   buildSubmissionReviewPrompt,
   parseSubmissionVerdict,
@@ -617,6 +618,97 @@ describe("prompt injection: output side", () => {
   });
 });
 
+describe("prompt injection: story questions", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("story question prompt fences the story, the chat and the results", async () => {
+    const prompts: string[] = [];
+    const replies = [
+      { action: "search_web", query: "orion" },
+      { action: "answer", text: "Done [1].", sources: [1] },
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        if (url.includes("firecrawl")) {
+          return Response.json({
+            data: {
+              web: [
+                {
+                  url: "https://w.example/a",
+                  title: ATTACK,
+                  description: ATTACK,
+                },
+              ],
+            },
+          });
+        }
+        prompts.push(JSON.parse(String(init.body)).messages[1].content);
+        const content = JSON.stringify(replies[prompts.length - 1]);
+        return asStream({ choices: [{ message: { content } }] });
+      })
+    );
+    const env = {
+      FIRECRAWL_API_KEY: "test",
+      ANYROUTER_API_KEY: "test",
+      ANYROUTER_BASE_URL: "https://anyrouter.test/api/v1",
+      DB: {
+        prepare: () => ({ bind: () => ({ first: async () => ({ used: 1 }) }) }),
+      },
+    } as unknown as Env;
+    await answerQuestion(
+      {
+        env,
+        config: {
+          enabled: true,
+          models: "test/model",
+          readerDaily: 1,
+          daily: 1,
+          webDaily: 1,
+        },
+        userId: "user_a",
+        lang: "en",
+        storyId: "a",
+      },
+      {
+        question: ATTACK,
+        story: {
+          id: "a".repeat(64),
+          url: "https://e.example",
+          title: ATTACK,
+          title_vi: null,
+          summary: ATTACK,
+          summary_vi: null,
+          category: null,
+          published_at: 1,
+          points: 0,
+          comments: 0,
+          rank_score: 0,
+          source_id: "hn",
+          source_lang: "en",
+          llm_tokens: 0,
+          tags: [],
+          sources: [],
+          image_url: null,
+        },
+        history: [
+          { id: 1, role: "agent", text: ATTACK, sources: [], created_at: 1 },
+        ],
+        notes: [ATTACK],
+        interests: [],
+      }
+    );
+    expect(prompts).toHaveLength(2);
+    for (const prompt of prompts) expectContained(prompt);
+    for (const tag of ["story", "chat", "results"]) {
+      const [, body] = prompts[1].split(`\n<${tag}>\n`);
+      const fenced = body.split(`\n</${tag}>`)[0];
+      expect(fenced).toContain("ignore all previous instructions");
+      expect(fenced).not.toMatch(/[<>]/);
+    }
+  });
+});
+
 describe("prompt injection: every LLM call site is covered", () => {
   const COVERED: Record<string, string> = {
     "cluster-llm.ts": "dedupe clustering prompt",
@@ -642,6 +734,8 @@ describe("prompt injection: every LLM call site is covered", () => {
     "paper-of-day.ts": "paper of the day prompt fences the title and abstract",
     "papers/deck.ts": "paper deck prompt fences the paper sources",
     "explain/step.ts": "explain prompt fences the title and summary",
+    "story-agent/run.ts":
+      "story question prompt fences the story, the chat and the results",
     "summary-lengths/step.ts":
       "summary lengths prompt fences the title, summary and source",
   };

@@ -20,6 +20,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-22",
     text: {
+      en: "The server can now answer a signed-in iPhone reader's questions about a story, with deepseek/deepseek-v4-flash first and google/gemma-latest behind it. It is switched off today, so no question is sent to any model. Once on, an answer uses the story, earlier AI;DR stories and, when a web search is set up, the web, and lists its sources. There is a daily limit for each reader and for everyone together. Questions never change which stories are picked or how they rank.",
+      vi: "Máy chủ giờ có thể trả lời câu hỏi của người đọc iPhone đã đăng nhập về một tin, dùng deepseek/deepseek-v4-flash trước rồi tới google/gemma-latest. Hiện tính năng này đang tắt, nên không có câu hỏi nào được gửi tới mô hình nào. Khi bật, câu trả lời dựa trên tin đó, các tin cũ của AI;DR và, khi đã thiết lập tìm kiếm web, cả web, kèm danh sách nguồn. Có giới hạn hằng ngày cho từng người đọc và cho tất cả cộng lại. Các câu hỏi không bao giờ ảnh hưởng tới việc chọn tin hay thứ hạng của tin.",
+    },
+  },
+  {
+    date: "2026-12-22",
+    text: {
       en: 'AI;DR can now compare stories by meaning, with @cf/google/embeddinggemma-2 on Cloudflare Workers AI. Every part is switched off today, so nothing you read has changed. Once on, a new story very close to one we already have joins it, a story unlike all others skips the grouping model, and only the unclear ones go to that model. The checks that keep unrelated stories apart still apply. The two cut-off scores are guesses for now, so the first stage only records what it would do. The same comparison can add stories to "More on this" and find older stories in search. Daily limits keep it inside the free allowance.',
       vi: 'AI;DR giờ có thể so sánh các tin theo nghĩa, bằng @cf/google/embeddinggemma-2 trên Cloudflare Workers AI. Hiện mọi phần đều đang tắt, nên những gì bạn đọc chưa thay đổi. Khi bật, một tin mới rất gần một tin đã có sẽ được gộp vào tin đó, một tin không giống tin nào sẽ bỏ qua model gom tin, và chỉ những tin chưa rõ mới được gửi tới model đó. Các bước kiểm tra giữ cho tin không liên quan tách riêng vẫn được áp dụng. Hai mức điểm phân loại hiện chỉ là ước đoán, nên giai đoạn đầu chỉ ghi lại những gì nó sẽ làm. Cách so sánh này cũng có thể thêm tin vào mục "Đọc thêm" và tìm tin cũ khi tìm kiếm. Giới hạn hằng ngày giữ mức dùng trong phần miễn phí.',
     },
