@@ -43,6 +43,7 @@ pnpm dev                                # http://localhost:3014
 - After user-visible website changes ship, run the `aidr-release` flow: release page plus release film (Opus).
 - English and Vietnamese columns never fall back to each other (`worker/digest/edition.ts`). The one exception is `/changelog`, its feed and its OG image: English only for every reader (owner decision).
 - A change to ranking, scoring, clustering, prompts or a model chain (`*_MODEL` in `apps/web/wrangler.toml`, `worker/llm`) adds an EN and VI entry to `apps/web/src/content/releases/algorithm.ts` in the same PR.
+- Run tests only for API and core changes (owner, 2026-12-23): `worker/`, `src/routes/api`, ranking, data, auth, migrations and shared logic. A UI change (layout, style, copy) needs lint, types and a look at the page, no test run or new tests. Web and iOS alike; required CI checks still have to pass before a merge.
 - Prove a change on the real surface with `.agents/skills/verify-aidr/bin/verify-aidr` (`doctor`, then `drive <feature>`), not only with unit tests. `pnpm --filter @aidr/web agent audit` checks production or a dry run with no email or Telegram.
 
 ## ui-sdk

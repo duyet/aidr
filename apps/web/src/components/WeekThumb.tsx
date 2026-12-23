@@ -10,7 +10,6 @@ export function WeekThumb({
     week: string;
   };
 }) {
-  const label = `No. ${week.issue}`;
   if (week.image_url) {
     return (
       <span className="block size-11 shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
@@ -31,10 +30,10 @@ export function WeekThumb({
       className="flex size-11 shrink-0 flex-col items-center justify-center rounded-lg border border-border bg-gradient-to-br from-muted to-muted/40 text-accent"
     >
       <span className="font-mono text-[10px] leading-none font-semibold uppercase tracking-[0.12em]">
-        {label}
+        No.
       </span>
       <span className="mt-1 text-base leading-none font-bold tabular-nums">
-        {week.week.slice(-2)}
+        {week.issue}
       </span>
     </span>
   );
