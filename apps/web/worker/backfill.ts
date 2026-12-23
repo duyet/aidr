@@ -6,7 +6,7 @@ import {
   primaryThumbnailUrl,
   serializeMediaManifest,
 } from "./media.js";
-import { RANK_SIGNAL_COLUMNS, RANK_SIGNAL_JOIN } from "./ranking.js";
+import { RANK_SIGNAL_COLUMNS_ONE } from "./ranking.js";
 
 export const BACKFILL_CONTENT_CAP = 15;
 export const BACKFILL_TRANSLATE_CAP = 45;
@@ -90,8 +90,8 @@ export function buildMissingImageQuery(
           LIMIT ${Math.floor(limit)}`;
 }
 
-export const UNCHECKED_MEDIA_SQL =
-  "(media_manifest IS NULL OR media_manifest = '' OR media_manifest = '[]')";
+/** `media_manifest` is NOT NULL. Same words as idx_items_queue_media (0120). */
+export const UNCHECKED_MEDIA_SQL = "media_manifest IN ('', '[]')";
 
 export function buildMissingMediaQuery(limit = BACKFILL_CONTENT_CAP): string {
   return `SELECT id, url, source_id, summary, image_url, media_manifest FROM items
@@ -156,8 +156,8 @@ export function buildUnscoredItemsQuery(
   nowSec?: number
 ): string {
   return `SELECT id, title, summary, published_at, items.tags, fetched_at,
-                 ${RANK_SIGNAL_COLUMNS}
-          FROM items ${RANK_SIGNAL_JOIN}
+                 ${RANK_SIGNAL_COLUMNS_ONE}
+          FROM items
           WHERE status = 'published'
             AND llm_relevance IS NULL
             ${llmTriesGateSql("score", "items.id", nowSec)}

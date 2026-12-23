@@ -148,6 +148,16 @@ the POST id. Then `NEWS_INGEST.create({ id })` from that isolate.
 WHERE-id SELECT was 2xx for `5419a68e-…` while lastRun stayed
 `42d830a9-…`.
 
+`close-run` writes the finished row once (`worker/ingest/close-run.ts`). When D1
+answers "overloaded" (a 10 second window), the step tries again after 15, 30 and
+60 seconds; a plain write follows only if the step still failed.
+
+D1 bills every row a query walks. The ingest queues, the X posts of a model page
+and a lab's model rows have their own indexes (migration 0120). A partial index
+is used only while its query keeps the same condition;
+`worker/__tests__/read-cost.d1.test.ts` counts rows read on a real D1 and fails
+when one drifts.
+
 ## Dry runs, reruns and previews (admin / MCP)
 
 `POST /api/admin/ingest` takes an optional JSON body

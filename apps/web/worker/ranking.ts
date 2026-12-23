@@ -210,6 +210,11 @@ export const RANK_SIGNAL_JOIN = `LEFT JOIN (
   ) AS merged ON merged.canonical_id = items.id
   ${VOTE_NET_JOIN_ITEMS}`;
 
+/**
+ * The same columns without `RANK_SIGNAL_JOIN`, which reads every merged row
+ * whatever the outer query returns. Use these when it returns a few hundred
+ * rows or fewer; both give the same values.
+ */
 export const RANK_SIGNAL_COLUMNS_ONE = `source_id, points, comments, url AS signal_url,
   (SELECT json_group_array(json_array(m.source_id, m.points, m.comments, m.url))
      FROM items m WHERE m.duplicate_of = items.id AND m.status = 'merged') AS merged_members,
@@ -279,7 +284,7 @@ export function rankScoreForRow(
 
 export function buildRerankQuery(): string {
   return `SELECT id, published_at, llm_importance, llm_quality, category,
-                 ${RANK_SIGNAL_COLUMNS}
-          FROM items ${RANK_SIGNAL_JOIN}
+                 ${RANK_SIGNAL_COLUMNS_ONE}
+          FROM items
           WHERE published_at >= ? AND status = 'published'`;
 }

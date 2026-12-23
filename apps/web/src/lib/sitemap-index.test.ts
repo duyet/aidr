@@ -231,7 +231,8 @@ describe("shard child loading", () => {
     expect(urls).toHaveLength(2);
     expect(urls[0]?.loc).toBe(`${SITE_URL}/abcdef12?lang=vi`);
     expect(urls[1]?.loc).toBe(`${SITE_URL}/abcdef12?lang=en`);
-    expect(calls[0]).toContain("strftime('%Y-%m'");
+    expect(calls[0]).toContain("i.published_at >= ? AND i.published_at < ?");
+    expect(calls[0]).not.toContain("strftime");
     expect(calls[0]).toContain("translations");
     expect(calls[0]).toContain("LIMIT ? OFFSET ?");
   });

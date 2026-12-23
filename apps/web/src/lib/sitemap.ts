@@ -348,7 +348,7 @@ const SHARD_ROWS_SQL = `SELECT i.id AS id, i.category AS category,
            COALESCE((SELECT MAX(t.qa_at) FROM translations t WHERE t.item_id = i.id), 0)) AS updated_at
 FROM items i
 WHERE i.status = 'published'
-  AND strftime('%Y-%m', i.published_at, 'unixepoch') = ?
+  AND i.published_at >= ? AND i.published_at < ?
 ORDER BY i.published_at DESC
 LIMIT ? OFFSET ?`;
 
@@ -376,9 +376,16 @@ export async function loadSitemapShardUrls(
   shard: SitemapShard
 ): Promise<SitemapUrl[]> {
   const offset = (shard.part - 1) * SITEMAP_SHARD_ITEM_LIMIT;
+  const [year, month] = shard.month.split("-").map(Number);
+  if (month < 1 || month > 12) return [];
   const { results } = await db
     .prepare(SHARD_ROWS_SQL)
-    .bind(shard.month, SITEMAP_SHARD_ITEM_LIMIT, offset)
+    .bind(
+      Date.UTC(year, month - 1, 1) / 1000,
+      Date.UTC(year, month, 1) / 1000,
+      SITEMAP_SHARD_ITEM_LIMIT,
+      offset
+    )
     .all<SitemapShardRow>();
   return (results ?? []).flatMap((row) => storySitemapUrls(row));
 }

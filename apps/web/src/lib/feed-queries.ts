@@ -553,14 +553,15 @@ export async function getFeed(
       )
       .bind(archiveDateOfSec(since) ?? "", archiveDateOfSec(until - 1) ?? ""),
   ];
-  if (detail) {
+  const sourcesSql = (ids: string) =>
+    `SELECT item_id, kind, author, posted_at, quote, url FROM item_sources
+     WHERE item_id IN (${ids}) ORDER BY item_id, position`;
+  // A search or history read walks every published story, so its sources are
+  // read by id afterwards instead of running that walk a second time.
+  const sourcesInBatch = detail && !history && !queryText;
+  if (sourcesInBatch) {
     stmts.push(
-      db
-        .prepare(
-          `SELECT item_id, kind, author, posted_at, quote, url FROM item_sources
-           WHERE item_id IN (SELECT id FROM (${sql})) ORDER BY item_id, position`
-        )
-        .bind(...binds)
+      db.prepare(sourcesSql(`SELECT id FROM (${sql})`)).bind(...binds)
     );
   }
   const batchStartedAt = Date.now();
@@ -577,6 +578,12 @@ export async function getFeed(
   const olderRes = batched[FEED_BATCH.older];
 
   const rows = (itemsRes.results ?? []) as ItemRow[];
+  if (detail && !sourcesInBatch && rows.length > 0) {
+    batched[FEED_BATCH.sources] = await db
+      .prepare(sourcesSql("SELECT value FROM json_each(?)"))
+      .bind(JSON.stringify(rows.map((row) => row.id)))
+      .all();
+  }
   const items = capSourceShare(rows.map((row) => toFeedItem(row, detail)));
   const readCounts = hasReads
     ? new Map(rows.map((row) => [row.id, row.read_count ?? 0]))

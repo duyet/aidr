@@ -104,9 +104,15 @@ describe("loadSystemOverview", () => {
       finished_at: Math.floor(Date.now() / 1000),
     };
     const { db, directAlls, batches } = makeDb({
-      "COUNT(*) AS c FROM items": { all: () => ({ results: [{ c: 42 }] }) },
-      "COUNT(*) AS c FROM translations": {
-        all: () => ({ results: [{ c: 7 }] }),
+      "COUNT(*) AS items": {
+        all: () => ({
+          results: [{ items: 42, tokens: 1200, avg_tokens: 24.6 }],
+        }),
+      },
+      "COUNT(*) AS translations": {
+        all: () => ({
+          results: [{ translations: 7, vi_titles: 6, vi_summaries: 5 }],
+        }),
       },
       "COUNT(*) AS c FROM tldr_snapshots": {
         all: () => ({ results: [{ c: 3 }] }),
@@ -118,12 +124,6 @@ describe("loadSystemOverview", () => {
       "COUNT(*) AS c FROM item_sources": {
         all: () => ({ results: [{ c: 55 }] }),
       },
-      "lang = 'vi' AND title IS NOT NULL": {
-        all: () => ({ results: [{ c: 6 }] }),
-      },
-      "lang = 'vi' AND summary IS NOT NULL": {
-        all: () => ({ results: [{ c: 5 }] }),
-      },
       "FROM item_content_log": { all: () => ({ results: [{ c: 2 }] }) },
       "SELECT 1 AS ok": {
         all: () => ({ results: [], meta: { size_after: 4096 } }),
@@ -134,8 +134,6 @@ describe("loadSystemOverview", () => {
       "date FROM tldr_snapshots": {
         all: () => ({ results: [{ date: "2026-01-02" }] }),
       },
-      "SUM(llm_tokens) AS s": { all: () => ({ results: [{ s: 1200 }] }) },
-      "AVG(llm_tokens)": { all: () => ({ results: [{ a: 24.6 }] }) },
     });
 
     const o = await q.loadSystemOverview(db);
@@ -159,23 +157,33 @@ describe("loadSystemOverview", () => {
     expect(o.latestTldrDate).toBe("2026-01-02");
 
     expect(batches).toHaveLength(1);
-    expect(batches[0]).toHaveLength(13);
+    expect(batches[0]).toHaveLength(9);
     expect(directAlls).toEqual(["SELECT 1 AS ok"]);
   });
 });
 
 describe("loadSystemActivity", () => {
-  it("loads the four distribution lists in one batch with no probes", async () => {
+  it("loads the distribution lists in one batch with no probes", async () => {
     const q = await freshQueries();
     const { db, directAlls, batches } = makeDb({
-      "GROUP BY status": {
-        all: () => ({ results: [{ name: "published", count: 10 }] }),
-      },
-      "GROUP BY source_id": {
-        all: () => ({ results: [{ name: "hn", count: 8 }] }),
-      },
-      "COALESCE(category": {
-        all: () => ({ results: [{ name: "papers", count: 5 }] }),
+      "GROUP BY 1, 2, 3": {
+        all: () => ({
+          results: [
+            { status: "merged", source_id: "hn", category: "papers", count: 2 },
+            {
+              status: "published",
+              source_id: "hn",
+              category: "papers",
+              count: 6,
+            },
+            {
+              status: "published",
+              source_id: "ars",
+              category: "tools",
+              count: 8,
+            },
+          ],
+        }),
       },
       "date(published_at": {
         all: () => ({ results: [{ date: "2026-01-01", count: 2 }] }),
@@ -189,9 +197,19 @@ describe("loadSystemActivity", () => {
 
     const a = await q.loadSystemActivity(db);
 
-    expect(a.itemsByStatus).toEqual([{ name: "published", count: 10 }]);
-    expect(a.itemsBySource).toEqual([{ name: "hn", count: 8 }]);
-    expect(a.itemsByCategory).toEqual([{ name: "papers", count: 5 }]);
+    expect(a.itemsByStatus).toEqual([
+      { name: "published", count: 14 },
+      { name: "merged", count: 2 },
+    ]);
+    // Equal counts keep the name order SQL gave them.
+    expect(a.itemsBySource).toEqual([
+      { name: "ars", count: 8 },
+      { name: "hn", count: 8 },
+    ]);
+    expect(a.itemsByCategory).toEqual([
+      { name: "papers", count: 8 },
+      { name: "tools", count: 8 },
+    ]);
     expect(a.itemsPerDay).toEqual([{ date: "2026-01-01", count: 2 }]);
     expect(a.itemsIngestPerDay).toEqual([
       { date: "2026-01-01", fetched: 9, added: 2 },
@@ -200,7 +218,7 @@ describe("loadSystemActivity", () => {
     expect(q.DATA_WINDOW_DAYS).toBe(30);
     expect(batches[0]?.join(" ")).toContain(`'-${a.windowDays} days'`);
     expect(batches).toHaveLength(1);
-    expect(batches[0]).toHaveLength(5);
+    expect(batches[0]).toHaveLength(3);
     expect(directAlls).toHaveLength(0);
   });
 });
@@ -394,8 +412,9 @@ describe("loadSystemLlm", () => {
           ],
         }),
       },
-      "SUM(llm_tokens) AS s": { all: () => ({ results: [{ s: 900 }] }) },
-      "AVG(llm_tokens)": { all: () => ({ results: [{ a: 12.4 }] }) },
+      "COUNT(*) AS items": {
+        all: () => ({ results: [{ items: 1, tokens: 900, avg_tokens: 12.4 }] }),
+      },
       "SUM(llm_tokens) AS count": {
         all: () => ({
           results: [
@@ -437,7 +456,7 @@ describe("loadSystemLlm", () => {
       ],
     });
     expect(batches).toHaveLength(1);
-    expect(batches[0]).toHaveLength(5);
+    expect(batches[0]).toHaveLength(4);
     expect(directAlls.some((sql) => sql.includes("FROM agent_runs"))).toBe(
       true
     );

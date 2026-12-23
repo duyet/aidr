@@ -47,7 +47,7 @@ export async function pruneWorkflowRuns(
 
 const PERSIST_ATTEMPTS = 3;
 
-interface WorkflowRunRecord {
+export interface WorkflowRunRecord {
   id: string;
   startedAt: number;
   finishedAt: number;
