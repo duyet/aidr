@@ -78,7 +78,7 @@ describe("homepage first-paint gate", () => {
 
   it("renders the marker right after the AI;DR section closes", () => {
     const html = renderHome();
-    const section = html.indexOf("data-aidr-layout");
+    const section = html.indexOf('<section aria-label="AI;DR"');
     const marker = html.indexOf(`<span id="${AIDR_END_ID}" hidden="">`);
     expect(section).toBeGreaterThan(-1);
     expect(marker).toBeGreaterThan(section);

@@ -23,6 +23,7 @@ vi.mock("../lib/feed-cache", () => ({
   setFeedMeta: vi.fn(),
 }));
 vi.mock("../components/TldrSection", () => ({
+  TldrFooter: () => null,
   TldrSection: ({
     bullets,
     secondBullets,
@@ -147,13 +148,12 @@ afterEach(() => {
 });
 
 describe("home composition", () => {
-  it("stacks the topic chips, the lead, the cards, the AI;DR card, the list and the rail", () => {
-    renderHome({ feedDays: 1 }, {}, withManyStories(feed));
+  it("stacks the day, the big story, the numbered brief, the list and the rail", () => {
+    renderHome();
     const order = [
-      screen.getByRole("navigation", { name: "Topics" }),
+      screen.getByRole("heading", { name: "Sunday, November 15" }),
       screen.getByRole("heading", { name: "Lead model story" }),
-      screen.getByRole("heading", { name: "Story 3" }),
-      screen.getByRole("list", { name: "digest" }),
+      screen.getByRole("heading", { name: "Chip supply story" }),
       screen.getByRole("heading", { name: "More today" }),
       screen.getByRole("complementary"),
     ];
@@ -165,14 +165,40 @@ describe("home composition", () => {
     }
   });
 
-  it("leaves the day and its arrows to the sticky header, not the page", () => {
-    renderHome({ feedDays: 1 });
-    expect(screen.queryByRole("link", { name: "Previous day" })).toBeNull();
+  it("shows each story once: the list leaves out what the brief shows", () => {
+    renderHome();
+    expect(screen.getAllByText("Lead model story")).toHaveLength(1);
+    expect(screen.getAllByText("Chip supply story")).toHaveLength(1);
+    expect(screen.getAllByText("Second model story")).toHaveLength(1);
   });
 
-  it("filters the feed and the AI;DR card together when a topic chip is chosen", () => {
+  it("counts the brief and links one day back", () => {
+    renderHome();
+    expect(screen.getByText("3 stories in the brief")).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Previous day" }).getAttribute("href")
+    ).toBe("/date/2026-11-14?lang=en");
+  });
+
+  it("prints the brief's sentence under the headline, or as the headline of a bullet with no story", () => {
+    renderHome();
+    expect(screen.getByText("Digest about models").tagName).toBe("P");
+    expect(
+      screen.getByRole("heading", { name: "Digest with no story" })
+    ).toBeTruthy();
+  });
+
+  it("falls back to the lead and cards when the day has no brief", () => {
+    renderHome({}, {}, { ...withManyStories(feed), tldr: null });
+    expect(screen.getAllByRole("article")).toHaveLength(1 + 6);
+    expect(screen.queryByText(/in the brief/)).toBeNull();
+  });
+
+  it("filters the brief and the list together when a topic chip is chosen", () => {
     renderHome({ feedDays: 1 });
     expect(screen.getByText("Digest about chips")).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Topics" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "All topics" }));
     fireEvent.click(screen.getByRole("button", { name: "Chips 1" }));
     expect(
       screen.getByRole("heading", { name: "Chip supply story" })
@@ -187,30 +213,23 @@ describe("home composition", () => {
     expect(screen.getByText("Digest with no story")).toBeTruthy();
   });
 
-  it("hands the card the other language's digest in bilingual mode, filtered the same way", () => {
-    const withVi: FeedResponse = {
+  it("adds the other language's own title in bilingual mode only", () => {
+    const both: FeedResponse = {
       ...feed,
-      tldr: feed.tldr && {
-        ...feed.tldr,
-        bullets_vi: [
-          { text: "Tóm tắt về model", item_ids: [items[0].id] },
-          { text: "Tóm tắt về chip", item_ids: [items[1].id] },
-        ],
-      },
+      days: [
+        {
+          ...feed.days[0],
+          items: [{ ...items[0], title_vi: "Tin model dẫn đầu" }, items[1]],
+        },
+      ],
     };
-    renderHome({ feedDays: 1, bilingual: true }, {}, withVi);
-    const second = () =>
-      [...document.querySelectorAll("[data-second]")].map(
-        (li) => li.textContent
-      );
-    expect(second()).toEqual(["Tóm tắt về model", "Tóm tắt về chip"]);
-    fireEvent.click(screen.getByRole("button", { name: "Chips 1" }));
-    expect(second()).toEqual(["Tóm tắt về chip"]);
-  });
-
-  it("gives the card one language when bilingual is off", () => {
-    renderHome({ feedDays: 1, bilingual: false });
-    expect(document.querySelectorAll("[data-second]")).toHaveLength(0);
+    renderHome({ bilingual: true, bilingualFirst: "en" }, {}, both);
+    expect(screen.getByText("Tin model dẫn đầu").getAttribute("lang")).toBe(
+      "vi"
+    );
+    cleanup();
+    renderHome({ bilingual: false }, {}, both);
+    expect(screen.queryByText("Tin model dẫn đầu")).toBeNull();
   });
 
   it("marks a trending tag pressed when it is chosen in the rail", () => {
@@ -247,8 +266,8 @@ describe("home sections", () => {
         trending: false,
       },
     });
-    expect(screen.queryByRole("navigation", { name: "Topics" })).toBeNull();
-    expect(screen.queryByRole("list", { name: "digest" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "All topics" })).toBeNull();
+    expect(screen.queryByText("Digest about models")).toBeNull();
     expect(screen.queryByRole("button", { name: "Nvidia 4" })).toBeNull();
     expect(
       screen.getByRole("heading", { name: "Lead model story" })

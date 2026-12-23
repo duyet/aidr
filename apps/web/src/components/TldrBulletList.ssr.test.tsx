@@ -104,12 +104,6 @@ describe("AI;DR card columns", () => {
     expect(html).toMatch(/<ol class="tldr-grid /);
     expect(html).not.toContain("--tldr-cols");
   });
-
-  it("pins one column for a narrow slot whatever the pref says", () => {
-    expect(renderAidr("en", { singleColumn: true })).toContain(
-      'style="--tldr-cols:1"'
-    );
-  });
 });
 
 describe("AI;DR second language", () => {

@@ -14,7 +14,6 @@ export function TldrBulletList({
   layout,
   numbered,
   lang,
-  singleColumn = false,
   topicByItemId,
   categoryByItemId,
   pathByItemId,
@@ -27,7 +26,6 @@ export function TldrBulletList({
   layout: AidrLayout;
   numbered: boolean;
   lang: Lang;
-  singleColumn?: boolean;
   topicByItemId?: Map<string, string>;
   categoryByItemId?: Map<string, string>;
   pathByItemId?: Map<string, string>;
@@ -44,12 +42,7 @@ export function TldrBulletList({
 
   return (
     <>
-      <ol
-        className="tldr-grid list-none pl-0 leading-[calc(var(--reader-leading,1.55)_-_0.175)]"
-        style={
-          singleColumn ? ({ "--tldr-cols": 1 } as CSSProperties) : undefined
-        }
-      >
+      <ol className="tldr-grid list-none pl-0 leading-[calc(var(--reader-leading,1.55)_-_0.175)]">
         {shown.map((b, i) => {
           const n = i + 1;
           const primaryId = b.item_ids?.[0];

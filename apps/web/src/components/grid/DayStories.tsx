@@ -15,25 +15,30 @@ export function DayStories({
   selectedTag,
   withLead,
   listLabel,
-  between,
+  brief,
 }: {
   day: DayGroup;
   lang: Lang;
   selectedTag: string | null;
   withLead: boolean;
   listLabel: ReactNode;
-  between?: ReactNode;
+  /** Stories the page already shows above; the day is then only a list. */
+  brief?: ReadonlySet<string>;
 }) {
   const marks = useDayMarks(
     day.date,
     day.rankedIds ?? day.items.map((item) => item.id)
   );
   const showVotes = anyVotes(day.items);
-  const lead = withLead ? day.items[0] : undefined;
-  const cardStart = withLead ? 1 : 0;
-  const cards = day.items.slice(cardStart, cardStart + GRID_CARD_COUNT);
-  const rest = day.items.slice(cardStart + cards.length);
-  const firstRank = 1 + cardStart + cards.length;
+  const lead = withLead && !brief ? day.items[0] : undefined;
+  const cardStart = lead ? 1 : 0;
+  const cards = brief
+    ? []
+    : day.items.slice(cardStart, cardStart + GRID_CARD_COUNT);
+  const rest = brief
+    ? day.items.filter((item) => !brief.has(item.id))
+    : day.items.slice(cardStart + cards.length);
+  const firstRank = 1 + (brief ? brief.size : cardStart + cards.length);
 
   return (
     <div className="flex flex-col gap-(--home-section-gap)">
@@ -45,7 +50,6 @@ export function DayStories({
           ))}
         </div>
       )}
-      {between}
       {rest.length > 0 && (
         <section className="-mx-3 px-3 [content-visibility:auto] [contain-intrinsic-size:auto_1600px]">
           <h3 className={`${LIST_LABEL} pb-1.5`}>{listLabel}</h3>

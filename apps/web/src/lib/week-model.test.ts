@@ -8,6 +8,6 @@ describe("week-model", () => {
       "utf8"
     );
     const imports = [...src.matchAll(/from "([^"]+)"/g)].map((m) => m[1]);
-    expect(imports).toEqual(["./types"]);
+    expect(imports).toEqual(["./plain-text", "./types"]);
   });
 });

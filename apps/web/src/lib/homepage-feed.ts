@@ -1,23 +1,38 @@
 import { withLang } from "./locale-url";
-import type { DayGroup, FeedItem, FeedResponse, Lang } from "./types";
-
-type TldrItem = NonNullable<FeedResponse["tldrItems"]>[number];
+import type {
+  BriefItem,
+  DayGroup,
+  FeedItem,
+  FeedResponse,
+  Lang,
+} from "./types";
 
 function cutTldrItems(
   tldr: FeedResponse["tldr"],
   days: DayGroup[],
-  pool: TldrItem[]
-): TldrItem[] {
+  pool: BriefItem[]
+): BriefItem[] {
   const shown = new Set(days.flatMap((d) => d.items.map((item) => item.id)));
   const linked = new Set(
     [...(tldr?.bullets_en ?? []), ...(tldr?.bullets_vi ?? [])]
       .flatMap((bullet) => bullet.item_ids ?? [])
       .filter((id) => !shown.has(id))
   );
-  const out = new Map<string, TldrItem>();
-  for (const { id, category, tags, image_url } of pool) {
-    if (linked.has(id) && !out.has(id)) {
-      out.set(id, { id, category, tags, image_url });
+  const out = new Map<string, BriefItem>();
+  for (const item of pool) {
+    if (linked.has(item.id) && !out.has(item.id)) {
+      out.set(item.id, {
+        id: item.id,
+        category: item.category,
+        tags: item.tags,
+        image_url: item.image_url,
+        title: item.title,
+        title_vi: item.title_vi,
+        source_lang: item.source_lang,
+        url: item.url,
+        hn_url: item.hn_url,
+        published_at: item.published_at,
+      });
     }
   }
   return [...out.values()];

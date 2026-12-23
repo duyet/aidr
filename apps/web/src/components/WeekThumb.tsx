@@ -13,7 +13,7 @@ export function WeekThumb({
   const label = `No. ${week.issue}`;
   if (week.image_url) {
     return (
-      <span className="block h-[72px] w-[72px] shrink-0 overflow-hidden rounded-lg border border-border bg-muted sm:h-[84px] sm:w-[84px]">
+      <span className="block size-14 shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
         <img
           src={smallPicture(week.lead_id, week.image_url)}
           alt=""
@@ -28,7 +28,7 @@ export function WeekThumb({
   return (
     <span
       aria-hidden
-      className="flex h-[72px] w-[72px] shrink-0 flex-col items-center justify-center rounded-lg border border-border bg-gradient-to-br from-muted to-muted/40 text-accent sm:h-[84px] sm:w-[84px]"
+      className="flex size-14 shrink-0 flex-col items-center justify-center rounded-lg border border-border bg-gradient-to-br from-muted to-muted/40 text-accent"
     >
       <span className="font-mono text-[10px] leading-none font-semibold uppercase tracking-[0.12em]">
         {label}

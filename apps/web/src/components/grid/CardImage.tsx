@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { resizeCdnImageUrl } from "../../lib/tldr-images";
+import { pictureFailed, resizeCdnImageUrl } from "../../lib/tldr-images";
 import { topicStyle } from "../../lib/topic";
 import { CategoryIcon } from "../CategoryIcon";
 
@@ -30,6 +30,9 @@ export function CardImage({
   }
   return (
     <img
+      ref={(el) => {
+        if (pictureFailed(el)) setFailed(shown);
+      }}
       src={shown}
       alt=""
       loading={priority ? "eager" : "lazy"}

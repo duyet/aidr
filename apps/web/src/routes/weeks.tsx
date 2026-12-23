@@ -1,27 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CalendarPage } from "../components/calendar/CalendarPage";
-import { KeywordText } from "../components/KeywordText";
 import { LoadErrorPage } from "../components/LoadErrorPage";
 import { OpenWeekRow } from "../components/OpenWeekRow";
-import { ShareWeekButton } from "../components/ShareWeekButton";
-import { WeeklyMasthead } from "../components/WeeklyMasthead";
-import { WeekThumb } from "../components/WeekThumb";
-import { fetchCalendarMonth } from "../lib/calendar-fn";
-import { latestArchiveDate } from "../lib/day-archive";
+import { WeeklySignupPanel } from "../components/WeeklySubscribeCta";
+import {
+  LatestIssue,
+  PastIssueRow,
+  WeeksLinks,
+} from "../components/WeeksIndex";
 import { headRouteInput } from "../lib/head-route";
 import { useLang } from "../lib/lang-context";
-import {
-  loadErrorCopy,
-  loadErrorHead,
-  loadErrorHeaders,
-} from "../lib/load-error";
-import { withLang } from "../lib/locale-url";
-import { EYEBROW } from "../lib/page-style";
+import { loadErrorHead, loadErrorHeaders } from "../lib/load-error";
+import { PAGE_TITLE } from "../lib/page-style";
 import { localizedPageHead } from "../lib/seo";
-import type { Lang } from "../lib/types";
-import { formatWeekRange, WEEKS_INDEX_PATH, weekPath } from "../lib/week";
+import { WEEKS_INDEX_PATH } from "../lib/week";
 import { fetchCurrentOpenWeek, fetchWeekIndex } from "../lib/week-fn";
-import type { WeekSummary } from "../lib/week-model";
 import { weeklyTitle } from "../lib/weekly-title";
 
 const INDEX_CACHE_CONTROL =
@@ -36,14 +28,12 @@ export const Route = createFileRoute("/weeks")({
     typeof search.month === "string" && search.month
       ? { month: search.month }
       : {},
-  loaderDeps: ({ search }) => ({ month: search.month }),
-  loader: async ({ deps }) => {
-    const [weeks, cal, open] = await Promise.all([
+  loader: async () => {
+    const [weeks, open] = await Promise.all([
       fetchWeekIndex(),
-      fetchCalendarMonth({ data: { month: deps?.month } }),
       fetchCurrentOpenWeek(),
     ]);
-    return { weeks, cal, open, today: latestArchiveDate(Date.now()) };
+    return { weeks, open };
   },
   headers: ({ loaderData, match }): Record<string, string> => {
     if (!loaderData) return loadErrorHeaders(match.context.lang);
@@ -78,92 +68,31 @@ export const Route = createFileRoute("/weeks")({
   errorComponent: () => <LoadErrorPage subject="weeks" />,
 });
 
-function teaser(week: WeekSummary, lang: Lang): string | null {
-  const intro = lang === "vi" ? week.intro_vi : week.intro_en;
-  if (!intro) return null;
-  return intro.length > 220 ? `${intro.slice(0, 219)}…` : intro;
-}
-
-export function storyCount(n: number, vi: boolean): string {
-  if (vi) return `${n} tin`;
-  return n === 1 ? "1 story" : `${n} stories`;
-}
-
 function WeeksPage() {
-  const { weeks, cal, open, today } = Route.useLoaderData();
+  const { weeks, open } = Route.useLoaderData();
   const lang = useLang();
   const vi = lang === "vi";
+  const [latest, ...past] = weeks;
   return (
-    <div className="mx-auto max-w-5xl pt-5 pb-10 max-sm:pt-4">
-      <WeeklyMasthead latest={weeks[0] ?? null} lang={lang} />
-      {cal ? (
-        <CalendarPage
-          cal={cal}
-          lang={lang}
-          today={today}
-          headingAs="h2"
-          className="mt-2"
-          monthHref={(m) => withLang(`${WEEKS_INDEX_PATH}?month=${m}`, lang)}
-          showWeeklyNav={false}
-        />
-      ) : (
-        <p
-          role="alert"
-          className="mt-4 rounded-2xl border border-dashed border-border px-5 py-6 text-center text-[calc(15px*var(--reader-font-size,1))] text-muted-foreground"
-        >
-          {loadErrorCopy("calendar", lang).body}
-        </p>
-      )}
+    <div className="mx-auto w-full min-w-0 max-w-3xl pt-5 pb-10 max-sm:pt-4">
+      <h1 className={PAGE_TITLE}>{weeklyTitle(lang)}</h1>
+      {latest ? <LatestIssue week={latest} lang={lang} /> : null}
+      <WeeklySignupPanel lang={lang} />
       {weeks.length === 0 && !open ? (
-        <p className="border-t border-border py-10 text-center text-[calc(15px*var(--reader-font-size,1))] text-muted-foreground">
+        <p className="py-10 text-center text-[calc(15px*var(--reader-font-size,1))] text-muted-foreground">
           {vi
             ? "Số đầu tiên sẽ ra sau khi tuần này kết thúc. Đăng ký ở trên để nhận ngay khi có."
             : "The first issue comes out once this week closes. Subscribe above to get it the moment it lands."}
         </p>
       ) : (
-        <ol className="mt-2 divide-y divide-border rounded-2xl border border-border bg-card px-2">
+        <ol className="mt-4">
           {open ? <OpenWeekRow open={open} lang={lang} /> : null}
-          {weeks.map((week) => {
-            const text = teaser(week, lang);
-            return (
-              <li key={week.week} className="px-2 py-3.5">
-                <div className="group flex items-start gap-4">
-                  <WeekThumb week={week} />
-                  <div className="min-w-0 flex-1">
-                    <a
-                      href={weekPath(week.week, lang)}
-                      className="block"
-                      aria-label={
-                        vi
-                          ? `${weeklyTitle(lang)} số ${week.issue}, ${formatWeekRange(week.start_date, week.end_date, lang)}`
-                          : `${weeklyTitle(lang)} No. ${week.issue}, ${formatWeekRange(week.start_date, week.end_date, lang)}`
-                      }
-                    >
-                      <p className={`${EYEBROW} tabular-nums`}>
-                        <span className="font-semibold text-accent">
-                          {vi ? `Số ${week.issue}` : `Issue No. ${week.issue}`}
-                        </span>{" "}
-                        · {week.week} · {storyCount(week.stories, vi)}
-                      </p>
-                      <h2 className="mt-1 text-[calc(17px*var(--reader-font-size,1))] leading-[1.35] font-semibold tracking-[-0.01em] text-foreground transition-colors group-hover:text-accent">
-                        {formatWeekRange(week.start_date, week.end_date, lang)}
-                      </h2>
-                      {text ? (
-                        <p className="mt-1 text-[calc(14px*var(--reader-font-size,1))] leading-[1.55] text-body">
-                          <KeywordText text={text} tags={week.lead_tags} />
-                        </p>
-                      ) : null}
-                    </a>
-                    <div className="mt-2">
-                      <ShareWeekButton week={week} lang={lang} />
-                    </div>
-                  </div>
-                </div>
-              </li>
-            );
-          })}
+          {past.map((week) => (
+            <PastIssueRow key={week.week} week={week} lang={lang} />
+          ))}
         </ol>
       )}
+      <WeeksLinks lang={lang} />
     </div>
   );
 }

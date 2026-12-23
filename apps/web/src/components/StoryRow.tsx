@@ -361,7 +361,7 @@ export function StoryRow({
             ) : null}
             {host && (
               <>
-                <span aria-hidden="true">·</span>
+                {item.category && <span aria-hidden="true">·</span>}
                 <a
                   href={item.url}
                   target="_blank"

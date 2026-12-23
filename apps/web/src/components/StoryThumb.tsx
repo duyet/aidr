@@ -3,7 +3,11 @@ import { type ReactElement, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { track } from "../lib/analytics/track";
 import { withLang } from "../lib/locale-url";
-import { resizeCdnImageUrl, thumbRouteUrl } from "../lib/tldr-images";
+import {
+  pictureFailed,
+  resizeCdnImageUrl,
+  thumbRouteUrl,
+} from "../lib/tldr-images";
 import type { Lang } from "../lib/types";
 import {
   STORY_DIALOG_CLOSE_BUTTON_CLASS,
@@ -126,8 +130,18 @@ export function StoryThumb({
         ? "max-h-56 w-full rounded-3xl border border-border object-cover transition-transform duration-200 motion-reduce:transform-none motion-reduce:transition-none group-hover:scale-[1.04] group-focus-visible:scale-[1.04]"
         : "size-[2lh] min-h-[2lh] min-w-[2lh] shrink-0 self-stretch overflow-hidden rounded-xl border border-border/80 bg-muted object-cover transition-transform duration-200 motion-reduce:transform-none motion-reduce:transition-none group-hover:scale-[1.08] group-focus-visible:scale-[1.08]";
 
+  const markFailed = () =>
+    setFailedSrcs((current) =>
+      current.has(showSrc) ? current : new Set(current).add(showSrc)
+    );
+
   const img = (
     <img
+      ref={(el) => {
+        if (showSrc !== STORY_THUMB_PLACEHOLDER && pictureFailed(el)) {
+          markFailed();
+        }
+      }}
       src={showSrc}
       alt={alt}
       width={variant === "card" ? 640 : variant === "row" ? 52 : 48}
@@ -139,13 +153,7 @@ export function StoryThumb({
       aria-hidden={alt || zoomSrc ? undefined : true}
       onError={(event) => {
         if (showSrc !== STORY_THUMB_PLACEHOLDER) {
-          const broken = showSrc;
-          setFailedSrcs((current) => {
-            if (current.has(broken)) return current;
-            const next = new Set(current);
-            next.add(broken);
-            return next;
-          });
+          markFailed();
           return;
         }
         event.currentTarget.style.visibility = "hidden";

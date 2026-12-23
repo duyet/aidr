@@ -2,9 +2,12 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
-import { Equal, ImageIcon, Menu } from "lucide-react";
-import type { TldrCount, TldrView } from "../lib/prefs";
+import { ChevronDown, ChevronUp, Equal, ImageIcon, Menu } from "lucide-react";
+import { track } from "../lib/analytics/track";
+import { type TldrCount, type TldrView, usePrefs } from "../lib/prefs";
+import { tldrCountOptions, tldrShownCount } from "../lib/tldr-links";
 import type { Lang } from "../lib/types";
+import { Bi } from "./Bi";
 
 const GROUP_CLASS = "flex gap-0.5 rounded-full bg-muted p-0.5 text-[13px]";
 const ITEM_CLASS =
@@ -96,5 +99,48 @@ export function TldrCountSwitch({
         </SegmentedControlItem>
       ))}
     </SegmentedControl>
+  );
+}
+
+/** How many brief stories show, and the next step up or back down. */
+export function useTldrCount(total: number, wanted: TldrCount) {
+  const { setPrefs } = usePrefs();
+  const options = tldrCountOptions(total);
+  const selected =
+    options.find((o) => o.nominal === wanted) ?? options[options.length - 1];
+  const index = selected ? options.indexOf(selected) : -1;
+  return {
+    options,
+    selected,
+    shown: tldrShownCount(total, wanted),
+    more: index >= 0 ? options[index + 1]?.nominal : undefined,
+    less: index > 0 ? options[0].nominal : undefined,
+    setCount: (nominal: TldrCount) => {
+      track("prefs_change", { pref: "tldrCount", pref_value: `${nominal}` });
+      setPrefs({ tldrCount: nominal });
+    },
+  };
+}
+
+export function TldrMoreButton({
+  more,
+  less,
+  setCount,
+}: Pick<ReturnType<typeof useTldrCount>, "more" | "less" | "setCount">) {
+  const next = more ?? less;
+  if (next === undefined) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => setCount(next)}
+      className="btn-link mt-1"
+    >
+      {more ? (
+        <Bi inline vi="Xem thêm" en="Show more" />
+      ) : (
+        <Bi inline vi="Thu gọn" en="Show less" />
+      )}
+      {more ? <ChevronDown aria-hidden /> : <ChevronUp aria-hidden />}
+    </button>
   );
 }

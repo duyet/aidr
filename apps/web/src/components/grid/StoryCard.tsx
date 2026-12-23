@@ -2,18 +2,19 @@ import { timeAgo } from "../../lib/lang";
 import { usePrefs } from "../../lib/prefs";
 import { hnDiscussionUrl, publisherHost } from "../../lib/publisher-host";
 import { storyPath } from "../../lib/slug";
-import type { FeedItem, Lang } from "../../lib/types";
+import type { BriefItem, FeedItem, Lang } from "../../lib/types";
 import { CategoryLabel } from "../CategoryLabel";
 import { KeywordText } from "../KeywordText";
 import { storySummaries, storyTitles } from "../row-text";
 import { CardImage } from "./CardImage";
 
-export function CardMeta({ item, lang }: { item: FeedItem; lang: Lang }) {
+export function CardMeta({ item, lang }: { item: BriefItem; lang: Lang }) {
   const host = item.url ? publisherHost(item.url) : null;
   const hn = hnDiscussionUrl(item.hn_url);
-  const time = Number.isFinite(item.published_at)
-    ? timeAgo(item.published_at, Date.now(), lang)
-    : "";
+  const time =
+    item.published_at && Number.isFinite(item.published_at)
+      ? timeAgo(item.published_at, Date.now(), lang)
+      : "";
   return (
     <p className="flex items-center gap-x-1.5 whitespace-nowrap text-[12.5px] text-muted-foreground">
       {item.category ? (

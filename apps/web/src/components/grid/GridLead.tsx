@@ -1,59 +1,64 @@
+import type { ReactNode } from "react";
 import { usePrefs } from "../../lib/prefs";
 import { storyPath } from "../../lib/slug";
 import type { FeedItem, Lang } from "../../lib/types";
-import { Bi } from "../Bi";
 import { KeywordText } from "../KeywordText";
-import { storySummaries, storyTitles } from "../row-text";
+import { type RowText, storySummaries, storyTitles } from "../row-text";
 import { CardImage } from "./CardImage";
 import { CardMeta } from "./StoryCard";
 
-export function GridLead({ item, lang }: { item: FeedItem; lang: Lang }) {
-  const { prefs } = usePrefs();
-  const [title, secondTitle] = storyTitles(item, lang, prefs);
-  const [summary] = storySummaries(item, lang, prefs);
+/** The one big story of the page: picture, headline, a sentence, its source. */
+export function LeadStory({
+  href,
+  title,
+  second,
+  summary,
+  picture,
+  tags,
+  category,
+  meta,
+  lang,
+}: {
+  href: string | null;
+  title: RowText;
+  second?: RowText;
+  summary?: RowText;
+  picture: ReactNode;
+  tags: string[];
+  category: string | null;
+  meta: ReactNode;
+  lang: Lang;
+}) {
+  const text = (
+    <KeywordText text={title.text} tags={tags} ink category={category} />
+  );
+  const textLang = title.fallbackFromEnglish ? "en" : title.lang;
   return (
     <article
       aria-label={lang === "vi" ? "Tin hàng đầu" : "Top story"}
-      data-keynav=""
-      className="group relative grid items-center gap-4 rounded-2xl min-[700px]:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] min-[700px]:gap-10"
+      data-keynav={href ? "" : undefined}
+      className={`group relative grid items-center gap-4 rounded-2xl min-[700px]:gap-10 ${
+        picture ? "min-[700px]:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]" : ""
+      }`}
     >
-      <CardImage
-        src={item.image_url}
-        category={item.category}
-        priority
-        className="aspect-[16/10] w-full rounded-[10px]"
-      />
-      <div className="flex min-w-0 flex-col gap-3 min-[700px]:gap-3.5">
-        <p className="flex items-center gap-1.5 text-[12.5px] font-semibold uppercase tracking-[0.07em] text-muted-foreground">
-          <span
-            aria-hidden="true"
-            className="size-1.5 shrink-0 rounded-full bg-signal"
-          />
-          <Bi vi="AI;DR · tin đầu" en="AI;DR · top story" inline />
-        </p>
-        <h3 className="line-clamp-4 break-words text-balance text-[22px] font-semibold leading-[1.2] tracking-[-0.02em] text-foreground min-[700px]:text-[28px] min-[700px]:leading-[1.15] min-[1000px]:text-[32px]">
-          <a
-            href={storyPath(item, lang)}
-            lang={
-              title.fallbackFromEnglish
-                ? "en"
-                : prefs.bilingual
-                  ? title.lang
-                  : undefined
-            }
-            className="after:absolute after:inset-0 after:z-[1] after:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            <KeywordText
-              text={title.text}
-              tags={item.tags}
-              ink
-              category={item.category}
-            />
-          </a>
+      {picture}
+      <div className="flex min-w-0 flex-col gap-2 min-[700px]:gap-3.5">
+        <h3 className="break-words text-[22px] font-bold leading-[1.15] tracking-[-0.03em] text-foreground min-[700px]:text-[28px] min-[1000px]:text-[32px]">
+          {href ? (
+            <a
+              href={href}
+              lang={textLang}
+              className="after:absolute after:inset-0 after:z-[1] after:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              {text}
+            </a>
+          ) : (
+            text
+          )}
         </h3>
-        {secondTitle && (
-          <p lang={secondTitle.lang} className="bi-second line-clamp-2">
-            {secondTitle.text}
+        {second && (
+          <p lang={second.lang} className="bi-second line-clamp-2">
+            {second.text}
           </p>
         )}
         {summary && (
@@ -64,8 +69,44 @@ export function GridLead({ item, lang }: { item: FeedItem; lang: Lang }) {
             {summary.text}
           </p>
         )}
-        <CardMeta item={item} lang={lang} />
+        {meta}
       </div>
     </article>
+  );
+}
+
+export function LeadImage({
+  src,
+  category,
+}: {
+  src: string | null;
+  category: string | null;
+}) {
+  return (
+    <CardImage
+      src={src}
+      category={category}
+      priority
+      className="aspect-video w-full rounded-[10px]"
+    />
+  );
+}
+
+export function GridLead({ item, lang }: { item: FeedItem; lang: Lang }) {
+  const { prefs } = usePrefs();
+  const [title, second] = storyTitles(item, lang, prefs);
+  const [summary] = storySummaries(item, lang, prefs);
+  return (
+    <LeadStory
+      href={storyPath(item, lang)}
+      title={title}
+      second={second}
+      summary={summary}
+      picture={<LeadImage src={item.image_url} category={item.category} />}
+      tags={item.tags}
+      category={item.category}
+      meta={<CardMeta item={item} lang={lang} />}
+      lang={lang}
+    />
   );
 }
