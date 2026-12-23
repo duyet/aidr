@@ -203,7 +203,9 @@ export class StoryAgent extends DurableObject<Env> {
           }
         );
       } finally {
-        await flushLlmCallWrites();
+        // Not awaited: the writes of other requests in this isolate are in the
+        // same set, and one that never settles would keep this reader busy.
+        this.ctx.waitUntil(flushLlmCallWrites());
       }
     }
     if (this.closed) return this.refuse("account_deleted");

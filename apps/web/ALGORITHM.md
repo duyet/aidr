@@ -4338,13 +4338,14 @@ question gets 403, no object is opened and no model is called.
   web page cannot write to a reader's memory.
 - **Answer** (`run.ts`). `callAnyrouter` on `ANYROUTER_AGENT_MODEL`, JSON
   replies that name one tool or give the answer. At most 2 searches, so 3
-  calls, 2,048 output tokens and 35 s each, 75 s together, and a prompt under
+  calls (each may fall to the next model in the chain), 2,048 output tokens and 35 s each, 75 s together, and a prompt under
   26,000 characters. Story, chat and results sit in data fences. The answer is
   plain text; every URL in it is removed and the source list is built by code
   from what was read, so the model cannot make up a link.
 - **Tools** (`tools.ts`, `AGENT_TOOLS`), read-only: `search_archive` is MCP
   `search_news` (5b search by meaning when it is on, else LIKE), `search_web`
   is Firecrawl search without scraping, offered only with `FIRECRAWL_API_KEY`.
+  A word found only in the reader's notes is dropped from a web query by code.
   There is no tool that runs code. To add a tool, add an entry there.
 - **Caps** per UTC day, each taken in one statement before the paid call:
   `AGENT_READER_DAILY` (10) in the reader's object, `AGENT_DAILY` (200) and

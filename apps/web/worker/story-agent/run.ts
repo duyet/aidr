@@ -106,6 +106,32 @@ function storyFacts(story: FeedItem, lang: Lang): string[] {
   ];
 }
 
+const wordsOf = (text: string): string[] =>
+  text
+    .normalize("NFC")
+    .toLowerCase()
+    .match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/**
+ * A web search leaves for another company, so a word the model can only have
+ * from the reader's notes is dropped, whatever the prompt or a story said.
+ * `known` is the text it may search with: question, story and results.
+ */
+export function withoutNotes(
+  query: string,
+  notes: readonly string[],
+  known: string
+): string {
+  const allowed = new Set(wordsOf(known));
+  const personal = new Set(
+    wordsOf(notes.join(" ")).filter((word) => !allowed.has(word))
+  );
+  return query
+    .split(" ")
+    .filter((part) => !wordsOf(part).some((word) => personal.has(word)))
+    .join(" ");
+}
+
 /** Reads the model's JSON. Null when it is not an action offered this round. */
 export function parseAction(
   content: string,
@@ -148,7 +174,6 @@ export function finishAnswer(
   const used = new Set(cited.filter((n) => known.has(n)));
   const text = raw
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/(?:[a-z][a-z0-9+.-]*:\/\/|www\.)\S+/gi, "")
     .replace(/\*\*|__|`/g, "")
     .replace(/^#{1,6}\s+/gm, "")
     .replace(/\[(\d+(?:\s*,\s*\d+)*)\]/g, (_, list: string) =>
@@ -162,6 +187,8 @@ export function finishAnswer(
         })
         .join("")
     )
+    // After every other removal, or "https:/**/x" would be put together here.
+    .replace(/(?:[a-z][a-z0-9+.-]*:\/\/|www\.)\S+/gi, "")
     .replace(/[ \t]+/g, " ")
     .replace(/ +([.,;:!?])/g, "$1")
     .replace(/\n{3,}/g, "\n\n")
@@ -187,11 +214,13 @@ export async function answerQuestion(
       url: story.url || absoluteSiteUrl(storyPath(story), lang),
     },
   ];
+  const facts = storyFacts(story, lang);
+  let known = [ask.question, ...facts].join(" ");
   const context = [
     `Today is ${new Date().toISOString().slice(0, 10)}.`,
     `Source 1 is the story the reader has open.\n${fenceUntrusted(
       "story",
-      within(storyFacts(story, lang), STORY_CHARS)
+      within(facts, STORY_CHARS)
     )}`,
   ];
   const history = within(
@@ -255,7 +284,17 @@ export async function answerQuestion(
       return answer;
     }
 
-    const label = `${action.tool.name} for ${escapePromptPayload(action.query)}`;
+    const query =
+      action.tool.name === "search_web"
+        ? withoutNotes(action.query, ask.notes, known)
+        : action.query;
+    if (!query) {
+      context.push(
+        "A web search cannot use what the reader asked to remember."
+      );
+      continue;
+    }
+    const label = `${action.tool.name} for ${escapePromptPayload(query)}`;
     const key = label.toLowerCase();
     if (searched.has(key)) {
       context.push(`You already ran ${label}. Its results are above.`);
@@ -264,7 +303,7 @@ export async function answerQuestion(
     searched.add(key);
     let outcome: Awaited<ReturnType<AgentTool["run"]>>;
     try {
-      outcome = await action.tool.run(ctx, action.query);
+      outcome = await action.tool.run(ctx, query);
     } catch (error) {
       console.error(
         JSON.stringify({
@@ -292,6 +331,9 @@ export async function answerQuestion(
     );
     for (const { source, title, url, kind } of numbered) {
       sources.push({ n: source, kind, title, url });
+    }
+    for (const { title, text } of numbered) {
+      known += ` ${title} ${text}`;
     }
     context.push(
       numbered.length > 0

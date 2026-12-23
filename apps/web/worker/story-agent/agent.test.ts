@@ -2,13 +2,14 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { verifyClerkToken } from "../admin/clerk.js";
 import { resetUnavailableModels } from "../llm/breaker.js";
+import { flushLlmCallWrites, resetLlmCallLogState } from "../llm-call-log.js";
 import { migratedD1 } from "../semantic/test-db.js";
 import type { Env } from "../types.js";
 import { AGENT_CONSENT_VERSION, agentConfig } from "./config.js";
 import { agentAsk, agentDelete, agentHistory, agentStatus } from "./http.js";
 import { StoryAgent } from "./object.js";
 import { readRemember } from "./remember.js";
-import { finishAnswer, parseAction } from "./run.js";
+import { finishAnswer, parseAction, withoutNotes } from "./run.js";
 import {
   type AgentSource,
   AgentStore,
@@ -42,6 +43,7 @@ function objectState() {
   let sql = memorySql();
   let alarm: number | null = null;
   return {
+    waitUntil: () => {},
     storage: {
       get sql() {
         return sql;
@@ -373,6 +375,7 @@ describe("asking", () => {
     stubFetch(["not json", answer("Private answer [1]")]);
     env.ANYROUTER_AGENT_MODEL = "test/one,test/two";
     await ask(env, "My private question?");
+    await flushLlmCallWrites();
     const rows = sqlite.prepare("SELECT * FROM llm_calls").all();
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({ task: "agent", run_id: null });
@@ -438,6 +441,35 @@ describe("asking", () => {
       { n: 2, kind: "web", url: "https://w.example/1" },
     ]);
     expect(used(sqlite, "agent_web")).toBe(1);
+  });
+
+  it("never sends a reader's note to the web search", async () => {
+    const { env, sqlite } = world({ FIRECRAWL_API_KEY: "test" });
+    const { searches } = stubFetch([
+      { action: "search_web", query: "Orion Zanzibar" },
+      { action: "search_web", query: "Zanzibar" },
+      answer(),
+    ]);
+    await ask(env, "Remember that I live in Zanzibar.");
+    expect((await ask(env)).status).toBe(200);
+    expect(searches.map((s) => s.query)).toEqual(["Orion"]);
+    expect(used(sqlite, "agent_web")).toBe(1);
+  });
+
+  it("answers even when a log write never settles", async () => {
+    const { env } = world();
+    stubFetch([answer()]);
+    const prepare = env.DB.prepare.bind(env.DB);
+    vi.spyOn(env.DB, "prepare").mockImplementation((sql: string) =>
+      sql.includes("INSERT INTO llm_calls")
+        ? ({
+            bind: () => ({ run: () => new Promise(() => {}) }),
+          } as unknown as D1PreparedStatement)
+        : prepare(sql)
+    );
+    expect((await ask(env)).status).toBe(200);
+    expect((await ask(env)).status).toBe(200);
+    resetLlmCallLogState();
   });
 
   it("stops after two searches, and the last call has no tool to pick", async () => {
@@ -728,6 +760,26 @@ describe("model output", () => {
       text: "See this or now [2]. Bold [1][2]",
       sources,
     });
+  });
+
+  it.each([
+    "Go to https:/**/evil.example/x",
+    "Go to https:/[9]/evil.example/x",
+    "Go to ht`tps://evil.example/x",
+  ])("leaves no link when a removal would join one: %s", (raw) => {
+    expect(finishAnswer(raw, [], sources).text).toBe("Go to");
+  });
+
+  it("drops words only the reader's notes hold from a web search", () => {
+    const notes = ["I work at Acme-Labs on Orion", "tôi bị tiểu đường"];
+    const known = "Is Orion 5 good at work?";
+    expect(withoutNotes("Orion 5 work price", notes, known)).toBe(
+      "Orion 5 work price"
+    );
+    expect(withoutNotes("Orion 5 acme-labs tiểu", notes, known)).toBe(
+      "Orion 5"
+    );
+    expect(withoutNotes("Acme Labs", notes, known)).toBe("");
   });
 
   it("falls back to the story as the source", () => {

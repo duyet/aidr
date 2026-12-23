@@ -525,7 +525,8 @@ SEMANTIC_SEARCH_MIN = "0.5"
 AGENT_ENABLED = "false"
 # Questions a day, UTC: per reader (counted in the reader's Durable Object, at
 # most 50) and for everyone (D1 semantic_usage, at most 2,000). A question is at
-# most 3 model calls. AGENT_WEB_DAILY is Firecrawl searches a day for everyone,
+# most 3 model calls, each on the next model below when the first one fails.
+# AGENT_WEB_DAILY is Firecrawl searches a day for everyone,
 # 2 credits each: 15 a day is 900 a month, inside its 1,000 free credits when
 # nothing else spends them.
 AGENT_READER_DAILY = "10"
