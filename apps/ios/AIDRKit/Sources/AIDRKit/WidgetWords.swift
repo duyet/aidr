@@ -25,13 +25,17 @@ public enum WidgetWords {
     hour24: Bool = FreshnessLabel.deviceUses24Hour()
   ) -> String {
     let clock = FreshnessLabel.clock(updatedAt, lang: lang, timeZone: timeZone, hour24: hour24)
-    switch daysOld(updatedAt, now: now, timeZone: timeZone) {
-    case ...0: return lang == .vi ? "Cập nhật \(clock)" : "Updated \(clock)"
-    case 1: return lang == .vi ? "Đã lưu hôm qua, \(clock)" : "Saved yesterday, \(clock)"
-    default:
-      let day = format(updatedAt, lang, timeZone)
-      return lang == .vi ? "Đã lưu \(day), \(clock)" : "Saved \(day), \(clock)"
+    if daysOld(updatedAt, now: now, timeZone: timeZone) <= 0 {
+      return lang == .vi ? "Cập nhật \(clock)" : "Updated \(clock)"
     }
+    return "\(saved(updatedAt, now: now, lang: lang, timeZone: timeZone)), \(clock)"
+  }
+
+  /// "Đã lưu hôm qua": the day an old copy is from, where the clock has no room.
+  public static func saved(_ updatedAt: Date, now: Date, lang: Lang, timeZone: TimeZone = .current) -> String {
+    let yesterday = daysOld(updatedAt, now: now, timeZone: timeZone) == 1
+    if lang == .vi { return yesterday ? "Đã lưu hôm qua" : "Đã lưu \(format(updatedAt, lang, timeZone))" }
+    return yesterday ? "Saved yesterday" : "Saved \(format(updatedAt, lang, timeZone))"
   }
 
   /// Whole calendar days between the update and now, in the reader's time zone.

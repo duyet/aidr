@@ -41,9 +41,13 @@ final class WidgetCardTests: XCTestCase {
 
   func testLead() throws {
     try attach("widget-lead", sheet(Self.news(.vi), [.small, .medium, .large], layout: .lead))
-    try attach("widget-lead-long", sheet(Self.news(.en, from: 1), [.small, .medium, .large], layout: .lead))
     try attach(
       "widget-lead-no-pictures", sheet(Self.news(.vi), [.small, .medium, .large], layout: .lead, pictures: false))
+  }
+
+  /// A long headline with a summary.
+  func testLeadLong() throws {
+    try attach("widget-lead-long", sheet(Self.news(.en, from: 1), [.small, .medium, .large], layout: .lead))
   }
 
   func testGridAndStack() throws {
@@ -61,8 +65,11 @@ final class WidgetCardTests: XCTestCase {
     }
   }
 
-  func testPapersAndModels() throws {
+  func testPapers() throws {
     try attach("widget-papers", sheet(Self.papers, [.small, .medium, .large]))
+  }
+
+  func testModels() throws {
     try attach("widget-models", sheet(Self.models, [.small, .medium, .large]))
   }
 
@@ -79,24 +86,16 @@ final class WidgetCardTests: XCTestCase {
       dark: true)
   }
 
-  func testLockScreen() throws {
-    let view = VStack(spacing: 16) {
-      WidgetCard(Self.news(.vi), size: .inline).frame(width: 234, height: 26)
-      HStack(spacing: 12) {
-        WidgetCard(Self.news(.vi), size: .circular).frame(width: 72, height: 72)
-          .background(.white.opacity(0.15), in: Circle())
-        WidgetCard(Self.news(.vi), size: .rectangular).frame(width: 160, height: 72)
-      }
-      HStack(spacing: 12) {
-        WidgetCard(Self.papers, size: .circular).frame(width: 72, height: 72)
-          .background(.white.opacity(0.15), in: Circle())
-        WidgetCard(Self.papers, size: .rectangular).frame(width: 160, height: 72)
-      }
-    }
-    .foregroundStyle(.white)
-    .padding(24)
-    .background(Color.indigo)
-    try attach("widget-lock-screen", view, dark: true)
+  func testLockScreenInline() throws {
+    try attach("widget-lock-inline", lock(.inline, CGSize(width: 234, height: 26)), dark: true)
+  }
+
+  func testLockScreenCircular() throws {
+    try attach("widget-lock-circular", lock(.circular, CGSize(width: 72, height: 72)), dark: true)
+  }
+
+  func testLockScreenRectangular() throws {
+    try attach("widget-lock-rectangular", lock(.rectangular, CGSize(width: 160, height: 72)), dark: true)
   }
 
   // MARK: Helpers
@@ -129,6 +128,17 @@ final class WidgetCardTests: XCTestCase {
     }
     .padding(20)
     .background(accented ? .clear : Color.gray.opacity(0.35))
+  }
+
+  /// News, then papers.
+  private func lock(_ size: WidgetCardSize, _ points: CGSize) -> some View {
+    VStack(spacing: 16) {
+      WidgetCard(Self.news(.vi), size: size).frame(width: points.width, height: points.height)
+      WidgetCard(Self.papers, size: size).frame(width: points.width, height: points.height)
+    }
+    .foregroundStyle(.white)
+    .padding(24)
+    .background(Color.indigo)
   }
 
   private func attach(_ name: String, _ view: some View, dark: Bool = false) throws {

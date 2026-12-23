@@ -310,7 +310,11 @@ public struct WidgetCard: View {
 
   private func foot(_ item: WidgetHeadline) -> some View {
     HStack(spacing: 8) {
-      sourceLine(item)
+      // No source is better than half a source.
+      ViewThatFits(in: .horizontal) {
+        sourceLine(item)
+        Color.clear.frame(width: 0, height: 0)
+      }
       Spacer(minLength: 0)
       if isLarge, content.total > 1 { small("\(content.position + 1) / \(content.total)") }
       arrow
@@ -343,7 +347,7 @@ public struct WidgetCard: View {
   private func nextCard(_ item: WidgetHeadline) -> some View {
     next(AnyView(
       HStack(spacing: 8) {
-        title(item.title, isSmall ? 11 : 12).lineLimit(isLarge ? 2 : 1)
+        title(item.title, isSmall ? 11 : 12).lineLimit(size == .medium ? 1 : 2)
         Spacer(minLength: 0)
         arrowDisc(isSmall ? 20 : 26, fill: look.card)
       }
@@ -626,8 +630,11 @@ public struct WidgetCard: View {
         pair(stories, fresh)
         pair(stories, FreshnessLabel.clock(updatedAt, lang: lang))
       }
-    } else if let fresh {
-      small(fresh)
+    } else if let fresh, let updatedAt = content.edition.updatedAt {
+      ViewThatFits(in: .horizontal) {
+        small(fresh)
+        small(WidgetWords.saved(updatedAt, now: content.now, lang: lang))
+      }
     }
   }
 
