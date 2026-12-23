@@ -7,8 +7,8 @@ struct StoryLikeButton: View {
   var voteNet: Int? = nil
   var onArtwork = false
   var size: CGFloat = 15
-  /// The brief draws the number as a badge on the circle, so the label stays the heart.
-  var showsNumber = true
+  /// The brief shows a bare heart until someone likes the story.
+  var showsZero = true
   let identifier: String
 
   @State private var taps = 0
@@ -37,7 +37,7 @@ struct StoryLikeButton: View {
           .font(.system(size: size, weight: .semibold))
           .foregroundStyle(liked ? Self.red : ink)
           .scaleEffect(popped ? 1.28 : 1)
-        if showsNumber {
+        if showsZero || count > 0 {
           Text("\(count)")
             .font(.system(size: max(12, size - 2), weight: .semibold))
             .monospacedDigit()
@@ -46,6 +46,7 @@ struct StoryLikeButton: View {
       }
       .frame(minWidth: 32, minHeight: 44)
       .contentShape(Rectangle())
+      .animation(Motion.spring, value: count)
     }
     .buttonStyle(.plain)
     .sensoryFeedback(trigger: taps) { _, _ in

@@ -6,6 +6,7 @@ final class ShareViewController: UIViewController {
   private let status = UILabel()
   private let done = UIButton(type: .system)
   private var closed = false
+  private let vi = Locale.preferredLanguages.first?.hasPrefix("vi") == true
 
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -15,8 +16,8 @@ final class ShareViewController: UIViewController {
     status.adjustsFontForContentSizeCategory = true
     status.textAlignment = .center
     status.numberOfLines = 0
-    status.text = "Sending."
-    done.setTitle("Done", for: .normal)
+    status.text = vi ? "Đang gửi." : "Sending."
+    done.setTitle(vi ? "Xong" : "Done", for: .normal)
     done.titleLabel?.font = .preferredFont(forTextStyle: .headline)
     done.addAction(UIAction { [weak self] _ in self?.finish() }, for: .touchUpInside)
     let stack = UIStackView(arrangedSubviews: [status, done])
@@ -35,7 +36,7 @@ final class ShareViewController: UIViewController {
 
   private func deliver() async {
     guard let shared = await offer() else {
-      show("Not a link.")
+      show(vi ? "Nội dung này không có đường dẫn." : "There is no link here.")
       return
     }
     // No App Group: this id lives in the extension's defaults, not the app's.
@@ -92,11 +93,13 @@ final class ShareViewController: UIViewController {
   private func line(for result: ContributionResult) -> String {
     switch result {
     case .sent:
-      "Sent."
+      vi ? "Đã gửi. AI;DR sẽ đọc tin này." : "Sent. AI;DR will read it."
+    case .rejected(let code) where code == "already_submitted":
+      vi ? "AI;DR đã có tin này. Bạn không cần gửi lại." : "AI;DR already has this story. You don't need to send it again."
     case .rejected(let code) where code == "rate_limited":
-      "Rate limited."
+      vi ? "Bạn gửi hơi nhiều. Thử lại sau." : "That's a lot of links. Try again later."
     default:
-      "Could not be sent."
+      vi ? "Chưa gửi được. Kiểm tra mạng rồi thử lại." : "Couldn't send it. Check your connection and try again."
     }
   }
 

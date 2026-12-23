@@ -130,6 +130,7 @@ struct PaperPDFScreen: View {
   let lang: Lang
   @State private var model: PaperPDFModel
   @State private var pageIndex = 0
+  @AppStorage(SettingsKey.paperPDFScrolls) private var scrolls = false
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
 
@@ -177,7 +178,7 @@ struct PaperPDFScreen: View {
       failed(failure)
     } else if let picture = model.picture {
       ZStack(alignment: .bottom) {
-        PDFKitView(picture: picture, pageIndex: $pageIndex)
+        PDFKitView(picture: picture, scrolls: scrolls, pageIndex: $pageIndex)
           .ignoresSafeArea(edges: .bottom)
           .accessibilityElement(children: .contain)
           .accessibilityIdentifier("paper-pdf-view")
@@ -269,6 +270,19 @@ struct PaperPDFScreen: View {
       }
       .disabled(pageIndex + 1 >= count)
       .accessibilityLabel(t("Trang sau", "Next page"))
+      Menu {
+        Picker(t("Cách xem", "View as"), selection: $scrolls) {
+          Label(t("Từng trang", "Page by page"), systemImage: "arrow.left.arrow.right").tag(false)
+          Label(t("Cuộn dọc", "Scroll"), systemImage: "arrow.up.arrow.down").tag(true)
+        }
+      } label: {
+        Image(systemName: scrolls ? "arrow.up.arrow.down" : "arrow.left.arrow.right")
+          .frame(minWidth: 32, minHeight: 32)
+          .contentShape(Rectangle())
+      }
+      .accessibilityLabel(t("Cách xem", "View as"))
+      .accessibilityValue(scrolls ? t("Cuộn dọc", "Scroll") : t("Từng trang", "Page by page"))
+      .accessibilityIdentifier("paper-pdf-layout")
     }
     .padding(.horizontal, Spacing.md)
     .padding(.vertical, Spacing.xs)
@@ -278,10 +292,11 @@ struct PaperPDFScreen: View {
   }
 }
 
-/// One page at a time. The whole paper is not laid out up front; a finished file
-/// can be swiped, and an excerpt stays on the paper page it was built for.
+/// One page at a time, or one long scroll when the reader picks it. A finished file
+/// can be swiped or scrolled; an excerpt stays on the paper page it was built for.
 struct PDFKitView: UIViewRepresentable {
   let picture: PaperPDFModel.Picture
+  let scrolls: Bool
   @Binding var pageIndex: Int
 
   func makeCoordinator() -> Coordinator { Coordinator(pageIndex: $pageIndex) }
@@ -296,19 +311,33 @@ struct PDFKitView: UIViewRepresentable {
   }
 
   func updateUIView(_ view: PDFView, context: Context) {
-    view.displayDirection = .horizontal
-    view.displayMode = .singlePage
-    if view.isUsingPageViewController != picture.complete {
-      view.usePageViewController(picture.complete, withViewOptions: nil)
+    let coordinator = context.coordinator
+    let long = scrolls && picture.complete
+    let paged = picture.complete && !scrolls
+    coordinator.anchor = picture.anchor
+    coordinator.complete = picture.complete
+    coordinator.applying = true
+    defer { coordinator.applying = false }
+    if coordinator.long != long {
+      coordinator.long = long
+      coordinator.synced = nil
     }
-    context.coordinator.anchor = picture.anchor
-    context.coordinator.complete = picture.complete
-    context.coordinator.applying = true
-    if view.document !== picture.document { view.document = picture.document }
-    if let page = picture.document.page(at: picture.pdfPage), view.currentPage !== page {
+    if view.isUsingPageViewController, !paged { view.usePageViewController(false, withViewOptions: nil) }
+    let direction: PDFDisplayDirection = long ? .vertical : .horizontal
+    let mode: PDFDisplayMode = long ? .singlePageContinuous : .singlePage
+    if view.displayDirection != direction { view.displayDirection = direction }
+    if view.displayMode != mode { view.displayMode = mode }
+    if !view.isUsingPageViewController, paged { view.usePageViewController(true, withViewOptions: nil) }
+    if view.document !== picture.document {
+      view.document = picture.document
+      coordinator.synced = nil
+    }
+    // While the reader scrolls, the picture can be a page behind. Going to it would pull the text back.
+    if long, picture.pdfPage != pageIndex || coordinator.synced == picture.pdfPage { return }
+    if let page = picture.document.page(at: picture.pdfPage), long || view.currentPage !== page {
       UIView.performWithoutAnimation { view.go(to: page) }
     }
-    context.coordinator.applying = false
+    coordinator.synced = picture.pdfPage
   }
 
   @MainActor
@@ -317,6 +346,9 @@ struct PDFKitView: UIViewRepresentable {
     var anchor = 0
     var complete = false
     var applying = false
+    var long: Bool?
+    /// The page both the view and the pager agree on, so a scroll does not jump to a page top.
+    var synced: Int?
 
     init(pageIndex: Binding<Int>) { self.pageIndex = pageIndex }
 
@@ -324,6 +356,7 @@ struct PDFKitView: UIViewRepresentable {
       if applying { return }
       guard let view = note.object as? PDFView, let page = view.currentPage, let document = view.document else { return }
       let paper = complete ? document.index(for: page) : anchor
+      synced = paper
       if pageIndex.wrappedValue != paper { pageIndex.wrappedValue = paper }
     }
   }

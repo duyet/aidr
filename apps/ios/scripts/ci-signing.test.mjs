@@ -133,6 +133,8 @@ test("the project and the archive pass the extension profile through", () => {
   );
   assert.match(block, /CFBundleDisplayName: "Contribute to AI;DR"/);
   assert.match(block, /com\.apple\.share-services/);
+  // Without version 2 iOS hides the extension when an app shares a link with a picture.
+  assert.match(block, /NSExtensionActivationDictionaryVersion: 2/);
   assert.doesNotMatch(block, /CODE_SIGN_ENTITLEMENTS/);
   assert.doesNotMatch(block, /aps-environment/);
   assert.doesNotMatch(block, /associated-domains/);

@@ -23,6 +23,15 @@ struct ContributeSheet: View {
 
   private var link: URL? { ContributeLink.parse(draft.text) }
 
+  /// A link that needs no second try: this reader just sent it, or AI;DR had it before.
+  private var outcome: ContributeResult.Outcome? {
+    switch phase {
+    case .sent: .sent
+    case .failed("already_submitted"): .known
+    default: nil
+    }
+  }
+
   var body: some View {
     NavigationStack {
       VStack(alignment: .leading, spacing: 0) {
@@ -45,6 +54,10 @@ struct ContributeSheet: View {
           .foregroundStyle(Palette.mutedForeground)
           .padding(.top, Spacing.sm)
           .accessibilityIdentifier("contribute-invalid")
+        } else if let outcome {
+          ContributeResult(outcome: outcome, lang: lang)
+            .padding(.top, Spacing.md)
+            .accessibilityIdentifier("contribute-status")
         } else {
           Text(statusText)
             .font(.inter(13, relativeTo: .footnote))
@@ -52,24 +65,37 @@ struct ContributeSheet: View {
             .padding(.top, Spacing.sm)
             .accessibilityIdentifier("contribute-status")
         }
-        Button(action: send) {
-          Group {
-            if phase == .sending {
-              ProgressView()
-            } else {
-              Label(lang == .vi ? "Gửi tin" : "Send link", systemImage: "paperplane")
-            }
+        if outcome != nil {
+          Button(action: startOver) {
+            Label(lang == .vi ? "Gửi tin khác" : "Send another link", systemImage: "plus")
+              .font(.inter(16, .semibold, relativeTo: .body))
+              .foregroundStyle(Palette.foreground)
+              .frame(maxWidth: .infinity)
           }
-          .font(.inter(16, .semibold, relativeTo: .body))
-          .foregroundStyle(Palette.signalInk)
-          .frame(maxWidth: .infinity)
+          .aidrGlassButton()
+          .controlSize(.large)
+          .padding(.top, Spacing.lg)
+          .accessibilityIdentifier("contribute-another")
+        } else {
+          Button(action: send) {
+            Group {
+              if phase == .sending {
+                ProgressView()
+              } else {
+                Label(lang == .vi ? "Gửi tin" : "Send link", systemImage: "paperplane")
+              }
+            }
+            .font(.inter(16, .semibold, relativeTo: .body))
+            .foregroundStyle(Palette.signalInk)
+            .frame(maxWidth: .infinity)
+          }
+          .aidrGlassButton(prominent: true)
+          .tint(Palette.signal)
+          .controlSize(.large)
+          .disabled(draft.text.isEmpty || phase == .sending)
+          .padding(.top, Spacing.lg)
+          .accessibilityIdentifier("contribute-send")
         }
-        .aidrGlassButton(prominent: true)
-        .tint(Palette.signal)
-        .controlSize(.large)
-        .disabled(draft.text.isEmpty || phase == .sending)
-        .padding(.top, Spacing.lg)
-        .accessibilityIdentifier("contribute-send")
         Spacer(minLength: 0)
       }
       .padding(Spacing.xl)
@@ -94,7 +120,7 @@ struct ContributeSheet: View {
     case .sending:
       lang == .vi ? "Đang gửi." : "Sending."
     case .sent:
-      lang == .vi ? "Đã gửi. AI;DR sẽ đọc tin này." : "Sent. AI;DR will read it."
+      ""
     case .failed(let code):
       message(code)
     }
@@ -102,8 +128,6 @@ struct ContributeSheet: View {
 
   private func message(_ code: String) -> String {
     switch code {
-    case "already_submitted":
-      lang == .vi ? "Tin này đã được gửi rồi." : "This story was already sent."
     case "rate_limited":
       lang == .vi ? "Bạn gửi hơi nhiều. Thử lại sau." : "That's a lot of links. Try again later."
     case "invalid_url":
@@ -174,6 +198,13 @@ struct ContributeSheet: View {
     .accessibilityIdentifier("contribute-paste")
   }
 
+  private func startOver() {
+    draft.text = ""
+    tried = false
+    phase = .idle
+    fieldFocused = true
+  }
+
   private func send() {
     tried = true
     guard let link, phase != .sending else { return }
@@ -200,6 +231,49 @@ struct ContributeSheet: View {
   private func sessionToken() async -> String? {
     guard Clerk.shared.user != nil else { return nil }
     return try? await Clerk.shared.auth.getToken()
+  }
+}
+
+/// What happened to a link, drawn so "sent" and "already here" do not look alike.
+private struct ContributeResult: View {
+  enum Outcome { case sent, known }
+
+  let outcome: Outcome
+  let lang: Lang
+
+  var body: some View {
+    HStack(alignment: .top, spacing: Spacing.md) {
+      Image(systemName: outcome == .sent ? "checkmark" : "tray.full")
+        .font(.system(size: 15, weight: .bold))
+        .foregroundStyle(outcome == .sent ? Palette.signalInk : Palette.foreground)
+        .frame(width: 34, height: 34)
+        .background(outcome == .sent ? Palette.signal : Palette.muted, in: Circle())
+      VStack(alignment: .leading, spacing: 2) {
+        Text(title)
+          .font(.inter(16, .semibold, relativeTo: .body))
+          .foregroundStyle(Palette.foreground)
+        Text(detail)
+          .font(.inter(14, relativeTo: .subheadline))
+          .foregroundStyle(Palette.mutedForeground)
+      }
+      .fixedSize(horizontal: false, vertical: true)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityElement(children: .combine)
+  }
+
+  private var title: String {
+    switch outcome {
+    case .sent: lang == .vi ? "Đã gửi" : "Sent"
+    case .known: lang == .vi ? "AI;DR đã có tin này" : "AI;DR already has this story"
+    }
+  }
+
+  private var detail: String {
+    switch outcome {
+    case .sent: lang == .vi ? "AI;DR sẽ đọc tin này." : "AI;DR will read it."
+    case .known: lang == .vi ? "Bạn không cần gửi lại." : "You don't need to send it again."
+    }
   }
 }
 
