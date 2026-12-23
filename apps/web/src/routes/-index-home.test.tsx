@@ -155,7 +155,8 @@ describe("home composition", () => {
       screen.getByRole("heading", { name: "Lead model story" }),
       screen.getByRole("heading", { name: "Chip supply story" }),
       screen.getByRole("heading", { name: "More today" }),
-      screen.getByRole("complementary"),
+      // The first is the weekly sign-up, hidden outside version B of its test.
+      screen.getAllByRole("complementary").at(-1) as HTMLElement,
     ];
     for (let i = 1; i < order.length; i++) {
       expect(

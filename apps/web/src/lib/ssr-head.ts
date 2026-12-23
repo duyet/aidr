@@ -1,3 +1,4 @@
+import { AB_SCRIPT, AB_STYLE } from "./ab";
 import { URL_PRIVACY_BOOT_SCRIPT } from "./analytics/url-privacy";
 import { type AssetsFetcher, inlineStylesheets } from "./inline-stylesheet";
 import { SKIN_BOOT_SCRIPT } from "./skin";
@@ -8,7 +9,7 @@ const HEAD_END = new TextEncoder().encode("</head>");
 export function withBootScriptFirst(html: string): string {
   const match = HEAD_START.exec(html);
   if (!match) return html;
-  return `${html.slice(0, match.index)}<script>${URL_PRIVACY_BOOT_SCRIPT}</script><script>${SKIN_BOOT_SCRIPT}</script>${html.slice(match.index)}`;
+  return `${html.slice(0, match.index)}<script>${URL_PRIVACY_BOOT_SCRIPT}</script><script>${SKIN_BOOT_SCRIPT}</script><script>${AB_SCRIPT}</script><style>${AB_STYLE}</style>${html.slice(match.index)}`;
 }
 
 function concat(chunks: Uint8Array[]): Uint8Array {

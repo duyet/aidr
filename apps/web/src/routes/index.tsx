@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { HomeBrief } from "../components/brief/HomeBrief";
 import { HomeHead } from "../components/brief/HomeHead";
+import { HomeWeekly } from "../components/brief/HomeWeekly";
 import { CategoryNav } from "../components/CategoryNav";
 import { DayHeader, dayBefore } from "../components/DayHeader";
 import { FeedDays } from "../components/FeedDays";
@@ -392,6 +393,7 @@ function IndexPage() {
                     footerHint={shortcutsHint}
                   />
                   <span id={AIDR_END_ID} hidden />
+                  <HomeWeekly lang={lang} />
                 </div>
               ) : undefined
             }

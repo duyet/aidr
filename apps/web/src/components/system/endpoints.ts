@@ -8,6 +8,7 @@ export const API = {
   llm: "/api/system/llm",
   sources: "/api/system/sources",
   trends: "/api/system/trends",
+  ab: "/api/system/ab",
   reads: "/api/system/reads",
   extension: "/api/system/extension",
   mailStats: "/api/system/mail-stats",

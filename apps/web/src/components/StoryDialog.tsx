@@ -1,6 +1,7 @@
 import { Button } from "@ui-sdk/react/button";
 import { Drawer, DrawerBackdrop, DrawerContent } from "@ui-sdk/react/drawer";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { abGoal } from "../lib/ab";
 import { localizedTitle } from "../lib/display-title";
 import { fetchFeedOnce, getCachedFeed } from "../lib/feed-cache";
 import { loadErrorCopy } from "../lib/load-error";
@@ -41,6 +42,8 @@ export function StoryDialog({
   const hasVi = Boolean(item?.title_vi || item?.summary_vi);
   const sideBySide = isBilingualDialog(prefs.bilingualDialog, hasVi);
   const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => abGoal("story"), []);
 
   useEffect(() => {
     setActiveId(idPrefix);
