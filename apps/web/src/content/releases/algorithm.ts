@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-23",
     text: {
+      en: "Artificial Analysis scores on model pages now come from each model's best setting, as we said they did. The import kept only the first setting listed, so Claude Opus 5.6 showed 59 (Medium) instead of 65 (Max), and GPT-6.3 Astra showed 39 (Low) instead of 61 (Max). The cost per task beside a score is the cost at that same setting, so many costs go up too.",
+      vi: "Điểm Artificial Analysis trên trang model giờ lấy từ mức cài đặt tốt nhất của mỗi model, đúng như chúng tôi đã nói. Trước đây bước nhập chỉ giữ mức đầu tiên trong danh sách, nên Claude Opus 5.6 hiện 59 điểm (Medium) thay vì 65 (Max), còn GPT-6.3 Astra hiện 39 (Low) thay vì 61 (Max). Chi phí mỗi tác vụ cạnh điểm số là chi phí ở đúng mức đó, nên nhiều mức chi phí cũng tăng theo.",
+    },
+  },
+  {
+    date: "2026-12-23",
+    text: {
       en: "Slides for a research paper are written from the paper's full text again whenever arXiv has a web version of it. Since 2026-12-19, papers whose PDF we read through Firecrawl got slides from the abstract and summaries only. Those papers can also show their first figure as the picture sooner. An error page from GitHub is no longer read as a project's README.",
       vi: "Slide của bài báo nghiên cứu lại được viết từ toàn văn bài báo mỗi khi arXiv có bản web. Từ ngày 2026-12-19, những bài báo có PDF được đọc qua Firecrawl chỉ có slide viết từ phần tóm tắt và các bản tóm lược. Những bài báo đó cũng có thể hiện hình đầu tiên làm ảnh đại diện sớm hơn. Trang báo lỗi của GitHub không còn bị đọc nhầm thành README của dự án.",
     },

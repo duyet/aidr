@@ -619,6 +619,39 @@ describe("Artificial Analysis adapter", () => {
     ]);
     expect(catalog?.models.map((model) => model.name)).toEqual(["One", "Two"]);
   });
+
+  it("keeps the best setting of a model whatever order or page lists it", async () => {
+    // Scores and costs Artificial Analysis lists for Claude Opus 5.6.
+    const listing = (setting: string, index: number, cost: number) => ({
+      name: `Claude Opus 5.6 (${setting}, Default Fallback)`,
+      slug: "claude-opus-5-6",
+      release_date: "2026-12-22",
+      model_creator: { name: "Anthropic" },
+      evaluations: { artificial_analysis_intelligence_index: index },
+      artificial_analysis_intelligence_index_cost: {
+        cost_per_task: { total_cost: cost },
+      },
+    });
+    const fetcher = (async (url: string | URL | Request) => {
+      const first = !new URL(String(url)).searchParams.has("page");
+      return Response.json({
+        pagination: { has_more: first },
+        data: first
+          ? [listing("Medium", 58.9, 1.62), listing("High", 61.2, 2.2)]
+          : [listing("Max", 64.8, 11.56), listing("Low", 58.7, 1.44)],
+      });
+    }) as typeof fetch;
+    const catalog = await fetchAaCatalog("secret", fetcher);
+    expect(catalog?.models).toHaveLength(1);
+    expect(catalog?.rows).toMatchObject([
+      {
+        benchmark: "aa_intelligence",
+        sourceModel: "Claude Opus 5.6 (Max, Default Fallback)",
+        value: 64.8,
+        cost: 11.56,
+      },
+    ]);
+  });
 });
 
 describe("card scores", () => {

@@ -219,17 +219,20 @@ export async function fetchAaCatalog(
   const keys = parseApiKeys(apiKey, "AA_API_KEY");
   if (keys.length === 0) return null;
   const models: AaModelListing[] = [];
+  const rows: SourceRow[] = [];
   const seen = new Set<string>();
   for (let page = 1; page <= PAGE_CAP; page++) {
     const body = await fetchAaPage(keys, page, fetcher);
     for (const model of aaListings(body)) {
+      // Every setting's scores go to `collapse`; the model itself counts once.
+      rows.push(...model.rows);
       if (seen.has(model.key)) continue;
       seen.add(model.key);
       models.push(model);
     }
     if (rec(rec(body).pagination).has_more !== true) break;
   }
-  return { models, rows: collapse(models.flatMap((model) => model.rows)) };
+  return { models, rows: collapse(rows) };
 }
 
 /** Rows from AA, or null when no key is set. `apiKey` may be a comma-separated chain. Throws on a failed request. */
