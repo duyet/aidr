@@ -6,5 +6,4 @@
 -- No real price is above $500 in or $1,000 out per 1M tokens.
 UPDATE model_releases
 SET price_in_per_m = NULL, price_out_per_m = NULL
-WHERE key LIKE 'anyrouter:%'
-  AND (price_in_per_m > 500 OR price_out_per_m > 1000);
+WHERE price_in_per_m > 500 OR price_out_per_m > 1000;
