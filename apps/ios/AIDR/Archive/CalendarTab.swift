@@ -35,9 +35,9 @@ struct CalendarTab: View {
           MonthGrid(model: model, lang: lang, selected: $selectedDate)
             .padding(.top, Spacing.lg)
           MonthLegend(lang: lang)
-            .padding(.top, Spacing.md)
+            .padding(.top, Spacing.sm)
           MonthAgenda(model: model, preview: preview, lang: lang, selected: selectedDate)
-            .padding(.top, Spacing.xl)
+            .padding(.top, Spacing.lg)
           WeekEditionSection(week: selectedWeek, weeks: weeks, lang: lang)
             .padding(.top, Spacing.xl)
         }
@@ -74,7 +74,9 @@ struct CalendarTab: View {
   }
 }
 
-private let cellHeight: CGFloat = 52
+/// The face is 40 pt and the row pitch 44 pt: the 2 pt above and below each face are still its hit area.
+private let cellHeight: CGFloat = 40
+private let cellInset: CGFloat = 2
 private let cellRadius: CGFloat = Radius.picture
 
 private struct MonthHeader: View {
@@ -133,7 +135,7 @@ private struct MonthGrid: View {
   var body: some View {
     let rows = ArchiveCalendar.visibleRows(month: model.month, today: model.today)
     let maxCount = model.maxCount
-    VStack(spacing: gap) {
+    VStack(spacing: 0) {
       HStack(spacing: gap) {
         ForEach(Array(ArchiveCalendar.weekdayInitials(lang: lang).enumerated()), id: \.offset) { _, initial in
           Text(initial).frame(maxWidth: .infinity)
@@ -141,6 +143,7 @@ private struct MonthGrid: View {
       }
       .font(.inter(12, relativeTo: .caption))
       .foregroundStyle(Palette.mutedForeground)
+      .padding(.bottom, Spacing.xs)
       .accessibilityHidden(true)
       ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
         HStack(spacing: gap) {
@@ -167,7 +170,7 @@ private struct DayCell: View {
     if let date {
       cell(date)
     } else {
-      Color.clear.frame(height: cellHeight)
+      Color.clear.frame(height: cellHeight + 2 * cellInset)
     }
   }
 
@@ -204,14 +207,14 @@ private struct DayCell: View {
 
   private func face(number: Int, foreground: Color, background: Color, isToday: Bool, selected: Bool, hasEdition: Bool) -> some View {
     Text("\(number)")
-      .font(hasEdition ? .inter(18, .semibold, relativeTo: .title3) : .inter(14, relativeTo: .callout))
+      .font(hasEdition ? .inter(17, .semibold, relativeTo: .title3) : .inter(14, relativeTo: .callout))
       .monospacedDigit()
       .minimumScaleFactor(0.7)
       .foregroundStyle(foreground)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      .padding(7)
+      .padding(6)
       .overlay(alignment: .topTrailing) {
-        if isToday { Circle().fill(foreground).frame(width: 5, height: 5).padding(7) }
+        if isToday { Circle().fill(foreground).frame(width: 5, height: 5).padding(6) }
       }
       .frame(height: cellHeight)
       .background(background, in: RoundedRectangle(cornerRadius: cellRadius, style: .continuous))
@@ -221,6 +224,7 @@ private struct DayCell: View {
             .strokeBorder(selected ? Palette.accent : Palette.foreground, lineWidth: 2)
         }
       }
+      .padding(.vertical, cellInset)
       .contentShape(Rectangle())
   }
 }
@@ -261,16 +265,10 @@ private struct MonthAgenda: View {
   let selected: String?
   @State private var retrying = false
 
-  private var highlightsShown: Bool {
-    selected != nil && preview.date == selected && preview.phase == .loaded && !preview.highlights.isEmpty
-  }
-
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      ArchiveSectionLabel(lang == .vi ? "Nổi bật trong ngày" : "Highlights of the day")
-        .padding(.bottom, Spacing.xs)
       if let selected, let summary = model.summaries[selected] {
-        AgendaRow(summary: summary, thumb: model.thumb(summary), lang: lang, compact: highlightsShown)
+        DayHeading(date: selected, count: summary.count, lang: lang)
       } else if model.agenda.isEmpty {
         if model.failed || retrying {
           LoadFailedView(lang: lang, isRetrying: retrying) {
@@ -287,9 +285,11 @@ private struct MonthAgenda: View {
           ArchiveNote(text: lang == .vi ? "Tháng này chưa có tin nào." : "No stories this month yet.")
         }
       }
-      if let selected, preview.date == selected {
-        DayHighlights(preview: preview, lang: lang, expectsStories: model.summaries[selected] != nil)
-          .padding(.top, Spacing.md)
+      if let selected {
+        let summary = model.summaries[selected]
+        DayTopStories(
+          date: selected, summary: summary, leadThumb: summary.flatMap { model.thumb($0) }, preview: preview,
+          lang: lang)
       }
     }
     .accessibilityElement(children: .contain)
@@ -297,70 +297,163 @@ private struct MonthAgenda: View {
   }
 }
 
-private struct DayHighlights: View {
-  let preview: ArchiveDayPreview
+/// "Monday, November 30" in the serif face, and a link to the whole day.
+private struct DayHeading: View {
+  let date: String
+  let count: Int
   let lang: Lang
-  let expectsStories: Bool
 
   var body: some View {
-    let picks = preview.highlights
-    switch preview.phase {
-    case .idle:
-      EmptyView()
-    case .empty where !expectsStories:
-      ArchiveNote(text: lang == .vi ? "Chưa có số báo cho ngày này." : "There is no edition for this day.", systemImage: "calendar")
-    case .empty, .failed:
-      ArchiveNote(
-        text: lang == .vi ? "Không tải được. Kiểm tra kết nối rồi kéo để thử lại." : "Couldn't load. Check your connection and pull to retry.",
-        systemImage: "wifi.slash")
-    case .loading, .loaded:
-      if picks.isEmpty {
-        if preview.phase == .loading {
-          ProgressView().frame(maxWidth: .infinity).padding(Spacing.xl)
+    HStack(alignment: .center, spacing: Spacing.sm) {
+      Text(ArchiveCalendar.dayHeading(date, lang: lang))
+        .font(.headline(20, .semibold, relativeTo: .title3))
+        .foregroundStyle(Palette.foreground)
+        .lineLimit(2)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("calendar-selected-heading")
+      Spacer(minLength: Spacing.sm)
+      NavigationLink(value: Route.day(date: date)) {
+        HStack(spacing: 3) {
+          Text(ArchiveCalendar.allLabel(count, lang: lang))
+          Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
         }
-      } else {
-        VStack(alignment: .leading, spacing: Spacing.md) {
-          HighlightCard(pick: picks[0], rank: 1, style: .hero, stories: preview.stories, lang: lang)
-          ArchiveCardPairs(items: Array(picks.dropFirst().enumerated())) { entry in
-            HighlightCard(pick: entry.element, rank: entry.offset + 2, style: .tile, stories: preview.stories, lang: lang)
-          }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("calendar-highlights")
+        .font(.inter(13, .semibold, relativeTo: .footnote))
+        .foregroundStyle(Palette.accent)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
       }
+      .buttonStyle(.plain)
+      .accessibilityLabel(lang == .vi ? "Xem cả \(count) tin" : count == 1 ? "See the 1 story" : "See all \(count) stories")
+      .accessibilityHint(lang == .vi ? "Mở ngày này" : "Opens this day")
+      .accessibilityIdentifier("calendar-open-day")
     }
   }
 }
 
-private struct HighlightCard: View {
-  let pick: ArchiveHighlight
+/// The day's top stories as compact rows. They read the day page the preview already
+/// loads and the stories it already fetches; no row makes a request of its own.
+private struct DayTopStories: View {
+  let date: String
+  let summary: ArchiveDaySummary?
+  let leadThumb: URL?
+  let preview: ArchiveDayPreview
+  let lang: Lang
+
+  static let limit = 5
+
+  private var loaded: Bool { preview.date == date }
+
+  var body: some View {
+    let picks = loaded ? Array(preview.highlights.prefix(Self.limit)) : []
+    if !picks.isEmpty {
+      VStack(alignment: .leading, spacing: 0) {
+        ForEach(Array(picks.enumerated()), id: \.element.id) { index, pick in
+          row(pick, rank: index + 1)
+        }
+      }
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier("calendar-highlights")
+    } else if loaded {
+      switch preview.phase {
+      case .idle, .loaded:
+        EmptyView()
+      case .loading:
+        waiting
+      case .empty where summary == nil:
+        ArchiveNote(text: lang == .vi ? "Chưa có số báo cho ngày này." : "There is no edition for this day.", systemImage: "calendar")
+      case .empty, .failed:
+        ArchiveNote(
+          text: lang == .vi ? "Không tải được. Kiểm tra kết nối rồi kéo để thử lại." : "Couldn't load. Check your connection and pull to retry.",
+          systemImage: "wifi.slash")
+      }
+    } else {
+      waiting
+    }
+  }
+
+  /// The month already names the day's lead, so the list is not empty while the day page loads.
+  @ViewBuilder private var waiting: some View {
+    if let summary, let title = summary.leadTitle {
+      DayTopRow(
+        rank: 1, title: title, tags: summary.tags, storyId: summary.leadId, date: date, meta: nil,
+        thumb: leadThumb, peekImage: nil, lang: lang)
+    } else {
+      ProgressView().frame(maxWidth: .infinity).padding(Spacing.xl)
+    }
+  }
+
+  private func row(_ pick: ArchiveHighlight, rank: Int) -> some View {
+    let item = preview.stories.item(pick.storyId)
+    let category = pick.category ?? item?.category
+    let meta = ArchiveCalendar.topicSourceLine(
+      topic: category.map { Topic.label($0, lang: lang) },
+      source: SourceMarks.mark(host: pick.host)?.name ?? pick.host)
+    return DayTopRow(
+      rank: rank, title: pick.text, tags: item?.tags ?? [], storyId: pick.storyId, date: date, meta: meta,
+      thumb: item?.imageUrl == nil ? nil : preview.stories.thumb(pick.storyId),
+      peekImage: item?.imageUrl.flatMap(URL.init(string:)), lang: lang)
+  }
+}
+
+private struct DayTopRow: View {
   let rank: Int
-  let style: ArchiveStoryCard.Style
-  let stories: ArchiveStories
+  let title: String
+  let tags: [String]
+  let storyId: String?
+  let date: String
+  let meta: String?
+  let thumb: URL?
+  let peekImage: URL?
   let lang: Lang
   @Environment(\.storyOpener) private var opener
 
-  var body: some View {
-    let item = stories.item(pick.storyId)
-    let card = ArchiveStoryCard(
-      title: pick.text, tags: item?.tags ?? [], category: pick.category ?? item?.category,
-      meta: ArchiveCardMeta.line(rank: rank, host: pick.host),
-      imageURL: item?.imageUrl.flatMap(URL.init(string:)), titleLines: style == .hero ? 5 : 4, style: style,
-      lang: lang)
-    if let id = pick.storyId {
-      NavigationLink(value: Route.story(id: id)) { card }
+  private var row: some View {
+    HStack(alignment: .top, spacing: Spacing.md) {
+      Text("\(rank)")
+        .font(.mono(14, weight: .semibold))
+        .foregroundStyle(Palette.mutedForeground)
+        .frame(width: 18, alignment: .leading)
+        .padding(.top, 2)
+      VStack(alignment: .leading, spacing: 4) {
+        ArchiveHeadline(text: title, tags: tags, size: 16, weight: .semibold)
+          .lineLimit(3)
+          .multilineTextAlignment(.leading)
+        if let meta {
+          Text(meta)
+            .font(.inter(12, relativeTo: .caption))
+            .foregroundStyle(Palette.mutedForeground)
+            .lineLimit(1)
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      if let thumb {
+        ArchiveThumb(url: thumb, width: 52, height: 52)
+      }
+    }
+    .padding(.vertical, Spacing.md)
+    .contentShape(Rectangle())
+  }
+
+  private var label: String { [title, meta].compactMap { $0 }.joined(separator: ", ") }
+
+  @ViewBuilder var body: some View {
+    if let storyId {
+      NavigationLink(value: Route.story(id: storyId)) { row }
         .buttonStyle(.plain)
         .storyPeek(
-          id: id, lang: lang, title: pick.text, imageURL: item?.imageUrl.flatMap(URL.init(string:)),
-          open: opener.map { opener in { opener.open(.story(id: id)) } })
+          id: storyId, lang: lang, title: title, imageURL: peekImage, thumbURL: thumb,
+          open: opener.map { opener in { opener.open(.story(id: storyId)) } })
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(pick.text)
+        .accessibilityLabel(label)
         .accessibilityIdentifier("calendar-highlight-\(rank)")
     } else {
-      card
+      NavigationLink(value: Route.day(date: date)) { row }
+        .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(pick.text)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(label)
+        .accessibilityHint(lang == .vi ? "Mở ngày này" : "Opens this day")
         .accessibilityIdentifier("calendar-highlight-\(rank)")
     }
   }
@@ -433,66 +526,5 @@ private struct WeekEditionSection: View {
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("calendar-edition")
     }
-  }
-}
-
-private struct AgendaRow: View {
-  let summary: ArchiveDaySummary
-  let thumb: URL?
-  let lang: Lang
-  var compact = false
-
-  var body: some View {
-    NavigationLink(value: Route.day(date: summary.date)) {
-      HStack(alignment: compact ? .center : .top, spacing: 14) {
-        VStack(spacing: 2) {
-          Text("\(Int(summary.date.suffix(2)) ?? 0)")
-            .font(.headline(26, .medium, relativeTo: .title))
-            .monospacedDigit()
-            .foregroundStyle(Palette.foreground)
-          Text(ArchiveCalendar.weekdayShort(summary.date, lang: lang))
-            .font(.inter(12, relativeTo: .caption))
-            .foregroundStyle(Palette.mutedForeground)
-        }
-        .frame(width: 44)
-        VStack(alignment: .leading, spacing: 4) {
-          if compact {
-            Text(lang == .vi ? "Xem cả \(summary.count) tin" : summary.count == 1 ? "See the 1 story" : "See all \(summary.count) stories")
-              .font(.inter(15, .medium, relativeTo: .body))
-              .foregroundStyle(Palette.foreground)
-          } else if let title = summary.leadTitle {
-            ArchiveHeadline(text: title, tags: summary.tags, size: 15, weight: .medium)
-              .lineLimit(3)
-              .multilineTextAlignment(.leading)
-          } else {
-            Text(lang == .vi ? "Xem các tin trong ngày" : "See the day's stories")
-              .font(.inter(15, .medium, relativeTo: .body))
-              .foregroundStyle(Palette.foreground)
-          }
-          if !compact {
-            Text(ArchiveCalendar.storiesLabel(summary.count, lang: lang))
-              .font(.inter(13, relativeTo: .footnote))
-              .foregroundStyle(Palette.mutedForeground)
-          }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        if let thumb, !compact {
-          ArchiveThumb(url: thumb, width: 72, height: 54, radius: Radius.picture)
-        }
-        Image(systemName: "chevron.right")
-          .font(.system(size: 13, weight: .semibold))
-          .foregroundStyle(Palette.mutedForeground)
-          .frame(height: compact ? nil : 54)
-          .accessibilityHidden(true)
-      }
-      .padding(.vertical, 12)
-      .overlay(alignment: .bottom) { ArchiveHairline() }
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(PressableRowStyle())
-    .accessibilityElement(children: .combine)
-    .accessibilityAddTraits(.isButton)
-    .accessibilityHint(lang == .vi ? "Mở ngày này" : "Opens this day")
-    .accessibilityIdentifier("calendar-open-day")
   }
 }
