@@ -26,9 +26,10 @@ const WEEK: WeekSummary = {
 };
 
 describe("LatestIssue", () => {
-  it("shows the stored small picture, the issue line, top three and the link", () => {
+  it("shows the full picture, the issue line, top three and the link", () => {
     const html = renderToStaticMarkup(<LatestIssue week={WEEK} lang="en" />);
-    expect(html).toContain("/api/thumb/abc123");
+    expect(html).not.toContain("/api/thumb/");
+    expect(html).toContain("aspect-video");
     expect(html).toContain("Issue 12 · Dec 14 – 20, 2026");
     expect(html).toContain("One");
     expect(html).toContain("Three");

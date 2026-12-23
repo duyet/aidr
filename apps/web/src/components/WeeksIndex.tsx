@@ -1,10 +1,9 @@
 import { ArrowRight } from "lucide-react";
-import { calendarPath } from "../lib/calendar";
 import { withLang } from "../lib/locale-url";
 import type { Lang } from "../lib/types";
 import { formatWeekRange, weekPath } from "../lib/week";
 import { leadStoryHeadline, type WeekSummary } from "../lib/week-model";
-import { BLANK_IF_BROKEN, smallPicture } from "./calendar/shared";
+import { LeadImage } from "./grid/GridLead";
 import { WeekThumb } from "./WeekThumb";
 
 const TOP_SHOWN = 3;
@@ -49,13 +48,7 @@ export function LatestIssue({ week, lang }: { week: WeekSummary; lang: Lang }) {
     <section className="mt-5">
       {week.image_url ? (
         <a href={href} aria-label={issueLine(week, lang)} className="block">
-          <img
-            src={smallPicture(week.lead_id, week.image_url)}
-            alt=""
-            referrerPolicy="no-referrer"
-            {...BLANK_IF_BROKEN}
-            className="aspect-video w-full rounded-2xl bg-muted object-cover"
-          />
+          <LeadImage src={week.image_url} category={null} />
         </a>
       ) : null}
       <p className="mt-3 text-[calc(13px*var(--reader-font-size,1))] leading-[1.5] text-muted-foreground tabular-nums">
@@ -128,7 +121,7 @@ export function WeeksLinks({ lang }: { lang: Lang }) {
     "text-accent hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center";
   return (
     <p className="mt-8 flex flex-wrap gap-x-5 text-[calc(14px*var(--reader-font-size,1))]">
-      <a href={calendarPath(undefined, lang)} className={link}>
+      <a href={withLang("/calendar", lang)} className={link}>
         {vi ? "Xem lịch các số báo" : "Browse every day in the calendar"}
       </a>
       <a href={withLang("/subscribe?tab=rss", lang)} className={link}>

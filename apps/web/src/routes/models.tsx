@@ -26,7 +26,7 @@ import {
 } from "../lib/model-releases";
 import { fetchModelReleases } from "../lib/model-releases-fn";
 import { leadModel, releaseFacts } from "../lib/model-row";
-import { EYEBROW, PAGE_LEAD } from "../lib/page-style";
+import { PAGE_LEAD, PAGE_TITLE } from "../lib/page-style";
 import { localizedPageHead } from "../lib/seo";
 import type { Lang } from "../lib/types";
 import { useHorizontalScroll } from "../lib/use-horizontal-scroll";
@@ -252,7 +252,7 @@ function ModelsHistory({
       ) : (
         days.map(([date, dayReleases]) => (
           <section key={date} className="mt-5">
-            <h2 className={`${EYEBROW} mb-1`}>
+            <h2 className="mb-1 text-[12.5px] font-semibold text-muted-foreground">
               {dayHeading(date, lang, date.slice(0, 4) !== newestYear)}
             </h2>
             <ol>
@@ -377,7 +377,7 @@ function ModelsPage() {
   return (
     <div className="mx-auto w-full min-w-0 max-w-3xl pt-5 pb-10 max-sm:pt-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-balance text-[24px] font-bold leading-[1.1] tracking-[-0.03em] text-foreground min-[820px]:text-[34px]">
+        <h1 className={PAGE_TITLE}>
           {vi ? "Model mới phát hành" : "Model releases"}
         </h1>
         <ModelFilters

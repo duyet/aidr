@@ -129,8 +129,10 @@ a metric-matched "Inter Fallback" (Arial at 107%). See `src/fonts.css`.
 
 - `--content-font-sans`, `--editorial-font-sans`: Inter. Body and UI, weights
   400 to 700.
-- `--editorial-font-heading`: Inter. Headings use weight 500 or 600 and
-  negative tracking. `font-heading` and `font-serif` (an older name kept for
+- `--editorial-font-heading`: Inter. Page titles (`PAGE_TITLE`) and the lead
+  story are weight 700, -0.03em, line height 1.1 to 1.15 (owner decision,
+  2026-12-23); 1.1 is the tightest that keeps stacked Vietnamese marks apart.
+  Smaller headings use 600. `font-heading` and `font-serif` (an older name kept for
   the same role) both resolve to it. The headline font pref (`data-head-font`)
   and the newspaper layout point it at the serif.
 - `--reader-font-serif`: Newsreader, when a reader picks the serif for
@@ -147,8 +149,10 @@ Scale (about 8%, then 7%, under the previous one):
 
 | Use                             | Desktop                          | Phone (under 700px) |
 | ------------------------------- | -------------------------------- | ------------------- |
-| Page and story headline         | 34.5px / 1.15, 600, -0.02em      | 26px (24px narrow)  |
-| Lead headline (home)            | 21px compact, 25.5px comfortable | 20.5px              |
+| Page title (`PAGE_TITLE`)       | 34px / 1.1, 700, -0.03em         | 24px                |
+| Story headline                  | 34.5px / 1.15, 600, -0.02em      | 26px (24px narrow)  |
+| Lead headline (home)            | 32px / 1.15, 700, -0.03em        | 22px                |
+| Brief row headline              | 16.5px / 1.35, 600, -0.01em      | 16.5px              |
 | AI;DR summary (story main text) | 16.5px / 1.65                    | 16.5px              |
 | Body                            | 13 to 14px, body color           | 13 to 14px          |
 | Row title                       | 13.5px / 1.4, 500 (13px compact) | 13.5px              |
@@ -201,32 +205,34 @@ Newspaper helpers in `styles.css` do nothing in the other layouts:
 `.np-masthead-title` and `.np-masthead-date`, `.np-columns` (`--news-cols`
 columns, one under 700px, no column rule), `.np-justify` and `.drop-cap`.
 
-## Home card grid
+## Home: the brief is the page
 
-The home page (compact and comfortable layouts) is a card grid, not a ranked
-list. The newspaper layout, a search (`?q=`) and the Daily feed section set to
-off keep the older list (`FeedDays`).
+Home (compact and comfortable layouts) opens with the brief, and shows each
+story once. The newspaper layout, a search (`?q=`) and the Daily feed section
+set to off keep the older list (`FeedDays`) with the AI;DR card.
 
-- **One sticky bar.** The site header holds the brand, nav, search, Customize,
-  layout, language and sign-in; a second row of the same `<header>` (40px,
-  `DayStrip`) holds previous day, the date with its story count and when it
-  was updated, and next day. It reads the home route's loader data from the
-  router matches, so it renders on the server and never shifts. It shows on
-  the home grid only.
-- **Order.** Topic chips, the lead story, six picture cards, the AI;DR digest
-  (kept, under its own pref), then "More today": every other story of the day
-  as the compact `StoryRow` list, two columns from 900px. Then the sidebar
-  sections as a three-column strip (`HomeRail strip`), the earlier days, and
-  Load more.
-- **Lead.** Picture 6fr, text 5fr from 700px (16:10 picture, 28px headline,
-  32px from 1000px); picture above the text under 700px (22px headline).
-- **Cards.** 3 columns from 960px, 2 from 700px. Under 700px a card is a row:
-  headline and meta on the left, a 104 x 78px picture on the right, no
-  summary. The headline is the one link, stretched over the card; the picture
-  is a plain image (no zoom button inside the link). A story with no picture
-  shows its topic glyph on a wash of the topic color, as the iPhone app does,
-  never its share card: that card repeats the headline beside it. The meta
-  line never wraps; a long host is cut.
+- **One header row** (`HomeHead`): the day as the page title, "8 stories in
+  the brief", a button one day back, and "All topics", which opens the topic
+  chips. With a filter on, the button names the topic.
+- **Order.** The brief, the day's video, then "More today": every other story
+  as the compact `StoryRow` list, numbered on from the brief, two columns from
+  900px. Then the sidebar sections as a three-column strip (`HomeRail strip`),
+  the earlier days, and Load more.
+- **Brief** (`HomeBrief`). Story 1 is the lead: a 16:9 picture (none when the
+  story has none), its full headline, the brief's sentence and its source.
+  From 700px the picture is 6fr and the text 5fr. The rest are `BriefRows`:
+  number in the accent, full headline, source line, 60px picture on the right.
+  From 700px a row also carries the brief's sentence. On a phone the sentence
+  shows with "AI;DR as: 3 rows" in Customize. Customize also holds the count
+  and the day card view; Show more stays under the rows.
+- **Text.** The headline is the story's own title. In Vietnamese a story with
+  no Vietnamese title uses the brief's sentence instead, never English.
+- **No brief** (section off, or none yet): the lead story, six picture cards
+  (3 columns from 960px, 2 from 700px, rows under 700px), then the list.
+- **Pictures.** The headline is the one link, stretched over the row or card.
+  A card with no picture shows its topic glyph on a wash of the topic color,
+  as the iPhone app does, never its share card: that card repeats the headline
+  beside it. The meta line never wraps; a long host is cut.
 - **Whole day, server-rendered.** `shapeHomepageFeed` keeps every story of the
   newest day. The lead and the cards carry their summaries (`getItemsByIds`);
   the rest stay collapsed (`lazyDetail`).
@@ -245,14 +251,30 @@ newspaper), `data-tldr-cols` (`.tldr-grid` uses `--tldr-cols`, one column under
 760px), `data-news-cols` and `data-head-font`. Dialogs, drawers and popovers
 portal to `<body>`, outside `.app-shell`, so they do not see these values.
 
+## Day page
+
+The date is the navigation: an arrow each side of the centred date, the year
+and story count under it. Then "Brief" and "All stories" (two views of the same
+page, both in the HTML) and "Share", a panel with the day card, the text to
+post and the link. The day's video, the weekly edition and the live feed link
+sit under the stories.
+
+## Models and Weeks
+
+- **Models** lists releases by day first. Filters sit behind one button, and
+  the leaderboards are one row you swipe. The intro and credits close the page.
+- **Weeks** opens with the newest issue: its picture, top three stories and
+  one button, then a one-line sign-up panel, then past issues as rows. The
+  calendar lives in Calendar.
+
 ## Components
 
 - **Header**: a 52px bar (48px in compact), canvas color, no line under it.
   Logo mark (20px yellow square with ";" in ink) plus "AI;DR" in Inter 600.
   Nav links (Today, Weeks, Calendar, each with an icon) in mute, the current
   page in fg (`aria-current="page"`). One primary button with the logo mark
-  and "AI;DR". Under 700px the bar holds the logo, Aa, the AI;DR button and
-  search, with a bottom tab bar.
+  and "AI;DR". Under 700px the bar holds the logo, search and Aa; the AI;DR
+  menu is the last tab of the bottom tab bar.
 - **Buttons**: three styles, all 32px high, 13px, weight 500, fully round,
   with the same focus ring. Icons are lucide-react at 15px, 2px stroke, beside
   a label (only the layout switch and the header Aa are icon-only).

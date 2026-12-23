@@ -10,6 +10,7 @@ import {
 import { headRouteInput } from "../lib/head-route";
 import { useLang } from "../lib/lang-context";
 import { loadErrorHead, loadErrorHeaders } from "../lib/load-error";
+import { PAGE_TITLE } from "../lib/page-style";
 import { localizedPageHead } from "../lib/seo";
 import { WEEKS_INDEX_PATH } from "../lib/week";
 import { fetchCurrentOpenWeek, fetchWeekIndex } from "../lib/week-fn";
@@ -74,9 +75,7 @@ function WeeksPage() {
   const [latest, ...past] = weeks;
   return (
     <div className="mx-auto w-full min-w-0 max-w-3xl pt-5 pb-10 max-sm:pt-4">
-      <h1 className="text-balance text-[24px] font-bold leading-[1.1] tracking-[-0.03em] text-foreground min-[820px]:text-[34px]">
-        {weeklyTitle(lang)}
-      </h1>
+      <h1 className={PAGE_TITLE}>{weeklyTitle(lang)}</h1>
       {latest ? <LatestIssue week={latest} lang={lang} /> : null}
       <WeeklySignupPanel lang={lang} />
       {weeks.length === 0 && !open ? (

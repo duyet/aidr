@@ -27,9 +27,9 @@ export function OpenWeekRow({
         <WeekThumb week={open} />
         <div className="min-w-0 flex-1">
           <p className="text-[calc(13px*var(--reader-font-size,1))] leading-[1.5] text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+            <span className="font-semibold text-foreground">
               <span
-                className="size-1.5 animate-pulse rounded-full bg-signal motion-reduce:animate-none"
+                className="mr-1.5 inline-block size-1.5 animate-pulse rounded-full align-middle bg-signal motion-reduce:animate-none"
                 aria-hidden
               />
               {vi ? "Đang diễn ra" : "In progress"}

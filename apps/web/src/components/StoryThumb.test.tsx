@@ -7,10 +7,21 @@
  * @vitest-environment happy-dom
  */
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { STORY_THUMB_PLACEHOLDER, StoryThumb } from "./StoryThumb";
 
-afterEach(cleanup);
+// happy-dom calls every picture complete at once; a real one starts loading.
+let complete = false;
+beforeEach(() => {
+  complete = false;
+  vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockImplementation(
+    () => complete
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const PUBLISHER = "https://cdn.example.test/stories/launch.jpg";
 const ITEM_ID = "abcdef12deadbeef";
@@ -52,6 +63,15 @@ describe("StoryThumb image errors", () => {
     expect(seen.filter((src) => src === PUBLISHER)).toEqual([PUBLISHER]);
     expect(seen.filter((src) => src === OG)).toEqual([OG]);
     expect(container.innerHTML).not.toContain(PUBLISHER);
+  });
+
+  it("shows the brand tile when the picture failed before React was listening", () => {
+    complete = true;
+    const { container } = render(
+      <StoryThumb src={PUBLISHER} itemId={ITEM_ID} lang="en" variant="row" />
+    );
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.textContent).toBe(";");
   });
 
   it("shows the OG card on the story page when the publisher image is missing", () => {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { resizeCdnImageUrl } from "../../lib/tldr-images";
+import { pictureFailed, resizeCdnImageUrl } from "../../lib/tldr-images";
 import { topicStyle } from "../../lib/topic";
 import { CategoryIcon } from "../CategoryIcon";
 
@@ -30,9 +30,8 @@ export function CardImage({
   }
   return (
     <img
-      // A picture can fail before React listens for the error.
       ref={(el) => {
-        if (el?.complete && el.naturalWidth === 0) setFailed(shown);
+        if (pictureFailed(el)) setFailed(shown);
       }}
       src={shown}
       alt=""
