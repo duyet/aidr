@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-23",
     text: {
+      en: "Research papers now get a picture of their main result: a cost chart, a line chart, a set of dots or bars. openai/gpt-6-luna picks the result and copies the sentence or table row behind each number, with subquadratic/subq-savant-1.4 behind it. Our code checks that every quote is in the paper and names the method it is about, then draws the chart itself. A second call writes the words in English and Vietnamese from those quotes only. A paper with no number that shows its result gets no picture. One paper is done per run.",
+      vi: "Bài báo nghiên cứu giờ có hình vẽ kết quả chính: biểu đồ chi phí, biểu đồ đường, dãy chấm hoặc các thanh. openai/gpt-6-luna chọn kết quả và chép lại câu hoặc dòng trong bảng đứng sau mỗi con số, subquadratic/subq-savant-1.4 đứng dự phòng. Mã của chúng tôi kiểm tra từng trích dẫn có trong bài báo và có nêu đúng tên phương pháp, rồi tự vẽ biểu đồ. Lần gọi thứ hai viết phần chữ bằng tiếng Anh và tiếng Việt, chỉ dựa trên các trích dẫn đó. Bài báo không có con số nào cho thấy kết quả thì không có hình. Mỗi lượt chạy làm một bài.",
+    },
+  },
+  {
+    date: "2026-12-23",
+    text: {
       en: "Artificial Analysis scores on model pages now come from each model's best setting, as we said they did. The import kept only the first setting listed, so Claude Opus 5.6 showed 59 (Medium) instead of 65 (Max), and GPT-6.3 Astra showed 39 (Low) instead of 61 (Max). The cost per task beside a score is the cost at that same setting, so many costs go up too.",
       vi: "Điểm Artificial Analysis trên trang model giờ lấy từ mức cài đặt tốt nhất của mỗi model, đúng như chúng tôi đã nói. Trước đây bước nhập chỉ giữ mức đầu tiên trong danh sách, nên Claude Opus 5.6 hiện 59 điểm (Medium) thay vì 65 (Max), còn GPT-6.3 Astra hiện 39 (Low) thay vì 61 (Max). Chi phí mỗi tác vụ cạnh điểm số là chi phí ở đúng mức đó, nên nhiều mức chi phí cũng tăng theo.",
     },

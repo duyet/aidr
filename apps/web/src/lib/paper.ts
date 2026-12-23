@@ -1,6 +1,7 @@
 import { looksVietnamese } from "./display-title";
 import type { LeadFigures } from "./paper-board";
 import { figureText, type PaperFigure, parsePaperFigure } from "./paper-figure";
+import type { Findings } from "./paper-finding";
 import type { Lang } from "./types";
 
 export const PAPERS_TOPIC = "papers";
@@ -118,6 +119,8 @@ export interface PaperOfDay {
   models: PaperModel[];
   /** The deck's results chart, else its slide 1 diagram, per language (no fallback across languages). */
   lead_figure: LeadFigures;
+  /** The picture of the main finding, per language, or null (src/lib/paper-finding.ts). */
+  findings: Findings | null;
 }
 
 export interface PaperStory {
@@ -156,6 +159,8 @@ export interface PaperListing {
   related_news: PaperStory[];
   models: PaperModel[];
   lead_figure: LeadFigures;
+  /** The picture of the main finding, per language, or null (src/lib/paper-finding.ts). */
+  findings: Findings | null;
 }
 
 export interface PaperCatalog {

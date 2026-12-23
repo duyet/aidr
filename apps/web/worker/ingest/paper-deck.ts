@@ -26,6 +26,11 @@ export function deckStepLine(r: DeckStepResult): string {
       const outcome = l.ok ? "ok" : anyKept ? "not kept" : "failed";
       return `${l.paperId} ${l.lang} ${outcome} ${l.calls} calls ${l.tokens} tokens ${(l.ms / 1000).toFixed(0)}s${l.reason ? ` (${l.reason.slice(0, 120)})` : ""}`;
     }),
+    ...(r.finding
+      ? [
+          `${r.finding.paperId} finding ${r.finding.kind ?? "not kept"} ${r.finding.calls} calls ${r.finding.tokens} tokens${r.finding.reason ? ` (${r.finding.reason.slice(0, 160)})` : ""}`,
+        ]
+      : []),
     ...r.notes,
   ].join("; ");
 }
@@ -50,7 +55,11 @@ export async function generatePaperDecks(
         subrequestsLeft: DOSSIER_RUN_SUBREQUESTS - dossierSubrequests,
       });
       // The step's return value is kept for replay; decks live in D1, not there.
-      return { ...r, langs: r.langs.map((l) => ({ ...l, deck: null })) };
+      return {
+        ...r,
+        langs: r.langs.map((l) => ({ ...l, deck: null })),
+        finding: r.finding && { ...r.finding, findings: null },
+      };
     },
     { config: DECK_STEP, steps }
   );
@@ -59,7 +68,7 @@ export async function generatePaperDecks(
     "paper-deck",
     result === null
       ? "skipped"
-      : result.langs.some((l) => l.ok)
+      : result.langs.some((l) => l.ok) || result.finding?.kind
         ? "generated"
         : "skipped",
     result === null

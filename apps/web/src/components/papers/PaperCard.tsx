@@ -23,6 +23,7 @@ import { PAPERS_COPY } from "./copy";
 import { FlashCards, Slides } from "./DeckParts";
 import { DeckVisual, NumberHighlight, Rich } from "./DeckVisual";
 import { ConceptMap, Lineage, SourceGraph, TrendSpark } from "./Figures";
+import { FindingFigure } from "./FindingFigure";
 
 export function formatPaperDate(date: string, lang: Lang): string {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString(
@@ -130,6 +131,10 @@ export function PaperOpenBody({
   );
   return (
     <div className="flex flex-col gap-7">
+      {/* The paper of the day shows its finding beside the title instead. */}
+      {link && card.finding ? (
+        <FindingFigure finding={card.finding} lang={lang} />
+      ) : null}
       {card.deck ? (
         <>
           <Slides deck={card.deck} lang={lang} />
@@ -322,7 +327,11 @@ function FeatureFace({
   const authors = authorLine(pick.authors, lang);
   return (
     <>
-      {figure ? (
+      {card?.finding ? (
+        <div className="bg-muted p-5 sm:p-7">
+          <FindingFigure finding={card.finding} lang={lang} />
+        </div>
+      ) : figure ? (
         <LeadPanel
           figure={figure}
           thumb={{ src: null, title: pick.title, paperId: pick.paper_id }}

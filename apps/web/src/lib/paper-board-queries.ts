@@ -16,6 +16,7 @@ import {
   type TrendPoint,
 } from "./paper-board";
 import type { Deck } from "./paper-deck";
+import { type Finding, readFinding } from "./paper-finding";
 import { listPapers, loadPaper, PAPERS_LIST_DEFAULT } from "./paper-queries";
 import type { SourceKind } from "./paper-source";
 import { paperThumbPath } from "./paper-thumb";
@@ -163,8 +164,10 @@ function buildFacts(rows: readonly FactsRow[], swept: boolean): PaperFacts {
 const TREND_SQL = `SELECT paper_id, day, score, rank FROM paper_trend_days
   WHERE day >= ? AND paper_id IN ${ID_LIST} ORDER BY day`;
 
-const DECKS_SQL = `SELECT paper_id, lang, CASE WHEN lang = ? THEN deck END AS deck
-  FROM paper_decks WHERE deck IS NOT NULL AND paper_id IN ${ID_LIST}`;
+const DECKS_SQL = `SELECT paper_id, lang, CASE WHEN lang = ?1
+      THEN json_remove(deck, '$.findings', '$.findingTries') END AS deck,
+    json_extract(deck, '$.findings.' || ?1) AS finding
+  FROM paper_decks WHERE deck IS NOT NULL AND paper_id IN (SELECT value FROM json_each(?2))`;
 
 const COUNTS_SQL = `SELECT ids.value AS paper_id,
     (SELECT COUNT(DISTINCT COALESCE(i.duplicate_of, i.id)) FROM paper_stories ps
@@ -190,10 +193,12 @@ export async function loadPaperCards(
       )
     : null;
   const [decks, facts, trend, counts] = await Promise.all([
-    db
-      .prepare(DECKS_SQL)
-      .bind(lang, ids)
-      .all<{ paper_id: string; lang: string; deck: string | null }>(),
+    db.prepare(DECKS_SQL).bind(lang, ids).all<{
+      paper_id: string;
+      lang: string;
+      deck: string | null;
+      finding: string | null;
+    }>(),
     db.prepare(FACTS_SQL).bind(ids).all<FactsRow>(),
     since
       ? db
@@ -209,10 +214,13 @@ export async function loadPaperCards(
       .all<{ paper_id: string; stories: number; models: number }>(),
   ]);
   const deckOf = new Map<string, Deck | null>();
+  const findingOf = new Map<string, Finding>();
   const elsewhere = new Set<string>();
   for (const d of decks.results ?? []) {
     if (d.lang === lang) deckOf.set(d.paper_id, readDeck(d.deck));
     else elsewhere.add(d.paper_id);
+    const finding = readFinding(d.finding);
+    if (finding) findingOf.set(d.paper_id, finding);
   }
   const factRows = new Map<string, FactsRow[]>();
   for (const f of facts.results ?? [])
@@ -237,6 +245,7 @@ export async function loadPaperCards(
       rank: ranks.get(row.paper_id) ?? null,
       trend: points.get(row.paper_id) ?? [],
       deck,
+      finding: findingOf.get(row.paper_id) ?? null,
       deck_elsewhere: deck === null && elsewhere.has(row.paper_id),
       thumbnail_url: paperThumbPath(row.paper_id, row.thumbnail_url),
       facts:

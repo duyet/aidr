@@ -50,6 +50,8 @@ export interface DeckInput {
   fulltext: {
     sections: { heading: string; text: string }[];
     captions: string[];
+    /** Results tables as text, for the finding (finding.ts); the deck does not read them. */
+    tables?: string[];
   } | null;
 }
 
@@ -91,7 +93,8 @@ function cut(text: string, max: number): string {
 
 /** Sorts sections into the four parts §8 budgets for, by heading, and cuts each to its cap. */
 export function pickSections(
-  sections: { heading: string; text: string }[]
+  sections: { heading: string; text: string }[],
+  caps: Record<FullTextPart, number> = EVIDENCE_CAPS
 ): Record<FullTextPart, string> {
   const parts: Record<FullTextPart, string[]> = {
     intro: [],
@@ -111,10 +114,10 @@ export function pickSections(
     parts[part].push(`${s.heading}. ${s.text}`);
   }
   return {
-    intro: cut(parts.intro.join(" "), EVIDENCE_CAPS.intro),
-    method: cut(parts.method.join(" "), EVIDENCE_CAPS.method),
-    results: cut(parts.results.join(" "), EVIDENCE_CAPS.results),
-    limits: cut(parts.limits.join(" "), EVIDENCE_CAPS.limits),
+    intro: cut(parts.intro.join(" "), caps.intro),
+    method: cut(parts.method.join(" "), caps.method),
+    results: cut(parts.results.join(" "), caps.results),
+    limits: cut(parts.limits.join(" "), caps.limits),
   };
 }
 
