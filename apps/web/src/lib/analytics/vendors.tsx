@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { afterLcpPaint } from "./after-lcp-paint";
+import { onHumanAction } from "./human";
 import { GA_MEASUREMENT_ID } from "./measurement-id";
 import { installAnalyticsStubs, posthogArrayScriptUrl } from "./stubs";
 import { sanitizedPage } from "./url-privacy";
@@ -59,6 +60,14 @@ function loadJitsu(): void {
   loadScript("https://j.duyet.net/p.js", { "data-init-only": "true" });
 }
 
+/** Most visits never need the 81 KB replay script, so it waits for a person. */
+function startReplay(): void {
+  const { posthog } = window as Window & {
+    posthog?: { startSessionRecording?: () => void };
+  };
+  posthog?.startSessionRecording?.();
+}
+
 function bootstrapAnalytics(): void {
   loadScript(
     `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`
@@ -72,6 +81,7 @@ function bootstrapAnalytics(): void {
 
   if (POSTHOG_PROJECT_TOKEN) {
     loadScript(posthogArrayScriptUrl(POSTHOG_HOST));
+    onHumanAction(startReplay);
   }
 
   loadJitsu();
