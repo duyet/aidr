@@ -758,17 +758,18 @@ describe("settled story hint", () => {
     expect(first.headers.get("cache-control")).toContain(
       `s-maxage=${EDGE_CACHE_FRESH_MAX_S},`
     );
-    advance(EDGE_CACHE_FRESH_MAX_S - 1);
+    advance(1200);
     const hit = await cachedSsrResponse(get(STORY), ctx, render);
     expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
     expect(hit.headers.get("cache-control")).toContain(
-      `s-maxage=${EDGE_CACHE_FRESH_MAX_S},`
+      `s-maxage=${EDGE_CACHE_FRESH_MAX_S - 1200},`
     );
     expect(hit.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
     expect(render).toHaveBeenCalledOnce();
-    advance(2);
+    advance(EDGE_CACHE_FRESH_MAX_S - 1200 + 1);
     const stale = await cachedSsrResponse(get(STORY), ctx, render);
     expect(stale.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
+    expect(stale.headers.get("cache-control")).toBe(PUBLIC);
   });
 
   it("keeps a settled day page fresh for no more than an hour", async () => {
