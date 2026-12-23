@@ -6,10 +6,17 @@ import {
   parseJsonArray,
   parseStoryLines,
   type WeekEdition,
+  type WeekLeadStory,
   type WeekSummary,
 } from "./week-model";
 
 export const WEEKS_INDEX_LIMIT = 104;
+
+/**
+ * Candidates read for the newest issue's top three: a story with no line in
+ * the reader's language is skipped, so read a few more than three.
+ */
+const TOP_CANDIDATES = 6;
 
 interface WeekRow {
   week: string;
@@ -85,21 +92,19 @@ export async function listWeekEditions(db: DbReader): Promise<WeekSummary[]> {
     )
     .all<WeekSummary & { item_ids: string }>();
   const rows = results ?? [];
-  const leads = await getItemsByIds(
-    db,
-    rows
-      .map((r) =>
-        parseJsonArray(r.item_ids).find(
-          (id): id is string => typeof id === "string"
-        )
-      )
-      .filter((id): id is string => Boolean(id))
-  );
-  const byId = new Map(leads.map((item) => [item.id, item]));
-  return rows.map((r) => {
-    const leadId = parseJsonArray(r.item_ids).find(
+  const idsOf = (row: { item_ids: string }) =>
+    parseJsonArray(row.item_ids).filter(
       (id): id is string => typeof id === "string"
     );
+  const newest = rows[0];
+  const topIds = newest ? idsOf(newest).slice(0, TOP_CANDIDATES) : [];
+  const leads = await getItemsByIds(db, [
+    ...new Set([...rows.flatMap((r) => idsOf(r).slice(0, 1)), ...topIds]),
+  ]);
+  const byId = new Map(leads.map((item) => [item.id, item]));
+  const top = newest ? await topStories(db, newest.week, topIds, byId) : [];
+  return rows.map((r, index) => {
+    const leadId = idsOf(r)[0];
     const lead = leadId ? byId.get(leadId) : undefined;
     return {
       week: r.week,
@@ -112,7 +117,39 @@ export async function listWeekEditions(db: DbReader): Promise<WeekSummary[]> {
       image_url: lead?.image_url ?? null,
       lead_id: lead?.id ?? null,
       lead_tags: lead?.tags ?? [],
+      lead_title: lead?.title ?? null,
+      lead_title_vi: lead?.title_vi ?? null,
+      ...(index === 0 ? { top } : {}),
     };
+  });
+}
+
+async function topStories(
+  db: DbReader,
+  week: string,
+  ids: string[],
+  byId: Map<string, FeedItem>
+): Promise<WeekLeadStory[]> {
+  const row = await db
+    .prepare(
+      "SELECT stories_en, stories_vi FROM weekly_snapshots WHERE week = ?"
+    )
+    .bind(week)
+    .first<{ stories_en: string; stories_vi: string }>();
+  const en = parseStoryLines(row?.stories_en);
+  const vi = parseStoryLines(row?.stories_vi);
+  return ids.flatMap((id, index) => {
+    const item = byId.get(id);
+    if (!item) return [];
+    return [
+      {
+        rank: index + 1,
+        title: item.title,
+        title_vi: item.title_vi,
+        text_en: en.get(id) ?? null,
+        text_vi: vi.get(id) ?? null,
+      },
+    ];
   });
 }
 
