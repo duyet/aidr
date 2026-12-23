@@ -6,7 +6,7 @@ import {
   semanticConfig,
 } from "./config.js";
 import { embedTexts, storyText, withTimeout } from "./embed.js";
-import { pruneUsage, reserveUsage } from "./usage.js";
+import { reserveUsage } from "./usage.js";
 
 const INDEX_PER_RUN = 100;
 const PRUNE_PER_RUN = 500;
@@ -100,7 +100,6 @@ export async function indexStories(
     return { ...stats, reason: "AI or Vectorize binding missing" };
   }
   const nowSec = Math.floor(nowMs / 1000);
-  await pruneUsage(env.DB, nowMs);
   const since = await windowStart(env.DB, config, nowSec);
   const removed = await prune(env, index, since);
   stats.pruned = removed.pruned;

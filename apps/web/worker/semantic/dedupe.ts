@@ -20,7 +20,6 @@ const QUERY_TIMEOUT_MS = 10_000;
 const QUERY_CONCURRENCY = 5;
 const QUERY_TOP_K = 10;
 const PAIRS_PER_ITEM = 3;
-const PAIR_KEEP_SEC = 30 * 86_400;
 
 /**
  * duplicate: at or above the duplicate threshold and past every guard.
@@ -314,6 +313,16 @@ export async function planSemanticDedupe(
         );
         for (const [at, { matches }] of found.entries()) {
           const item = newItems[at];
+          // A full page that is still close may hide a pair a guard would
+          // hold back, so the model judges the item.
+          const last = matches.at(-1);
+          if (
+            last &&
+            matches.length >= QUERY_TOP_K &&
+            last.score >= config.differentMax
+          ) {
+            unknown.add(item.i);
+          }
           for (const { id, score } of matches) {
             if (id === item.id || inMemoryIds.has(id)) continue;
             const story = byId.get(id);
@@ -378,14 +387,16 @@ export function pairsToStore(
     if (!out.has(key)) out.set(key, row);
   };
   const kept = new Map<number, number>();
-  const take = (i: number) => {
-    const n = kept.get(i) ?? 0;
-    kept.set(i, n + 1);
-    return n < PAIRS_PER_ITEM;
+  // A pair of new items is one of the closest of either side.
+  const take = (pair: SemanticPair) => {
+    const sides = "i" in pair.other ? [pair.i, pair.other.i] : [pair.i];
+    const counts = sides.map((i) => kept.get(i) ?? 0);
+    for (const [at, i] of sides.entries()) kept.set(i, counts[at] + 1);
+    return counts.some((n) => n < PAIRS_PER_ITEM);
   };
   for (const pair of [...plan.pairs].sort((a, b) => b.score - a.score)) {
     const merged = sameCluster(clusters, pair.i, pair.other);
-    if (!take(pair.i) && !merged) continue;
+    if (!take(pair) && !merged) continue;
     const itemId = idOf.get(pair.i);
     const otherId = "i" in pair.other ? idOf.get(pair.other.i) : pair.other.id;
     if (!itemId || !otherId) continue;
@@ -452,11 +463,6 @@ export async function storeSemanticPairs(
         plan.complete ? 1 : 0,
         context.runId,
         nowSec
-      )
-    );
-    statements.push(
-      env.DB.prepare("DELETE FROM semantic_pairs WHERE created_at < ?").bind(
-        nowSec - PAIR_KEEP_SEC
       )
     );
     for (const batch of chunk(statements, 50)) await env.DB.batch(batch);

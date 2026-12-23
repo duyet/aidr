@@ -73,6 +73,7 @@ import {
   recordStep,
   serializeRunStats,
 } from "./run-stats.js";
+import { pruneSemantic } from "./semantic/usage.js";
 import type { SourceRunHealth } from "./source-health.js";
 import { generateSummaryLengths } from "./summary-lengths/step.js";
 import { sanitizeError } from "./telemetry-safe.js";
@@ -173,6 +174,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
     await pruneSubscribeAttempts(this.env.DB);
     await pruneReaderReports(this.env.DB);
     await pruneWorkflowRuns(this.env.DB);
+    await pruneSemantic(this.env.DB);
 
     const ingestFreshItems = async (): Promise<{
       itemsFetched: number;

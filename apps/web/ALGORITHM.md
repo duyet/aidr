@@ -2152,6 +2152,8 @@ queried and the pipeline is unchanged.
     to the cluster model, with no call when none is left, and adds the
     duplicates to the clusters through `gateLlmClusters` and `buildMergePlan`.
     The title and official passes still see every item.
+  - A full page of ten stories that are all close also sends the item to the
+    model, since an eleventh could be held back by a guard.
   - Any gap (a cap, a missing binding, a failed call, more than 60 recent
     stories not indexed) drops the whole plan for that run: the model judges
     every item, as today.
@@ -2168,6 +2170,8 @@ queried and the pipeline is unchanged.
   passes the per-IP limiter (`SEARCH_LIMITER`, 10 a minute), then
   `SEMANTIC_DAILY_SEARCHES` (500) and the two caps above. A refusal, an error
   or 1.5 s without an answer gives the LIKE matches only.
+- **Retention.** `pruneSemantic` runs at the start of every ingest, also while
+  the vars are off: caps 90 days, pairs 30 days, search results 6 hours.
 - **Turning it on.** The commands are beside the commented `[[vectorize]]`
   block in `wrangler.toml`. To switch a part off, set its var to `"off"`.
 
@@ -4338,7 +4342,8 @@ question gets 403, no object is opened and no model is called.
   web page cannot write to a reader's memory.
 - **Answer** (`run.ts`). `callAnyrouter` on `ANYROUTER_AGENT_MODEL`, JSON
   replies that name one tool or give the answer. At most 2 searches, so 3
-  calls (each may fall to the next model in the chain), 2,048 output tokens and 35 s each, 75 s together, and a prompt under
+  calls (each may fall to the next model in the chain), 2,048 output tokens
+  and 35 s each, 75 s together, and a prompt under
   26,000 characters. Story, chat and results sit in data fences. The answer is
   plain text; every URL in it is removed and the source list is built by code
   from what was read, so the model cannot make up a link.
