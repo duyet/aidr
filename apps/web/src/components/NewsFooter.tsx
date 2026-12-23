@@ -124,8 +124,8 @@ export function NewsFooter() {
     : null;
 
   return (
-    <footer className="mt-16 pt-12 pb-[calc(6rem+env(safe-area-inset-bottom))] text-[12.5px] text-muted-foreground min-[700px]:pb-14">
-      <div className="mx-auto flex w-full max-w-[1080px] flex-wrap gap-x-[72px] gap-y-10 px-4 sm:px-6 lg:px-8">
+    <footer className="mt-6 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] text-[12.5px] text-muted-foreground min-[700px]:pb-14">
+      <div className="mx-auto flex w-full max-w-[1080px] flex-wrap gap-x-[72px] gap-y-6 px-4 sm:px-6 lg:px-8">
         <div className="min-w-[200px] flex-1 space-y-2">
           <p className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-foreground">
             <LogoMark />
@@ -179,7 +179,7 @@ export function NewsFooter() {
         </div>
         <nav
           aria-label="Footer"
-          className="flex flex-wrap gap-x-[72px] gap-y-8"
+          className="flex flex-wrap gap-x-[72px] gap-y-6"
         >
           <Column vi="Trang" en="Site">
             <Link

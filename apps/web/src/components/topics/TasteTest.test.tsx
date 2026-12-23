@@ -229,12 +229,13 @@ describe("TasteTest", () => {
 });
 
 describe("TopicsPrompt and the taste test", () => {
-  it("offers the test on a first visit, then the picker to adjust", async () => {
+  it("offers the test beside the topics on a first visit, then the picker to adjust", async () => {
     render(
       <Harness>
         <TopicsPrompt />
       </Harness>
     );
+    press("Pick topics");
     press("Take the taste test");
     await screen.findByText("Title c1");
     for (let n = 0; n < TODAY.length; n++) press("Like");

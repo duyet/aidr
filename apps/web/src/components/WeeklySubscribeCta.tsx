@@ -41,10 +41,7 @@ export function WeeklySubscribeBlock({ lang }: { lang: Lang }) {
           </a>
         </div>
       </div>
-      <a
-        href={weeklySubscribeHref(lang)}
-        className="btn-primary shrink-0 max-[699px]:h-11"
-      >
+      <a href={weeklySubscribeHref(lang)} className="btn-primary shrink-0 tap">
         {vi ? "Đăng ký bản tin tuần" : "Subscribe to the weekly email"}
         <ArrowRight
           aria-hidden
@@ -77,20 +74,17 @@ export function WeeklySignupPanel({ lang }: { lang: Lang }) {
     <aside
       data-x-slot="weekly-signup"
       aria-label={vi ? "Đăng ký bản tin tuần" : "Subscribe to the weekly email"}
-      className="mt-6 flex items-center justify-between gap-3 rounded-2xl bg-muted p-4"
+      className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-muted py-2 pr-2 pl-4"
     >
-      <div className="min-w-0">
-        <p className="text-[calc(16px*var(--reader-font-size,1))] leading-[1.3] font-semibold text-foreground">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+        <p className="text-[calc(14px*var(--reader-font-size,1))] leading-[1.35] font-semibold text-foreground">
           {vi ? "Nhận vào mỗi thứ Hai" : "Get it every Monday"}
         </p>
         <p className="text-[calc(13px*var(--reader-font-size,1))] leading-[1.5] text-muted-foreground">
           {vi ? "Một email miễn phí mỗi tuần" : "One free email a week"}
         </p>
       </div>
-      <a
-        href={weeklySubscribeHref(lang)}
-        className="btn-primary shrink-0 max-[699px]:h-11"
-      >
+      <a href={weeklySubscribeHref(lang)} className="btn-primary shrink-0 tap">
         {vi ? "Đăng ký" : "Subscribe"}
       </a>
     </aside>

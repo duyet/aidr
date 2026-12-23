@@ -45,42 +45,48 @@ export function LatestIssue({ week, lang }: { week: WeekSummary; lang: Lang }) {
     })
     .slice(0, TOP_SHOWN);
   return (
-    <section className="mt-5">
+    <section
+      className={`mt-3 grid items-start gap-3 min-[700px]:gap-6 ${
+        week.image_url ? "min-[700px]:grid-cols-[300px_minmax(0,1fr)]" : ""
+      }`}
+    >
       {week.image_url ? (
         <a href={href} aria-label={issueLine(week, lang)} className="block">
           <LeadImage src={week.image_url} category={null} />
         </a>
       ) : null}
-      <p className="mt-3 text-[calc(13px*var(--reader-font-size,1))] leading-[1.5] text-muted-foreground tabular-nums">
-        {issueLine(week, lang)}
-      </p>
-      {top.length > 0 ? (
-        <ol className="mt-1">
-          {top.map((story, index) => (
-            <li key={story.rank} className="flex gap-2.5 py-1.5">
-              <span className="w-4 shrink-0 text-right font-semibold tabular-nums text-accent">
-                {index + 1}
-              </span>
-              <a
-                href={href}
-                className={`min-w-0 text-foreground hover:text-accent ${
-                  index === 0
-                    ? "text-[calc(22px*var(--reader-font-size,1))] leading-[1.2] font-bold tracking-[-0.03em]"
-                    : "text-[calc(16px*var(--reader-font-size,1))] leading-[1.4]"
-                }`}
-              >
-                {story.headline}
-              </a>
-            </li>
-          ))}
-        </ol>
-      ) : null}
-      <a href={href} className="btn-primary mt-3 max-[699px]:h-11">
-        {vi
-          ? `Đọc cả ${storyCount(week.stories, true)}`
-          : `Read all ${storyCount(week.stories, false)}`}
-        <ArrowRight aria-hidden />
-      </a>
+      <div className="min-w-0">
+        <p className="text-[calc(13px*var(--reader-font-size,1))] leading-[1.5] text-muted-foreground tabular-nums">
+          {issueLine(week, lang)}
+        </p>
+        {top.length > 0 ? (
+          <ol className="mt-1">
+            {top.map((story, index) => (
+              <li key={story.rank} className="flex gap-2.5 py-1">
+                <span className="w-4 shrink-0 text-right font-semibold tabular-nums text-accent">
+                  {index + 1}
+                </span>
+                <a
+                  href={href}
+                  className={`min-w-0 text-foreground hover:text-accent ${
+                    index === 0
+                      ? "text-[calc(16px*var(--reader-font-size,1))] leading-[1.35] font-semibold tracking-[-0.01em]"
+                      : "text-[calc(14px*var(--reader-font-size,1))] leading-[1.5]"
+                  }`}
+                >
+                  {story.headline}
+                </a>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+        <a href={href} className="btn-primary tap mt-2">
+          {vi
+            ? `Đọc cả ${storyCount(week.stories, true)}`
+            : `Read all ${storyCount(week.stories, false)}`}
+          <ArrowRight aria-hidden />
+        </a>
+      </div>
     </section>
   );
 }
@@ -97,7 +103,7 @@ export function PastIssueRow({
     <li>
       <a
         href={weekPath(week.week, lang)}
-        className="group flex min-h-14 items-center gap-3 rounded-xl py-2 transition-colors hover:bg-muted/40"
+        className="group flex min-h-14 items-center gap-3 rounded-xl py-1.5 transition-colors hover:bg-muted/40"
       >
         <WeekThumb week={week} />
         <div className="min-w-0 flex-1">
@@ -105,7 +111,7 @@ export function PastIssueRow({
             {issueLine(week, lang)}
           </p>
           {headline ? (
-            <p className="line-clamp-2 text-[calc(16px*var(--reader-font-size,1))] leading-[1.35] font-semibold tracking-[-0.01em] text-foreground group-hover:text-accent">
+            <p className="line-clamp-2 text-[calc(15px*var(--reader-font-size,1))] leading-[1.35] font-semibold tracking-[-0.01em] text-foreground group-hover:text-accent">
               {headline}
             </p>
           ) : null}
@@ -120,7 +126,7 @@ export function WeeksLinks({ lang }: { lang: Lang }) {
   const link =
     "text-accent hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center";
   return (
-    <p className="mt-8 flex flex-wrap gap-x-5 text-[calc(14px*var(--reader-font-size,1))]">
+    <p className="mt-6 flex flex-wrap gap-x-5 text-[calc(14px*var(--reader-font-size,1))]">
       <a href={withLang("/calendar", lang)} className={link}>
         {vi ? "Xem lịch các số báo" : "Browse every day in the calendar"}
       </a>

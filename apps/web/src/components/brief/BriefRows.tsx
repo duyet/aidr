@@ -24,7 +24,7 @@ export function BriefRows({
   const sentence =
     prefs.tldrView === "rows3"
       ? "line-clamp-3"
-      : "ab-sentence line-clamp-2 max-[699px]:hidden";
+      : "ab-sentence line-clamp-2 min-[700px]:line-clamp-1 max-[699px]:hidden";
 
   return (
     <>
@@ -51,16 +51,16 @@ export function BriefRows({
             <li
               key={story.id ?? title.text}
               data-keynav={story.path ? "" : undefined}
-              className="group relative flex min-w-0 gap-3 rounded-[14px] py-3"
+              className="group relative flex min-w-0 gap-3 rounded-[14px] py-2"
             >
               <span
                 aria-hidden="true"
-                className="w-5 shrink-0 text-[14px] font-medium leading-[1.6] tabular-nums text-accent"
+                className="w-5 shrink-0 text-[13px] font-medium leading-[20px] tabular-nums text-accent"
               >
                 {first + i}
               </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <h3 className="break-words text-[16.5px] font-semibold leading-[1.35] tracking-[-0.01em] text-foreground">
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <h3 className="break-words text-[15px] font-semibold leading-[1.35] tracking-[-0.01em] text-foreground">
                   {story.path ? (
                     <a
                       href={story.path}
@@ -86,7 +86,7 @@ export function BriefRows({
                 {story.text && (
                   <p
                     lang={lang}
-                    className={`${sentence} text-[13.5px] leading-[1.5] text-body`}
+                    className={`${sentence} text-[13px] leading-[1.5] text-body`}
                   >
                     {story.text}
                   </p>
@@ -94,7 +94,7 @@ export function BriefRows({
                 {item && <CardMeta item={item} lang={lang} />}
               </div>
               {story.image && (
-                <span className="row-thumb relative z-[2] shrink-0 leading-[30px]">
+                <span className="row-thumb relative z-[2] shrink-0 leading-[22px]">
                   <StoryThumb
                     src={story.image}
                     thumbItemId={story.imageItemId}

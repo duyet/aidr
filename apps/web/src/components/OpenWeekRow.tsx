@@ -22,7 +22,7 @@ export function OpenWeekRow({
             ? `${weeklyTitle(lang)} tuần này, đang diễn ra, ${range}`
             : `${weeklyTitle(lang)} this week, in progress, ${range}`
         }
-        className="group flex min-h-14 items-center gap-3 rounded-xl py-2 transition-colors hover:bg-muted/40"
+        className="group flex min-h-14 items-center gap-3 rounded-xl py-1.5 transition-colors hover:bg-muted/40"
       >
         <WeekThumb week={open} />
         <div className="min-w-0 flex-1">
@@ -36,7 +36,7 @@ export function OpenWeekRow({
             </span>{" "}
             · {range}
           </p>
-          <p className="text-[calc(16px*var(--reader-font-size,1))] leading-[1.35] font-semibold tracking-[-0.01em] text-foreground">
+          <p className="text-[calc(15px*var(--reader-font-size,1))] leading-[1.35] font-semibold tracking-[-0.01em] text-foreground">
             {vi
               ? `${open.stories} tin đến hiện tại`
               : `${open.stories} stories so far`}
