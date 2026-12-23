@@ -270,11 +270,24 @@ public struct WidgetCard: View {
     }
   }
 
+  /// A long headline takes the place of the source line before it is cut.
   private func smallLead(_ item: WidgetHeadline) -> some View {
-    column {
+    let sizes: [CGFloat] = accented ? [18, 16, 14.5, 13.5, 12.5] : [16, 14.5, 13.5, 12.5]
+    let whole = sizes.map { size in
+      AnyView(
+        VStack(alignment: .leading, spacing: 6) {
+          title(item.title, size, bold: accented)
+          Spacer(minLength: 0)
+          foot(item)
+        })
+    }
+    return column {
       header()
-      fitted(item.title, accented ? [18, 16, 14.5, 13.5, 12.5] : [16, 14.5, 13.5, 12.5], bold: accented)
-      foot(item)
+      firstThatFits(
+        whole + [AnyView(title(item.title, 12.5, bold: accented))],
+        last: AnyView(title(item.title, 12.5, bold: accented).lineLimit(6))
+      )
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
   }
 
@@ -606,6 +619,7 @@ public struct WidgetCard: View {
         .font(.inter(12, .semibold, relativeTo: .caption))
         .foregroundStyle(look.ink)
         .lineLimit(1)
+        .minimumScaleFactor(0.85)
       Spacer(minLength: 4)
       if short {
         if content.timeline != .papers, let day = date.flatMap({ WidgetWords.shortDay($0, lang: lang) }) { small(day) }
