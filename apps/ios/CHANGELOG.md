@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.66](https://github.com/duyet/aidr/compare/ios-v0.1.65...ios-v0.1.66) (2026-12-23)
+
+
+### ✨ Features
+
+* **ios:** ask about a story, shown when the server turns it on ([#1545](https://github.com/duyet/aidr/issues/1545)) ([63e9cc6](https://github.com/duyet/aidr/commit/63e9cc6f6547e62783cbd273da4fcb3580a75b08))
+* **ios:** register for trending pushes and stop the duplicate local banner ([#1542](https://github.com/duyet/aidr/issues/1542)) ([8d98c91](https://github.com/duyet/aidr/commit/8d98c916f27b4e86dd3de4505309e5b9e6526420))
+
 ## [0.1.65](https://github.com/duyet/aidr/compare/ios-v0.1.64...ios-v0.1.65) (2026-12-22)
 
 

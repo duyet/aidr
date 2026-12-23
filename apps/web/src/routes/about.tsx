@@ -6,6 +6,7 @@ import {
 import { ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PAGE_LINK, PageSection } from "../components/ContentPage";
+import { ABOUT_FAQ } from "../lib/about-faq";
 import { headRouteInput } from "../lib/head-route";
 import type { RootSearch } from "../lib/locale-routing";
 import { pageHead } from "../lib/seo";
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/about")({
       description:
         "AI;DR reads the day's AI news and publishes one ranked edition in English and Vietnamese.",
       route: headRouteInput(match),
+      faq: ABOUT_FAQ,
     }),
   component: AboutPage,
 });
@@ -178,6 +180,23 @@ function AboutPage() {
           </p>
         </PageSection>
       </div>
+
+      {ABOUT_FAQ.map(({ lang, title, entries }) => (
+        <section
+          key={lang}
+          id={`faq-${lang}`}
+          lang={lang}
+          className="typeset typeset-page mt-10 scroll-mt-20 text-muted-foreground"
+        >
+          <h2>{title}</h2>
+          {entries.map(({ question, answer }) => (
+            <div key={question}>
+              <h3>{question}</h3>
+              <p className="[overflow-wrap:anywhere]">{answer}</p>
+            </div>
+          ))}
+        </section>
+      ))}
     </div>
   );
 }

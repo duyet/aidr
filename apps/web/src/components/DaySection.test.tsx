@@ -119,6 +119,14 @@ describe("ranked list rows", () => {
     expect(html).toContain('class="np-columns"');
   });
 
+  it("does not print the date and count again under the day page's title", () => {
+    const html = renderToStaticMarkup(
+      <DaySection day={rows(3)} lang="en" underDayTitle />
+    );
+    expect(html).toContain('<h2 class="sr-only">');
+    expect(html).not.toContain("3 stories");
+  });
+
   it("numbers rows from firstRank, under a label that replaces the date heading", () => {
     const html = renderToStaticMarkup(
       <DaySection day={rows(2)} lang="en" firstRank={2} label="Ranked today" />

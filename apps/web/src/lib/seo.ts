@@ -1,4 +1,7 @@
-import { localizedTitle } from "./display-title";
+import type { FaqBlock } from "./about-faq";
+import { archiveDateOfSec } from "./day-archive";
+import { localizedTitle, looksVietnamese } from "./display-title";
+import { formatDayHeading } from "./lang";
 import { absoluteSiteUrl, withLang } from "./locale-url";
 import { DEFAULT_PREFS } from "./prefs";
 import { publisherHost } from "./publisher-host";
@@ -341,6 +344,22 @@ function staticPageGraph(opts: {
   ];
 }
 
+function faqNode(url: string, block: FaqBlock): JsonLdNode {
+  return {
+    "@type": "FAQPage",
+    "@id": `${url}#faq-${block.lang}`,
+    url: `${url}#faq-${block.lang}`,
+    name: block.title,
+    inLanguage: schemaLang(block.lang),
+    isPartOf: { "@type": "WebPage", "@id": url },
+    mainEntity: block.entries.map(({ question, answer }) => ({
+      "@type": "Question",
+      name: question,
+      acceptedAnswer: { "@type": "Answer", text: answer },
+    })),
+  };
+}
+
 function siteBreadcrumbItem(lang: Lang): { name: string; item: string } {
   return { name: SITE_NAME, item: absoluteSiteUrl("/", lang) };
 }
@@ -486,12 +505,19 @@ export function pageHead(opts: {
   imageUrl?: string;
   lang?: Lang;
   route?: RouteIndexabilityInput;
+  faq?: readonly FaqBlock[];
 }): HeadTags {
   const url = canonicalUrl(opts.path);
   const description = opts.description ?? SITE_DESCRIPTION;
-  const graph = indexableGraph(opts.route, () =>
-    staticPageGraph({ url, title: opts.title, description, lang: opts.lang })
-  );
+  const graph = indexableGraph(opts.route, () => [
+    ...staticPageGraph({
+      url,
+      title: opts.title,
+      description,
+      lang: opts.lang,
+    }),
+    ...(opts.faq ?? []).map((block) => faqNode(url, block)),
+  ]);
   return {
     meta: shareTags({
       title: opts.title,
@@ -560,6 +586,41 @@ export function homepageHead(
   };
 }
 
+/**
+ * What a story without a summary says about itself: its title, outlet, day and
+ * category, all in `lang`. A Vietnamese title stays out of an English line.
+ */
+function storyFallbackDescription(
+  item: {
+    url?: string | null;
+    category: string | null;
+    published_at?: number | null;
+  },
+  title: string,
+  lang: Lang
+): string {
+  const vi = lang === "vi";
+  const host = publisherHost(safeExternalUrl(item.url));
+  const date =
+    typeof item.published_at === "number"
+      ? archiveDateOfSec(item.published_at)
+      : null;
+  const day = date ? formatDayHeading(date, lang) : null;
+  const origin = [host, day].filter(Boolean).join(", ");
+  const category = item.category?.trim();
+  const headline = vi || !looksVietnamese(title) ? title.trim() : "";
+  return [
+    headline && (/[.!?…]$/.test(headline) ? headline : `${headline}.`),
+    origin && `${vi ? "Nguồn" : "Source"}: ${origin}.`,
+    category && `${vi ? "Chuyên mục" : "Category"}: ${category}.`,
+    vi
+      ? "Xem trên AI;DR, có link đến bài gốc."
+      : "On AI;DR, with a link to the original post.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 export function articleHead(
   item: {
     id: string;
@@ -590,7 +651,13 @@ export function articleHead(
   const title = `${headline.text} | ${SITE_NAME}`;
   const summaryVi = lang === "vi" ? (item.summary_vi?.trim() ?? "") : "";
   const summary = summaryVi || (item.summary?.trim() ?? "");
-  const description = summary || SITE_DESCRIPTION;
+  const description =
+    summary ||
+    storyFallbackDescription(
+      item,
+      headline.text,
+      headline.fallbackFromEnglish ? "en" : lang
+    );
   const publisher = storyPublisher(item.sources, item.url);
   const article: JsonLdNode = {
     "@type": "NewsArticle",

@@ -1,18 +1,21 @@
 import { tldrRows } from "@aidr/libs/reader-view";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, ChevronUp } from "lucide-react";
 import { type ReactElement, type ReactNode, useState } from "react";
 import { type AidrLayout, DEFAULT_AIDR_LAYOUT } from "../lib/aidr-layout";
 import { track } from "../lib/analytics/track";
 import { dayOgDateParts } from "../lib/day-og";
 import { timeAgo } from "../lib/lang";
 import { type TldrCount, usePrefs } from "../lib/prefs";
-import { tldrCountOptions, tldrShownCount } from "../lib/tldr-links";
 import type { Lang, TldrBullet } from "../lib/types";
 import { Bi } from "./Bi";
 import { DayCardView } from "./DayCardPreview";
 import { TldrBulletList } from "./TldrBulletList";
-import { TldrCountSwitch, TldrViewSwitch } from "./TldrControls";
+import {
+  TldrCountSwitch,
+  TldrMoreButton,
+  TldrViewSwitch,
+  useTldrCount,
+} from "./TldrControls";
 
 export function TldrSection({
   bullets,
@@ -31,8 +34,6 @@ export function TldrSection({
   layout = DEFAULT_AIDR_LAYOUT,
   layoutLabeled = false,
   dateHref,
-  singleColumn = false,
-  showFreshness = true,
   footerHint,
 }: {
   bullets: TldrBullet[];
@@ -51,29 +52,18 @@ export function TldrSection({
   layout?: AidrLayout;
   layoutLabeled?: boolean;
   dateHref?: string;
-  singleColumn?: boolean;
-  showFreshness?: boolean;
   footerHint?: ReactNode;
 }): ReactElement | null {
   const { prefs, setPrefs } = usePrefs();
   const [cardWarm, setCardWarm] = useState(false);
+  const count = useTldrCount(bullets.length, defaultCount);
 
   if (bullets.length === 0) return null;
 
   const hasCard = Boolean(snapshotDate && dateHref);
   const showImage = hasCard && prefs.tldrView === "image";
 
-  const options = tldrCountOptions(bullets.length);
-  const selectedOption =
-    options.find((o) => o.nominal === defaultCount) ??
-    options[options.length - 1];
-
-  const shown = bullets.slice(0, tldrShownCount(bullets.length, defaultCount));
-
-  const selectedIndex = selectedOption ? options.indexOf(selectedOption) : -1;
-  const nextOption =
-    selectedIndex >= 0 ? options[selectedIndex + 1] : undefined;
-  const canCollapse = selectedIndex > 0;
+  const shown = bullets.slice(0, count.shown);
   const numbered = layout === "a";
   const dates = snapshotDate
     ? {
@@ -91,11 +81,6 @@ export function TldrSection({
         )
       )
     : undefined;
-
-  const setCount = (nominal: TldrCount) => {
-    track("prefs_change", { pref: "tldrCount", pref_value: `${nominal}` });
-    setPrefs({ tldrCount: nominal });
-  };
 
   return (
     <section
@@ -165,12 +150,12 @@ export function TldrSection({
               onIntent={() => setCardWarm(true)}
             />
           ) : null}
-          {selectedOption && (
+          {count.selected && (
             <TldrCountSwitch
               lang={lang}
-              options={options}
-              selected={selectedOption.nominal}
-              onChange={setCount}
+              options={count.options}
+              selected={count.selected.nominal}
+              onChange={count.setCount}
             />
           )}
         </div>
@@ -192,7 +177,6 @@ export function TldrSection({
             layout={layout}
             numbered={numbered}
             lang={lang}
-            singleColumn={singleColumn}
             topicByItemId={topicByItemId}
             categoryByItemId={categoryByItemId}
             pathByItemId={pathByItemId}
@@ -201,59 +185,63 @@ export function TldrSection({
             secondTextByItemId={secondTextByItemId}
           />
 
-          {nextOption ? (
-            <button
-              type="button"
-              onClick={() => setCount(nextOption.nominal)}
-              className="btn-link mt-1"
-            >
-              <Bi inline vi="Xem thêm" en="Show more" />
-              <ChevronDown aria-hidden />
-            </button>
-          ) : (
-            canCollapse && (
-              <button
-                type="button"
-                onClick={() => setCount(options[0].nominal)}
-                className="btn-link mt-1"
-              >
-                <Bi inline vi="Thu gọn" en="Show less" />
-                <ChevronUp aria-hidden />
-              </button>
-            )
-          )}
+          <TldrMoreButton {...count} />
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5 text-[12px] text-muted-foreground tabular-nums sm:px-[18px]">
-        <span className="flex items-center gap-4">
+      <TldrFooter
+        totalStories={totalStories}
+        updatedAt={updatedAt}
+        lastFetchedAt={lastFetchedAt}
+        className="px-4 sm:px-[18px]"
+      >
+        {footerHint}
+      </TldrFooter>
+    </section>
+  );
+}
+
+/** The day's story count and when the feed was last read. */
+export function TldrFooter({
+  totalStories,
+  updatedAt,
+  lastFetchedAt,
+  className = "",
+  children,
+}: {
+  totalStories: number;
+  updatedAt: number;
+  lastFetchedAt: number | null;
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div
+      className={`${className} flex items-center justify-between gap-3 py-2.5 text-[12px] text-muted-foreground tabular-nums`}
+    >
+      <span className="flex items-center gap-4">
+        <Bi inline vi={`${totalStories} tin`} en={`${totalStories} stories`} />
+        {children}
+      </span>
+      {lastFetchedAt ? (
+        <Link
+          to="/data"
+          suppressHydrationWarning
+          className="inline-flex items-center gap-1.5 rounded-[6px] hover:text-foreground"
+        >
+          <span
+            aria-hidden="true"
+            className="size-1.5 shrink-0 rounded-full bg-signal"
+          />
           <Bi
             inline
-            vi={`${totalStories} tin`}
-            en={`${totalStories} stories`}
+            vi={`Cập nhật ${timeAgo(lastFetchedAt, updatedAt, "vi")}`}
+            en={`Updated ${timeAgo(lastFetchedAt, updatedAt, "en")}`}
           />
-          {footerHint}
-        </span>
-        {!showFreshness ? null : lastFetchedAt ? (
-          <Link
-            to="/data"
-            suppressHydrationWarning
-            className="inline-flex items-center gap-1.5 rounded-[6px] hover:text-foreground"
-          >
-            <span
-              aria-hidden="true"
-              className="size-1.5 shrink-0 rounded-full bg-signal"
-            />
-            <Bi
-              inline
-              vi={`Cập nhật ${timeAgo(lastFetchedAt, updatedAt, "vi")}`}
-              en={`Updated ${timeAgo(lastFetchedAt, updatedAt, "en")}`}
-            />
-          </Link>
-        ) : (
-          <Bi inline vi="Cập nhật lúc" en="News as of" />
-        )}
-      </div>
-    </section>
+        </Link>
+      ) : (
+        <Bi inline vi="Cập nhật lúc" en="News as of" />
+      )}
+    </div>
   );
 }

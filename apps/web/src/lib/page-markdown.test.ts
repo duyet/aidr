@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ABOUT_FAQ } from "./about-faq";
 import {
   PAGE_MARKDOWN_PATHS,
   pageMarkdown,
@@ -13,6 +14,17 @@ describe("page markdown", () => {
     expect(body).toContain(rankedEditionLine());
     expect(body).toContain(`${SITE_URL}/about`);
     expect(pageMarkdown("/nope.md")).toBeNull();
+  });
+
+  it("carries the about questions in about.md only", () => {
+    for (const { entries } of ABOUT_FAQ) {
+      for (const { question, answer } of entries) {
+        expect(pageMarkdown("/about.md")).toContain(
+          `### ${question}\n\n${answer}\n`
+        );
+        expect(pageMarkdown("/terms.md")).not.toContain(question);
+      }
+    }
   });
 
   it("points each twin at its HTML page as the canonical", () => {

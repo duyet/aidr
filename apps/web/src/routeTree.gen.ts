@@ -30,6 +30,7 @@ import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WeeksRouteImport } from './routes/weeks'
 import { Route as CatSlugRouteImport } from './routes/$cat.$slug'
+import { Route as ApiAbRouteImport } from './routes/api/ab'
 import { Route as ApiCalendarRouteImport } from './routes/api/calendar'
 import { Route as ApiContributeRouteImport } from './routes/api/contribute'
 import { Route as ApiERouteImport } from './routes/api/e'
@@ -75,6 +76,7 @@ import { Route as ApiPushDevicesRouteImport } from './routes/api/push.devices'
 import { Route as ApiStoryIdRouteImport } from './routes/api/story.$id'
 import { Route as ApiSubscribeConfirmRouteImport } from './routes/api/subscribe.confirm'
 import { Route as ApiSubscribePreviewRouteImport } from './routes/api/subscribe.preview'
+import { Route as ApiSystemAbRouteImport } from './routes/api/system.ab'
 import { Route as ApiSystemAccountsRouteImport } from './routes/api/system.accounts'
 import { Route as ApiSystemActivityRouteImport } from './routes/api/system.activity'
 import { Route as ApiSystemAudienceRouteImport } from './routes/api/system.audience'
@@ -203,6 +205,11 @@ const WeeksRoute = WeeksRouteImport.update({
 const CatSlugRoute = CatSlugRouteImport.update({
   id: '/$cat/$slug',
   path: '/$cat/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAbRoute = ApiAbRouteImport.update({
+  id: '/api/ab',
+  path: '/api/ab',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCalendarRoute = ApiCalendarRouteImport.update({
@@ -430,6 +437,11 @@ const ApiSubscribePreviewRoute = ApiSubscribePreviewRouteImport.update({
   path: '/preview',
   getParentRoute: () => ApiSubscribeRoute,
 } as any)
+const ApiSystemAbRoute = ApiSystemAbRouteImport.update({
+  id: '/ab',
+  path: '/ab',
+  getParentRoute: () => ApiSystemRoute,
+} as any)
 const ApiSystemAccountsRoute = ApiSystemAccountsRouteImport.update({
   id: '/accounts',
   path: '/accounts',
@@ -576,6 +588,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/weeks': typeof WeeksRoute
   '/$cat/$slug': typeof CatSlugRoute
+  '/api/ab': typeof ApiAbRoute
   '/api/calendar': typeof ApiCalendarRoute
   '/api/contribute': typeof ApiContributeRoute
   '/api/e': typeof ApiERoute
@@ -621,6 +634,7 @@ export interface FileRoutesByFullPath {
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
   '/api/subscribe/preview': typeof ApiSubscribePreviewRoute
+  '/api/system/ab': typeof ApiSystemAbRoute
   '/api/system/accounts': typeof ApiSystemAccountsRoute
   '/api/system/activity': typeof ApiSystemActivityRoute
   '/api/system/audience': typeof ApiSystemAudienceRoute
@@ -668,6 +682,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/weeks': typeof WeeksRoute
   '/$cat/$slug': typeof CatSlugRoute
+  '/api/ab': typeof ApiAbRoute
   '/api/calendar': typeof ApiCalendarRoute
   '/api/contribute': typeof ApiContributeRoute
   '/api/e': typeof ApiERoute
@@ -713,6 +728,7 @@ export interface FileRoutesByTo {
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
   '/api/subscribe/preview': typeof ApiSubscribePreviewRoute
+  '/api/system/ab': typeof ApiSystemAbRoute
   '/api/system/accounts': typeof ApiSystemAccountsRoute
   '/api/system/activity': typeof ApiSystemActivityRoute
   '/api/system/audience': typeof ApiSystemAudienceRoute
@@ -761,6 +777,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/weeks': typeof WeeksRoute
   '/$cat/$slug': typeof CatSlugRoute
+  '/api/ab': typeof ApiAbRoute
   '/api/calendar': typeof ApiCalendarRoute
   '/api/contribute': typeof ApiContributeRoute
   '/api/e': typeof ApiERoute
@@ -806,6 +823,7 @@ export interface FileRoutesById {
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
   '/api/subscribe/preview': typeof ApiSubscribePreviewRoute
+  '/api/system/ab': typeof ApiSystemAbRoute
   '/api/system/accounts': typeof ApiSystemAccountsRoute
   '/api/system/activity': typeof ApiSystemActivityRoute
   '/api/system/audience': typeof ApiSystemAudienceRoute
@@ -855,6 +873,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/weeks'
     | '/$cat/$slug'
+    | '/api/ab'
     | '/api/calendar'
     | '/api/contribute'
     | '/api/e'
@@ -900,6 +919,7 @@ export interface FileRouteTypes {
     | '/api/story/$id'
     | '/api/subscribe/confirm'
     | '/api/subscribe/preview'
+    | '/api/system/ab'
     | '/api/system/accounts'
     | '/api/system/activity'
     | '/api/system/audience'
@@ -947,6 +967,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/weeks'
     | '/$cat/$slug'
+    | '/api/ab'
     | '/api/calendar'
     | '/api/contribute'
     | '/api/e'
@@ -992,6 +1013,7 @@ export interface FileRouteTypes {
     | '/api/story/$id'
     | '/api/subscribe/confirm'
     | '/api/subscribe/preview'
+    | '/api/system/ab'
     | '/api/system/accounts'
     | '/api/system/activity'
     | '/api/system/audience'
@@ -1039,6 +1061,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/weeks'
     | '/$cat/$slug'
+    | '/api/ab'
     | '/api/calendar'
     | '/api/contribute'
     | '/api/e'
@@ -1084,6 +1107,7 @@ export interface FileRouteTypes {
     | '/api/story/$id'
     | '/api/subscribe/confirm'
     | '/api/subscribe/preview'
+    | '/api/system/ab'
     | '/api/system/accounts'
     | '/api/system/activity'
     | '/api/system/audience'
@@ -1132,6 +1156,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   WeeksRoute: typeof WeeksRoute
   CatSlugRoute: typeof CatSlugRoute
+  ApiAbRoute: typeof ApiAbRoute
   ApiCalendarRoute: typeof ApiCalendarRoute
   ApiContributeRoute: typeof ApiContributeRoute
   ApiERoute: typeof ApiERoute
@@ -1328,6 +1353,13 @@ declare module '@tanstack/react-router' {
       path: '/$cat/$slug'
       fullPath: '/$cat/$slug'
       preLoaderRoute: typeof CatSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ab': {
+      id: '/api/ab'
+      path: '/api/ab'
+      fullPath: '/api/ab'
+      preLoaderRoute: typeof ApiAbRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/calendar': {
@@ -1645,6 +1677,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSubscribePreviewRouteImport
       parentRoute: typeof ApiSubscribeRoute
     }
+    '/api/system/ab': {
+      id: '/api/system/ab'
+      path: '/ab'
+      fullPath: '/api/system/ab'
+      preLoaderRoute: typeof ApiSystemAbRouteImport
+      parentRoute: typeof ApiSystemRoute
+    }
     '/api/system/accounts': {
       id: '/api/system/accounts'
       path: '/accounts'
@@ -1870,6 +1909,7 @@ const ApiSubscribeRouteWithChildren = ApiSubscribeRoute._addFileChildren(
 )
 
 interface ApiSystemRouteChildren {
+  ApiSystemAbRoute: typeof ApiSystemAbRoute
   ApiSystemAccountsRoute: typeof ApiSystemAccountsRoute
   ApiSystemActivityRoute: typeof ApiSystemActivityRoute
   ApiSystemAudienceRoute: typeof ApiSystemAudienceRoute
@@ -1887,6 +1927,7 @@ interface ApiSystemRouteChildren {
 }
 
 const ApiSystemRouteChildren: ApiSystemRouteChildren = {
+  ApiSystemAbRoute: ApiSystemAbRoute,
   ApiSystemAccountsRoute: ApiSystemAccountsRoute,
   ApiSystemActivityRoute: ApiSystemActivityRoute,
   ApiSystemAudienceRoute: ApiSystemAudienceRoute,
@@ -1941,6 +1982,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   WeeksRoute: WeeksRoute,
   CatSlugRoute: CatSlugRoute,
+  ApiAbRoute: ApiAbRoute,
   ApiCalendarRoute: ApiCalendarRoute,
   ApiContributeRoute: ApiContributeRoute,
   ApiERoute: ApiERoute,

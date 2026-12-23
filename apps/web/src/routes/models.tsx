@@ -3,6 +3,7 @@ import { ChevronRight, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { LoadErrorPage } from "../components/LoadErrorPage";
 import { CompareTray } from "../components/models/CompareTray";
+import { ModelFilters } from "../components/models/ModelFilters";
 import { OrgMark } from "../components/models/OrgMark";
 import { useCompareSelection } from "../lib/compare-selection";
 import { headRouteInput } from "../lib/head-route";
@@ -14,8 +15,6 @@ import { COMPARE_MAX } from "../lib/model-benchmarks";
 import { modelPath } from "../lib/model-path";
 import {
   MIN_KNOWN_CONTEXT,
-  MODEL_CONTEXT_BANDS,
-  MODEL_RELEASE_FILTERS,
   MODEL_RELEASES_PATH,
   MODEL_RELEASES_RSS_PATH,
   type ModelContextBand,
@@ -27,9 +26,10 @@ import {
 } from "../lib/model-releases";
 import { fetchModelReleases } from "../lib/model-releases-fn";
 import { leadModel, releaseFacts } from "../lib/model-row";
-import { EYEBROW, PAGE_LEAD, PAGE_TITLE } from "../lib/page-style";
+import { PAGE_LEAD, PAGE_TITLE } from "../lib/page-style";
 import { localizedPageHead } from "../lib/seo";
 import type { Lang } from "../lib/types";
+import { useHorizontalScroll } from "../lib/use-horizontal-scroll";
 
 export interface ModelsSearch {
   filter?: ModelReleaseFilter;
@@ -93,36 +93,14 @@ export const Route = createFileRoute("/models")({
   errorComponent: () => <LoadErrorPage subject="models" />,
 });
 
-function dayHeading(date: string, lang: Lang): string {
+function dayHeading(date: string, lang: Lang, withYear: boolean): string {
   return new Intl.DateTimeFormat(lang === "vi" ? "vi-VN" : "en-US", {
     weekday: "long",
     day: "numeric",
     month: "long",
+    ...(withYear ? { year: "numeric" as const } : {}),
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
-}
-
-function monthHeading(month: string, lang: Lang): string {
-  const [year, m] = month.split("-");
-  if (lang === "vi") return `Tháng ${Number(m)}, ${year}`;
-  return new Intl.DateTimeFormat("en-US", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${month}-01T00:00:00Z`));
-}
-
-function byMonth(
-  releases: readonly ModelRelease[]
-): [string, [string, ModelRelease[]][]][] {
-  const months = new Map<string, ModelRelease[]>();
-  for (const release of releases) {
-    const key = release.date.slice(0, 7);
-    const list = months.get(key) ?? [];
-    list.push(release);
-    months.set(key, list);
-  }
-  return [...months].map(([month, list]) => [month, byDay(list)]);
 }
 
 function byDay(releases: readonly ModelRelease[]): [string, ModelRelease[]][] {
@@ -135,15 +113,9 @@ function byDay(releases: readonly ModelRelease[]): [string, ModelRelease[]][] {
   return [...days];
 }
 
-const PILL =
-  "rounded-full border border-border px-2 py-0.5 text-[12px] leading-none text-muted-foreground";
-
-const FLAGSHIP_PILL =
-  "rounded-full border border-accent px-2 py-0.5 text-[12px] leading-none font-medium text-accent";
-
 /**
- * One release: logo, name, lab, kind and at most three facts. The name
- * opens the model's page, and the whole row is its hit area; the compare
+ * One release: logo, name, one meta line ("Org · facts") and a chevron. The
+ * name opens the model's page, and the whole row is its hit area; the compare
  * box sits above that link, never inside it.
  */
 function ReleaseRow({
@@ -165,45 +137,38 @@ function ReleaseRow({
   const lead = leadModel(release);
   const facts = releaseFacts(release, catalog.benchmark_defs, lang);
   const picked = selected.includes(lead.key);
+  const meta = [
+    release.org,
+    release.flagship && showFlagship ? "Flagship" : null,
+    release.kind === "open-weight"
+      ? vi
+        ? "Trọng số mở"
+        : "Open weights"
+      : "API",
+    ...facts,
+  ].filter(Boolean);
   return (
-    <li className="group relative flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40">
-      <OrgMark org={release.org} logo={release.logo} />
+    <li className="group relative flex min-h-14 items-center gap-3 rounded-xl py-2 transition-colors hover:bg-muted/40">
+      <OrgMark org={release.org} logo={release.logo} size={44} />
       <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-          <h3
-            className={`text-[calc(16px*var(--reader-font-size,1))] leading-[1.35] tracking-[-0.01em] text-foreground ${
-              release.flagship ? "font-bold" : "font-semibold"
-            }`}
+        <h3
+          className={`truncate text-[calc(16px*var(--reader-font-size,1))] leading-[1.35] tracking-[-0.01em] text-foreground ${
+            release.flagship ? "font-bold" : "font-semibold"
+          }`}
+        >
+          <a
+            href={withLang(modelPath(lead.key), lang)}
+            className="outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:underline"
           >
-            <a
-              href={withLang(modelPath(lead.key), lang)}
-              className="outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:underline"
-            >
-              {release.family}
-            </a>
-          </h3>
-          <span className="text-[14px] text-muted-foreground">
-            {release.org}
-          </span>
-          {release.flagship && showFlagship ? (
-            <span className={FLAGSHIP_PILL}>Flagship</span>
-          ) : null}
-          <span className={PILL}>
-            {release.kind === "open-weight"
-              ? vi
-                ? "Trọng số mở"
-                : "Open weights"
-              : "API"}
-          </span>
-        </div>
-        {facts.length ? (
-          <p className="mt-0.5 truncate text-[calc(13px*var(--reader-font-size,1))] leading-[1.5] text-muted-foreground">
-            {facts.join(" · ")}
-          </p>
-        ) : null}
+            {release.family}
+          </a>
+        </h3>
+        <p className="truncate text-[calc(13px*var(--reader-font-size,1))] leading-[1.5] text-muted-foreground">
+          {meta.join(" · ")}
+        </p>
       </div>
       {lead.scores.length ? (
-        <label className="relative z-[1] flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2 py-1 text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
+        <label className="relative z-[1] flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 py-1 text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground max-sm:size-11 max-sm:p-0">
           <input
             type="checkbox"
             checked={picked}
@@ -222,13 +187,6 @@ function ReleaseRow({
   );
 }
 
-/** English in both languages: model terms stay untranslated on the Models listing, as in the app (owner, 2026-12-13). */
-const FILTER_LABELS: Record<ModelReleaseFilter, string> = {
-  all: "All",
-  upstream: "Upstream",
-  flagship: "Flagship",
-};
-
 function readStoredFilter(): ModelReleaseFilter {
   try {
     return parseModelReleaseFilter(localStorage.getItem(FILTER_STORAGE_KEY));
@@ -243,85 +201,6 @@ function storeFilter(filter: ModelReleaseFilter) {
   } catch {
     // Storage can be blocked; the choice then lasts only for this visit.
   }
-}
-
-function FilterControl({
-  active,
-  lang,
-  onSelect,
-}: {
-  active: ModelReleaseFilter;
-  lang: Lang;
-  onSelect: (filter: ModelReleaseFilter) => void;
-}) {
-  return (
-    <fieldset
-      aria-label={lang === "vi" ? "Lọc model" : "Filter models"}
-      className="mt-4 inline-flex rounded-full border border-border bg-card p-0.5"
-    >
-      {MODEL_RELEASE_FILTERS.map((filter) => (
-        <button
-          key={filter}
-          type="button"
-          aria-pressed={active === filter}
-          onClick={() => onSelect(filter)}
-          className={`rounded-full px-3.5 py-1.5 text-[14px] leading-none transition-colors ${
-            active === filter
-              ? "bg-foreground text-background"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          {FILTER_LABELS[filter]}
-        </button>
-      ))}
-    </fieldset>
-  );
-}
-
-const CONTEXT_OPTIONS: (ModelContextBand | undefined)[] = [
-  undefined,
-  ...(Object.keys(MODEL_CONTEXT_BANDS) as ModelContextBand[]),
-];
-
-/** Labels as the app's `ModelFilter.Context`. */
-const CONTEXT_LABELS: Record<ModelContextBand, string> = {
-  "128k": "≥128K",
-  "200k": "≥200K",
-  "1m": "≥1M",
-};
-
-function ContextControl({
-  active,
-  onSelect,
-}: {
-  active: ModelContextBand | undefined;
-  onSelect: (band: ModelContextBand | undefined) => void;
-}) {
-  return (
-    <fieldset
-      aria-label="Context window"
-      className="mt-3 flex flex-wrap items-center gap-2"
-    >
-      <span className={EYEBROW}>Context</span>
-      <span className="inline-flex rounded-full border border-border bg-card p-0.5">
-        {CONTEXT_OPTIONS.map((band) => (
-          <button
-            key={band ?? "any"}
-            type="button"
-            aria-pressed={active === band}
-            onClick={() => onSelect(band)}
-            className={`rounded-full px-3 py-1.5 text-[13px] leading-none tabular-nums transition-colors ${
-              active === band
-                ? "bg-foreground text-background"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {band ? CONTEXT_LABELS[band] : "Any"}
-          </button>
-        ))}
-      </span>
-    </fieldset>
-  );
 }
 
 function ModelsHistory({
@@ -360,39 +239,35 @@ function ModelsHistory({
     }
   }
 
-  const months = byMonth(releases);
+  const days = byDay(releases);
+  const newestYear = releases[0]?.date.slice(0, 4);
   return (
     <>
-      {months.length === 0 ? (
+      {days.length === 0 ? (
         <p className="mt-6 rounded-2xl border border-dashed border-border px-5 py-6 text-center text-[calc(15px*var(--reader-font-size,1))] text-muted-foreground">
           {vi
             ? "Chưa có bản phát hành nào khớp bộ lọc này."
             : "No releases match this filter yet."}
         </p>
       ) : (
-        months.map(([month, days]) => (
-          <section key={month} className="mt-8">
-            <h2 className="text-[calc(20px*var(--reader-font-size,1))] font-semibold tracking-[-0.015em] text-foreground">
-              {monthHeading(month, lang)}
+        days.map(([date, dayReleases]) => (
+          <section key={date} className="mt-5">
+            <h2 className="mb-1 text-[12.5px] font-semibold text-muted-foreground">
+              {dayHeading(date, lang, date.slice(0, 4) !== newestYear)}
             </h2>
-            {days.map(([date, dayReleases]) => (
-              <div key={date} className="mt-4">
-                <h3 className={`${EYEBROW} mb-2`}>{dayHeading(date, lang)}</h3>
-                <ol className="divide-y divide-border rounded-2xl border border-border bg-card">
-                  {dayReleases.map((release) => (
-                    <ReleaseRow
-                      key={release.id}
-                      release={release}
-                      lang={lang}
-                      showFlagship={first.filter !== "flagship"}
-                      catalog={first}
-                      selected={selected}
-                      onToggle={toggle}
-                    />
-                  ))}
-                </ol>
-              </div>
-            ))}
+            <ol>
+              {dayReleases.map((release) => (
+                <ReleaseRow
+                  key={release.id}
+                  release={release}
+                  lang={lang}
+                  showFlagship={first.filter !== "flagship"}
+                  catalog={first}
+                  selected={selected}
+                  onToggle={toggle}
+                />
+              ))}
+            </ol>
           </section>
         ))
       )}
@@ -403,7 +278,7 @@ function ModelsHistory({
             onClick={showMore}
             disabled={loading}
             aria-busy={loading}
-            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-2 text-[15px] text-foreground transition-colors hover:border-foreground disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-2 text-[15px] text-foreground transition-colors hover:border-foreground disabled:opacity-60 max-sm:min-h-11"
           >
             {loading ? (
               <Loader2 aria-hidden="true" className="size-4 animate-spin" />
@@ -420,7 +295,18 @@ function ModelsHistory({
         </div>
       ) : null}
       <CompareTray selected={selected} lang={lang} onClear={clear} />
-      <p className="mt-8 text-center text-[13px] text-muted-foreground">
+      <p className={`${PAGE_LEAD} mt-10`}>
+        {vi
+          ? "Mọi bản phát hành model mà chúng tôi theo dõi, mới nhất trước: trọng số mở trên Hugging Face, model có API trên OpenRouter, và lịch sử từ năm 2020 do Epoch AI cung cấp. Thông số là những gì nguồn công bố; ô trống nghĩa là nguồn chưa nói."
+          : "Every model release we track, newest first: open weights on Hugging Face, API models on OpenRouter, and the history back to 2020 from Epoch AI. Specs are what each source states; a missing one means the source did not say."}{" "}
+        <a
+          href={withLang(MODEL_RELEASES_RSS_PATH, lang)}
+          className="text-accent hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"
+        >
+          RSS
+        </a>
+      </p>
+      <p className="mt-4 text-[13px] text-muted-foreground">
         {vi ? "Lịch sử từ " : "History from "}
         <a
           href={first.credit.url}
@@ -452,6 +338,7 @@ function ModelsPage() {
   const vi = lang === "vi";
   const filter = data.filter;
   const ctx = search.ctx;
+  const scrollRef = useHorizontalScroll<HTMLElement>();
   // The app's rule: offer the filter once enough models state a window.
   const offerContext =
     Boolean(ctx) || (data.facets?.context.known ?? 0) >= MIN_KNOWN_CONTEXT;
@@ -470,6 +357,13 @@ function ModelsPage() {
     });
   }
 
+  function clearFilters() {
+    storeFilter("all");
+    void navigate({
+      search: (prev) => ({ ...prev, filter: undefined, ctx: undefined }),
+    });
+  }
+
   useEffect(() => {
     if (search.filter) return;
     const stored = readStoredFilter();
@@ -482,37 +376,39 @@ function ModelsPage() {
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-3xl pt-5 pb-10 max-sm:pt-4">
-      <p className={EYEBROW}>{vi ? "Bản tin riêng" : "Custom feed"}</p>
-      <h1 className={`${PAGE_TITLE} mt-1`}>
-        {vi ? "Model mới phát hành" : "Model releases"}
-      </h1>
-      <p className={`${PAGE_LEAD} mt-2`}>
-        {vi
-          ? "Mọi bản phát hành model mà chúng tôi theo dõi, mới nhất trước: trọng số mở trên Hugging Face, model có API trên OpenRouter, và lịch sử từ năm 2020 do Epoch AI cung cấp. Thông số là những gì nguồn công bố; ô trống nghĩa là nguồn chưa nói."
-          : "Every model release we track, newest first: open weights on Hugging Face, API models on OpenRouter, and the history back to 2020 from Epoch AI. Specs are what each source states; a missing one means the source did not say."}{" "}
-        <a
-          href={withLang(MODEL_RELEASES_RSS_PATH, lang)}
-          className="text-accent hover:underline"
-        >
-          RSS
-        </a>
-      </p>
-      <FilterControl active={filter} lang={lang} onSelect={selectFilter} />
-      {offerContext ? (
-        <ContextControl active={ctx} onSelect={selectContext} />
-      ) : null}
+      <div className="flex items-center justify-between gap-3">
+        <h1 className={PAGE_TITLE}>
+          {vi ? "Model mới phát hành" : "Model releases"}
+        </h1>
+        <ModelFilters
+          lang={lang}
+          filter={filter}
+          ctx={ctx}
+          offerContext={offerContext}
+          onSelectFilter={selectFilter}
+          onSelectContext={selectContext}
+          onClear={clearFilters}
+        />
+      </div>
       <nav
+        ref={scrollRef}
         aria-label={vi ? "Bảng xếp hạng benchmark" : "Benchmark leaderboards"}
-        className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[13px]"
+        className="edge-fade-x scrollbar-hide mt-4 flex items-center gap-2 overflow-x-auto whitespace-nowrap px-0.5 py-1"
       >
-        <span className={EYEBROW}>{vi ? "Bảng xếp hạng" : "Leaderboards"}</span>
+        <a
+          href={withLang(MODEL_RELEASES_PATH, lang)}
+          aria-current="page"
+          className="chip bg-foreground text-background max-[699px]:h-11"
+        >
+          {vi ? "Mới" : "New"}
+        </a>
         {data.benchmark_defs
           .filter((d) => d.leaderboard)
           .map((d) => (
             <a
               key={d.id}
               href={withLang(`/models/benchmarks/${d.id}`, lang)}
-              className="text-accent hover:underline"
+              className="chip max-[699px]:h-11"
             >
               {d.label}
             </a>

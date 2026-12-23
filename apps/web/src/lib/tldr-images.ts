@@ -144,3 +144,8 @@ export function withTldrImages<
     bullets_vi: attachTldrBulletImages(tldr.bullets_vi, imageByItemId),
   };
 }
+
+/** True for a picture that already failed, even before React could listen. */
+export function pictureFailed(el: HTMLImageElement | null): boolean {
+  return Boolean(el?.complete && el.currentSrc && !el.naturalWidth);
+}

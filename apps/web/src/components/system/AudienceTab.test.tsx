@@ -11,6 +11,8 @@ import { API } from "./endpoints";
 
 vi.mock("../../lib/use-system-stats", () => ({ useSystemData: vi.fn() }));
 
+vi.mock("./AbCard", () => ({ AbCard: () => null }));
+
 vi.mock("./MailStatsCard", () => ({
   MailStatsCard: () => <div data-testid="mail-stats-card" />,
 }));

@@ -1,3 +1,4 @@
+import { abGoal } from "./ab";
 import type { EventParams } from "./analytics/events";
 import { track } from "./analytics/track";
 
@@ -32,6 +33,7 @@ export async function postSubscribe(
     });
     if (res.ok) {
       track("subscribe_success", { source });
+      abGoal("signup");
       return true;
     }
     track("subscribe_error", { source, reason: errorReason(res.status) });

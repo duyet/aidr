@@ -26,7 +26,8 @@ export function GridFeed({
   lang,
   selectedTag,
   selectedCategories,
-  afterCards,
+  brief,
+  briefIds,
   rail,
   onMergeOlder,
   onLoadDay,
@@ -35,7 +36,9 @@ export function GridFeed({
   lang: Lang;
   selectedTag: string | null;
   selectedCategories: ReadonlySet<string>;
-  afterCards?: ReactNode;
+  /** The day's brief, and the stories in it. It replaces the lead and cards. */
+  brief?: ReactNode;
+  briefIds?: ReadonlySet<string>;
   rail?: ReactNode;
   onMergeOlder: (older: FeedResponse) => void;
   onLoadDay: (day: DayGroup) => void;
@@ -121,6 +124,7 @@ export function GridFeed({
 
   return (
     <>
+      {brief}
       {video && top && (
         <DayVideo
           video={video.youtube_id ? { ...video, short_id: null } : video}
@@ -128,9 +132,11 @@ export function GridFeed({
           lang={lang}
         />
       )}
-      {first ? (
+      {first && (
         <>
-          <h2 className="sr-only">{formatDayHeading(first.date, lang)}</h2>
+          {!lead && (
+            <h2 className="sr-only">{formatDayHeading(first.date, lang)}</h2>
+          )}
           <DayStories
             day={first}
             lang={lang}
@@ -143,11 +149,9 @@ export function GridFeed({
                 <Bi vi="Tin khác" en="More stories" />
               )
             }
-            between={afterCards}
+            brief={brief && lead ? briefIds : undefined}
           />
         </>
-      ) : (
-        afterCards
       )}
       {rail}
       {days.slice(1).map((day) => (

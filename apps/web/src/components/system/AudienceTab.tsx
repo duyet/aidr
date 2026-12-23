@@ -10,6 +10,7 @@ import { timeAgo } from "../../lib/lang";
 import type { Lang } from "../../lib/types";
 import type { ClientUsageRow, UsageHistory } from "../../lib/usage-history";
 import { useSystemData } from "../../lib/use-system-stats";
+import { AbCard } from "./AbCard";
 import { BarList } from "./BarList";
 import { CardData, CardSkeleton } from "./CardData";
 import { ChartCard } from "./ChartCard";
@@ -484,6 +485,7 @@ export function AudienceTab({ lang }: { lang: Lang }) {
         {(stats) => <StatTiles stats={stats} lang={lang} />}
       </CardData>
       <div className="space-y-3">
+        <AbCard />
         {state.data ? (
           <>
             <TrafficCards ga4={state.data.ga4} />

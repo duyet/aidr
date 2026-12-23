@@ -103,14 +103,17 @@ describe("shapeHomepageFeed", () => {
         },
       })
     );
-    expect(out.tldrItems).toEqual([
+    expect(out.tldrItems).toMatchObject([
       {
         id: "old",
         category: "agents",
         tags: ["Claude"],
         image_url: "https://img.example/x.png",
+        title: older.items[0].title,
+        url: older.items[0].url,
       },
     ]);
+    expect(out.tldrItems?.[0]).not.toHaveProperty("summary");
   });
 });
 
@@ -189,7 +192,7 @@ describe("mergeRefreshedFeed digest stories", () => {
     const next = feed([day("2026-10-11", 3), yesterday], { tldr });
     const out = mergeRefreshedFeed(prev, next);
     expect(out.days.map((d) => d.date)).toEqual(["2026-10-11"]);
-    expect(out.tldrItems).toEqual([
+    expect(out.tldrItems).toMatchObject([
       { id: "old", category: "models", tags: ["Claude"], image_url: null },
     ]);
   });

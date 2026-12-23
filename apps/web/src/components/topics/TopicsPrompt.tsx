@@ -1,5 +1,12 @@
 import { Button } from "@ui-sdk/react/button";
 import { Suspense, useEffect, useState } from "react";
+import {
+  abGoal,
+  abSeen,
+  abVariant,
+  STORY_OPENED,
+  storyOpened,
+} from "../../lib/ab";
 import { useLang } from "../../lib/lang-context";
 import { lazyPanel } from "../../lib/lazy-panel";
 import { loadPrefs, usePrefs } from "../../lib/prefs";
@@ -20,6 +27,7 @@ export function TopicsPrompt() {
   const lang = useLang();
   const { prefs, setPrefs } = usePrefs();
   const [eligible, setEligible] = useState(false);
+  const [waiting, setWaiting] = useState(false);
   const [asked, setAsked] = useState(false);
   const [panel, setPanel] = useState<Panel>("closed");
   useEffect(() => {
@@ -35,9 +43,27 @@ export function TopicsPrompt() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
+  useEffect(() => {
+    if (!eligible) return;
+    setWaiting(abVariant("topics") === "b" && !storyOpened());
+    const show = () => setWaiting(false);
+    window.addEventListener(STORY_OPENED, show);
+    const stop = abSeen("topics");
+    return () => {
+      window.removeEventListener(STORY_OPENED, show);
+      stop();
+    };
+  }, [eligible]);
+
   const chosen = prefs.interests.length > 0;
+  useEffect(() => {
+    if (eligible && chosen) abGoal("topics");
+  }, [eligible, chosen]);
   const firstVisit =
-    eligible && !prefs.topicsPromptDismissed && (!chosen || panel !== "closed");
+    eligible &&
+    !waiting &&
+    !prefs.topicsPromptDismissed &&
+    (!chosen || panel !== "closed");
   if (!firstVisit && !asked) return null;
 
   function close() {
