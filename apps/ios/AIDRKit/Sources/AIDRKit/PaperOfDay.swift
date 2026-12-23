@@ -170,11 +170,19 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
   public var shortAbstract: String? { Self.shortAbstract(abstract) }
 
   /// What the paper page shows under the title: the one-sentence explainer in
-  /// this language, or the opening of the abstract when that is not written yet.
+  /// this language. The abstract is English, so its opening stands in for English only.
   public func summary(_ lang: Lang) -> String? {
     let line = explainer(lang)?.tldr.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     if !line.isEmpty { return line }
-    return shortAbstract
+    return lang == .en ? shortAbstract : nil
+  }
+
+  /// What Read more opens the summary into. English has the whole abstract when it
+  /// says more. Vietnamese has only its own summary, never the English abstract.
+  public func fullSummary(_ lang: Lang) -> String? {
+    guard let short = summary(lang) else { return nil }
+    guard lang == .en, let readableAbstract, readableAbstract.count > short.count + 40 else { return short }
+    return readableAbstract
   }
 
   /// First lines for the document preview: the abstract, else the one-sentence explainer.
