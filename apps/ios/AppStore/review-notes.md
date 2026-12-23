@@ -144,3 +144,9 @@ Thank you for the review. AI;DR is native SwiftUI, not a wrapped website. Please
 ```
 
 If it is rejected a second time with the same text, file one appeal with the App Review Board with the same facts. Apple staff in the forums say: one appeal per rejection, give specific reasons, answer any request for information first (source 26, thread 786954).
+
+## Story questions (add when the feature is switched on)
+
+"Ask about this story" is in the build but shows only when aidr.today turns it on (`AGENT_ENABLED`). Before the switch, add this line to the Notes block and shorten another one, because the block is near its 4000 bytes:
+
+> 9. Ask about this story: sign in with the demo account, open a story, tap Ask about this story under the tags. A consent screen names what is sent and who receives it (AnyRouter, its AI model provider, Firecrawl, Cloudflare). See and delete the data in Settings > Privacy > Story questions.

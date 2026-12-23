@@ -46,10 +46,13 @@ struct PrivacySettingsScreen: View {
       }
       .listRowBackground(Palette.muted)
 
+      StoryAgentDataSection(lang: lang)
+
       if Clerk.shared.user != nil {
         DeleteAccountSection(lang: lang)
       }
     }
+    .task(id: Clerk.shared.user?.id) { await StoryAgent.stored.check(Clerk.shared.user?.id) }
     .modifier(SettingsPage(title: lang.pick("Quyền riêng tư", "Privacy"), done: lang.pick("Xong", "Done")))
   }
 }
