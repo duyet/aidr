@@ -53,11 +53,11 @@ struct StoryActions: View {
     .contentShape(Rectangle())
   }
 
-  private func originalLink(arrow: Bool) -> some View {
+  private func originalLink(arrow: Bool, showsMark: Bool = true) -> some View {
     Button(action: readSource) {
       linkLabel(
         lang == .vi ? "Đọc bài gốc" : "Read original", weight: .semibold, ink: Palette.foreground,
-        mark: SourceMarks.mark(url: StoryDetail.safeURL(item.url)?.absoluteString), arrow: arrow)
+        mark: showsMark ? SourceMarks.mark(url: StoryDetail.safeURL(item.url)?.absoluteString) : nil, arrow: arrow)
     }
     .buttonStyle(.plain)
     .accessibilityLabel(lang == .vi ? "Đọc bài gốc trên \(sourceHost)" : "Read the original on \(sourceHost)")
@@ -92,16 +92,12 @@ struct StoryActions: View {
 
   // MARK: Controls
 
-  /// Read original, sources, then like, share and More. A narrow window or large text
-  /// puts the like, share and More buttons on a row of their own.
+  /// Read original, sources, then like, share and More. A tight row drops the site mark first.
+  /// A narrow window or large text puts like, share and More on a row of their own.
   private var controls: some View {
     ViewThatFits(in: .horizontal) {
-      HStack(spacing: Spacing.sm) {
-        originalLink(arrow: false)
-        if sourceCount > 0 { sourcesButton }
-        Spacer(minLength: 0)
-        trailingControls
-      }
+      oneRow(showsMark: true)
+      oneRow(showsMark: false)
       VStack(alignment: .leading, spacing: Spacing.sm) {
         HStack(spacing: Spacing.sm) {
           originalLink(arrow: true)
@@ -115,6 +111,15 @@ struct StoryActions: View {
       }
     }
     .font(.inter(14, .medium, relativeTo: .footnote))
+  }
+
+  private func oneRow(showsMark: Bool) -> some View {
+    HStack(spacing: Spacing.sm) {
+      originalLink(arrow: false, showsMark: showsMark)
+      if sourceCount > 0 { sourcesButton }
+      Spacer(minLength: 0)
+      trailingControls
+    }
   }
 
   private var trailingControls: some View {
