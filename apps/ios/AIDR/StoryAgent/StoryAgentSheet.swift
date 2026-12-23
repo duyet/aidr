@@ -158,6 +158,7 @@ struct StoryAgentChatView: View {
     }
     .safeAreaInset(edge: .bottom) { composer }
     .task { await chat.load() }
+    .task { await chat.followResets() }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { Task { await chat.refreshLimit() } }
     }
@@ -188,7 +189,7 @@ struct StoryAgentChatView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(chat.remaining == 0)
+        .disabled(!chat.isOpen)
       }
       Text(lang.pick(
         "Bắt đầu bằng “Nhớ rằng…” để lưu một ghi chú cho các câu trả lời sau.",

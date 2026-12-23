@@ -60,6 +60,48 @@ private final class FakeAgent: StoryAgentRemote, @unchecked Sendable {
   }
 }
 
+/// Holds each status, overview and delete until the test lets it go, in any order.
+private actor HeldAgent: StoryAgentRemote {
+  private var statuses: [StoryAgentStatus]
+  private var overviews: [StoryAgentOverview]
+  private var waiting: [CheckedContinuation<Void, Never>?] = []
+
+  init(statuses: [StoryAgentStatus] = [], overviews: [StoryAgentOverview] = []) {
+    self.statuses = statuses
+    self.overviews = overviews
+  }
+
+  private func hold() async {
+    await withCheckedContinuation { waiting.append($0) }
+  }
+
+  /// Waits until this many calls have arrived.
+  func arrived(_ count: Int) async {
+    while waiting.count < count { try? await Task.sleep(for: .milliseconds(5)) }
+  }
+
+  func release(_ call: Int) {
+    waiting[call]?.resume()
+    waiting[call] = nil
+  }
+
+  func status() async throws -> StoryAgentStatus {
+    let answer = statuses.removeFirst()
+    await hold()
+    return answer
+  }
+
+  func overview() async throws -> StoryAgentOverview {
+    let answer = overviews.removeFirst()
+    await hold()
+    return answer
+  }
+
+  func delete(_ target: StoryAgentDeletion) async throws { await hold() }
+  func messages(story: String) async throws -> [StoryAgentMessage] { turn }
+  func ask(story: String, question: String, lang: Lang) async throws -> StoryAgentAnswer { throw StoryAgentError.failed }
+}
+
 private let story = String(repeating: "a", count: 64)
 private let turn = [
   StoryAgentMessage(id: 1, role: "reader", text: "What?"),
@@ -262,6 +304,26 @@ struct StoryAgentAvailabilityTests {
     #expect(availability.isOffered(to: "user_b"))
     #expect(remote.statusCalls == 2)
   }
+
+  @Test(.timeLimit(.minutes(1)))
+  func anOldAnswerForTheSameAccountIsIgnored() async {
+    let remote = HeldAgent(statuses: [FakeAgent.on(), FakeAgent.on(), FakeAgent.on(enabled: false)])
+    let availability = StoryAgentAvailability(remote: remote)
+    let first = Task { await availability.check("user_a") }
+    await remote.arrived(1)
+    let other = Task { await availability.check("user_b") }
+    await remote.arrived(2)
+    let second = Task { await availability.check("user_a") }
+    await remote.arrived(3)
+    await remote.release(2)
+    await second.value
+    #expect(!availability.isOffered(to: "user_a"))
+    await remote.release(0)
+    await remote.release(1)
+    await first.value
+    await other.value
+    #expect(!availability.isOffered(to: "user_a"), "the newest answer said it is off")
+  }
 }
 
 @MainActor
@@ -349,6 +411,76 @@ struct StoryAgentChatTests {
     #expect(chat.remaining == 10)
     #expect(chat.error == nil)
     #expect(chat.canSend)
+  }
+
+  @Test func everyonesLimitStopsQuestionsUntilTheCountIsReadAgain() async {
+    let remote = FakeAgent(ask: .failure(.dailyLimit))
+    let chat = await chat(remote)
+    chat.draft = "What?"
+    await chat.send(lang: .en)
+    #expect(chat.remaining == 10)
+    #expect(!chat.canSend)
+    await chat.send(lang: .en)
+    #expect(remote.asked.count == 1)
+    await chat.refreshLimit()
+    #expect(chat.error == nil)
+    #expect(chat.canSend)
+  }
+
+  @Test func aChatLeftOpenReadsTheCountAfterTheReset() async {
+    let remote = FakeAgent(status: [
+      .success(FakeAgent.on(remaining: 0)), .failure(.failed), .success(FakeAgent.on(remaining: 10)),
+    ])
+    let chat = await chat(remote)
+    #expect(chat.remaining == 0)
+    // 23:59:00 UTC. The first read after the reset fails and is made again a minute later.
+    let late = Date(timeIntervalSince1970: 1_797_983_940)
+    var slept: [Duration] = []
+    await chat.followResets(
+      now: { late },
+      sleep: { time in
+        if slept.count == 2 { throw CancellationError() }
+        slept.append(time)
+      })
+    #expect(slept == [.seconds(65), .seconds(60)])
+    #expect(chat.remaining == 10)
+    #expect(remote.statusCalls == 3)
+  }
+
+  @Test(.timeLimit(.minutes(1)))
+  func nothingCanBeSentWhileTheChatIsBeingDeleted() async {
+    let remote = HeldAgent(statuses: [FakeAgent.on()])
+    let chat = StoryAgentChat(storyID: story, remote: remote)
+    let loading = Task { await chat.load() }
+    await remote.arrived(1)
+    await remote.release(0)
+    await loading.value
+    chat.draft = "What?"
+    #expect(chat.canSend)
+    let deleting = Task { await chat.deleteChat() }
+    await remote.arrived(2)
+    #expect(!chat.canSend)
+    await remote.release(1)
+    await deleting.value
+    #expect(chat.messages.isEmpty)
+    #expect(chat.canSend)
+  }
+
+  @Test(.timeLimit(.minutes(1)))
+  func aLoadFromBeforeADeletionDoesNotBringTheDataBack() async {
+    let remote = HeldAgent(overviews: [StoryAgentOverview(interests: ["models"]), StoryAgentOverview()])
+    let data = StoryAgentData(remote: remote)
+    let loading = Task { await data.load() }
+    await remote.arrived(1)
+    let deleting = Task { await data.delete(.everything) }
+    await remote.arrived(2)
+    await remote.release(1)
+    await remote.arrived(3)
+    await remote.release(2)
+    #expect(await deleting.value)
+    await remote.release(0)
+    await loading.value
+    #expect(data.overview?.isEmpty == true)
   }
 
   @Test func aQuestionHasToFit() async {

@@ -108,9 +108,11 @@ public final class StoryAgentChat {
   /// The server counts UTF-16 units, as JavaScript does.
   public var overBy: Int { max(0, question.utf16.count - Self.questionLimit) }
 
-  public var canSend: Bool {
-    phase == .ready && !question.isEmpty && overBy == 0 && remaining != 0
-  }
+  /// False once a limit is reached, the reader's own or everyone's: the server
+  /// would refuse every question until the day's reset.
+  public var isOpen: Bool { phase == .ready && remaining != 0 && error != .dailyLimit }
+
+  public var canSend: Bool { isOpen && !question.isEmpty && overBy == 0 }
 
   public func load() async {
     guard phase == .loading else { return }
@@ -127,12 +129,36 @@ public final class StoryAgentChat {
     phase = .ready
   }
 
-  /// The day's count again, for a chat left open past the reset.
-  public func refreshLimit() async {
-    guard phase == .ready, let known = try? await remote.status(), phase == .ready else { return }
+  /// The day's count again, for a chat left open past the reset. False when it
+  /// could not be read now.
+  @discardableResult
+  public func refreshLimit() async -> Bool {
+    guard phase == .ready, let known = try? await remote.status(), phase == .ready else { return false }
     remaining = known.remaining
     limit = known.limit
     if known.remaining > 0, error == .readerLimit { error = nil }
+    // The status does not say whether everyone's limit still holds, so the
+    // reader gets one more try.
+    if error == .dailyLimit { error = nil }
+    return true
+  }
+
+  /// Reads the count again after each reset while the chat stays on screen.
+  /// Runs until its task is cancelled.
+  public func followResets(
+    now: @MainActor () -> Date = { Date() },
+    sleep: @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+  ) async {
+    do {
+      while true {
+        let date = now()
+        // A few seconds late, so a fast clock on this iPhone is not early.
+        try await sleep(.seconds(Self.nextReset(after: date).timeIntervalSince(date) + 5))
+        while !(await refreshLimit()) { try await sleep(.seconds(60)) }
+      }
+    } catch {
+      // Cancelled: the chat closed.
+    }
   }
 
   /// Returns the new answer, for VoiceOver.
