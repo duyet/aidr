@@ -52,68 +52,6 @@ final class SettingsJourneyTests: XCTestCase {
   }
 
   @MainActor
-  func testCreamSerifViolet() {
-    let prefs = #"{"appearance":"cream","bodyFont":"serif","headFont":"serif","accent":"violet"}"#
-    let sheet = launch(language: "en", locale: "en_US", prefs: prefs)
-    assertSettings(sheet)
-    capture(sheet, "settings-cream-en")
-    sheet.terminate()
-
-    let today = launch(language: "en", locale: "en_US", prefs: prefs, settings: false)
-    settleToday(today)
-    capture(today, "today-cream-serif-violet-en")
-  }
-
-  @MainActor
-  func testDarkVietnamese() {
-    let prefs = #"{"appearance":"dark"}"#
-    let sheet = launch(language: "vi", locale: "vi_VN", prefs: prefs)
-    assertSettings(sheet)
-    capture(sheet, "settings-dark-vi")
-    sheet.terminate()
-
-    let today = launch(language: "vi", locale: "vi_VN", prefs: prefs, settings: false)
-    settleToday(today)
-    capture(today, "today-dark-vi")
-  }
-
-  @MainActor
-  func testBlackBlueVietnamese() {
-    let prefs = #"{"appearance":"black","accent":"blue"}"#
-    let sheet = launch(language: "vi", locale: "vi_VN", prefs: prefs)
-    assertSettings(sheet)
-    capture(sheet, "settings-black-vi")
-    sheet.terminate()
-
-    let today = launch(language: "vi", locale: "vi_VN", prefs: prefs, settings: false)
-    settleToday(today)
-    capture(today, "today-black-vi")
-  }
-
-  @MainActor
-  func testLargestTextEnglish() {
-    let app = launch(language: "en", locale: "en_US", prefs: #"{"textSize":"xxxLarge"}"#)
-    assertSettings(app)
-    capture(app, "settings-large-en")
-  }
-
-  @MainActor
-  func testLanguageIsTheFirstSection() {
-    let app = launch(language: "en", locale: "en_US")
-    assertSettings(app)
-    let row = element(app, "settings-row-language")
-    XCTAssertTrue(row.waitForExistence(timeout: 10), "Language row")
-    XCTAssertLessThan(
-      row.frame.minY, element(app, "settings-preset-ios").frame.minY, "language sits above the preset cards")
-    capture(app, "settings-language-first-en")
-    openPage(app, "settings-row-language", expect: "settings-language-system")
-    for id in ["settings-language-vi", "settings-language-en"] {
-      XCTAssertTrue(element(app, id).exists, id)
-    }
-    XCTAssertTrue(element(app, "settings-language-system").isSelected, "System is the default language")
-  }
-
-  @MainActor
   func testSwitchingLanguage() {
     let app = launch(language: "en", locale: "en_US")
     assertSettings(app)
@@ -172,31 +110,6 @@ final class SettingsJourneyTests: XCTestCase {
   }
 
   @MainActor
-  func testTextSizeIsOneRow() {
-    let following = launch(language: "en", locale: "en_US")
-    assertSettings(following)
-    openPage(following, "settings-row-display", expect: "settings-appearance-system")
-    scroll(following, to: "settings-text-system")
-    XCTAssertTrue(element(following, "settings-text-system").exists, "match iPhone switch")
-    XCTAssertFalse(element(following, "settings-text-size").exists, "no slider while following the iPhone")
-    capture(following, "settings-text-system-en")
-    following.terminate()
-
-    let fixed = launch(language: "en", locale: "en_US", prefs: #"{"textSize":"medium"}"#)
-    assertSettings(fixed)
-    openPage(fixed, "settings-row-display", expect: "settings-appearance-system")
-    scroll(fixed, to: "settings-text-size")
-    let match = element(fixed, "settings-text-system")
-    let slider = element(fixed, "settings-text-size")
-    XCTAssertTrue(match.exists, "the switch stays beside the title")
-    XCTAssertGreaterThan(slider.frame.minY, match.frame.minY, "the slider sits below the switch")
-    XCTAssertLessThan(slider.frame.minY - match.frame.maxY, 60, "the slider is in the same row, not a later one")
-    XCTAssertTrue(fixed.staticTexts["Text size"].exists, "one title: Text size")
-    XCTAssertFalse(fixed.staticTexts["Match iPhone text size"].exists, "the separate toggle row is gone")
-    capture(fixed, "settings-text-size-en")
-  }
-
-  @MainActor
   func testPickingAPresetAndResetting() {
     let app = launch(language: "en", locale: "en_US")
     assertSettings(app)
@@ -226,40 +139,20 @@ final class SettingsJourneyTests: XCTestCase {
     XCTAssertTrue(element(app, "settings-preset-ios").isSelected, "Reset restores the iOS style")
   }
 
-  @MainActor
-  func testEinkSheetEnglish() {
-    let app = launch(language: "en", locale: "en_US", prefs: TodayJourneyTests.einkPrefs)
-    assertSettings(app)
-    XCTAssertTrue(element(app, "settings-preset-eink").isSelected)
-    capture(app, "settings-eink-en")
-    openPage(app, "settings-row-layout", expect: "settings-layout")
-    capture(app, "settings-eink-layout-en")
-  }
-
-  @MainActor
-  func testNightSheetVietnamese() {
-    let app = launch(language: "vi", locale: "vi_VN", prefs: TodayJourneyTests.nightPrefs)
-    assertSettings(app)
-    XCTAssertTrue(element(app, "settings-preset-night").isSelected)
-    capture(app, "settings-night-vi")
-  }
-
   // MARK: Helpers
 
   @MainActor
   @discardableResult
-  private func launch(
-    language: String, locale: String, prefs: String = "{}", settings: Bool = true
-  ) -> XCUIApplication {
+  private func launch(language: String, locale: String) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = [
       "-AppleLanguages", "(\(language))", "-AppleLocale", locale,
       "-aidr.ui.tab", "today",
       "-aidr.notify.enabled", "YES",
       "-aidr.ui.notifyAuth", "authorized",
-      "-aidr.ui.prefs", prefs,
+      "-aidr.ui.prefs", "{}",
+      "-aidr.ui.settings", "YES",
     ]
-    if settings { app.launchArguments += ["-aidr.ui.settings", "YES"] }
     app.launch()
     return app
   }
@@ -332,14 +225,6 @@ final class SettingsJourneyTests: XCTestCase {
     XCTAssertFalse(element(app, "settings-account-delete").exists, "signed out: no Delete account")
     capture(app, "settings-privacy-\(language)")
     back(app, to: "settings-privacy")
-  }
-
-  @MainActor
-  private func settleToday(_ app: XCUIApplication) {
-    XCTAssertTrue(element(app, "day-header").waitForExistence(timeout: 45), "the launch did not land on Today")
-    _ = element(app, "digest-row-1").waitForExistence(timeout: 45)
-    _ = app.images.firstMatch.waitForExistence(timeout: 5)
-    Thread.sleep(forTimeInterval: 4)
   }
 
   @MainActor

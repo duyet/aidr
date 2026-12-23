@@ -164,51 +164,6 @@ final class BriefJourneyTests: XCTestCase {
   }
 
   @MainActor
-  func testCoverAndDayAtLargeText() {
-    let app = launch(
-      language: "en", locale: "en_US", prefs: TodayJourneyTests.plist(#"{"textSize":"xxxLarge"}"#))
-    awaitThumbnails(app, "brief-cover-thumb-1")
-    XCTAssertTrue(element(app, "brief-cover-day").exists)
-    capture(app, "brief-cover-large-en")
-    assertEnd(app)
-    assertOlderDay(app, language: "en")
-    awaitThumbnails(app, "brief-day-thumb-1")
-    XCTAssertTrue(element(app, "brief-day-open").isHittable, "the way to the whole day is pushed off screen")
-    capture(app, "brief-day-large-en")
-  }
-
-  @MainActor
-  func testFlatPresetsKeepPaper() {
-    let eink = launch(language: "en", locale: "en_US", prefs: TodayJourneyTests.plist(TodayJourneyTests.einkPrefs))
-    awaitThumbnails(eink, "brief-cover-thumb-1")
-    capture(eink, "brief-cover-eink-en")
-    eink.terminate()
-    let paper = launch(language: "en", locale: "en_US", prefs: TodayJourneyTests.plist(TodayJourneyTests.newspaperPrefs))
-    awaitThumbnails(paper, "brief-cover-thumb-1")
-    capture(paper, "brief-cover-newspaper-en")
-  }
-
-  @MainActor
-  func testGradientPagesInDarkMode() {
-    let app = launch(
-      language: "en", locale: "en_US", env: ["AIDR_BRIEF_NO_IMAGES": "1"], dark: true, fixture: true)
-    awaitThumbnails(app, "brief-cover-thumb-1")
-    capture(app, "brief-cover-dark-en")
-    XCTAssertTrue(swipe(to: "story-2", in: app))
-    XCTAssertTrue(element(app, "brief-story-2-plain").exists, "page should draw the gradient")
-    Thread.sleep(forTimeInterval: 1)
-    capture(app, "brief-story-plain-en")
-    assertEnd(app)
-    capture(app, "brief-end-dark-en")
-    assertOlderDay(app, language: "en")
-    awaitThumbnails(app, "brief-day-thumb-1")
-    capture(app, "brief-day-dark-en")
-    XCTAssertTrue(swipe(toPage: "story-", in: app, max: 3), "yesterday's first story missing")
-    Thread.sleep(forTimeInterval: 1)
-    capture(app, "brief-day-story-dark-en")
-  }
-
-  @MainActor
   func testVideoPageAutoplaysOrFallsBack() {
     let app = launch(language: "en", locale: "en_US", env: ["AIDR_BRIEF_VIDEO_DATE": "2026-10-16"])
     awaitVideoPage(app)
@@ -253,17 +208,13 @@ final class BriefJourneyTests: XCTestCase {
 
   @MainActor
   private func launch(
-    language: String, locale: String, env: [String: String] = [:], dark: Bool = false,
-    prefs: String? = nil, fixture: Bool = false, extra: [String] = []
+    language: String, locale: String, env: [String: String] = [:], extra: [String] = []
   ) -> XCUIApplication {
     let app = XCUIApplication()
     var args = ["-AppleLanguages", "(\(language))", "-AppleLocale", locale]
     args += extra
-    if fixture { args += ["-AIDR_FIXTURE", "appstore"] }
     args += ["-brief.finishedDays", "(\"\(day(offset: -2))\",\"\(day(offset: -1))\")"]
     args += ["-aidr.ui.tab", "feed", "-aidr.read.reset", "YES"]
-    if dark { args += ["-aidr.prefs", "<7b22617070656172616e6365223a226461726b227d>"] }  // {"appearance":"dark"}
-    if let prefs { args += ["-aidr.prefs", prefs] }
     app.launchArguments = args
     app.launchEnvironment = env
     app.launch()

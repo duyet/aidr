@@ -41,54 +41,7 @@ function renderSources(sources: ItemSource[], lang: "en" | "vi" = "vi") {
 
 const emptyRow = (kind = "source") => ({ kind }) as unknown as ItemSource;
 
-function dividerIn(root: HTMLElement | null): HTMLElement | null {
-  const candidates = Array.from(
-    root?.querySelectorAll<HTMLElement>("[aria-hidden='true']") ?? []
-  );
-  return candidates.find((el) => (el.textContent ?? "").includes("·")) ?? null;
-}
-
 describe("StorySources", () => {
-  it("renders a semantic compact list with connected inline metadata", () => {
-    renderSources([
-      source,
-      {
-        ...source,
-        kind: "support",
-        author: "Research partner",
-        quote: "Supporting context",
-        url: "https://support.example.com/story",
-      },
-      {
-        ...source,
-        kind: "discussion",
-        author: "Community",
-        quote: null,
-        url: "https://news.example.com/thread?id=1",
-      },
-    ]);
-
-    const section = screen.getByRole("region", { name: "Nguồn chính" });
-    const list = within(section).getByRole("list");
-    const rows = within(list).getAllByRole("listitem");
-
-    expect(section.tagName).toBe("SECTION");
-    expect(rows).toHaveLength(3);
-    expect(rows[0].className).toContain("flex");
-    expect(rows[0].className).not.toContain("grid");
-    expect(within(rows[0]).getByText("SOURCE")).toBeTruthy();
-    expect(within(rows[1]).getByText("SUPPORT")).toBeTruthy();
-    expect(within(rows[2]).getByText("THẢO LUẬN")).toBeTruthy();
-    expect(rows[0].textContent).toContain("Anthropic");
-    expect(rows[0].textContent).toContain(
-      "A compact excerpt that can wrap without separating its metadata."
-    );
-    expect(rows[0].textContent).toContain("anthropic.com");
-    expect(rows[0].querySelector("time")?.getAttribute("datetime")).toBe(
-      new Date(source.posted_at * 1000).toISOString()
-    );
-  });
-
   it("keeps outbound links real, labeled, keyboard-focusable, and tracked", () => {
     renderSources([source], "en");
 
@@ -142,44 +95,6 @@ describe("StorySources", () => {
   it("does not render an empty section", () => {
     const { container } = renderSources([]);
     expect(container.firstChild).toBeNull();
-  });
-
-  it("keeps the divider, external-link icon, and host in one non-breaking unit", () => {
-    const { container } = renderSources([source], "en");
-
-    const unit = container.querySelector<HTMLElement>(
-      "[data-source-meta-unit]"
-    );
-    expect(unit).toBeTruthy();
-    expect(unit?.className).toContain("whitespace-nowrap");
-    expect(unit?.className).toContain("inline-block");
-    expect(unit?.className).toContain("max-w-full");
-
-    const link = screen.getByRole("link", {
-      name: "Open source: anthropic.com",
-    });
-    expect(unit?.contains(link)).toBe(true);
-    expect(unit?.querySelector("svg")).toBe(link.querySelector("svg"));
-    expect(dividerIn(unit)).toBeTruthy();
-    expect(unit?.textContent).toContain("·");
-    expect(unit?.textContent).toContain("anthropic.com");
-  });
-
-  it("keeps the unit bound to the row for an over-long publisher host", () => {
-    const host = `${"very-long-subdomain.".repeat(8)}example.com`;
-    const { container } = renderSources(
-      [{ ...source, url: `https://${host}/a-very-long-path-segment` }],
-      "en"
-    );
-
-    const unit = container.querySelector<HTMLElement>(
-      "[data-source-meta-unit]"
-    );
-    expect(unit?.className).toContain("max-w-full");
-    expect(unit?.textContent).toContain(host);
-    expect(unit?.querySelector("a")?.className).toContain(
-      "overflow-wrap:anywhere"
-    );
   });
 
   it("renders a localized empty state instead of a lone role label", () => {

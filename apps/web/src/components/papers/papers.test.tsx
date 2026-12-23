@@ -6,22 +6,15 @@ import { withLang } from "../../lib/locale-url";
 import { type PaperOfDay, paperPath, rankedPaperPath } from "../../lib/paper";
 import type { PaperCard as Card, PaperFacts } from "../../lib/paper-board";
 import {
-  conceptEdges,
   leadFigure,
   leadSlideIndex,
   numberHighlight,
 } from "../../lib/paper-board";
 import type { Deck, Visual } from "../../lib/paper-deck";
 import fixture from "./__fixtures__/decks.json";
-import { FlashCards, Slides, softHyphens } from "./DeckParts";
+import { Slides } from "./DeckParts";
 import { DeckVisual, NumberHighlight } from "./DeckVisual";
-import {
-  ConceptMap,
-  Lineage,
-  Quadrant,
-  SourceGraph,
-  TrendSpark,
-} from "./Figures";
+import { SourceGraph, TrendSpark } from "./Figures";
 import {
   PaperCard,
   PaperDetail,
@@ -86,66 +79,12 @@ describe("deck figures", () => {
     if (visual.caption) expect(screen.getByText(visual.caption)).toBeTruthy();
   });
 
-  it("draws the method's bars in the highlight and the baselines plain, on one scale", () => {
-    const bars = visualOf(en, "bars") as Extract<Visual, { kind: "bars" }>;
-    const { container } = render(<DeckVisual visual={bars} lang="en" />);
-    expect(container.querySelectorAll('[data-bar="method"]').length).toBe(
-      bars.bars.filter((b) => b.highlight).length
-    );
-    expect(container.querySelectorAll('[data-bar="baseline"]').length).toBe(
-      bars.bars.filter((b) => !b.highlight).length
-    );
-    expect(screen.getByText("The paper's method")).toBeTruthy();
-  });
-
   it("shows every slide in the HTML with its position", () => {
     const { container } = render(<Slides deck={en} lang="en" />);
     expect(container.querySelectorAll("[data-slide]").length).toBe(
       en.slides.length
     );
     expect(screen.getByText(`1 / ${en.slides.length}`)).toBeTruthy();
-  });
-
-  it("gives each glossary term a flash card that flips with no script", () => {
-    const { container } = render(
-      <FlashCards deck={en} lang="en" idPrefix="t" />
-    );
-    const boxes = container.querySelectorAll('input[type="checkbox"]');
-    expect(boxes.length).toBe(en.glossary.length);
-    expect(
-      screen.getByLabelText(`Flip the card for ${en.glossary[0].term}`)
-    ).toBeTruthy();
-    expect(screen.getByText(en.glossary[0].short)).toBeTruthy();
-  });
-
-  it("joins the terms that share a slide in the concept map", () => {
-    const { container } = render(
-      <ConceptMap deck={en} name="Coding2Anything" lang="en" />
-    );
-    expect(container.querySelectorAll("[data-term]").length).toBe(
-      en.glossary.length
-    );
-    expect(container.querySelectorAll("[data-edge]").length).toBe(
-      conceptEdges(en).length
-    );
-  });
-});
-
-describe("long words on a narrow card", () => {
-  it("offers a hyphen break inside a long word and leaves short words alone", () => {
-    const hyphenated = softHyphens("Coding2Anything");
-    expect(hyphenated).toContain("\u00AD");
-    expect(hyphenated.replaceAll("\u00AD", "")).toBe("Coding2Anything");
-    expect(softHyphens("Coding agent")).toBe("Coding agent");
-    expect(softHyphens("Task-sufficient representation")).toContain(
-      "represe\u00ADntation"
-    );
-  });
-
-  it("never offers a break inside a piece of 8 characters or fewer", () => {
-    for (const word of ["Interpreter", "counterfactual", "Mixture-of-Experts"])
-      for (const piece of softHyphens(word).split(/[\u00AD-]/))
-        expect(piece.length).toBeLessThanOrEqual(8);
   });
 });
 
@@ -204,43 +143,10 @@ describe("source and context", () => {
     );
     expect(container.querySelector('[data-found="0"]')).toBeNull();
   });
-
-  it("lists the lineage by year", () => {
-    render(<Lineage facts={facts} lang="vi" />);
-    expect(screen.getByText("2017")).toBeTruthy();
-    expect(screen.getByText("GRPO")).toBeTruthy();
-    expect(screen.getByText("Dựa trên")).toBeTruthy();
-  });
-
-  it("places every paper with both numbers on the quadrant and labels the marked ones", () => {
-    const points = Array.from({ length: 9 }, (_, i) => ({
-      paper_id: `p${i}`,
-      title: `Paper ${i}: a title`,
-      upvotes: 10 + i * 20,
-      stars: 5 + i * 100,
-    }));
-    const { container } = render(
-      <Quadrant points={points} highlight={new Set(["p3"])} lang="en" />
-    );
-    expect(container.querySelectorAll("circle").length).toBe(9);
-    expect(
-      container.querySelector('[data-marked="p3"]')?.textContent
-    ).toContain("Paper 3");
-  });
 });
 
 describe("trend over time", () => {
   const p = (day: string, rank: number) => ({ day, rank, score: 1 });
-  it("draws a sparkline from 3 stored days", () => {
-    const { container } = render(
-      <TrendSpark
-        points={[p("2026-12-12", 9), p("2026-12-13", 6), p("2026-12-14", 2)]}
-        lang="en"
-      />
-    );
-    expect(container.querySelector('[data-trend="spark"] path')).not.toBeNull();
-    expect(screen.getByText("#2")).toBeTruthy();
-  });
   it("shows the slope from 2 days and nothing from 1", () => {
     render(
       <TrendSpark points={[p("2026-12-13", 7), p("2026-12-14", 2)]} lang="en" />

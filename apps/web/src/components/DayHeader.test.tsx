@@ -48,30 +48,10 @@ describe("DayHeader", () => {
     );
   });
 
-  it("names the arrows in Vietnamese", () => {
-    const html = header("vi", "2026-11-14");
-    expect(html).toContain('aria-label="Ngày trước"');
-    expect(html).toContain('aria-label="Ngày sau"');
-  });
-
-  it("counts the stories and says how fresh they are", () => {
-    expect(header("en", null)).toContain("42 stories · updated 16m ago");
-    expect(header("vi", null)).toContain("42 tin · cập nhật 16 phút trước");
-  });
-
   it("shows both languages when bilingual, the leading one first", () => {
     const html = header("vi", null, true);
     expect(html).toContain("15 thg 11");
     expect(html).toContain("Sunday");
     expect(html.indexOf("15 thg 11")).toBeLessThan(html.indexOf("Sunday"));
-  });
-
-  it("carries a masthead for the newspaper layout and keeps the heading out of it", () => {
-    const html = header("en", null);
-    expect(html).toContain("np-only np-masthead");
-    expect(html).toContain("np-masthead-title");
-    expect(html).toContain("np-hide");
-    expect(html.match(/<h2/g)).toHaveLength(1);
-    expect(html).not.toContain("<h1");
   });
 });

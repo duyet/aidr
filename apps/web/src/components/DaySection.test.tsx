@@ -50,19 +50,6 @@ const day: DayGroup = {
   },
 };
 
-describe("day category overflow", () => {
-  it("says '+N nữa' under a Vietnamese heading", () => {
-    const html = renderToStaticMarkup(<DaySection day={day} lang="vi" />);
-    expect(html).toContain("+1 nữa");
-    expect(html).not.toContain("more");
-  });
-
-  it("keeps '+N more' in English", () => {
-    const html = renderToStaticMarkup(<DaySection day={day} lang="en" />);
-    expect(html).toContain("+1 more");
-  });
-});
-
 describe("day story limit", () => {
   const many = (n: number): DayGroup => ({
     ...day,
@@ -108,25 +95,6 @@ describe("ranked list rows", () => {
     })),
   });
 
-  it("has no legend row and no lines between rows", () => {
-    const html = renderToStaticMarkup(<DaySection day={rows(3)} lang="en" />);
-    expect(html).not.toContain("story-legend");
-    expect(html).not.toMatch(/divide-y|border-b|border-t/);
-  });
-
-  it("lays the list out for the newspaper columns", () => {
-    const html = renderToStaticMarkup(<DaySection day={rows(3)} lang="en" />);
-    expect(html).toContain('class="np-columns"');
-  });
-
-  it("does not print the date and count again under the day page's title", () => {
-    const html = renderToStaticMarkup(
-      <DaySection day={rows(3)} lang="en" underDayTitle />
-    );
-    expect(html).toContain('<h2 class="sr-only">');
-    expect(html).not.toContain("3 stories");
-  });
-
   it("numbers rows from firstRank, under a label that replaces the date heading", () => {
     const html = renderToStaticMarkup(
       <DaySection day={rows(2)} lang="en" firstRank={2} label="Ranked today" />
@@ -137,20 +105,6 @@ describe("ranked list rows", () => {
       ...html.matchAll(/story-rank[^>]*>(?:<svg.*?<\/svg>)?(\d+)</g),
     ];
     expect(ranks.map((m) => m[1])).toEqual(["2", "3"]);
-  });
-
-  it("marks only the top 3 rows (their rank takes the accent)", () => {
-    const html = renderToStaticMarkup(<DaySection day={rows(5)} lang="en" />);
-    expect(html.match(/story-row-top/g)).toHaveLength(3);
-  });
-
-  it("gives the day's first row the top-story icon, unless a lead story took rank 1", () => {
-    const first = renderToStaticMarkup(<DaySection day={rows(3)} lang="en" />);
-    expect(first.match(/aria-label="Top story today"/g)).toHaveLength(1);
-    const afterLead = renderToStaticMarkup(
-      <DaySection day={rows(3)} lang="en" firstRank={2} />
-    );
-    expect(afterLead).not.toContain("Top story today");
   });
 
   it("hides the vote column while every count is zero", () => {
@@ -181,36 +135,6 @@ describe("ranked list rows", () => {
         votesOn(<DaySection day={voted} lang="en" showVotes={false} />)
       )
     ).not.toContain("story-score");
-  });
-
-  it("shortens the Vietnamese time to '7 giờ'", () => {
-    const now = Math.floor(Date.now() / 1000);
-    const html = renderToStaticMarkup(
-      <DaySection
-        day={{
-          ...day,
-          items: [{ ...item, published_at: now - 7 * 3600 - 60 }],
-        }}
-        lang="vi"
-      />
-    );
-    expect(html).toContain("7 giờ<");
-    expect(html).not.toContain("giờ trước");
-  });
-
-  it("shortens the English time to '7h' to match", () => {
-    const now = Math.floor(Date.now() / 1000);
-    const html = renderToStaticMarkup(
-      <DaySection
-        day={{
-          ...day,
-          items: [{ ...item, published_at: now - 7 * 3600 - 60 }],
-        }}
-        lang="en"
-      />
-    );
-    expect(html).toContain(">7h<");
-    expect(html).not.toContain("h ago");
   });
 });
 

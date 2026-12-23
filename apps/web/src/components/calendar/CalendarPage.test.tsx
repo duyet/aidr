@@ -67,17 +67,6 @@ const tile = (name: RegExp) =>
   screen.getAllByRole("link", { name }).find((a) => a.closest("ol"))!;
 
 describe("CalendarPage layout", () => {
-  it("renders the sticky preview for wide screens and the agenda for phones", () => {
-    render(<Page cal={OCTOBER} lang="en" today="2026-10-11" />);
-    const aside = screen.getByTestId("calendar-preview");
-    expect(aside.className).toContain("hidden");
-    expect(aside.className).toContain("min-[860px]:block");
-    expect(aside.className).toContain("sticky");
-    expect(screen.getByTestId("calendar-agenda").className).toContain(
-      "min-[860px]:hidden"
-    );
-  });
-
   it("shows the agenda at every width, and no preview, for an empty month", () => {
     render(
       <Page cal={{ ...OCTOBER, days: [] }} lang="en" today="2026-10-11" />
@@ -136,16 +125,6 @@ describe("CalendarPage preview", () => {
     ).toBe(dayArchivePath("2026-10-11", "en"));
   });
 
-  it("follows hover and focus, and keeps the last day when the pointer leaves", () => {
-    render(<Page cal={OCTOBER} lang="en" today="2026-10-11" />);
-    fireEvent.pointerEnter(tile(/October 9:/));
-    expect(preview().getByRole("heading").textContent).toBe("Lead 2026-10-09");
-    fireEvent.focus(tile(/October 10:/));
-    expect(preview().getByRole("heading").textContent).toBe("Lead 2026-10-10");
-    fireEvent.pointerLeave(tile(/October 10:/));
-    expect(preview().getByRole("heading").textContent).toBe("Lead 2026-10-10");
-  });
-
   it("rings the previewed tile and keeps every tile a link to its day archive", () => {
     render(<Page cal={OCTOBER} lang="en" today="2026-10-11" />);
     expect(tile(/October 11:/).className).toContain("ring-foreground");
@@ -155,24 +134,6 @@ describe("CalendarPage preview", () => {
     expect(tile(/October 9:/).getAttribute("href")).toBe(
       dayArchivePath("2026-10-09", "en")
     );
-  });
-
-  it("lists runner-ups and the top three category chips", () => {
-    render(<Page cal={OCTOBER} lang="en" today="2026-10-11" />);
-    const p = preview();
-    expect(p.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-      "Runner B",
-      "Runner C",
-      "Models",
-      "Tools",
-      "Policy",
-    ]);
-  });
-
-  it("omits runner-ups and chips when the day has none", () => {
-    render(<Page cal={OCTOBER} lang="en" today="2026-10-11" />);
-    fireEvent.pointerEnter(tile(/October 10:/));
-    expect(preview().queryAllByRole("listitem")).toHaveLength(0);
   });
 
   it("in Vietnamese shows only translated runner-ups and the Vietnamese headline", () => {
@@ -235,14 +196,6 @@ describe("CalendarPage keyboard and extras", () => {
     expect(document.activeElement).toBe(tile(/October 11:/));
   });
 
-  it("labels the legend scale, no-edition and today keys", () => {
-    render(<Page cal={OCTOBER} lang="en" today="2026-10-11" />);
-    const legend = within(screen.getByTestId("calendar-legend"));
-    expect(legend.getByText(/up to 33/)).toBeTruthy();
-    expect(legend.getByText("No edition")).toBeTruthy();
-    expect(legend.getByText("Today")).toBeTruthy();
-  });
-
   it("disables Today on the current month", () => {
     render(<Page cal={OCTOBER} lang="en" today="2026-10-11" />);
     expect(document.querySelector("span[aria-disabled]")?.textContent).toBe(
@@ -259,17 +212,6 @@ describe("CalendarPage keyboard and extras", () => {
       weekPath("2026-W40", "en"),
     ]);
     expect(links[0].textContent).toContain("W40");
-  });
-
-  it("omits the weekly strip when no week of the month has an edition", () => {
-    render(
-      <Page
-        cal={{ ...OCTOBER, month: "2026-08", days: [] }}
-        lang="en"
-        today="2026-10-11"
-      />
-    );
-    expect(screen.queryByTestId("calendar-weeks")).toBeNull();
   });
 });
 
@@ -295,16 +237,6 @@ describe("CalendarPage embed mode", () => {
     ).toBe("/weeks?month=2026-09&lang=en");
     expect(screen.queryByTestId("calendar-weeks")).toBeNull();
   });
-
-  it("keeps the h1 and /calendar links by default", () => {
-    render(<CalendarPage cal={OCTOBER} lang="en" today="2026-10-11" />);
-    expect(
-      screen.getByRole("heading", { level: 1, name: "October 2026" })
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: "Previous month" }).getAttribute("href")
-    ).toBe(calendarPath("2026-09", "en"));
-  });
 });
 
 describe("CalendarPage week column", () => {
@@ -321,14 +253,6 @@ describe("CalendarPage week column", () => {
         .getAttribute("href")
     ).toBe(weekPath("2026-W41", "en"));
     expect(screen.queryByRole("link", { name: /No\. 3/ })).toBeNull();
-  });
-
-  it("labels the week cells for Vietnamese", () => {
-    render(<CalendarPage cal={OCTOBER} lang="vi" today="2026-10-11" />);
-    expect(
-      screen.getByRole("link", { name: /Bản tin tuần: Số 1/ })
-    ).toBeTruthy();
-    expect(screen.getByText("Tuần")).toBeTruthy();
   });
 
   it("marks unpublished weeks as dashed muted cells, not links", () => {

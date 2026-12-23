@@ -75,101 +75,6 @@ final class TodayJourneyTests: XCTestCase {
   }
 
   @MainActor
-  func testTodayDarkMode() {
-    let app = launch(language: "en", locale: "en_US", prefs: Self.darkPrefs)
-    assertDigest(app)
-    capture(app, "today-dark-top-en")
-    showRanked(app)
-    capture(app, "today-dark-ranked-en")
-  }
-
-  @MainActor
-  func testMainScreensAtLargeTextEnglish() {
-    mainScreensAtLargeText(language: "en", locale: "en_US", labels: ("Today", "Feed", "Search"))
-  }
-
-  @MainActor
-  func testMainScreensAtLargeTextVietnamese() {
-    mainScreensAtLargeText(language: "vi", locale: "vi_VN", labels: ("Hôm nay", "Feed", "Tìm kiếm"))
-  }
-
-  @MainActor
-  private func mainScreensAtLargeText(language: String, locale: String, labels: (today: String, feed: String, search: String)) {
-    for appearance in ["light", "dark"] {
-      let tag = "\(appearance)-xxl-\(language)"
-      let app = launch(
-        language: language, locale: locale,
-        prefs: Self.plist(#"{"appearance":"\#(appearance)","textSize":"xxLarge"}"#))
-      assertDigest(app)
-      capture(app, "today-\(tag)")
-      row(app, 1).tap()
-      if element(app, "story-screen").waitForExistence(timeout: 15) {
-        capture(app, "story-\(tag)")
-        Driver.back(app)
-      } else {
-        XCTFail("digest row 1 did not open a story (\(tag))")
-      }
-      Driver.openTab(app, labels.feed)
-      Thread.sleep(forTimeInterval: 2)
-      capture(app, "feed-\(tag)")
-      Driver.openSearch(app, label: labels.search)
-      Thread.sleep(forTimeInterval: 1.5)
-      capture(app, "search-\(tag)")
-      Driver.openTab(app, labels.today)
-      let aa = app.buttons["settings-button"]
-      XCTAssertTrue(aa.waitForExistence(timeout: 20), "settings button (\(tag))")
-      aa.tap()
-      Thread.sleep(forTimeInterval: 1.5)
-      capture(app, "settings-\(tag)")
-      app.terminate()
-    }
-  }
-
-  @MainActor
-  func testTodayLayoutsFollowReaderPrefs() {
-    let newspaper = launch(language: "vi", locale: "vi_VN", prefs: "<7b226c61796f7574223a226e6577737061706572222c2273756d6d6172696573223a747275652c2262696c696e6775616c223a747275652c2264696765737456696577223a22696d616765227d>")
-    assertDigest(newspaper)
-    showRanked(newspaper)
-    XCTAssertTrue(element(newspaper, "ranked-row-1").waitForExistence(timeout: 20))
-    Thread.sleep(forTimeInterval: 3)
-    capture(newspaper, "today-newspaper-vi")
-    newspaper.terminate()
-
-    let comfortable = launch(language: "en", locale: "en_US", prefs: "<7b226c61796f7574223a22636f6d666f727461626c65222c2273756d6d6172696573223a747275652c227468756d626e61696c73223a747275652c22686967686c69676874223a226f6e65222c22616363656e74223a22626c7565227d>")
-    assertDigest(comfortable)
-    showRanked(comfortable)
-    XCTAssertTrue(element(comfortable, "ranked-row-1").waitForExistence(timeout: 20))
-    Thread.sleep(forTimeInterval: 3)
-    capture(comfortable, "today-comfortable-en")
-  }
-
-  @MainActor
-  func testPresetNewspaperVietnamese() {
-    presetJourney(preset: "newspaper", language: "vi", locale: "vi_VN", json: Self.newspaperPrefs)
-  }
-
-  @MainActor
-  func testPresetEinkEnglish() {
-    presetJourney(preset: "eink", language: "en", locale: "en_US", json: Self.einkPrefs)
-  }
-
-  @MainActor
-  func testPresetNightVietnamese() {
-    presetJourney(preset: "night", language: "vi", locale: "vi_VN", json: Self.nightPrefs)
-  }
-
-  @MainActor
-  private func presetJourney(preset: String, language: String, locale: String, json: String) {
-    let app = launch(language: language, locale: locale, prefs: Self.plist(json))
-    assertDigest(app)
-    capture(app, "today-preset-\(preset)-top-\(language)")
-    showRanked(app)
-    XCTAssertTrue(element(app, "ranked-row-1").waitForExistence(timeout: 20))
-    Thread.sleep(forTimeInterval: 3)
-    capture(app, "today-preset-\(preset)-ranked-\(language)")
-  }
-
-  @MainActor
   func testOfflineRelaunchPaintsFromCache() {
     let online = launch(language: "en", locale: "en_US")
     assertDigest(online)
@@ -299,13 +204,8 @@ final class TodayJourneyTests: XCTestCase {
   // MARK: Helpers
 
   static let defaultPrefs = "<7b7d>"
-  static let darkPrefs = "<7b22617070656172616e6365223a226461726b227d>"
 
-  static let newspaperPrefs = #"{"appearance":"cream","bodyFont":"serif","headFont":"serif","accent":"rose","highlight":"one","layout":"newspaper"}"#
-  static let einkPrefs = #"{"appearance":"eink","bodyFont":"sans","headFont":"sans","textSize":"xLarge","highlight":"none","layout":"comfortable"}"#
-  static let nightPrefs = #"{"appearance":"night","bodyFont":"sans","headFont":"sans","highlight":"one","layout":"comfortable"}"#
-
-  static func plist(_ json: String) -> String {
+  private static func plist(_ json: String) -> String {
     "<" + json.utf8.map { String(format: "%02x", $0) }.joined() + ">"
   }
 

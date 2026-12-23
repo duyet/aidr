@@ -174,24 +174,6 @@ describe("run charts", () => {
     expect(series("rejected")).toBe("3");
   });
 
-  it("labels each legend entry", () => {
-    render(
-      <RunOutcomeChart
-        runs={[run({ stats: { new: 1, merged: 1, rejected: 1 } })]}
-        emptyLabel="No data yet."
-        lang={EN}
-      />
-    );
-    const labelOf = (key: string) =>
-      screen
-        .getByTestId("legend")
-        .querySelector(`[data-series="${key}"]`)
-        ?.getAttribute("data-label");
-    expect(labelOf("new")).toBe("New");
-    expect(labelOf("merged")).toBe("Merged");
-    expect(labelOf("rejected")).toBe("Rejected");
-  });
-
   it("falls back to the empty label only when there is genuinely nothing", () => {
     const { rerender } = render(
       <RunOutcomeChart

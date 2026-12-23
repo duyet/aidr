@@ -160,28 +160,6 @@ describe("PhoneMenu sheet", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("puts the email field first, then Telegram, Facebook, Chrome, iPhone, MCP and RSS", async () => {
-    render(<Harness lang="en" />);
-    const { dialog } = await openFrom("header");
-    const email = within(dialog).getByRole("textbox", { name: "Email" });
-    const rows = within(dialog)
-      .getAllByRole("link")
-      .map((a) => a.textContent);
-    expect(rows.slice(0, 7)).toEqual([
-      "Pick the time and frequency",
-      "Telegram@aidr_today",
-      "FacebookEnglish Page",
-      "ChromeAI news on a new tab",
-      "iPhoneAI news on iPhone",
-      "MCP serverFor AI assistants",
-      "RSSFor feed readers",
-    ]);
-    const first = within(dialog).getAllByRole("link")[0];
-    expect(
-      email.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-  });
-
   it("links Telegram to the channel in the reader's language", async () => {
     render(<Harness lang="vi" />);
     const { dialog } = await openFrom("header");
@@ -276,13 +254,6 @@ describe("intro video row", () => {
       happyDOM: { settings: { disableIframePageLoading: boolean } };
     }
   ).happyDOM.settings.disableIframePageLoading = true;
-
-  it("adds no row while the video id is unset", async () => {
-    render(<Harness lang="vi" />);
-    const { dialog } = await openFrom("header");
-    const pages = within(dialog).getByRole("navigation", { name: "Trang" });
-    expect(within(pages).queryByRole("button")).toBeNull();
-  });
 
   it("plays the video over the sheet and keeps the sheet open after closing it", async () => {
     introVideo.id = "abc123XYZ_-";

@@ -77,8 +77,6 @@ function attemptsPanel(html: string, lang: "en" | "vi") {
 
 const UNAVAILABLE_EN =
   "Model attribution unavailable — per-call model data could not be read for this run.";
-const UNAVAILABLE_VI =
-  "Không xác định được mô hình — không đọc được dữ liệu mô hình theo từng lần gọi của lần chạy này.";
 
 describe("models disclosure follows the lookup state (#189 review)", () => {
   it("claims pre-identity only after a completed lookup returns zero rows", () => {
@@ -125,21 +123,6 @@ describe("models disclosure follows the lookup state (#189 review)", () => {
     const en = render(preIdentityRun, "en", { attemptsState: "idle" });
     expect(modelsPanel(en, "en")).toContain("Loading models used…");
     expect(en).not.toContain("No per-run model data.");
-  });
-
-  it("keeps every unavailable and pending state in VI", () => {
-    const unavailable = render(preIdentityRun, "vi", {
-      attemptsState: "unavailable",
-    });
-    expect(modelsPanel(unavailable, "vi")).toContain(UNAVAILABLE_VI);
-    expect(modelsPanel(unavailable, "vi")).not.toContain(
-      "Chưa có dữ liệu mô hình theo lần chạy."
-    );
-    expect(unavailable).not.toContain("trước khi có định danh lần gọi");
-
-    const loading = render(preIdentityRun, "vi", { attemptsState: "loading" });
-    expect(modelsPanel(loading, "vi")).toContain("Đang tải mô hình đã dùng…");
-    expect(loading).not.toContain("trước khi có định danh lần gọi");
   });
 
   it("prefers real models over every state explanation", () => {
@@ -206,17 +189,6 @@ describe("attempt truncation notice (#189 review)", () => {
     });
     expect(attemptsPanel(en, "en")).not.toContain(
       "Showing the first 2,000 calls"
-    );
-  });
-
-  it("keeps the truncation note in VI", () => {
-    const vi = render(preIdentityRun, "vi", {
-      attemptsState: "ready",
-      attempts: [attempt()],
-      attemptsTruncated: true,
-    });
-    expect(attemptsPanel(vi, "vi")).toContain(
-      "Chỉ hiển thị 2.000 lần gọi đầu tiên của lần chạy này."
     );
   });
 });

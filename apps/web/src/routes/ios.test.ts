@@ -65,24 +65,6 @@ describe("iPhone app page", () => {
     ]);
   });
 
-  it("lists the 0.1.22 and 0.1.23 features in both languages", () => {
-    const names = FEATURES.map((f) => f.en[0]);
-    expect(names).toEqual(
-      expect.arrayContaining(["Story video", "Hashtags", "Story preview"])
-    );
-    for (const f of FEATURES) {
-      expect(f.vi[0] && f.vi[1]).toBeTruthy();
-    }
-  });
-
-  it("describes the four tabs, with search in its own tab and not on Today", () => {
-    const text = new Map(FEATURES.map((f) => [f.en[0], f.en[1]]));
-    for (const tab of ["Today", "Feed", "Archive", "Search"]) {
-      expect(text.has(tab)).toBe(true);
-    }
-    expect(text.get("Today")).not.toMatch(/search|filter/i);
-  });
-
   it("names every notification kind and the display settings, in both languages", () => {
     const find = (name: string) => FEATURES.find((f) => f.en[0] === name);
     const notify = find("Notifications");

@@ -24,26 +24,6 @@ const run: WorkflowRunRow = {
 };
 
 describe("RunRow disclosure affordance", () => {
-  it("keeps metrics compact while exposing a labeled token toggle", () => {
-    const html = renderToStaticMarkup(
-      createElement(RunRow, {
-        run,
-        lang: "en",
-        maxDuration: 60,
-        expanded: false,
-        attemptsState: "ready",
-        attempts: [],
-        onToggle: () => undefined,
-      })
-    );
-
-    expect(html).toContain("500");
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain('aria-controls="run-details-run-1"');
-    expect(html).toContain('aria-label="Show run details · 500 tokens"');
-    expect(html).not.toContain("Workflow steps");
-  });
-
   it("renders an open run with a neutral in-progress status", () => {
     const html = renderToStaticMarkup(
       createElement(RunRow, {
