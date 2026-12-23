@@ -102,6 +102,11 @@ private actor HeldAgent: StoryAgentRemote {
   func ask(story: String, question: String, lang: Lang) async throws -> StoryAgentAnswer { throw StoryAgentError.failed }
 }
 
+@MainActor
+private final class SleepLog {
+  var times: [Duration] = []
+}
+
 private let story = String(repeating: "a", count: 64)
 private let turn = [
   StoryAgentMessage(id: 1, role: "reader", text: "What?"),
@@ -435,14 +440,14 @@ struct StoryAgentChatTests {
     #expect(chat.remaining == 0)
     // 23:59:00 UTC. The first read after the reset fails and is made again a minute later.
     let late = Date(timeIntervalSince1970: 1_797_983_940)
-    var slept: [Duration] = []
+    let slept = SleepLog()
     await chat.followResets(
       now: { late },
       sleep: { time in
-        if slept.count == 2 { throw CancellationError() }
-        slept.append(time)
+        if slept.times.count == 2 { throw CancellationError() }
+        slept.times.append(time)
       })
-    #expect(slept == [.seconds(65), .seconds(60)])
+    #expect(slept.times == [.seconds(65), .seconds(60)])
     #expect(chat.remaining == 10)
     #expect(remote.statusCalls == 3)
   }
