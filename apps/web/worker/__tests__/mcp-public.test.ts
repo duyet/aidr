@@ -132,7 +132,7 @@ class PublicFakeD1 {
 
     if (
       sql.includes(
-        "AS vote_sum ON vote_sum.item_id = i.id LEFT JOIN translations t ON t.item_id"
+        "FROM items i LEFT JOIN translations t ON t.item_id = i.id AND t.lang = 'vi'"
       )
     ) {
       const [since, until] = args as [number, number];
