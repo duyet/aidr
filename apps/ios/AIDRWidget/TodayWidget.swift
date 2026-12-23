@@ -38,8 +38,13 @@ enum TodayWidgetFeed: String, AppEnum {
 enum WidgetStyle: String, AppEnum {
   case photo, list, grid, stack
 
-  /// The plate needs a full picture. A list only needs a thumb, and a 480px file looks soft when it is scaled up.
-  var pixels: Int { self == .list || self == .grid ? 360 : 1280 }
+  var pictureLayout: WidgetPicturePlan.Layout {
+    switch self {
+    case .photo: .photo
+    case .stack: .stack
+    case .list, .grid: .rows
+    }
+  }
 
   static var typeDisplayRepresentation: TypeDisplayRepresentation {
     TypeDisplayRepresentation(name: "Layout")
@@ -137,33 +142,46 @@ struct TodayProvider: AppIntentTimelineProvider {
   }
 
   func snapshot(for configuration: TodayWidgetIntent, in context: Context) async -> TodayEntry {
-    await entry(configuration)
+    await entry(configuration, family: context.family)
   }
 
   func timeline(for configuration: TodayWidgetIntent, in context: Context) async -> Timeline<TodayEntry> {
     let next = Calendar.current.date(byAdding: .minute, value: 30, to: .now) ?? .now.addingTimeInterval(1800)
-    return Timeline(entries: [await entry(configuration)], policy: .after(next))
+    return Timeline(entries: [await entry(configuration, family: context.family)], policy: .after(next))
   }
 
-  private func entry(_ configuration: TodayWidgetIntent) async -> TodayEntry {
+  private func entry(_ configuration: TodayWidgetIntent, family: WidgetFamily) async -> TodayEntry {
     let timeline = configuration.feed.timeline
     let all = WidgetSnapshotFile.load()?.headlines(timeline) ?? []
     let headlines = WidgetWindow.slice(all, index: WidgetPageFile.index(timeline), count: configuration.stories.count)
-    let images = configuration.pictures ? await WidgetPictures.load(headlines, maxPixel: configuration.layout.pixels) : [:]
+    let requests = WidgetPicturePlan.requests(
+      headlines, layout: configuration.layout.pictureLayout, rows: family.storyRows)
+    let images = configuration.pictures ? await WidgetPictures.load(requests) : [:]
     return TodayEntry(
       date: .now, timeline: timeline, headlines: headlines, images: images,
       style: configuration.layout, pictures: configuration.pictures, canAdvance: all.count > 1)
   }
 }
 
+extension WidgetFamily {
+  /// How many stories a list or grid draws at this size.
+  var storyRows: Int {
+    switch self {
+    case .systemSmall: 2
+    case .systemMedium: 3
+    default: 6
+    }
+  }
+}
+
 /// Loads the pictures named in the snapshot. The edition itself stays in the app-group file.
 enum WidgetPictures {
-  static func load(_ headlines: [WidgetHeadline], maxPixel: Int) async -> [String: UIImage] {
+  static func load(_ requests: [WidgetPicturePlan.Request]) async -> [String: UIImage] {
     var images: [String: UIImage] = [:]
     await withTaskGroup(of: (String, UIImage)?.self) { group in
-      for item in headlines {
-        guard let raw = item.image, let url = URL(string: raw) else { continue }
-        group.addTask { await Self.one(item.id, url, maxPixel: maxPixel) }
+      for request in requests {
+        guard let raw = request.headline.image, let url = URL(string: raw) else { continue }
+        group.addTask { await Self.one(request.headline.id, url, maxPixel: request.maxPixel) }
       }
       for await found in group {
         if let found { images[found.0] = found.1 }
@@ -452,8 +470,7 @@ struct TodayWidgetView: View {
   }
 
   private var listed: [WidgetHeadline] {
-    let cap = family == .systemSmall ? 2 : (family == .systemMedium ? 3 : 6)
-    return Array(entry.headlines.prefix(cap))
+    Array(entry.headlines.prefix(family.storyRows))
   }
 
   private var gridRows: [(WidgetHeadline, WidgetHeadline?)] {

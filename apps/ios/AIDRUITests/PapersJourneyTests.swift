@@ -494,6 +494,30 @@ final class PapersJourneyTests: XCTestCase {
     attachShot(app, "papers-paper-not-ready-vi")
   }
 
+  /// A summary past four lines ended in an ellipsis with no way to read the rest.
+  /// The largest text size cuts the fixture's Vietnamese line.
+  @MainActor
+  func testACutVietnameseSummaryOpensInPlaceInVietnamese() {
+    savedPrefs = true
+    let app = launch(
+      language: "vi",
+      arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+    chooseTimeline(app, "papers", title: "Paper of the day")
+    guard waitFor(app, "paper-tldr", "today's pick has a Vietnamese explainer") else { return }
+    let summary = element(app, "paper-tldr")
+    let more = element(app, "paper-abstract-more")
+    XCTAssertTrue(Driver.reveal(app, more), "a cut summary has Read more")
+    let label = summary.label
+    let cut = summary.frame.height
+    XCTAssertEqual(more.label, "Đọc thêm")
+    Driver.tap(app, more)
+    XCTAssertTrue(Driver.poll(timeout: 5) { summary.frame.height > cut + 1 }, "the summary grew in place")
+    XCTAssertEqual(summary.label, label, "the same Vietnamese text")
+    attachShot(app, "papers-summary-open-vi")
+    XCTAssertTrue(Driver.reveal(app, more), "Show less under the whole summary")
+    XCTAssertEqual(more.label, "Thu gọn")
+  }
+
   /// TestFlight 524: a trending paper with no news or models ended at its
   /// abstract, and the paper could only be read in a web sheet. It now opens in
   /// the app, and more papers sit under it. Served by the fixture, so no network.

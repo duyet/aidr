@@ -207,6 +207,33 @@ public enum WidgetWindow {
   }
 }
 
+/// The pictures one widget draws, and how large each has to be. The extension has a small memory
+/// limit and a 1280 px picture is about 4 MB decoded, so only the plate gets one.
+public enum WidgetPicturePlan {
+  public enum Layout: Sendable { case photo, stack, rows }
+
+  public struct Request: Equatable, Sendable {
+    public let headline: WidgetHeadline
+    public let maxPixel: Int
+  }
+
+  public static let platePixels = 1280
+  public static let thumbPixels = 360
+
+  /// `rows` is how many stories a list or grid has room for.
+  public static func requests(_ headlines: [WidgetHeadline], layout: Layout, rows: Int) -> [Request] {
+    let plate = headlines.prefix(1).map { Request(headline: $0, maxPixel: platePixels) }
+    switch layout {
+    case .photo:
+      return plate
+    case .stack:
+      return plate + headlines.dropFirst().prefix(1).map { Request(headline: $0, maxPixel: thumbPixels) }
+    case .rows:
+      return headlines.prefix(max(rows, 0)).map { Request(headline: $0, maxPixel: thumbPixels) }
+    }
+  }
+}
+
 /// A small JPEG the app writes and the widget reads. The widget's own download is the backup.
 public enum WidgetPictureFile {
   public static func fileName(for id: String) -> String {

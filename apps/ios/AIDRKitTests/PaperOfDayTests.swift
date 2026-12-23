@@ -142,6 +142,26 @@ struct PaperOfDayTests {
     #expect(older.readableAbstract == nil)
   }
 
+  /// Read more on a Vietnamese summary used to swap it for the English abstract.
+  @Test func readMoreStaysInTheReadersLanguage() throws {
+    let abstract = "First claim is short. Second claim is also short. The rest of the abstract keeps going for a while."
+    let vi = Self.explainer.replacingOccurrences(of: #""tldr":"T""#, with: #""tldr":"Tóm tắt""#)
+    func paper(en: String, vi: String) throws -> PaperOfDay {
+      let row = String(Self.paper(date: "2026-12-10", en: en, vi: vi).dropLast()) + #","abstract":"\#(abstract)"}"#
+      return try #require(try Self.page(#"{"papers":[\#(row)]}"#).papers.first)
+    }
+    let both = try paper(en: Self.explainer, vi: vi)
+    #expect(both.summary(.vi) == "Tóm tắt")
+    #expect(both.fullSummary(.vi) == "Tóm tắt")
+    #expect(both.summary(.en) == "T")
+    #expect(both.fullSummary(.en) == abstract)
+    let neither = try paper(en: "null", vi: "null")
+    #expect(neither.summary(.vi) == nil, "no Vietnamese yet: the not-ready note, not the English abstract")
+    #expect(neither.fullSummary(.vi) == nil)
+    #expect(neither.summary(.en) == "First claim is short. Second claim is also short.")
+    #expect(neither.fullSummary(.en) == abstract)
+  }
+
   /// The paper page must not cut a number in half: "2.4" is not two sentences.
   @Test func aDotInsideANumberDoesNotEndASentence() {
     #expect(
