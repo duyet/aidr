@@ -6,6 +6,8 @@ export interface OgCacheOptions {
   bucket?: R2Bucket;
   key: string;
   maxAgeSec?: number;
+  /** The same card drawn off the Worker, a palette PNG. Served first. */
+  staticCard?: { key: string; cacheControl: string };
 }
 
 function edgeCache(): Cache | null {
@@ -93,6 +95,23 @@ export async function cachedOgResponse(
   const hit = await cache?.match(edgeKey).catch(() => undefined);
   if (hit) return new Response(hit.body, hit);
 
+  const lang = url.searchParams.get("lang") === "vi" ? "vi" : "en";
+  if (bucket && options.staticCard) {
+    const { key, cacheControl } = options.staticCard;
+    const card = await bucket.get(key).catch(() => null);
+    if (card) {
+      const res = new Response(card.body, {
+        headers: {
+          "Content-Type": "image/png",
+          "Cache-Control": cacheControl,
+          "Content-Language": lang,
+        },
+      });
+      if (cache) await background(ctx, cache.put(edgeKey, res.clone()));
+      return res;
+    }
+  }
+
   if (bucket) {
     const obj = await bucket.get(objectKey).catch(() => null);
     const expiresAt = Number(obj?.customMetadata?.expiresAt ?? 0);
@@ -101,7 +120,7 @@ export async function cachedOgResponse(
         "Content-Type": "image/png",
         "Cache-Control":
           obj.customMetadata?.cacheControl ?? "public, max-age=3600",
-        "Content-Language": url.searchParams.get("lang") === "vi" ? "vi" : "en",
+        "Content-Language": lang,
       });
       const res = new Response(obj.body, { headers });
       if (cache) await background(ctx, cache.put(edgeKey, res.clone()));

@@ -22,6 +22,7 @@ import {
   sweepDossiers,
   upsertSources,
 } from "../papers/dossier.js";
+import { FIRECRAWL_SCRAPE_URL } from "../papers/read-source.js";
 import { saveThumbnail } from "../papers/thumbnail.js";
 import { sweepThumbnails } from "../papers/thumbnail-sweep.js";
 
@@ -38,6 +39,7 @@ const MIGRATIONS = [
   "0104_paper_sources.sql",
   "0108_paper_thumbnails.sql",
   "0109_paper_trend_days.sql",
+  "0118_semantic.sql",
 ];
 const fixture = (name: string) =>
   readFileSync(path.join(ROOT, "worker/papers/__fixtures__", name), "utf8");
@@ -148,6 +150,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   for (const t of [
+    "semantic_usage",
     "paper_sources",
     "paper_models",
     "paper_stories",
@@ -301,6 +304,21 @@ describe("paper-dossier sweep", () => {
       deps
     );
     expect(retry.swept[0].found).toBe(5);
+  });
+
+  it("counts every Firecrawl scrape against the 20 a day, failed or unchanged, and starts over the next UTC day", async () => {
+    // Every scrape fails, so no source row ever says firecrawl.
+    const env = { DB: db, FIRECRAWL_API_KEY: "fc-key" };
+    const scrapes = () => calls.filter((u) => u === FIRECRAWL_SCRAPE_URL);
+    await addPaper("2612.00001", 100, sec(NOW));
+    const sweep = (at: number) =>
+      sweepDossiers(env, at, { only: ["2612.00001"] }, deps);
+    for (let i = 0; i < 12; i++) await sweep(NOW + i * 60_000);
+    expect(scrapes()).toHaveLength(20);
+    expect((await sourceRows()).length).toBeGreaterThan(0);
+    calls = [];
+    expect((await sweep(NOW + 24 * HOUR)).firecrawl).toBe(2);
+    expect(scrapes()).toHaveLength(2);
   });
 
   it("leaves a paper for the next run once the step's time is spent", async () => {

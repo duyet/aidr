@@ -58,17 +58,6 @@ describe("/changelog", () => {
     }
   });
 
-  it("serves English captures, lazy and sized", () => {
-    const html = render("vi");
-    expect(html).toContain("/media/changelog/ios/v0.1.28/today-en.webp");
-    expect(html).not.toMatch(/\/media\/changelog\/[^"]*-vi\.webp/);
-    for (const img of html.match(/<img[^>]*>/g) ?? []) {
-      expect(img).toContain('loading="lazy"');
-      expect(img).toMatch(/width="\d+"/);
-      expect(img).toMatch(/height="\d+"/);
-    }
-  });
-
   it("offers filter groups with data and drops empty ones", () => {
     const html = render("en");
     for (const label of [

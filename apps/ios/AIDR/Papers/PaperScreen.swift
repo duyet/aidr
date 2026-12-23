@@ -150,9 +150,10 @@ private struct PaperHeader: View {
       if let summary = paper.summary(textLang) {
         PaperAbstract(
           summary: summary,
-          full: paper.readableAbstract,
+          full: paper.fullSummary(textLang) ?? summary,
           fromExplainer: paper.explainer(textLang) != nil,
           lang: lang)
+          .id("\(paper.id)-\(textLang.rawValue)")
       }
 
       PaperActions(
@@ -172,19 +173,24 @@ private struct PaperHeader: View {
 }
 
 /// A paper abstract set like a preprint: the short line first, the full text
-/// behind Read more. Hold the text to copy it.
+/// behind Read more, both in the language on the page. Hold the text to copy it.
 private struct PaperAbstract: View {
   let summary: String
-  let full: String?
+  let full: String
   let fromExplainer: Bool
   let lang: Lang
   @State private var expanded = false
+  @State private var shownHeight: CGFloat = 0
+  @State private var wholeHeight: CGFloat = 0
 
-  private var rest: String? {
-    guard let full else { return nil }
-    let extra = full.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard extra.count > summary.count + 40, extra != summary else { return nil }
-    return extra
+  /// The line limit hides part of the summary at this width and text size.
+  private var isCut: Bool { wholeHeight > shownHeight + 1 }
+
+  private var text: some View {
+    Text(expanded ? full : summary)
+      .font(.headline(16.5, .regular, relativeTo: .body))
+      .foregroundStyle(Palette.body)
+      .lineSpacing(3)
   }
 
   var body: some View {
@@ -192,15 +198,23 @@ private struct PaperAbstract: View {
       Text("Abstract")
         .font(.inter(13, .semibold, relativeTo: .footnote))
         .foregroundStyle(Palette.mutedForeground)
-      Text(expanded ? (rest ?? summary) : summary)
-        .font(.headline(16.5, .regular, relativeTo: .body))
-        .foregroundStyle(Palette.body)
-        .lineSpacing(3)
+      text
         .lineLimit(expanded ? nil : 4)
         .fixedSize(horizontal: false, vertical: true)
         .textSelection(.enabled)
         .accessibilityIdentifier(fromExplainer ? "paper-tldr" : "paper-abstract-text")
-      if rest != nil {
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { shownHeight = $0 })
+        // Same width as the whole copy behind it, so both wrap at the same words.
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(alignment: .topLeading) {
+          text
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { wholeHeight = $0 })
+            .hidden()
+            .accessibilityHidden(true)
+        }
+      if expanded || isCut || full != summary {
         Button {
           expanded.toggle()
         } label: {

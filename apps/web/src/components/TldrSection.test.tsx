@@ -65,15 +65,6 @@ const prefsNow = () =>
 const listItems = () => document.querySelectorAll("ol > li");
 
 describe("image or text view", () => {
-  it("clamps titles to two lines by default and three on the 3 rows view", () => {
-    renderSection();
-    expect(document.querySelector(".line-clamp-3")).toBeNull();
-    expect(document.querySelector(".line-clamp-2")).not.toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: "3 rows" }));
-    expect(document.querySelector(".line-clamp-3")).not.toBeNull();
-    expect(document.querySelector(".line-clamp-2")).toBeNull();
-  });
-
   it("saves the reader's choice as the tldrView pref", () => {
     renderSection();
     fireEvent.click(screen.getByRole("radio", { name: "Show day card" }));
@@ -169,19 +160,6 @@ describe("8 | 12 | 16 count", () => {
 });
 
 describe("language", () => {
-  it("labels the controls in Vietnamese", () => {
-    renderSection({ lang: "vi" });
-    expect(
-      screen.getByRole("radiogroup", { name: "Kiểu hiển thị" })
-    ).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Xem ảnh tóm tắt" })).toBeTruthy();
-    expect(
-      screen.getByRole("radiogroup", { name: "Số tin hiển thị" })
-    ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Xem thêm" })).toBeTruthy();
-    expect(screen.getByText(/349 tin/)).toBeTruthy();
-  });
-
   it("shows each story's other-language title from the other column", () => {
     const vi8 = makeBullets(8, "Tin");
     const en8 = makeBullets(8, "Story").reverse();

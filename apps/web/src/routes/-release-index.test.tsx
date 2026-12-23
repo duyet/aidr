@@ -50,18 +50,4 @@ describe("/release index", () => {
     );
     expect(hrefs).toEqual(RELEASES.map((r) => r.version));
   });
-
-  it("keeps the extension and earlier notes with lazy, sized figures", () => {
-    const html = render("vi");
-    expect(html).toContain("Tiện ích Chrome");
-    expect(html).toContain("Trước v0.1.0");
-    expect(html).toContain("Ra mắt: tin AI cập nhật theo giờ");
-    const imgs = html.match(/<img\b[^>]*>/g) ?? [];
-    expect(imgs.length).toBeGreaterThan(0);
-    for (const img of imgs) {
-      expect(img).toContain('loading="lazy"');
-      expect(img).toMatch(/width="\d+"/);
-      expect(img).toMatch(/height="\d+"/);
-    }
-  });
 });

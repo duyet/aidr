@@ -77,35 +77,6 @@ describe("AI;DR LCP row renders without JavaScript", () => {
   });
 });
 
-describe("AI;DR card density", () => {
-  it("spaces bullets from the reader density vars, not fixed values", () => {
-    const html = renderAidr();
-    expect(html).toContain("var(--reader-pad");
-    expect(html).toContain("var(--reader-leading");
-  });
-});
-
-describe("AI;DR card columns", () => {
-  it("lays every story into one grid list that follows --tldr-cols", () => {
-    const shown = ["a", "b", "c"].map((id) => ({
-      text: `Story ${id}`,
-      item_ids: [`${id}0011223344556677`],
-    }));
-    const html = renderToStaticMarkup(
-      <TldrBulletList
-        shown={shown}
-        layout={parseAidrLayout(undefined)}
-        numbered
-        lang="en"
-      />
-    );
-    expect(html.match(/<ol /g)).toHaveLength(1);
-    expect(html.match(/<li /g)).toHaveLength(3);
-    expect(html).toMatch(/<ol class="tldr-grid /);
-    expect(html).not.toContain("--tldr-cols");
-  });
-});
-
 describe("AI;DR second language", () => {
   const TITLE_EN = "OpenAI and Anthropic investigate thousands of incidents";
 

@@ -405,7 +405,7 @@ export function StoryRow({
             )}
           </span>
         </span>
-        {prefs.thumbs && !newspaper && (
+        {prefs.thumbs && !newspaper && item.image_url && (
           <span className="row-thumb shrink-0">
             <StoryThumb
               variant="row"

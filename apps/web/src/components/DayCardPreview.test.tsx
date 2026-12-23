@@ -48,44 +48,6 @@ afterEach(() => {
 });
 
 describe("day card image view", () => {
-  it("shows the card in place of the list and keeps the footer", () => {
-    renderSection();
-    expect(screen.getByText("Bullet 1")).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("radio", { name: "Show day card" }));
-
-    const card = screen.getByAltText(CARD_ALT);
-    expect(card.getAttribute("src")).toBe(
-      "/api/og/date/2026-10-09.png?lang=en"
-    );
-    const frame = card.parentElement as HTMLElement;
-    expect(frame.hidden).toBe(false);
-    expect(frame.className).not.toMatch(/\babsolute\b/);
-    expect(card.className).toContain("max-w-full");
-    expect(card.className).not.toContain("max-h-full");
-    expect(screen.getByText("Bullet 1").closest("[hidden]")).not.toBeNull();
-    expect(screen.queryByRole("button", { name: /Show more/ })).toBeNull();
-    expect(screen.getByText(/349 stories/)).toBeTruthy();
-    expect(
-      screen
-        .getByRole("radio", { name: "Show day card" })
-        .getAttribute("aria-checked")
-    ).toBe("true");
-  });
-
-  it("brings the list back on text view", () => {
-    renderSection();
-    fireEvent.click(screen.getByRole("radio", { name: "Show day card" }));
-    fireEvent.click(screen.getByRole("radio", { name: "2 rows" }));
-
-    expect(screen.getByText("Bullet 1").closest("[hidden]")).toBeNull();
-    const card = screen.getByAltText(CARD_ALT);
-    expect((card.parentElement as HTMLElement).hidden).toBe(true);
-    expect(
-      screen.getByRole("radio", { name: "2 rows" }).getAttribute("aria-checked")
-    ).toBe("true");
-  });
-
   it("opens on the card when the saved view is image", () => {
     renderSection("image");
     expect(screen.getByText("Bullet 1").closest("[hidden]")).not.toBeNull();

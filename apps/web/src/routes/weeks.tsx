@@ -74,7 +74,7 @@ function WeeksPage() {
   const vi = lang === "vi";
   const [latest, ...past] = weeks;
   return (
-    <div className="mx-auto w-full min-w-0 max-w-3xl pt-5 pb-10 max-sm:pt-4">
+    <div className="mx-auto w-full min-w-0 max-w-3xl pt-4 pb-6">
       <h1 className={PAGE_TITLE}>{weeklyTitle(lang)}</h1>
       {latest ? <LatestIssue week={latest} lang={lang} /> : null}
       <WeeklySignupPanel lang={lang} />
@@ -85,7 +85,7 @@ function WeeksPage() {
             : "The first issue comes out once this week closes. Subscribe above to get it the moment it lands."}
         </p>
       ) : (
-        <ol className="mt-4">
+        <ol className="mt-3">
           {open ? <OpenWeekRow open={open} lang={lang} /> : null}
           {past.map((week) => (
             <PastIssueRow key={week.week} week={week} lang={lang} />

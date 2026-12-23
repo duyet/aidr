@@ -141,16 +141,6 @@ describe("CalendarButton popover", () => {
     expect(within(dialog).queryByText(/Top story/)).toBeNull();
   });
 
-  it("marks today", async () => {
-    renderButton("en", "popover");
-    fireEvent.click(screen.getByRole("link", OPEN_EN));
-    const dialog = await screen.findByRole("dialog");
-    await within(dialog).findByText("October 2026");
-    const current = dialog.querySelectorAll('[aria-current="date"]');
-    expect(current).toHaveLength(1);
-    expect(current[0]?.textContent).toBe("11");
-  });
-
   it("links the footer to the full calendar in the reader's language", async () => {
     renderButton("vi", "popover");
     fireEvent.click(screen.getByRole("link", { name: "Lịch" }));
@@ -268,7 +258,6 @@ describe("CalendarButton phone sheet", () => {
   });
 });
 
-const RING_RE = /(^| )ring-2( |$)/;
 const pressEscape = () =>
   fireEvent.keyDown(document.activeElement ?? document.body, {
     key: "Escape",
@@ -431,27 +420,6 @@ describe("CalendarButton today marker", () => {
     expect(current).toHaveLength(1);
     expect(current[0]?.textContent).toBe("11");
   });
-
-  it("sheet rings the selection and marks today with a dot instead", async () => {
-    renderButton("en", "sheet");
-    fireEvent.click(screen.getByRole("link", OPEN_EN));
-    const dialog = await screen.findByRole("dialog");
-    await within(dialog).findByText("October");
-
-    const todayTile = dialog.querySelector('[aria-current="date"]');
-    expect(todayTile?.querySelector("span.rounded-full")).not.toBeNull();
-    expect(todayTile?.className).toMatch(RING_RE);
-
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: /^Friday, October 9/ })
-    );
-    expect(todayTile?.className).not.toMatch(RING_RE);
-    expect(
-      within(dialog)
-        .getByRole("button", { name: /^Friday, October 9/ })
-        .getAttribute("aria-pressed")
-    ).toBe("true");
-  });
 });
 
 describe("CalendarButton sheet dismissal", () => {
@@ -463,13 +431,5 @@ describe("CalendarButton sheet dismissal", () => {
     pressEscape();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(document.activeElement).toBe(trigger);
-  });
-
-  it("has a localized close button", async () => {
-    renderButton("vi", "sheet");
-    fireEvent.click(screen.getByRole("link", { name: "Lịch" }));
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Đóng" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });

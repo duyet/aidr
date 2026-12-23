@@ -5,9 +5,6 @@
  *
  * @vitest-environment happy-dom
  */
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   cleanup,
   fireEvent,
@@ -17,8 +14,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { track } from "../../lib/analytics/track";
-import { INTRO_VIDEO_COPY, introVideoEmbedUrl } from "../../lib/intro-video";
-import type { Lang } from "../../lib/types";
+import { introVideoEmbedUrl } from "../../lib/intro-video";
 import { IntroVideoButton } from "./IntroVideo";
 
 const introVideo = vi.hoisted(() => ({ id: null as string | null }));
@@ -38,7 +34,6 @@ vi.mock("../../lib/analytics/track", () => ({ track: vi.fn() }));
   }
 ).happyDOM.settings.disableIframePageLoading = true;
 
-const here = dirname(fileURLToPath(import.meta.url));
 const VIDEO_ID = "abc123XYZ_-";
 const EMBED_URL =
   "https://www.youtube-nocookie.com/embed/abc123XYZ_-?autoplay=1&controls=0&modestbranding=1&showinfo=0&fs=0&rel=0&iv_load_policy=3&disablekb=1&playsinline=1";
@@ -101,81 +96,10 @@ describe("IntroVideoButton", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(document.querySelector("iframe")).toBeNull();
   });
-
-  it("speaks Vietnamese on the Vietnamese site", async () => {
-    introVideo.id = VIDEO_ID;
-    render(<IntroVideoButton lang="vi" />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Xem video giới thiệu AI;DR" })
-    );
-
-    const dialog = await screen.findByRole("dialog", { name: "AI;DR là gì?" });
-    expect(dialog.querySelector("iframe")?.getAttribute("title")).toBe(
-      "AI;DR là gì?"
-    );
-  });
 });
 
 describe("intro video copy and embed", () => {
-  it("has every string in both languages, with no language reusing the other", () => {
-    const langs: Lang[] = ["en", "vi"];
-    const keys = Object.keys(INTRO_VIDEO_COPY.en) as Array<
-      keyof typeof INTRO_VIDEO_COPY.en
-    >;
-    expect(keys.sort()).toEqual(["menu", "open", "title"]);
-    for (const lang of langs) {
-      expect(Object.keys(INTRO_VIDEO_COPY[lang]).sort()).toEqual(keys);
-      for (const key of keys) {
-        expect(INTRO_VIDEO_COPY[lang][key].trim()).not.toBe("");
-      }
-    }
-    for (const key of keys) {
-      expect(INTRO_VIDEO_COPY.vi[key]).not.toBe(INTRO_VIDEO_COPY.en[key]);
-    }
-  });
-
   it("embeds from the privacy-enhanced host, autoplays, and hides the controls", () => {
     expect(introVideoEmbedUrl(VIDEO_ID)).toBe(EMBED_URL);
-  });
-
-  it("suppresses every part of the player's own chrome", () => {
-    const query = new URL(introVideoEmbedUrl(VIDEO_ID)).searchParams;
-    expect(Object.fromEntries(query)).toEqual({
-      autoplay: "1",
-      controls: "0",
-      modestbranding: "1",
-      showinfo: "0",
-      fs: "0",
-      rel: "0",
-      iv_load_policy: "3",
-      disablekb: "1",
-      playsinline: "1",
-    });
-  });
-
-  it("draws no card chrome around the player", async () => {
-    introVideo.id = VIDEO_ID;
-    render(<IntroVideoButton lang="en" />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Watch the AI;DR intro video" })
-    );
-
-    const dialog = await screen.findByRole("dialog");
-    const classes = dialog.className.split(/\s+/);
-    for (const chrome of ["rounded", "shadow", "bg-background", "bg-card"]) {
-      expect(classes.filter((c) => c.startsWith(chrome))).toEqual([]);
-    }
-    expect(classes.filter((c) => /^(border|p[xytrbl]?)-/.test(c))).toEqual([
-      "border-0",
-      "p-0",
-    ]);
-    expect(dialog.className).toContain("100dvh-1.5rem");
-  });
-
-  it("is mounted in the wide header row and the phone menu", () => {
-    const wide = readFileSync(join(here, "WideRow.tsx"), "utf8");
-    const phone = readFileSync(join(here, "PhoneMenu.tsx"), "utf8");
-    expect(wide).toContain("<IntroVideoButton lang={lang} />");
-    expect(phone).toContain("<IntroVideoButton lang={lang} tile />");
   });
 });

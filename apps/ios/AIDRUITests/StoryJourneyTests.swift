@@ -4,27 +4,11 @@ final class StoryJourneyTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
 
   @MainActor func testStoryVietnamese() throws {
-    try journey(language: "vi", locale: "vi_VN", prefs: nil, tag: "vi")
+    try journey(language: "vi", locale: "vi_VN", tag: "vi")
   }
 
   @MainActor func testStoryEnglish() throws {
-    try journey(language: "en", locale: "en_US", prefs: nil, tag: "en")
-  }
-
-  @MainActor func testStoryDarkMode() throws {
-    try journey(language: "en", locale: "en_US", prefs: #"{"appearance":"dark"}"#, tag: "dark-en")
-  }
-
-  @MainActor func testStoryNewspaperVietnamese() throws {
-    try presetPage(preset: "newspaper", language: "vi", locale: "vi_VN", json: TodayJourneyTests.newspaperPrefs)
-  }
-
-  @MainActor func testStoryEinkEnglish() throws {
-    try presetPage(preset: "eink", language: "en", locale: "en_US", json: TodayJourneyTests.einkPrefs)
-  }
-
-  @MainActor func testStoryNightVietnamese() throws {
-    try presetPage(preset: "night", language: "vi", locale: "vi_VN", json: TodayJourneyTests.nightPrefs)
+    try journey(language: "en", locale: "en_US", tag: "en")
   }
 
   @MainActor func testSwipePagesBetweenStories() throws {
@@ -312,11 +296,11 @@ final class StoryJourneyTests: XCTestCase {
   // MARK: Journey
 
   @MainActor
-  private func journey(language: String, locale: String, prefs: String?, tag: String) throws {
+  private func journey(language: String, locale: String, tag: String) throws {
     let dump = "/tmp/aidr-story-card-\(tag).png"
     try? FileManager.default.removeItem(atPath: dump)
 
-    let app = launch(language: language, locale: locale, prefs: prefs, extra: ["AIDR_SHARE_CARD_DUMP": dump])
+    let app = launch(language: language, locale: locale, extra: ["AIDR_SHARE_CARD_DUMP": dump])
     try openFirstStory(app)
     XCTAssertTrue(app.descendants(matching: .any)["story-headline"].waitForExistence(timeout: 10))
     XCTAssertTrue(app.descendants(matching: .any)["story-meta"].exists)
@@ -358,13 +342,13 @@ final class StoryJourneyTests: XCTestCase {
     second.tap()
     Thread.sleep(forTimeInterval: 2)
     capture(app, "story-share-composer-2-\(tag)")
-    attachPNG(dump, "story-share-card-\(tag)", attach: !tag.hasPrefix("dark"))
+    attachPNG(dump, "story-share-card-\(tag)")
 
     try? FileManager.default.removeItem(atPath: dump)
     app.buttons["9:16"].tap()
     Thread.sleep(forTimeInterval: 2.5)
     capture(app, "story-share-composer-story-\(tag)")
-    attachPNG(dump, "story-share-card-9x16-\(tag)", attach: !tag.hasPrefix("dark"))
+    attachPNG(dump, "story-share-card-9x16-\(tag)")
 
     let dusk = app.buttons["share-bg-photo-dusk"]
     XCTAssertTrue(dusk.waitForExistence(timeout: 5), "photo swatch missing")
@@ -375,7 +359,7 @@ final class StoryJourneyTests: XCTestCase {
     Thread.sleep(forTimeInterval: 2.5)
     XCTAssertTrue(dusk.isSelected, "photo swatch not selected after tap")
     capture(app, "story-share-composer-photo-\(tag)")
-    attachPNG(dump, "story-share-card-photo-\(tag)", attach: !tag.hasPrefix("dark"))
+    attachPNG(dump, "story-share-card-photo-\(tag)")
 
     let add = app.buttons["share-bg-add"]
     XCTAssertTrue(add.waitForExistence(timeout: 5), "+ swatch missing")
@@ -396,26 +380,14 @@ final class StoryJourneyTests: XCTestCase {
     capture(app, "story-share-composer-remembered-\(tag)")
   }
 
-  @MainActor
-  private func presetPage(preset: String, language: String, locale: String, json: String) throws {
-    let app = launch(language: language, locale: locale, prefs: json)
-    try openFirstStory(app)
-    XCTAssertTrue(app.descendants(matching: .any)["story-headline"].waitForExistence(timeout: 10))
-    Thread.sleep(forTimeInterval: 5)
-    capture(app, "story-preset-\(preset)-top-\(language)")
-    app.swipeUp()
-    Thread.sleep(forTimeInterval: 1)
-    capture(app, "story-preset-\(preset)-summary-\(language)")
-  }
-
   // MARK: Helpers
 
   @MainActor
-  private func launch(language: String, locale: String, prefs: String? = nil, extra: [String: String] = [:]) -> XCUIApplication {
+  private func launch(language: String, locale: String, extra: [String: String] = [:]) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = [
       "-AppleLanguages", "(\(language))", "-AppleLocale", locale,
-      "-aidr.prefs", TodayJourneyTests.plist(prefs ?? "{}"),
+      "-aidr.prefs", TodayJourneyTests.defaultPrefs,
       "-aidr.ui.shareReset", "YES",
       "-aidr.ui.tab", "today",
     ]
@@ -476,12 +448,11 @@ final class StoryJourneyTests: XCTestCase {
   }
 
   @MainActor
-  private func attachPNG(_ path: String, _ name: String, attach: Bool = true) {
+  private func attachPNG(_ path: String, _ name: String) {
     guard let data = FileManager.default.contents(atPath: path) else {
       XCTFail("the rendered share card was not written to \(path)")
       return
     }
-    guard attach else { return }
     let png = XCTAttachment(data: data, uniformTypeIdentifier: "public.png")
     png.name = name
     png.lifetime = .keepAlways

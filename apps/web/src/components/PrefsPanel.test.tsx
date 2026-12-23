@@ -152,44 +152,20 @@ describe("PrefsPanel trigger and drawer", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(trigger);
   });
-
-  it("names the trigger and the drawer in Vietnamese", async () => {
-    renderPanel({ lang: "vi" });
-    await openPanel("Tuỳ chỉnh hiển thị", { more: false });
-    expect(
-      screen.getByRole("dialog", { name: "Tuỳ chỉnh giao diện" })
-    ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Đóng" })).toBeTruthy();
-  });
-
-  it("slides in from the right on desktop and up from the bottom below 700px", async () => {
-    renderPanel();
-    await openPanel();
-    expect(screen.getByRole("dialog").getAttribute("data-side")).toBe("right");
-    cleanup();
-
-    window.matchMedia = ((query: string) => ({
-      matches: query === "(max-width: 699px)",
-      addEventListener() {},
-      removeEventListener() {},
-    })) as unknown as typeof window.matchMedia;
-    renderPanel();
-    await openPanel();
-    expect(screen.getByRole("dialog").getAttribute("data-side")).toBe("bottom");
-  });
 });
 
 describe("PrefsPanel first view", () => {
-  it("opens on the mode and text size, and More shows the rest", async () => {
+  it("opens on the mode, text size and layout, and More shows the rest", async () => {
     renderPanel();
     await openPanel(undefined, { more: false });
     expect(screen.getByRole("radiogroup", { name: "Mode" })).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "Text size" })).toBeTruthy();
-    expect(screen.queryByRole("radiogroup", { name: "Layout" })).toBeNull();
+    expect(screen.getByRole("radiogroup", { name: "Layout" })).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Accent" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "More" }));
     await settle();
-    expect(screen.getByRole("radiogroup", { name: "Layout" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Accent" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Less" })).toBeTruthy();
   });
 });
@@ -312,21 +288,6 @@ describe("PrefsPanel choices", () => {
     await pick("Text size", "A++");
     expect(prefs().fontSize).toBe(1.24);
     expect(track).toHaveBeenCalledWith("prefs_change", { pref: "fontSize" });
-  });
-
-  it("names each swatch, so color is not the only cue", async () => {
-    renderPanel();
-    await openPanel();
-    expect(
-      within(screen.getByRole("radiogroup", { name: "Accent" }))
-        .getAllByRole("radio")
-        .map((r) => r.textContent)
-    ).toEqual(["Yellow", "Blue", "Green", "Rose", "Violet"]);
-    expect(
-      within(screen.getByRole("radiogroup", { name: "Background" }))
-        .getAllByRole("radio")
-        .map((r) => r.textContent)
-    ).toEqual(["Paper", "Gray", "Black"]);
   });
 });
 

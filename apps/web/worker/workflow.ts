@@ -16,7 +16,7 @@ import { closeRun } from "./ingest/close-run.js";
 import type { IngestContext } from "./ingest/context.js";
 import { prerenderDayCards } from "./ingest/day-card.js";
 import { dedupeNewRows } from "./ingest/dedupe.js";
-import { dispatchThumbRender } from "./ingest/dispatch-thumbs.js";
+import { dispatchImageRenders } from "./ingest/dispatch-images.js";
 import { enrichNewRows } from "./ingest/enrich.js";
 import { fetchSources, loadSources, seedSourceHealth } from "./ingest/fetch.js";
 import { freshnessCheck } from "./ingest/freshness.js";
@@ -289,7 +289,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         clusterGate = fresh.clusterGate;
         clusterRefs = fresh.clusterRefs;
         liveTranslateDown = fresh.translateDown;
-        await dispatchThumbRender(ctx, published);
+        await dispatchImageRenders(ctx, published);
         if (published > 0 || merged > 0) {
           await announceContentChange(ctx, "edge-purge-items", true);
         }

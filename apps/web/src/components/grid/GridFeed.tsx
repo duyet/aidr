@@ -160,7 +160,7 @@ export function GridFeed({
           className="flex flex-col gap-(--home-section-gap)"
         >
           <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
-            <h2 className="text-[22.5px] font-semibold leading-[1.1] tracking-[-0.015em] text-foreground">
+            <h2 className="text-[20px] font-bold leading-[1.2] tracking-[-0.02em] text-foreground">
               <a
                 href={dayArchivePath(day.date, lang)}
                 className="rounded-[6px] hover:text-accent"

@@ -182,6 +182,19 @@ struct WidgetSnapshotTests {
     #expect(WidgetWindow.slice([], index: 2, count: 3).isEmpty)
   }
 
+  /// A 1280 px picture is about 4 MB decoded, and the extension has a small memory limit.
+  @Test func onlyTheDrawnPicturesLoadAndOnlyThePlateIsLarge() {
+    let items = (0..<6).map { WidgetHeadline(id: "\($0)", title: "T\($0)") }
+    func plan(_ layout: WidgetPicturePlan.Layout, rows: Int = 6) -> [String] {
+      WidgetPicturePlan.requests(items, layout: layout, rows: rows).map { "\($0.headline.id)@\($0.maxPixel)" }
+    }
+    #expect(plan(.photo) == ["0@1280"])
+    #expect(plan(.stack) == ["0@1280", "1@360"])
+    #expect(plan(.rows, rows: 2) == ["0@360", "1@360"])
+    #expect(plan(.rows).count == 6)
+    #expect(WidgetPicturePlan.requests([], layout: .stack, rows: 6).isEmpty)
+  }
+
   @Test func nextStoryWrapsPerTimeline() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

@@ -7,7 +7,6 @@ import { GetAIDRMenu } from "./GetAIDRMenu";
 import { HeaderAuth } from "./HeaderAuth";
 import { HeaderNav } from "./HeaderNav";
 import { IntroVideoButton } from "./IntroVideo";
-import { LayoutSwitch } from "./LayoutSwitch";
 import { TimelineMenu } from "./TimelineMenu";
 
 export function WideHeaderRow({
@@ -33,7 +32,6 @@ export function WideHeaderRow({
           onLangChange={onLangChange}
           langDisabled={langToggleDisabled}
         />
-        <LayoutSwitch />
         <LangToggle
           lang={lang}
           onChange={onLangChange}

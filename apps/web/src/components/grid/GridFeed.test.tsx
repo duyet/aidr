@@ -121,15 +121,25 @@ afterEach(() => {
 });
 
 describe("first render", () => {
-  it("renders every story of the newest day, with no gate", () => {
+  it("renders the first 20 rows, and a link to the whole day for the rest", () => {
     const html = renderToString(
       tree(feedOf([day("2026-11-15", 118)]), noClerk)
     );
-    for (let i = 1; i <= 118; i++) {
+    for (let i = 1; i <= 7 + 20; i++) {
       expect(html).toContain(`2026-11-15 story ${i}<`);
     }
+    expect(html).not.toContain("2026-11-15 story 28<");
+    expect(html).toContain('href="/date/2026-11-15');
     expect(html).not.toContain("Sign in");
     expect(html).toContain("Load more");
+  });
+
+  it("shows every row of the day in place, with no gate", () => {
+    render(tree(feedOf([day("2026-11-15", 118)]), noClerk));
+    expect(screen.queryByText("2026-11-15 story 118")).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: "Show 91 more" }));
+    expect(screen.getByText("2026-11-15 story 118")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /^Show/ })).toBeNull();
   });
 
   it("shows the lead, then six cards, then the rest as a list", () => {

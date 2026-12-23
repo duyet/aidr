@@ -772,13 +772,12 @@
   --lead-title-size: 21px;
   --chip-h: 30px;
   /* Page and story headline, AI;DR summary. */
-  --headline-size: 34.5px;
+  --headline-size: 28px;
   --summary-size: 16.5px;
-  /* Home spacing is relaxed in every layout. */
-  --home-section-gap: 32px;
+  --home-section-gap: 24px;
   --home-col-gap: 48px;
   --home-rail-gap: 36px;
-  --home-row-pad: 8px;
+  --home-row-pad: 6px;
   --home-thumb-size: 40px;
   --rail-width: 300px;
   --tldr-cols: 2;
@@ -822,12 +821,12 @@
 
 @media (max-width: 699px) {
   .app-shell {
-    --headline-size: 26px;
+    --headline-size: 22px;
     --lead-title-size: 20.5px;
-    --home-section-gap: 24px;
+    --home-section-gap: 20px;
     --home-col-gap: 32px;
     --home-rail-gap: 28px;
-    --home-row-pad: 7px;
+    --home-row-pad: 6px;
   }
 }
 
@@ -1093,6 +1092,19 @@
     color: var(--primary-foreground);
   }
 
+  /* A 32px control keeps a 44px touch box on phones. */
+  @media (max-width: 699px) {
+    .tap {
+      position: relative;
+    }
+
+    .tap::after {
+      content: "";
+      position: absolute;
+      inset: -7px 0;
+    }
+  }
+
   .chip-count {
     color: var(--quiet-foreground);
     font-variant-numeric: tabular-nums;
@@ -1122,7 +1134,7 @@
   .tldr-grid {
     display: grid;
     grid-template-columns: repeat(var(--tldr-cols), minmax(0, 1fr));
-    column-gap: 56px;
+    column-gap: 40px;
   }
 
   @media (max-width: 759px) {

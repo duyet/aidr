@@ -149,7 +149,7 @@ export function ModelFilters({
   return (
     <Drawer side={phone ? "bottom" : "right"}>
       <DrawerTrigger
-        className="btn-soft shrink-0 max-[699px]:h-11"
+        className="btn-soft tap shrink-0"
         aria-label={count ? `${label} (${count})` : label}
       >
         <SlidersHorizontal aria-hidden className="size-3.5" />

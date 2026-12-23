@@ -108,7 +108,9 @@ final class NavigationJourneyTests: XCTestCase {
     let back = app.navigationBars.buttons.element(boundBy: 0)
     XCTAssertTrue(back.waitForExistence(timeout: 5), "back button")
     let barBottom = back.frame.maxY
-    for id in ["story-language", "story-meta", "story-headline"] {
+    // The language switch sits in the bar itself now, beside the back button.
+    XCTAssertTrue(Driver.element(app, "story-language").exists, "story-language is missing")
+    for id in ["story-meta", "story-headline"] {
       let element = Driver.element(app, id)
       XCTAssertTrue(element.exists, "\(id) is missing")
       XCTAssertGreaterThanOrEqual(

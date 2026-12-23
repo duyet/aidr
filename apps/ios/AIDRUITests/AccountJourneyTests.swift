@@ -25,7 +25,7 @@ final class AccountJourneyTests: XCTestCase {
     let app = launch(language: "vi", locale: "vi_VN")
     let signIn = revealSignIn(app)
     XCTAssertEqual(signIn.label, "Đăng nhập")
-    assertSyncNote(app, contains: "chỉ nằm trên iPhone này")
+    assertSyncNote(app, contains: "nằm trên iPhone này, trừ những gì thông báo đẩy cần")
     attachShot(app, "account-signed-out-vi")
   }
 

@@ -1,4 +1,5 @@
-type UsageKind = "texts" | "queries" | "search" | "agent" | "agent_web";
+type UsageKind =
+  "texts" | "queries" | "search" | "agent" | "agent_web" | "paper_firecrawl";
 
 const KEEP_DAYS = 90;
 export const SEARCH_CACHE_SEC = 6 * 3600;
@@ -32,6 +33,19 @@ export async function reserveUsage(
     .bind(usageDay(nowMs), kind, units, limit)
     .first<{ used: number }>();
   return row !== null && row !== undefined;
+}
+
+/** Units the day has taken so far. */
+export async function usageToday(
+  db: D1Database,
+  kind: UsageKind,
+  nowMs: number
+): Promise<number> {
+  const row = await db
+    .prepare("SELECT used FROM semantic_usage WHERE day = ? AND kind = ?")
+    .bind(usageDay(nowMs), kind)
+    .first<{ used: number }>();
+  return row?.used ?? 0;
 }
 
 /**

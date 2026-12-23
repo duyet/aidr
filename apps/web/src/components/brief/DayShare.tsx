@@ -29,7 +29,7 @@ export function DayShare({
   const heading = formatDayHeading(date, lang);
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className="btn-soft max-[699px]:h-11">
+      <PopoverTrigger className="btn-soft tap">
         <Share2 aria-hidden />
         {vi ? "Chia sẻ" : "Share"}
       </PopoverTrigger>

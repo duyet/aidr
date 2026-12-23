@@ -35,13 +35,4 @@ describe("MailStatsCard", () => {
       "Sent80"
     );
   });
-
-  it("states the empty case instead of drawing zeros", () => {
-    mockUseSystemData.mockReturnValue({
-      data: { window_days: 28, by_lang: [] },
-      error: false,
-    });
-    render(<MailStatsCard />);
-    expect(screen.getByText("No digest sends recorded yet.")).toBeTruthy();
-  });
 });

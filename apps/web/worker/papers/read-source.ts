@@ -43,7 +43,9 @@ export class FirecrawlGate {
   constructor(
     readonly key: string | undefined,
     readonly runMax: number,
-    public dayLeft: number
+    public dayLeft: number,
+    /** Counts one scrape against the stored day cap before it is sent, whatever the scrape returns. False: the day is spent. */
+    readonly reserve: () => Promise<boolean> = async () => true
   ) {}
   take(): boolean {
     if (!this.key || this.used >= this.runMax || this.dayLeft <= 0)
@@ -93,6 +95,7 @@ async function cappedBody(res: Response, max: number): Promise<string | null> {
   return text + decoder.decode();
 }
 
+/** Markdown of a page, or null when the scrape failed or the page itself answered an error (a 404 page has markdown too). */
 export async function firecrawlScrape(
   url: string,
   key: string
@@ -122,8 +125,15 @@ export async function firecrawlScrape(
   }
   const body = (await res.json()) as {
     success?: boolean;
-    data?: { markdown?: unknown };
+    data?: { markdown?: unknown; metadata?: { statusCode?: unknown } };
   };
+  const status = body.data?.metadata?.statusCode;
+  if (
+    typeof status === "number" &&
+    status !== 304 &&
+    !(status >= 200 && status < 300)
+  )
+    return null;
   const md = body.data?.markdown;
   return body.success !== false && typeof md === "string" && md.trim() !== ""
     ? md
@@ -139,10 +149,9 @@ export async function readSource<T>(
   if (opts.fallback && ctx.budget.left > 0 && ctx.firecrawl.take()) {
     ctx.budget.take();
     try {
-      const md = await firecrawlScrape(
-        opts.fallback.url,
-        ctx.firecrawl.key ?? ""
-      );
+      const md = (await ctx.firecrawl.reserve())
+        ? await firecrawlScrape(opts.fallback.url, ctx.firecrawl.key ?? "")
+        : null;
       const value = md === null ? null : opts.parse(md);
       if (value !== null)
         return { ok: true, value, via: "firecrawl", status: 200 };

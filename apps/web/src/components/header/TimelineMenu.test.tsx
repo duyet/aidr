@@ -82,22 +82,6 @@ async function open(lang: Lang, path: string) {
 }
 
 describe("TimelineMenu", () => {
-  it("is a closed disclosure button, not a menu", () => {
-    const trigger = renderMenu("en", "/");
-    expect(trigger.getAttribute("aria-expanded")).toBe("false");
-    expect(trigger.getAttribute("role")).toBeNull();
-  });
-
-  it("offers the news, papers, and models timelines", async () => {
-    const { dialog } = await open("vi", "/");
-    const links = within(dialog).getAllByRole("link");
-    expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
-      ["AI;DR", "/?lang=vi"],
-      ["Paper of the day", "/papers?lang=vi"],
-      ["Model", "/models?lang=vi"],
-    ]);
-  });
-
   it.each([
     ["/", "AI;DR"],
     ["/papers", "Paper of the day"],

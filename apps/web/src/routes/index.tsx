@@ -9,7 +9,6 @@ import { FeedDays } from "../components/FeedDays";
 import { FeedSkeleton } from "../components/FeedSkeleton";
 import { GridFeed } from "../components/grid/GridFeed";
 import { HomeRail } from "../components/HomeRail";
-import { HomeSections } from "../components/HomeSections";
 import { PaperOfDayCard } from "../components/paper/lazy";
 import {
   FEED_SHORTCUTS,
@@ -321,7 +320,7 @@ function IndexPage() {
     firstDay?.totalItems ?? firstDay?.items.length ?? feed.totalStories;
 
   return (
-    <div className="flex flex-col gap-(--home-section-gap) pt-5">
+    <div className="flex flex-col gap-(--home-section-gap) pt-4">
       <h1 className="sr-only">
         {lang === "vi"
           ? "AI;DR: tin AI xếp hạng mỗi 30 phút"
@@ -343,7 +342,7 @@ function IndexPage() {
         </p>
       ) : null}
       {browseChrome && (date || topics) && (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
           {date && grid ? (
             <HomeHead
               date={date}
@@ -451,7 +450,6 @@ function IndexPage() {
           )}
         </div>
       )}
-      {q ? null : <HomeSections />}
       {q ? null : <TopicsPrompt />}
       {keysOpen && (
         <ShortcutSheet

@@ -249,9 +249,10 @@ const ctxFor = (g = gate(), max = PAPER_SUBREQUESTS_MAX) => ({
   budget: new SubrequestBudget(max),
   firecrawl: g,
 });
-const okMarkdown = (md: string) =>
-  new Response(JSON.stringify({ success: true, data: { markdown: md } }), {
-    status: 200,
+const okMarkdown = (md: string, statusCode = 200) =>
+  Response.json({
+    success: true,
+    data: { markdown: md, metadata: { statusCode } },
   });
 
 describe("readSource", () => {
@@ -385,6 +386,30 @@ describe("readSource", () => {
     expect(capped).toMatchObject({ ok: false, reason: "http", status: 403 });
     expect(calls.map((c) => c.url)).toEqual(["https://example.org/a"]);
     expect(spent.used).toBe(1);
+  });
+
+  it("treats a scraped error page as a miss, however much text it has", async () => {
+    stubFetch((url) =>
+      url === FIRECRAWL_SCRAPE_URL
+        ? okMarkdown("# Page not found, with plenty of text around it", 404)
+        : text("gone", 404)
+    );
+    const r = await readSource("https://example.org/a", ctxFor(), {
+      parse,
+      fallback: { url: "https://example.org/p" },
+    });
+    expect(r).toMatchObject({ ok: false, reason: "http", status: 404 });
+  });
+
+  it("does not scrape when the stored day cap refuses the reservation", async () => {
+    const calls = stubFetch(() => text("a long enough body"));
+    const spent = new FirecrawlGate("k", 2, 1, async () => false);
+    const r = await readSource("https://example.org/a", ctxFor(spent), {
+      parse,
+      fallback: { url: "https://example.org/p" },
+    });
+    expect(r).toMatchObject({ ok: true, via: "fetch" });
+    expect(calls.map((c) => c.url)).toEqual(["https://example.org/a"]);
   });
 
   it("stops at the budget and does not fetch", async () => {

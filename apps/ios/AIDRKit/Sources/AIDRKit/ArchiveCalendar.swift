@@ -223,6 +223,25 @@ public enum ArchiveCalendar {
     return "\(weekdayLongEn[index]), \(monthShortEn[bits[1] - 1]) \(bits[2])"
   }
 
+  /// The heading over a selected day: "Monday, November 30", "Thứ Hai, 30 tháng 11".
+  public static func dayHeading(_ date: String, lang: Lang) -> String {
+    let bits = date.split(separator: "-").compactMap { Int($0) }
+    guard bits.count == 3, (1...12).contains(bits[1]), let index = weekdayMon0(date) else { return date }
+    if lang == .vi { return "\(weekdayLongVi[index]), \(bits[2]) tháng \(bits[1])" }
+    return "\(weekdayLongEn[index]), \(monthLongEn[bits[1] - 1]) \(bits[2])"
+  }
+
+  /// The link after a day's top stories: "All 118", "Tất cả 118".
+  public static func allLabel(_ count: Int, lang: Lang) -> String {
+    lang == .vi ? "Tất cả \(count)" : "All \(count)"
+  }
+
+  /// "Research · marketbrief.now": the topic and the source, whichever the story has.
+  public static func topicSourceLine(topic: String?, source: String?) -> String? {
+    let parts = [topic, source].compactMap { $0 }.filter { !$0.isEmpty }
+    return parts.isEmpty ? nil : parts.joined(separator: " · ")
+  }
+
   public static func storiesLabel(_ count: Int, lang: Lang) -> String {
     if lang == .vi { return "\(count) tin" }
     return count == 1 ? "1 story" : "\(count) stories"

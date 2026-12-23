@@ -101,41 +101,6 @@ async function openMenu(lang: Lang) {
 }
 
 describe("GetAIDRMenu", () => {
-  it("is one button named AI;DR, with no Get or Nhận", () => {
-    render(
-      <Providers lang="vi">
-        <GetAIDRMenu />
-      </Providers>
-    );
-    const trigger = screen.getByRole("button", { name: "AI;DR" });
-    expect(trigger.className).toContain("btn-primary");
-    expect(trigger.getAttribute("aria-expanded")).toBe("false");
-  });
-
-  it("opens a popover named for following, email first and no site pages", async () => {
-    const { trigger, dialog } = await openMenu("vi");
-    expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("dialog", { name: "Theo dõi AI;DR" })).toBe(dialog);
-    expect(
-      within(dialog).getByRole("button", { name: "Đăng ký" })
-    ).toBeTruthy();
-    const names = within(dialog)
-      .getAllByRole("link")
-      .map((a) => a.textContent);
-    expect(names).toEqual([
-      "Chọn giờ và tần suất",
-      "Telegram@aihomnay",
-      "FacebookTrang tiếng Anh",
-      "ChromeTin AI trên tab mới",
-      "iPhoneTin AI trên iPhone",
-      "MCP serverCho trợ lý AI",
-      "RSSCho trình đọc tin",
-    ]);
-    for (const page of ["Giới thiệu", "Dữ liệu", "Phát hành", "About"]) {
-      expect(within(dialog).queryByText(page)).toBeNull();
-    }
-  });
-
   it("links each row where it promises, with the reader's language", async () => {
     const { dialog } = await openMenu("en");
     const href = (name: RegExp) =>

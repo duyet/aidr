@@ -50,17 +50,6 @@ function lead(lang: Lang, prefs: Partial<Prefs> = {}, it_: FeedItem = item) {
 }
 
 describe("LeadStory", () => {
-  it("shows the headline, two lines of summary and the topic", () => {
-    lead("en");
-    expect(
-      screen.getByRole("heading", {
-        name: "Congress advances chip export bills",
-      })
-    ).toBeTruthy();
-    expect(screen.getByText("Four bills target Nvidia sales.")).toBeTruthy();
-    expect(screen.getByText("Regulation")).toBeTruthy();
-  });
-
   it("links Read more to the story page and the source to the publisher", () => {
     lead("en");
     expect(

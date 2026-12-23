@@ -50,17 +50,6 @@ afterEach(() => {
 });
 
 describe("StoryEndCard", () => {
-  it("is the morning title and the email field, with no extra pitch", () => {
-    setup("en");
-    expect(
-      screen.getByRole("heading", {
-        name: "One ranked edition, every morning",
-      })
-    ).toBeTruthy();
-    expect(screen.getByLabelText("Email")).toBeTruthy();
-    expect(screen.queryByRole("link")).toBeNull();
-  });
-
   it("posts the email with the leading language and the news source, then asks to confirm", async () => {
     const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);

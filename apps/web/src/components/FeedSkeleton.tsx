@@ -17,7 +17,7 @@ function SkeletonRow({ i }: { i: number }) {
 
 export function FeedSkeleton() {
   return (
-    <div className="flex animate-pulse flex-col gap-(--home-section-gap) pt-5 motion-reduce:animate-none">
+    <div className="flex animate-pulse flex-col gap-(--home-section-gap) pt-4 motion-reduce:animate-none">
       <div className="space-y-4">
         <div className="h-7 w-56 rounded bg-muted" />
         <div className="flex gap-2">

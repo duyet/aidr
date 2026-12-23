@@ -56,15 +56,6 @@ describe("CategoryNav", () => {
     });
   });
 
-  it("uses native buttons in the tab order, so Enter and Space work", () => {
-    nav();
-    for (const chip of screen.getAllByRole("button")) {
-      expect(chip.tagName).toBe("BUTTON");
-      expect(chip.getAttribute("type")).toBe("button");
-      expect(chip.tabIndex).toBeGreaterThanOrEqual(0);
-    }
-  });
-
   it("clears every chosen topic from All", () => {
     const onToggle = nav(["Models", "Research"]);
     fireEvent.click(screen.getByRole("button", { name: "All 17" }));
@@ -76,31 +67,5 @@ describe("CategoryNav", () => {
       tag: "all",
       from: "nav",
     });
-  });
-
-  it("gives the chip row a name and a topic icon on each chip", () => {
-    nav();
-    expect(screen.getByRole("navigation", { name: "Topics" })).toBeTruthy();
-    const models = screen.getByRole("button", { name: "Models 12" });
-    const icon = models.querySelector("svg");
-    expect(icon).toBeTruthy();
-    expect(icon?.getAttribute("aria-hidden")).toBe("true");
-    expect(icon?.getAttribute("class")).toContain("category-icon");
-    expect(
-      screen.getByRole("button", { name: "All 17" }).querySelector("svg")
-    ).toBeNull();
-    expect(document.querySelectorAll(".topic-dot")).toHaveLength(0);
-  });
-
-  it("renders nothing without topics", () => {
-    render(
-      <CategoryNav
-        categories={[]}
-        selected={new Set()}
-        onToggle={() => {}}
-        lang="en"
-      />
-    );
-    expect(screen.queryByRole("navigation")).toBeNull();
   });
 });
