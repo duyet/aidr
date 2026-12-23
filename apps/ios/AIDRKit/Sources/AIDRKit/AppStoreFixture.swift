@@ -63,6 +63,7 @@ public struct AppStoreFixture: Sendable {
     let authors: [String]
     let explainerEn: Explainer
     let explainerVi: Explainer?
+    let findings: JSONValue?
   }
 
   struct Explainer: Decodable, Sendable {
@@ -369,6 +370,8 @@ public struct AppStoreFixture: Sendable {
         "paper_url": "https://labwire.news/papers/\(paper.paperId)",
         "signals": ["upvotes": 120, "mentions": 2, "importance": 7, "points": 0, "score": 20] as [String: Any],
         "explainer_en": paper.explainerEn.json, "explainer_vi": Self.orNull(paper.explainerVi?.json),
+        "findings": Self.orNull(
+          paper.findings.flatMap { try? JSONSerialization.jsonObject(with: JSONEncoder().encode($0)) }),
       ] as [String: Any]
     }
     return ["papers": rows, "catalog": catalog(now: now)]

@@ -243,6 +243,7 @@ struct AppStoreFixtureTests {
     #expect(page.papers.map(\.date) == [0, 1, 3].compactMap { ArchiveCalendar.addDays(today, -$0) })
     #expect(page.papers.allSatisfy { $0.explainer(.en) != nil })
     #expect(page.papers.filter { $0.explainer(.vi) == nil }.count == 1, "the VI not-ready state has a paper")
+    #expect(page.papers.allSatisfy { $0.finding(.en) != nil && $0.finding(.vi) != nil }, "each has its picture")
     #expect(page.papers.contains { $0.authors.isEmpty }, "a paper with no authors draws no author line")
     for paper in page.papers {
       #expect(try Self.get(fixture, "api/story/\(paper.itemId.prefix(8))?lang=en").status == 200, "\(paper.date) story")

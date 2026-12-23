@@ -59,6 +59,8 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertTrue(element(app, "paper-tldr").exists, "the one-line take")
     XCTAssertTrue(element(app, "paper-open").exists && element(app, "paper-story").exists, "links to the paper and the story")
     attachShot(app, "papers-paper-top-en")
+    app.swipeUp()
+    attachShot(app, "papers-finding-en")
 
     let earlier = element(app, "paper-archive-1")
     Driver.tap(app, earlier)
@@ -66,6 +68,8 @@ final class PapersJourneyTests: XCTestCase {
       Driver.poll(timeout: 10) { self.element(app, "paper-title").label.hasPrefix("Synthetic Practice Problems") },
       "the archive row opened the day before's paper")
     attachShot(app, "papers-paper-earlier-en")
+    app.swipeUp()
+    attachShot(app, "papers-finding-earlier-en")
     Driver.back(app)
     XCTAssertTrue(Driver.poll(timeout: 10) { self.element(app, "paper-title").label == title }, "Back returns to today's paper")
 
@@ -484,6 +488,8 @@ final class PapersJourneyTests: XCTestCase {
     guard waitFor(app, "paper-tldr", "today's pick has a Vietnamese explainer") else { return }
     XCTAssertTrue(element(app, "paper-tldr").label.contains("cánh tay robot"), "the Vietnamese one-line take")
     attachShot(app, "papers-paper-top-vi")
+    app.swipeUp()
+    attachShot(app, "papers-finding-vi")
 
     Driver.tap(app, element(app, "paper-archive-1"))
     guard waitFor(app, "paper-not-ready", "the not-ready note") else { return }

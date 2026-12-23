@@ -130,6 +130,8 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
   public var abstract: String?
   public var explainerEn: PaperExplainer?
   public var explainerVi: PaperExplainer?
+  /// The picture of the main result. Nil until one is written, and from an older server.
+  public var findings: PaperFindings?
   /// Published AI;DR stories that link or name the paper; empty on older servers.
   public var relatedNews: [PaperStory]
   /// Model releases whose Hugging Face tags cite the paper.
@@ -139,7 +141,7 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
 
   enum CodingKeys: String, CodingKey {
     case date, itemId, paperId, title, titleVi, authors, paperUrl, thumbnailUrl, abstract
-    case explainerEn, explainerVi, relatedNews, models
+    case explainerEn, explainerVi, findings, relatedNews, models
   }
 
   public init(from decoder: Decoder) throws {
@@ -155,12 +157,17 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
     abstract = try? c.decodeIfPresent(String.self, forKey: .abstract)
     explainerEn = try? c.decodeIfPresent(PaperExplainer.self, forKey: .explainerEn)
     explainerVi = try? c.decodeIfPresent(PaperExplainer.self, forKey: .explainerVi)
+    findings = try? c.decodeIfPresent(PaperFindings.self, forKey: .findings)
     relatedNews = (try? c.decodeLossy(PaperStory.self, forKey: .relatedNews)) ?? []
     models = (try? c.decodeLossy(PaperModel.self, forKey: .models)) ?? []
   }
 
   public func explainer(_ lang: Lang) -> PaperExplainer? {
     lang == .vi ? explainerVi : explainerEn
+  }
+
+  public func finding(_ lang: Lang) -> PaperFinding? {
+    lang == .vi ? findings?.vi : findings?.en
   }
 
   /// The stored abstract when it is at least one sentence (three words and a stop).
