@@ -1302,3 +1302,16 @@ access; nothing here runs from CI.
   idx_items_queue_en_summary; DROP INDEX IF EXISTS idx_items_empty_en_summary;
   DROP INDEX IF EXISTS idx_items_vi_source; DROP INDEX IF EXISTS
   idx_model_releases_org;`.
+
+## 0121_anyrouter_model_price.sql
+
+- Change: rewrites data. Sets `price_in_per_m` and `price_out_per_m` to NULL on
+  `model_releases` rows priced above $500 in or $1,000 out per 1M tokens. On
+  2026-12-23 that was 19 of 631 priced rows, all from AnyRouter and stored
+  1,000,000 times too high.
+- Risk: those models show no price until the `model-specs` step finds one on
+  OpenRouter. No row with a real price is touched: the highest is $60 in and
+  $200 out. An old Worker could store one more wrong price for a model it first
+  sees between the migration and the deploy.
+- Rollback: none needed. The cleared prices were wrong. To see them, read
+  `model_releases` from a Time Travel bookmark taken before the migration.

@@ -91,8 +91,13 @@ describe("live AnyRouter model chains", () => {
     }
   });
 
-  it("puts the cluster id that served 8 of 8 on 2026-12-03 first", () => {
-    expect(idsOf("ANYROUTER_MODEL")[0]).toBe("deepseek/deepseek-v4-flash");
+  // deepseek-v4-flash served 0 of 63 grouping calls from 2026-12-22, and each
+  // one waited 10 to 13 s before the next id got a turn.
+  it("does not start the cluster chain with the id that stopped answering", () => {
+    expect(idsOf("ANYROUTER_MODEL")[0]).toBe("openai/gpt-5.6-luna");
+    expect(idsOf("ANYROUTER_MODEL")).not.toContain(
+      "deepseek/deepseek-v4-flash"
+    );
   });
 
   const chains = [

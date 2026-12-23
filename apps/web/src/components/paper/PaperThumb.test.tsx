@@ -63,6 +63,7 @@ function card(over: Partial<Card>): Card {
       { day: "2026-12-14", score: 1, rank: 13 },
     ],
     deck: null,
+    finding: null,
     deck_elsewhere: false,
     thumbnail_url: SRC,
     facts: null,

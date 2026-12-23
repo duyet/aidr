@@ -20,6 +20,11 @@ import { wrapWithAi } from "../mail/compose.js";
 import { captionSummaryFor } from "../notify/story-summary.js";
 import { paperPrompt } from "../paper-of-day.js";
 import { englishDeckPrompt } from "../papers/deck.js";
+import {
+  findingEvidence,
+  pickMessages,
+  wordsMessages,
+} from "../papers/finding.js";
 import { answerQuestion } from "../story-agent/run.js";
 import {
   buildSubmissionReviewPrompt,
@@ -233,6 +238,39 @@ describe("prompt injection: input side", () => {
       },
     });
     expectContained(messages.map((message) => message.content).join("\n"));
+  });
+
+  it("paper finding prompts fence the paper, then the finding and its quotes", () => {
+    const evidence = findingEvidence({
+      title: ATTACK,
+      abstract: ATTACK,
+      hf: null,
+      pwc: null,
+      x: null,
+      fulltext: {
+        sections: [{ heading: ATTACK, text: ATTACK }],
+        captions: [ATTACK],
+        tables: [ATTACK],
+      },
+    });
+    const words = wordsMessages("style", {
+      kind: "lines",
+      finding: ATTACK,
+      quote: ATTACK,
+      limit: ATTACK,
+      x: ATTACK,
+      xUnit: ATTACK,
+      y: ATTACK,
+      yUnit: ATTACK,
+      ticks: [ATTACK, ATTACK, ATTACK],
+      items: [
+        { name: ATTACK, quotes: [ATTACK], values: [1, 2, 3], main: true },
+      ],
+      dots: null,
+      quotes: [ATTACK],
+    });
+    for (const messages of [pickMessages(evidence), words])
+      expectContained(messages.map((message) => message.content).join("\n"));
   });
 
   it("explain prompt fences the title and summary", () => {
@@ -733,6 +771,8 @@ describe("prompt injection: every LLM call site is covered", () => {
     "weekly.ts": "weekly edition prompt keeps hostile text inside JSON",
     "paper-of-day.ts": "paper of the day prompt fences the title and abstract",
     "papers/deck.ts": "paper deck prompt fences the paper sources",
+    "papers/finding.ts":
+      "paper finding prompts fence the paper, then the finding and its quotes",
     "explain/step.ts": "explain prompt fences the title and summary",
     "story-agent/run.ts":
       "story question prompt fences the story, the chat and the results",

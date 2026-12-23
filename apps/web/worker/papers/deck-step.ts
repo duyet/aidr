@@ -11,9 +11,14 @@
  * out of the subrequests the dossier step left this run. Rows are written
  * once: a stored deck is never replaced, and a failed language is retried
  * after 6 hours, 3 times at most.
+ *
+ * After the decks, one paper of the pool whose English deck has no finding
+ * gets one (finding.ts), written into that deck's row as `$.findings` with
+ * the number of tries in `$.findingTries`.
  */
 import { normalizeArxivId } from "../../src/lib/paper.js";
 import type { Deck } from "../../src/lib/paper-deck.js";
+import type { FindingKind, Findings } from "../../src/lib/paper-finding.js";
 import type { Env } from "../types.js";
 import {
   DECK_ATTEMPTS,
@@ -24,9 +29,14 @@ import {
   writeVietnameseDeck,
 } from "./deck.js";
 import { readFulltext } from "./dossier.js";
+import {
+  FINDING_ATTEMPTS,
+  FINDING_TIMEOUT_MS,
+  writeFindings,
+} from "./finding.js";
 import { FirecrawlGate, SubrequestBudget } from "./read-source.js";
 import { saveThumbnail } from "./thumbnail.js";
-import { loadTrendCandidates } from "./trend-load.js";
+import { loadTrendCandidates, paperPool } from "./trend-load.js";
 
 export type DeckLang = "en" | "vi";
 
@@ -46,14 +56,23 @@ export const DECK_LANG_TOKENS: Record<DeckLang, number> = {
   en: 17_500,
   vi: 16_000,
 };
+/** The same estimate for a finding: two calls, each with one retry. */
+export const FINDING_TOKENS = 18_000;
+/** Runs that may try one paper's finding. */
+export const FINDING_TRIES = 2;
 /** Tries of one language before it stops, and the wait between them. */
 export const DECK_TRIES = 3;
 export const DECK_RETRY_SEC = 6 * 3600;
 /** No language starts after this much step time. */
 export const DECK_START_MS = 5 * 60_000;
-/** The step's timeout: the last language may start at DECK_START_MS and run both attempts. */
+/** The step's timeout: the last language, or the finding, may start at DECK_START_MS and run every attempt. */
 export const DECK_STEP_TIMEOUT_MS =
-  DECK_START_MS + DECK_ATTEMPTS * DECK_TIMEOUT_MS + 60_000;
+  DECK_START_MS +
+  Math.max(
+    DECK_ATTEMPTS * DECK_TIMEOUT_MS,
+    2 * FINDING_ATTEMPTS * FINDING_TIMEOUT_MS
+  ) +
+  60_000;
 const REASON_MAX = 500;
 
 export interface DeckRowState {
@@ -196,12 +215,24 @@ export interface DeckLangResult {
   deck: Deck | null;
 }
 
+export interface FindingResult {
+  paperId: string;
+  /** The picture's kind, or null when none was written. */
+  kind: FindingKind | null;
+  calls: number;
+  tokens: number;
+  reason: string | null;
+  /** The accepted words and numbers, for the dry-run report. */
+  findings: Findings | null;
+}
+
 export interface DeckStepResult {
   pool: number;
   due: number;
   /** Papers given a deck or tried today, before this run. */
   today: number;
   langs: DeckLangResult[];
+  finding: FindingResult | null;
   tokens: number;
   subrequests: number;
   allowance: { papers: number; tokens: number; subrequests: number };
@@ -332,6 +363,107 @@ const runTokens = (run: DeckRun) =>
     0
   );
 
+/** The best-ranked pool paper with an English deck, no finding and a try left. */
+async function findingDue(
+  db: D1Database,
+  paperIds: readonly string[]
+): Promise<string | null> {
+  const { results } = await db
+    .prepare(
+      `SELECT paper_id FROM paper_decks
+       WHERE lang = 'en' AND deck IS NOT NULL
+         AND json_extract(deck, '$.findings') IS NULL
+         AND COALESCE(json_extract(deck, '$.findingTries'), 0) < ?
+         AND paper_id IN (SELECT value FROM json_each(?))`
+    )
+    .bind(FINDING_TRIES, JSON.stringify(paperIds))
+    .all<{ paper_id: string }>();
+  const due = new Set((results ?? []).map((r) => r.paper_id));
+  return paperIds.find((id) => due.has(id)) ?? null;
+}
+
+/** Writes one paper's finding. The paper this run decked keeps the text already read. */
+async function runFinding(
+  env: Env,
+  o: {
+    paperIds: readonly string[];
+    titles: ReadonlyMap<string, string>;
+    inputs: ReadonlyMap<string, DeckInput>;
+    budget: SubrequestBudget;
+    result: DeckStepResult;
+    tokenBudget: number;
+    late: boolean;
+    dry: boolean;
+  }
+): Promise<void> {
+  const db = env.DB;
+  const { result } = o;
+  // A dry run stores no deck, so the paper it decked is the one to draw.
+  const paperId =
+    (o.dry
+      ? result.langs.find((l) => l.lang === "en" && l.ok)?.paperId
+      : null) ?? (await findingDue(db, o.paperIds));
+  if (!paperId) return;
+  if (o.late || result.tokens + FINDING_TOKENS > o.tokenBudget) {
+    result.notes.push(
+      `${paperId} finding left for the next run: ${o.late ? "step time" : "token budget"} spent`
+    );
+    return;
+  }
+  let input = o.inputs.get(paperId);
+  if (!input) {
+    const { results } = await db
+      .prepare("SELECT kind, via, facts FROM paper_sources WHERE paper_id = ?")
+      .bind(paperId)
+      .all<SourceRow>();
+    input = deckInputFromSources(
+      o.titles.get(paperId) ?? paperId,
+      results ?? []
+    ).input;
+    const arxivId = normalizeArxivId(paperId);
+    if (arxivId) {
+      if (o.budget.left <= 0) {
+        result.notes.push(
+          `${paperId} finding left for the next run: request budget spent`
+        );
+        return;
+      }
+      const before = o.budget.used;
+      const read = await readFulltext(arxivId, {
+        budget: o.budget,
+        firecrawl: new FirecrawlGate(undefined, 0, 0),
+      });
+      result.subrequests += o.budget.used - before;
+      if (read.ok) input.fulltext = read.read.text;
+    }
+  }
+  const run = await writeFindings(env, input);
+  result.tokens += run.tokens;
+  result.finding = {
+    paperId,
+    kind: run.findings?.en.kind ?? null,
+    calls: run.calls,
+    tokens: run.tokens,
+    reason: run.reason,
+    findings: run.findings,
+  };
+  if (o.dry) return;
+  // json() of a null finding stores JSON null, which findingDue reads as none.
+  await db
+    .prepare(
+      `UPDATE paper_decks SET deck = json_set(deck, '$.findings', json(?),
+         '$.findingTries', CASE WHEN ? THEN ? ELSE COALESCE(json_extract(deck, '$.findingTries'), 0) + 1 END)
+       WHERE paper_id = ? AND lang = 'en' AND deck IS NOT NULL`
+    )
+    .bind(
+      JSON.stringify(run.findings),
+      run.none ? 1 : 0,
+      FINDING_TRIES,
+      paperId
+    )
+    .run();
+}
+
 /** The `paper-deck` step. Never throws for one paper: its failure is a row and a note. */
 export async function runPaperDecks(
   env: Env,
@@ -349,7 +481,7 @@ export async function runPaperDecks(
   const candidates = await loadTrendCandidates(db, nowMs);
   const pool = opts.only
     ? candidates.filter((c) => opts.only?.includes(c.paperId))
-    : candidates.slice(0, DECK_POOL);
+    : await paperPool(db, candidates, DECK_POOL);
   const [rows, today] = await Promise.all([
     loadRows(
       db,
@@ -370,6 +502,7 @@ export async function runPaperDecks(
     due: due.length,
     today,
     langs: [],
+    finding: null,
     tokens: 0,
     subrequests: 0,
     allowance: {
@@ -406,6 +539,7 @@ export async function runPaperDecks(
       deck: null,
     });
   };
+  const inputs = new Map<string, DeckInput>();
   for (const job of due.slice(0, perRun)) {
     try {
       const { results } = await db
@@ -457,6 +591,7 @@ export async function runPaperDecks(
           result.notes.push(`${job.paperId} ${miss}, written from summaries`);
         }
       }
+      inputs.set(job.paperId, input);
       let en =
         job.langs[0] === "vi" ? await storedEnglish(db, job.paperId) : null;
       for (const lang of job.langs) {
@@ -514,6 +649,22 @@ export async function runPaperDecks(
         `${job.paperId} failed: ${error instanceof Error ? error.message : "error"}`
       );
     }
+  }
+  try {
+    await runFinding(env, {
+      paperIds: pool.map((c) => c.paperId),
+      titles: new Map(pool.map((c) => [c.paperId, c.title])),
+      inputs,
+      budget,
+      result,
+      tokenBudget,
+      late: now() - t0 > DECK_START_MS,
+      dry,
+    });
+  } catch (error) {
+    result.notes.push(
+      `finding failed: ${error instanceof Error ? error.message : "error"}`
+    );
   }
   result.ms = now() - t0;
   return result;

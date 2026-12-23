@@ -8,6 +8,7 @@
 
 import type { PaperOfDay } from "./paper";
 import type { Deck, TermId, Visual } from "./paper-deck";
+import type { Finding } from "./paper-finding";
 import type { SourceKind } from "./paper-source";
 
 /** One stored day of the trend ranking (table paper_trend_days). */
@@ -59,6 +60,8 @@ export interface PaperCard {
   trend: TrendPoint[];
   /** The deck in the page's language, or null. Its lead figure is leadFigure(deck). */
   deck: Deck | null;
+  /** The picture of the main finding, in the page's language. */
+  finding: Finding | null;
   /** A deck exists in the other language only. */
   deck_elsewhere: boolean;
   /** The proxy path of the paper's picture (see paperThumbPath), or null when it has none. */

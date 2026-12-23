@@ -172,6 +172,20 @@ describe("catalog facts", () => {
     expect(anyRouterReleaseFacts(entry)?.name).toBe("GPT-6.3 Astra");
   });
 
+  it("reads OpenRouter's price and leaves AnyRouter's out", () => {
+    expect(openRouterReleaseFacts(entry)).toMatchObject({
+      priceInPerM: 1,
+      priceOutPerM: 2,
+    });
+    // AnyRouter states 1.6 per 1M tokens in the field OpenRouter uses for a
+    // price per token. Read the same way, it became $1,600,000.
+    const listed = { ...entry, pricing: { prompt: "1.6", completion: "6.2" } };
+    expect(anyRouterReleaseFacts(listed)).toMatchObject({
+      priceInPerM: null,
+      priceOutPerM: null,
+    });
+  });
+
   it("links an AnyRouter entry to AnyRouter even when its Hugging Face repo is known", () => {
     const hf = {
       ...entry,

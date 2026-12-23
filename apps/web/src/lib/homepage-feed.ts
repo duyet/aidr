@@ -38,6 +38,14 @@ function cutTldrItems(
   return [...out.values()];
 }
 
+/** The newest day's story count, the same number Calendar shows for it. */
+export function dayStoryCount(feed: FeedResponse): number {
+  const day = feed.days[0];
+  return (
+    day?.published ?? day?.totalItems ?? day?.items.length ?? feed.totalStories
+  );
+}
+
 export const DAY_STORY_LIMIT = 30;
 
 export const GRID_CARD_COUNT = 6;

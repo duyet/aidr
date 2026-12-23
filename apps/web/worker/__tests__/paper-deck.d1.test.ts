@@ -26,6 +26,7 @@ import {
 } from "../papers/deck.js";
 import { DECK_RETRY_SEC, runPaperDecks } from "../papers/deck-step.js";
 import { readFulltext } from "../papers/dossier.js";
+import { type FindingRun, writeFindings } from "../papers/finding.js";
 import type { Env } from "../types.js";
 
 vi.mock("../papers/deck.js", async (importOriginal) => ({
@@ -37,6 +38,11 @@ vi.mock("../papers/dossier.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../papers/dossier.js")>()),
   readFulltext: vi.fn(),
 }));
+vi.mock("../papers/finding.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../papers/finding.js")>()),
+  writeFindings: vi.fn(),
+}));
+const findings = vi.mocked(writeFindings);
 const writeEn = vi.mocked(writeEnglishDeck);
 const writeVi = vi.mocked(writeVietnameseDeck);
 const fulltext = vi.mocked(readFulltext);
@@ -75,6 +81,41 @@ const run = (deck: Deck | null, tokens = 9_000): DeckRun => ({
     },
   ],
 });
+
+const NO_FINDING: FindingRun = {
+  findings: null,
+  none: false,
+  calls: 2,
+  tokens: 100,
+  model: "openai/gpt-6-luna",
+  reason: "a quote is not in the paper",
+};
+const FOUND: FindingRun = {
+  ...NO_FINDING,
+  reason: null,
+  findings: {
+    en: {
+      kind: "bars",
+      title: "It makes fewer errors",
+      caption: "Shorter is better.",
+      y: { label: "Errors", unit: "%" },
+      bars: [
+        { label: "This paper", value: 4.05, main: true },
+        { label: "Before", value: 16.3 },
+      ],
+    },
+    vi: {
+      kind: "bars",
+      title: "Ít lỗi hơn",
+      caption: "Càng ngắn càng tốt.",
+      y: { label: "Lỗi", unit: "%" },
+      bars: [
+        { label: "Bài này", value: 4.05, main: true },
+        { label: "Trước đây", value: 16.3 },
+      ],
+    },
+  },
+};
 
 function statements(sql: string): string[] {
   return sql
@@ -172,6 +213,7 @@ const rows = async () =>
 beforeEach(async () => {
   writeEn.mockReset().mockResolvedValue(run(EN));
   writeVi.mockReset().mockResolvedValue(run(null));
+  findings.mockReset().mockResolvedValue(NO_FINDING);
   // One arXiv request out of the budget it is given, as the real read takes.
   fulltext.mockReset().mockImplementation(async (_id, ctx) => {
     ctx.budget.take();
@@ -279,6 +321,54 @@ describe("paper-deck step", () => {
         ["vi", 1, 2],
       ]
     );
+  });
+
+  it("stores the finding once and shows it in both languages, also with no Vietnamese deck", async () => {
+    await paper("2612.00002", 200, true);
+    findings.mockResolvedValue(FOUND);
+    const r = await runPaperDecks(env, NOW, { subrequestsLeft: 24 });
+    expect(r.finding).toMatchObject({ paperId: "2612.00002", kind: "bars" });
+    // The deck's own full text is reused.
+    expect(r.subrequests).toBe(1);
+    for (const lang of ["en", "vi"] as const) {
+      const board = await loadPaperBoard(db as never, lang, NOW);
+      const card = board.cards.find((c) => c.paper_id === "2612.00002");
+      expect(card?.finding).toEqual(FOUND.findings?.[lang]);
+      if (lang === "en") expect(card?.deck).toEqual(EN);
+    }
+    const again = await runPaperDecks(env, NOW + 60_000, {
+      subrequestsLeft: 24,
+    });
+    expect(again.finding).toBeNull();
+    expect(findings).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the Paper of the day first, also when 8 papers rank above it", async () => {
+    for (let i = 1; i <= 9; i++) await paper(`2612.0000${i}`, 1000 - i, true);
+    await db
+      .prepare(
+        `INSERT INTO paper_of_day (date, item_id, paper_id, title, paper_url, abstract, created_at, updated_at)
+         VALUES ('2026-12-14', 'i9', '2612.00009', 'Paper 9', 'https://arxiv.org/abs/2612.00009', 'What it does.', 1, 1)`
+      )
+      .run();
+    findings.mockResolvedValue(FOUND);
+    const r = await runPaperDecks(env, NOW, { subrequestsLeft: 24 });
+    expect(r.pool).toBe(9);
+    expect(r.langs[0].paperId).toBe("2612.00009");
+    expect(r.finding?.paperId).toBe("2612.00009");
+  });
+
+  it("tries a failed finding on two runs, and one with no number to show on one", async () => {
+    await paper("2612.00002", 200, true);
+    for (const minutes of [0, 30, 60])
+      await runPaperDecks(env, NOW + minutes * 60_000, { subrequestsLeft: 24 });
+    expect(findings).toHaveBeenCalledTimes(2);
+
+    await db.prepare("DELETE FROM paper_decks").run();
+    findings.mockClear().mockResolvedValue({ ...NO_FINDING, none: true });
+    for (const minutes of [0, 30])
+      await runPaperDecks(env, NOW + minutes * 60_000, { subrequestsLeft: 24 });
+    expect(findings).toHaveBeenCalledTimes(1);
   });
 
   it("writes nothing in a dry run", async () => {

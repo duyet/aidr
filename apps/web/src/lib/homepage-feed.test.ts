@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DAY_STORY_LIMIT,
   dayFeedParams,
+  dayStoryCount,
   GRID_CARD_COUNT,
   gridDetailIds,
   mergeRefreshedFeed,
@@ -54,6 +55,24 @@ function feed(days: DayGroup[], extra: Partial<FeedResponse> = {}) {
     ...extra,
   } satisfies FeedResponse;
 }
+
+describe("dayStoryCount", () => {
+  it("shows the day's published count, not the capped list or the window", () => {
+    const shaped = shapeHomepageFeed(
+      feed([
+        { ...day("2026-12-22", 153), published: 181 },
+        day("2026-12-21", 9),
+      ])
+    );
+    expect(dayStoryCount(shaped)).toBe(181);
+  });
+
+  it("falls back to the day's own list when the full count is unknown", () => {
+    expect(
+      dayStoryCount(shapeHomepageFeed(feed([day("2026-12-22", 40)])))
+    ).toBe(40);
+  });
+});
 
 describe("shapeHomepageFeed", () => {
   it("keeps only the newest day, so yesterday stands in before today's edition", () => {

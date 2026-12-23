@@ -4047,9 +4047,11 @@ draws a sparkline from 3 or more days.
 
 - **Which papers.** The 14-day window is ranked with `trendScore`
   (`trend-load.ts` reads the inputs from D1: upvotes, trending rank, stars and
-  author likes from stored sources, linked stories, new models). The top 8 are
-  the pool. Of those, at most 3 whose sweep is due are read in one run, best
-  score first. A sweep is due at first sight, then 6, 24 and 72 hours after the
+  author likes from stored sources, linked stories, new models). The pool is
+  the 3 latest Papers of the day, then the top 8 of the rest (`paperPool`): the
+  pick is chosen on other signals, and on 2026-12-23 it was outside the top 8,
+  so its page could never get a picture. Of the pool, at most 3 whose sweep is
+  due are read in one run, in that order. A sweep is due at first sight, then 6, 24 and 72 hours after the
   paper was first seen (`first_seen_at`), then the dossier is frozen
   (`dossier_due` NULL). A sweep that finds no source is retried in an hour and
   leaves `dossier_at` NULL. No new paper starts after 20 seconds of step time.
@@ -4151,13 +4153,14 @@ draws a sparkline from 3 or more days.
 checks), `worker/ingest/paper-deck.ts`, step `paper-deck` (last, after `push`,
 so a slow deck delays no email, post or push; a new deck shows after the next
 run's edge purge), table `paper_decks` (0108). Chain
-`ANYROUTER_PAPER_DECK_MODEL` (`subquadratic/subq-savant-1.4,openai/gpt-6-luna`;
-until 2026-12-21 `openai/gpt-6-luna,openai/gpt-5.6-luna`). Unit 5
+`ANYROUTER_PAPER_DECK_MODEL` (`openai/gpt-6-luna,subquadratic/subq-savant-1.4`;
+Savant was first from 2026-12-21 to 2026-12-23, and wrote 6 of 20 decks against
+22 of 26 for gpt-6-luna over the last two of those days). Unit 5
 of [`plans/paper-analyzer-2026-12/DESIGN.md`](../../plans/paper-analyzer-2026-12/DESIGN.md);
 quality in `fulltext-results.md` there.
 
-- **Which paper.** The same ranking as the dossier: the top 8 papers by trend
-  score, those with a dossier (`dossier_at` set), best first. A language is due
+- **Which paper.** The same pool as the dossier, those with a dossier
+  (`dossier_at` set), in the pool's order. A language is due
   when it has no row, or its row has no deck, fewer than 3 tries and was last
   tried 6 hours ago or more. A paper with no English deck gets English, then
   Vietnamese in the same step; a paper with English and no Vietnamese gets
@@ -4210,6 +4213,37 @@ quality in `fulltext-results.md` there.
 - **Not here yet.** The grounding gate of DESIGN.md §8 (a review model rating
   each idea and takeaway) is not built. No admin or MCP tool rebuilds one
   paper's deck.
+
+#### Paper finding
+
+The picture of a paper's main result: `worker/papers/finding.ts`, called at the
+end of the `paper-deck` step, same chain. Shape and drawing rules in
+`src/lib/paper-finding.ts`, drawn by `components/papers/FindingFigure.tsx`.
+
+- **Which paper.** One a run: the first paper of the deck pool with an
+  English deck, no finding and fewer than 2 tries. It waits when the run's
+  tokens plus 18,000 pass the step's start gate, or after 5 minutes of step
+  time. Papers whose text this run already read are not read again.
+- **Two calls.** The first reads the abstract, larger cuts of the full text
+  than a deck gets and up to 8,000 characters of the paper's tables. It picks
+  the finding, one limit and one of four pictures: `scatter` (cost against
+  result), `lines` (a result along a scale), `dots` (so many out of a total) or
+  `bars`; or `none`, which ends the paper's tries. The second writes title,
+  caption and names in English and Vietnamese from the checked quotes. Each
+  call has 2 attempts, the second with the reasons the first was rejected.
+- **Checks.** Every quote is in the paper word for word, and each number needs
+  a quote that holds both the number and its item's name: one call for both
+  jobs made up numbers, and a looser check let three models share one real
+  cost (2026-12-23). In the words: numbers only from the quotes, length caps
+  with 15% slack, Vietnamese accents, no first person, URL, emoji or colour
+  name. The model never writes a coordinate, an axis or a colour.
+- **Where it is.** In the English row of `paper_decks`, as `$.findings`
+  (`{en, vi}`) with `$.findingTries`; no column of its own. /papers shows it in
+  place of the deck's lead figure on the first card and on ranked paper pages.
+  `/api/papers` returns it as `findings`.
+- **Measured** by hand with openai/gpt-6-luna on 2 papers (2026-12-23). The
+  dot picture passed. In the cost chart one row was changed by the model and
+  the quote check refused it; that chart passed without the row.
 
 ### 10f. Explain (LLM)
 
@@ -5341,9 +5375,14 @@ for plain `fetch` callers).
 Score tries Jev (`typesafe/jev` via `/systemone`, 30s cap per item) first,
 then this chat chain:
 
-- `deepseek/deepseek-v4-flash` (first since 2026-12-03; cluster gold F1 1.0
-  with no false merge, 8 of 8 prod cluster calls at a median 11s over 48h)
-- `openai/gpt-5.6-luna` (last resort; cluster 3 of 3 in the 2026-10-10 bench)
+- `openai/gpt-5.6-luna` (first since 2026-12-23; 16 of 24 prod cluster calls
+  that day from the second slot, cluster 3 of 3 in the 2026-10-10 bench)
+- `google/gemma-latest` (back since 2026-12-23; cluster gold F1 1.0 on
+  2026-10-10, 243 of 334 calls on the other tasks on 2026-12-23)
+
+`deepseek/deepseek-v4-flash` was first from 2026-12-03 to 2026-12-23. It is out
+of credit: 0 of 63 cluster calls since 2026-12-22, each one a wait of 10 to 13s
+before luna was asked.
 
 `anthropic/claude-haiku-5-5` left this chain on 2026-12-17. It was second from
 2026-12-12. Cluster calls then timed out on it, so each DeepSeek miss waited

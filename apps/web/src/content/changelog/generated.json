@@ -1,5 +1,30 @@
 [
   {
+    "id": "ios-0.1.67",
+    "date": "2026-12-23",
+    "product": "ios",
+    "version": "0.1.67",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Headline-first story page and a calendar that lists the day."
+      },
+      {
+        "stage": "fixed",
+        "en": "Keep the story buttons on one row in English."
+      },
+      {
+        "stage": "fixed",
+        "en": "Widget loads only the pictures it draws, paper summary opens in its own language."
+      },
+      {
+        "stage": "fixed",
+        "en": "Widget loads only the pictures it draws, paper summary opens in its own language."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.66",
     "date": "2026-12-23",
     "product": "ios",

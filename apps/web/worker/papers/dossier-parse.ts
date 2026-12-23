@@ -290,6 +290,8 @@ export function parseFxThread(
 export interface FullText {
   sections: { heading: string; text: string }[];
   captions: string[];
+  /** Each table as its caption, then one line per row with cells split by " | ". */
+  tables?: string[];
   /** The paper's first real figure (an absolute arXiv URL), when the page has one. */
   figure?: string | null;
 }
@@ -321,6 +323,31 @@ function htmlText(html: string): string {
     .trim();
 }
 
+const TABLE_MAX = 2_500;
+
+/** The tables of an arXiv HTML page. A table too long to read whole is left out, never cut inside a row. */
+function arxivTables(html: string): string[] {
+  return [
+    ...html.matchAll(
+      /<figure\b[^>]*class="[^"]*ltx_table[^"]*"[^>]*>([\s\S]*?)<\/figure>/g
+    ),
+  ].flatMap(([, figure]) => {
+    const caption = htmlText(
+      /<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/.exec(figure)?.[1] ?? ""
+    );
+    const rows = [...figure.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)]
+      .map(([, row]) =>
+        [...row.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/g)]
+          .map(([, cell]) => htmlText(cell))
+          .filter(Boolean)
+          .join(" | ")
+      )
+      .filter(Boolean);
+    const text = [caption, ...rows].filter(Boolean).join("\n");
+    return rows.length > 1 && text.length <= TABLE_MAX ? [text] : [];
+  });
+}
+
 /** Top-level sections and figure captions of an arXiv HTML page (LaTeXML). */
 export function arxivFullText(html: string): FullText {
   const captions = [
@@ -341,7 +368,7 @@ export function arxivFullText(html: string): FullText {
       .join(" ");
     return { heading, text };
   });
-  return { sections, captions };
+  return { sections, captions, tables: arxivTables(html) };
 }
 
 /** Sections of a markdown page (Firecrawl's read of an arXiv PDF), split on # and ## headings. */

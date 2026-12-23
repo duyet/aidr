@@ -54,7 +54,7 @@ import {
   saveThumbnail,
 } from "./thumbnail.js";
 import { recordTrendDay } from "./trend-day.js";
-import { loadTrendCandidates } from "./trend-load.js";
+import { loadTrendCandidates, paperPool } from "./trend-load.js";
 
 /** The papers by trend score that a sweep looks at. */
 export const DOSSIER_POOL = 8;
@@ -503,7 +503,7 @@ export async function sweepDossiers(
   const nowSec = Math.floor(nowMs / 1000);
   const t0 = (deps.now ?? Date.now)();
   const candidates = await loadTrendCandidates(db, nowMs);
-  const pool = candidates.slice(0, opts.pool ?? DOSSIER_POOL);
+  const pool = await paperPool(db, candidates, opts.pool ?? DOSSIER_POOL);
   const due = (
     opts.only
       ? candidates.filter((c) => opts.only?.includes(c.paperId))
