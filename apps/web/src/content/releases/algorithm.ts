@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-23",
     text: {
+      en: "Artificial Analysis scores on model pages now come from each model's best setting, as we said they did. The import kept only the first setting listed, so Claude Opus 5.6 showed 59 (Medium) instead of 65 (Max), and GPT-6.3 Astra showed 39 (Low) instead of 61 (Max). The cost per task beside a score is the cost at that same setting, so many costs go up too.",
+      vi: "Điểm Artificial Analysis trên trang model giờ lấy từ mức cài đặt tốt nhất của mỗi model, đúng như chúng tôi đã nói. Trước đây bước nhập chỉ giữ mức đầu tiên trong danh sách, nên Claude Opus 5.6 hiện 59 điểm (Medium) thay vì 65 (Max), còn GPT-6.3 Astra hiện 39 (Low) thay vì 61 (Max). Chi phí mỗi tác vụ cạnh điểm số là chi phí ở đúng mức đó, nên nhiều mức chi phí cũng tăng theo.",
+    },
+  },
+  {
+    date: "2026-12-23",
+    text: {
       en: "Grouping stories about the same news, and the backup for scoring, now ask openai/gpt-5.6-luna first and google/gemma-latest second. deepseek/deepseek-v4-flash leaves that chain, because it has not answered a call since 2026-12-21 and each call waited about 10 seconds for it. Slides for research papers are written by openai/gpt-6-luna first again, with subquadratic/subq-savant-1.4 behind it: over the last two days gpt-6-luna wrote 22 of 26 decks it was asked for, and Savant 6 of 20.",
       vi: "Bước gom các tin về cùng một sự kiện, và bước dự phòng khi chấm điểm, giờ hỏi openai/gpt-5.6-luna trước rồi tới google/gemma-latest. deepseek/deepseek-v4-flash rời chuỗi này, vì không trả lời lần gọi nào từ ngày 2026-12-21 và mỗi lần gọi phải chờ nó khoảng 10 giây. Slide bài báo nghiên cứu lại do openai/gpt-6-luna viết trước, subquadratic/subq-savant-1.4 đứng sau: trong hai ngày qua gpt-6-luna viết được 22 trên 26 bộ slide được yêu cầu, còn Savant được 6 trên 20.",
     },
