@@ -72,13 +72,20 @@ export async function loadTrendCandidates(
       .all<PaperRow>(),
     db
       .prepare(
-        `SELECT ps.paper_id AS paper_id, c.id AS story_id, c.published_at AS published_at,
-                COALESCE(c.llm_importance, 0) AS importance, m.source_id AS source_id, m.url AS url
-         FROM paper_stories ps
-         JOIN items i ON i.id = ps.item_id
-         JOIN items c ON c.id = COALESCE(i.duplicate_of, i.id)
-         JOIN items m ON m.id = c.id OR (m.duplicate_of = c.id AND m.status = 'merged')
-         WHERE c.status = 'published' AND ps.paper_id IN (${IN_WINDOW})`
+        // Two joins, not one OR: for the OR, D1 read every merged item once per
+        // story (1.67M rows) and the paper-deck step died of "D1 DB is overloaded".
+        `WITH story AS (
+           SELECT ps.paper_id AS paper_id, c.id AS story_id, c.published_at AS published_at,
+                  COALESCE(c.llm_importance, 0) AS importance, c.source_id AS source_id, c.url AS url
+           FROM paper_stories ps
+           JOIN items i ON i.id = ps.item_id
+           JOIN items c ON c.id = COALESCE(i.duplicate_of, i.id)
+           WHERE c.status = 'published' AND ps.paper_id IN (${IN_WINDOW})
+         )
+         SELECT * FROM story
+         UNION ALL
+         SELECT s.paper_id, s.story_id, s.published_at, s.importance, m.source_id, m.url
+         FROM story s JOIN items m ON m.duplicate_of = s.story_id AND m.status = 'merged'`
       )
       .bind(since)
       .all<{
@@ -168,6 +175,34 @@ export async function loadTrendCandidates(
     (a, b) =>
       b.trend.score - a.trend.score || a.paperId.localeCompare(b.paperId)
   );
+}
+
+/** How many recent Papers of the day are read whatever their rank. */
+const PICKS = 3;
+
+/**
+ * The papers a run may read and draw: the latest Papers of the day, newest
+ * first, then the top `size` of the rest. The pick is chosen on other signals
+ * than the trend score, and its page shows the slides and the picture.
+ */
+export async function paperPool(
+  db: D1Database,
+  candidates: readonly TrendCandidate[],
+  size: number
+): Promise<TrendCandidate[]> {
+  const { results } = await db
+    .prepare(
+      "SELECT paper_id FROM paper_of_day WHERE paper_id IS NOT NULL ORDER BY date DESC LIMIT ?"
+    )
+    .bind(PICKS)
+    .all<{ paper_id: string }>();
+  const picks = (results ?? []).flatMap(
+    (r) => candidates.find((c) => c.paperId === r.paper_id) ?? []
+  );
+  return [
+    ...picks,
+    ...candidates.filter((c) => !picks.includes(c)).slice(0, size),
+  ];
 }
 
 function jsonStrings(text: string): string[] {
