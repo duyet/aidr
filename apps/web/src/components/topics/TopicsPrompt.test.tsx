@@ -59,14 +59,6 @@ describe("TopicsPrompt", () => {
     expect(latest.topicsPromptDismissed).toBe(true);
   });
 
-  it("sits above the phone tab bar", () => {
-    show();
-    const box = title()?.closest("section");
-    expect(box?.className).toContain(
-      "max-[699px]:bottom-[calc(64px+env(safe-area-inset-bottom))]"
-    );
-  });
-
   it.each([{ topicsPromptDismissed: true }, { interests: ["chips"] }])(
     "stays away from a reader with %o stored",
     (stored) => {

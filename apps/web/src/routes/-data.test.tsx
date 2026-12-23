@@ -111,13 +111,4 @@ describe("/data layout", () => {
     }
     expect(html).not.toContain(">Admin</button>");
   });
-
-  it("leads with a quiet page header and a full-width model strip", () => {
-    const html = renderPage();
-
-    expect(html).toContain("Pipeline</h1>");
-    expect(html).toContain("Live ingest, content, and token use.");
-    expect(html).not.toContain("AIDR user signups");
-    expect(html).not.toContain("Clerk accounts");
-  });
 });

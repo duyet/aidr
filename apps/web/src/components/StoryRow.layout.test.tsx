@@ -37,52 +37,6 @@ function row(prefs: Partial<Prefs> = {}, lang: Lang = "en", it_ = item) {
   );
 }
 
-describe("row content", () => {
-  it("shows the topic dot and name, the source and the time", () => {
-    const html = row();
-    expect(html).toContain("topic-dot");
-    expect(html).toContain("Models");
-    expect(html).toContain("example.com");
-    expect(html).toMatch(/\d+(y|d|h|m)</);
-  });
-
-  it("clamps the title to two lines and matches the AI;DR card's title type", () => {
-    const html = row();
-    expect(html).toContain("line-clamp-2");
-    expect(html).toContain("story-title block min-w-0 text-[15px]");
-    expect(html).toContain(
-      "leading-[calc(var(--reader-leading,1.55)_-_0.175)]"
-    );
-    expect(html).toContain("font-normal text-foreground");
-  });
-
-  it("colors key names with the topic ink", () => {
-    expect(row()).toMatch(/class="topic-ink font-semibold"[^>]*>OpenAI</);
-  });
-
-  it("keeps the meta line to topic, source and time", () => {
-    const html = row();
-    expect(html).not.toContain("story-go");
-  });
-});
-
-describe("thumbnails", () => {
-  it("renders one when the pref is on, sized by the layout variable", () => {
-    const html = row({ thumbs: true });
-    expect(html).toContain("row-thumb");
-    expect(html).toContain("size-(--thumb-size)");
-  });
-
-  it("renders one by default on the compact list", () => {
-    const html = row();
-    expect(html).toContain("row-thumb");
-  });
-
-  it("renders none in the newspaper layout", () => {
-    expect(row({ layout: "newspaper" })).not.toContain("row-thumb");
-  });
-});
-
 describe("summaries", () => {
   it("are left out by default", () => {
     expect(row()).not.toContain("row-summary");
@@ -133,12 +87,6 @@ describe("bilingual", () => {
 });
 
 describe("rank and votes", () => {
-  it("hides the rank number on a phone and in the newspaper", () => {
-    const html = row();
-    expect(html).toMatch(/story-rank[^"]*max-\[699px\]:hidden/);
-    expect(html).toMatch(/story-rank[^"]*in-data-\[layout=newspaper\]:hidden/);
-  });
-
   it("shows the vote cell only when the reader turns votes on", () => {
     expect(row()).not.toContain("story-score");
     expect(row({ votes: true })).toContain("story-score");

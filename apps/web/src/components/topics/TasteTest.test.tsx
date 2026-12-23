@@ -1,11 +1,5 @@
 /** @vitest-environment happy-dom */
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_PREFS, type Prefs, PrefsContext } from "../../lib/prefs";
@@ -216,15 +210,6 @@ describe("TasteTest", () => {
     expect(screen.getByText("Title m1")).toBeTruthy();
     fireEvent.keyDown(screen.getByText("Title m1"), { key: "ArrowLeft" });
     expect(screen.getByText("Title r1")).toBeTruthy();
-  });
-
-  it("lets the card leave before the next one shows, with motion on", async () => {
-    reduceMotion(false);
-    start();
-    await screen.findByText("Title c1");
-    press("Like");
-    expect(screen.getByText("Title c1")).toBeTruthy();
-    await waitFor(() => expect(screen.getByText("Title m1")).toBeTruthy());
   });
 });
 

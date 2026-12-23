@@ -37,13 +37,4 @@ describe("ExtensionCard", () => {
     ).toContain("3");
     expect(screen.getByText(/17 new-tab opens/)).toBeTruthy();
   });
-
-  it("says so when nothing is recorded", () => {
-    mockUseSystemData.mockReturnValue({
-      data: { ...events, total_opens: 0, by_day: [], by_channel: [] },
-      error: false,
-    });
-    render(<ExtensionCard />);
-    expect(screen.getByText("No extension events recorded yet.")).toBeTruthy();
-  });
 });

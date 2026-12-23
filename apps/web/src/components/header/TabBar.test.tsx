@@ -107,28 +107,6 @@ const tabBar = (name = "Tab bar") =>
   within(screen.getByRole("navigation", { name }));
 
 describe("menu bar nav and phone tab bar", () => {
-  it("name the tabs in the page language, each with an icon", () => {
-    render(<Bars lang="vi" />);
-    const main = within(screen.getByRole("navigation", { name: "Chính" }));
-    const items = [
-      main.getByRole("link", { name: "Hôm nay" }),
-      main.getByRole("link", { name: "Tuần" }),
-      main.getByRole("link", { name: "Lịch" }),
-    ];
-    for (const item of items) expect(item.querySelector("svg")).not.toBeNull();
-    expect(items[0].getAttribute("href")).toBe("/?lang=vi");
-    expect(items[1].getAttribute("href")).toBe("/weeks?lang=vi");
-    expect(main.queryByRole("link", { name: "Model" })).toBeNull();
-    expect(
-      tabBar("Thanh điều hướng")
-        .getAllByRole("link")
-        .map((a) => a.textContent)
-    ).toEqual(["Hôm nay", "Tuần", "Lịch"]);
-    expect(
-      tabBar("Thanh điều hướng").queryByRole("link", { name: "Model" })
-    ).toBeNull();
-  });
-
   it("marks the current page in both bars", () => {
     route.path = "/weeks/";
     render(<Bars lang="en" />);

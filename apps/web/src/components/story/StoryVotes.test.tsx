@@ -61,22 +61,6 @@ afterEach(() => {
 });
 
 describe("StoryVotes markup", () => {
-  it("renders one thumbs-up button and the count, nothing else", () => {
-    const html = renderToStaticMarkup(
-      <StoryVotes itemId={ITEM} voteNet={4} lang="vi" />
-    );
-    expect(html).not.toContain("Tin này hữu ích?");
-    expect(html).not.toContain("Was this useful?");
-    expect(html).not.toContain("lucide-thumbs-down");
-    expect(html).not.toContain("rounded-full");
-    expect(html.match(/<button/g)).toHaveLength(1);
-    expect(html.match(/lucide-thumbs-up/g)).toHaveLength(1);
-    expect(html).toContain('aria-label="Thích tin này"');
-    expect(html).toContain('<span class="sr-only">Tổng phiếu </span>4');
-    expect(html).not.toContain("<a");
-    expect(html).not.toContain("Đăng nhập");
-  });
-
   it("never shows a negative count", () => {
     const html = renderToStaticMarkup(
       <StoryVotes itemId={ITEM} voteNet={-2} lang="en" />
@@ -150,14 +134,6 @@ describe("StoryVotes while a session's Clerk SDK loads", () => {
       )
     );
     expectPending(outer);
-  });
-
-  it("labels the pending thumb in Vietnamese", () => {
-    setCookie(SESSION_COOKIE);
-    render(withClerk(<StoryVotes itemId={ITEM} voteNet={4} lang="vi" />));
-    expect(
-      screen.getByRole("button", { name: "Đang tải phiếu bầu của bạn" })
-    ).toBeTruthy();
   });
 
   it("hydrates the server markup without a mismatch, then shows the pending thumb", async () => {

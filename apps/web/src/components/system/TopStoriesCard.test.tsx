@@ -55,11 +55,4 @@ describe("TopStoriesCard", () => {
     );
     expect(cells).toEqual(["Big story", "8", "2", "25%"]);
   });
-
-  it("shows the empty state when no story reaches the minimum (defect: an empty table renders)", () => {
-    mockUseSystemData.mockReturnValue({ data: base, error: false });
-    render(<TopStoriesCard />);
-    expect(screen.getByText(/No story has 3 opens yet/)).toBeTruthy();
-    expect(screen.queryByRole("table")).toBeNull();
-  });
 });

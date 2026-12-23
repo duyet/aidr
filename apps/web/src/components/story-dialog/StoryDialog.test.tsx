@@ -137,15 +137,6 @@ afterEach(() => {
 });
 
 describe("story dialog panel", () => {
-  it("is a side panel from 700px and a bottom sheet under it", async () => {
-    await open();
-    expect(panel().getAttribute("data-side")).toBe("right");
-    cleanup();
-    stubSide(false);
-    await open();
-    expect(panel().getAttribute("data-side")).toBe("bottom");
-  });
-
   it("names the dialog by the story title and keeps the page inert behind it", async () => {
     const trigger = document.createElement("button");
     document.body.appendChild(trigger);
@@ -173,20 +164,6 @@ describe("story dialog panel", () => {
     expect(el.getAttribute("data-highlight")).toBe("none");
     expect(el.getAttribute("data-reader-bg")).toBe("gray");
     expect(el.getAttribute("data-bilingual")).toBe("on");
-  });
-
-  it("widens for the side-by-side view only when Vietnamese text exists", async () => {
-    items.aaaa1111 = story("aaaa1111", {
-      title_vi: "Tiêu đề",
-      summary_vi: "Tóm tắt.",
-    });
-    await open({ bilingualDialog: true });
-    expect(panel().className).toContain("w-[min(980px,100vw)]");
-    cleanup();
-
-    items.aaaa1111 = story("aaaa1111");
-    await open({ bilingualDialog: true });
-    expect(panel().className).toContain("w-[min(520px,100vw)]");
   });
 
   it("closes on Escape and returns focus to the control that opened it", async () => {

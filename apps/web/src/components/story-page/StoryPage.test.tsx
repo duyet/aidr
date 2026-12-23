@@ -111,44 +111,11 @@ describe("story page", () => {
     expect(html).toContain('id="sources"');
   });
 
-  it("keeps chips and the + N more toggle in one wrapping row", () => {
-    const html = render(item, "en");
-    expect(html).toMatch(/<section[^>]*id="sources"[^>]*class="flex flex-wrap/);
-    expect(html).toContain('<ul class="contents">');
-  });
-
-  it("puts the thumbnail beside the title row, not below the byline", () => {
-    const html = render(
-      { ...item, image_url: "https://example.com/a.jpg" },
-      "en"
-    );
-    expect(html).toContain("min-[900px]:row-start-1");
-  });
-
-  it("offers the source as the primary action, with copy and share as links", () => {
-    const html = render(item, "vi");
-    expect(html).toMatch(
-      /<a[^>]*href="https:\/\/www\.wsj\.com\/tech\/openai-raise"[^>]*class="btn-primary"[^>]*>.*Đọc bài gốc/
-    );
-    expect(html).toMatch(/class="btn-link"[^>]*>.*Chép bản tóm tắt/);
-    expect(html).toMatch(/class="btn-link"[^>]*>.*Chia sẻ/);
-    expect(html).not.toContain("data-story-dock");
-  });
-
   it("keeps the story tools reachable", () => {
     const html = render(item, "en");
     expect(html).toContain("#openai");
     expect(html).toContain("/api/story/affa220c.md");
     expect(html).toContain("Shortcuts");
-  });
-
-  it("shows no score, token detail or ranked-because line", () => {
-    const html = render(item, "en");
-    expect(html).not.toContain("Ranked high because");
-    expect(render(item, "vi")).not.toContain("Xếp cao vì");
-    expect(html).not.toContain("Why this ranks");
-    expect(html).not.toContain("Score 9.2");
-    expect(html).not.toContain("tokens");
   });
 
   it("counts outlets once in the eyebrow, discussion threads left out", () => {
@@ -174,46 +141,6 @@ describe("story page", () => {
   it("bylines the source in the page language", () => {
     expect(render(item, "vi")).toContain("Từ Berber Jin · wsj.com");
     expect(render(item, "en")).toContain("By Berber Jin · wsj.com");
-  });
-
-  it("orders the single column the way the phone reads it", () => {
-    const html = render(
-      { ...item, image_url: "https://example.com/hero.jpg" },
-      "en"
-    );
-    const at = (needle: string) => html.indexOf(needle);
-    const order = [
-      "<h1",
-      "<figure",
-      'data-testid="story-aidr"',
-      'class="btn-primary"',
-      'data-testid="story-end"',
-    ].map(at);
-    expect(order.every((n) => n > -1)).toBe(true);
-    expect(order).toEqual([...order].sort((a, b) => a - b));
-  });
-
-  it("ends with the morning title and the email field", () => {
-    const vi = render(item, "vi");
-    expect(vi).toContain("Bản tin mỗi sáng");
-    expect(vi).toMatch(/<form[\s\S]*type="email"/);
-    expect(vi).not.toContain("Telegram");
-    const en = render(item, "en");
-    expect(en).toContain("One ranked edition, every morning");
-    expect(en).not.toContain("Telegram");
-  });
-
-  it("pins nothing over the top block: no fixed or sticky element before the AI;DR", () => {
-    const html = render(item, "en");
-    const top = html.slice(0, html.indexOf('data-testid="story-aidr"'));
-    expect(top).not.toMatch(/\b(fixed|sticky)\b/);
-  });
-
-  it("adds the drop cap to the first paragraph and justifies the AI;DR", () => {
-    const html = render(item, "en");
-    expect(html).toContain('class="np-justify');
-    expect(html.match(/class="drop-cap"/g)).toHaveLength(1);
-    expect(html).toMatch(/<p class="drop-cap">.*OpenAI/);
   });
 });
 

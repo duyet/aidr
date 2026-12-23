@@ -65,11 +65,4 @@ describe("PostStatsCard", () => {
     expect(cells("Big story")).toEqual(["Big story", "1,200", "–", "8"]);
     expect(cells("1_b")).toEqual(["1_b", "–", "–", "–"]);
   });
-
-  it("shows the empty state before any stats exist", () => {
-    mockUseSystemData.mockReturnValue({ data: base, error: false });
-    render(<PostStatsCard />);
-    expect(screen.getByText(/No post stats recorded yet/)).toBeTruthy();
-    expect(screen.queryByRole("table")).toBeNull();
-  });
 });

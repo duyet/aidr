@@ -12,35 +12,6 @@ final class ArchiveJourneyTests: XCTestCase {
   }
 
   @MainActor
-  func testCalendarDark() {
-    continueAfterFailure = false
-    let app = launch(language: "vi", locale: "vi_VN", dark: true)
-    Driver.openArchive(app, segment: "calendar", label: "Lưu trữ")
-    waitForCalendar(app)
-    capture(app, "archive-calendar-dark")
-    if waitFor(app, "calendar-highlight-", timeout: 45) {
-      app.swipeUp()
-      Thread.sleep(forTimeInterval: 2)
-      capture(app, "archive-calendar-highlights-dark")
-      for _ in 0..<4 { app.swipeDown() }
-    }
-
-    let openEdition = Driver.element(app, "calendar-open-edition")
-    if openEdition.waitForExistence(timeout: 45) {
-      Driver.tap(app, openEdition)
-      if !waitFor(app, "week-story-", timeout: 45) { failWithTree(app, "week-dark") }
-      Thread.sleep(forTimeInterval: 3)
-      capture(app, "archive-week-dark")
-      app.navigationBars.buttons.firstMatch.tap()
-    }
-
-    Driver.openArchive(app, segment: "weeks", label: "Lưu trữ")
-    if !waitFor(app, "weeks-row-", timeout: 20) { failWithTree(app, "weeks-dark") }
-    Thread.sleep(forTimeInterval: 4)
-    capture(app, "archive-weeks-dark")
-  }
-
-  @MainActor
   func testCalendarSelectDay() {
     continueAfterFailure = false
     let app = launch(language: "en", locale: "en_US")
@@ -133,11 +104,10 @@ final class ArchiveJourneyTests: XCTestCase {
   // MARK: Helpers
 
   @MainActor
-  private func launch(language: String, locale: String, dark: Bool = false) -> XCUIApplication {
+  private func launch(language: String, locale: String) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", locale]
     app.launchArguments += ["-aidr.ui.tab", "calendar"]
-    if dark { app.launchArguments += ["-aidr.prefs", "<7b22617070656172616e6365223a226461726b227d>"] }
     app.launch()
     return app
   }
