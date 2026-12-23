@@ -20,6 +20,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-23",
     text: {
+      en: "Grouping stories about the same news, and the backup for scoring, now ask openai/gpt-5.6-luna first and google/gemma-latest second. deepseek/deepseek-v4-flash leaves that chain, because it has not answered a call since 2026-12-21 and each call waited about 10 seconds for it. Slides for research papers are written by openai/gpt-6-luna first again, with subquadratic/subq-savant-1.4 behind it: over the last two days gpt-6-luna wrote 22 of 26 decks it was asked for, and Savant 6 of 20.",
+      vi: "Bước gom các tin về cùng một sự kiện, và bước dự phòng khi chấm điểm, giờ hỏi openai/gpt-5.6-luna trước rồi tới google/gemma-latest. deepseek/deepseek-v4-flash rời chuỗi này, vì không trả lời lần gọi nào từ ngày 2026-12-21 và mỗi lần gọi phải chờ nó khoảng 10 giây. Slide bài báo nghiên cứu lại do openai/gpt-6-luna viết trước, subquadratic/subq-savant-1.4 đứng sau: trong hai ngày qua gpt-6-luna viết được 22 trên 26 bộ slide được yêu cầu, còn Savant được 6 trên 20.",
+    },
+  },
+  {
+    date: "2026-12-23",
+    text: {
       en: "Slides for a research paper are written from the paper's full text again whenever arXiv has a web version of it. Since 2026-12-19, papers whose PDF we read through Firecrawl got slides from the abstract and summaries only. Those papers can also show their first figure as the picture sooner. An error page from GitHub is no longer read as a project's README.",
       vi: "Slide của bài báo nghiên cứu lại được viết từ toàn văn bài báo mỗi khi arXiv có bản web. Từ ngày 2026-12-19, những bài báo có PDF được đọc qua Firecrawl chỉ có slide viết từ phần tóm tắt và các bản tóm lược. Những bài báo đó cũng có thể hiện hình đầu tiên làm ảnh đại diện sớm hơn. Trang báo lỗi của GitHub không còn bị đọc nhầm thành README của dự án.",
     },
