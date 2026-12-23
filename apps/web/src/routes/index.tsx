@@ -25,7 +25,11 @@ import { showFeedBrowseChrome } from "../lib/empty-feed";
 import { setCachedFeed, setFeedMeta } from "../lib/feed-cache";
 import { fetchFeed } from "../lib/feed-fn";
 import { headRouteInput } from "../lib/head-route";
-import { homepageFeedUrl, mergeRefreshedFeed } from "../lib/homepage-feed";
+import {
+  dayStoryCount,
+  homepageFeedUrl,
+  mergeRefreshedFeed,
+} from "../lib/homepage-feed";
 import { timeAgo } from "../lib/lang";
 import { useLang } from "../lib/lang-context";
 import { isPaperItem, PAPERS_TOPIC } from "../lib/paper";
@@ -222,7 +226,9 @@ function IndexPage() {
       prev
         ? {
             ...prev,
-            days: prev.days.map((d) => (d.date === full.date ? full : d)),
+            days: prev.days.map((d) =>
+              d.date === full.date ? { ...full, published: d.published } : d
+            ),
           }
         : prev
     );
@@ -246,6 +252,7 @@ function IndexPage() {
 
   const firstDay = feed.days[0];
   const date = firstDay?.date ?? feed.tldr?.date;
+  const dayTotal = dayStoryCount(feed);
   const showList = Boolean(q) || prefs.sections.days;
   const grid = browseChrome && showList && prefs.layout !== "newspaper";
 
@@ -282,7 +289,7 @@ function IndexPage() {
           secondBullets={secondBullets}
           defaultCount={prefs.tldrCount}
           lang={lang}
-          totalStories={feed.totalStories}
+          totalStories={dayTotal}
           updatedAt={feed.updatedAt}
           lastFetchedAt={feed.lastFetchedAt}
           topicByItemId={topicByItemId}
@@ -316,8 +323,6 @@ function IndexPage() {
         paperCount={paperItemIds.size}
       />
     ) : null;
-  const dayTotal =
-    firstDay?.totalItems ?? firstDay?.items.length ?? feed.totalStories;
 
   return (
     <div className="flex flex-col gap-(--home-section-gap) pt-4">

@@ -464,6 +464,28 @@ export function capSourceShare<
   return items.filter((it) => keep.has(it));
 }
 
+const FEED_ROW_LIMIT = 500;
+
+/** Stories per day, only for days the rows hold in full: a day that starts
+ *  before the window, or the oldest one when the row limit is hit, is cut. */
+export function publishedPerDay(
+  rows: readonly { published_at: number }[],
+  since: number,
+  limit = FEED_ROW_LIMIT
+): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const date = archiveDateOfSec(row.published_at);
+    if (date) counts.set(date, (counts.get(date) ?? 0) + 1);
+  }
+  const oldest = [...counts.keys()].sort()[0];
+  if (oldest && rows.length >= limit) counts.delete(oldest);
+  for (const date of counts.keys()) {
+    if (dayBoundsSec(date).start < since) counts.delete(date);
+  }
+  return counts;
+}
+
 export async function getFeed(
   db: DbReader,
   opts: {
@@ -519,7 +541,7 @@ export async function getFeed(
     binds.push(needle, needle, needle, needle, needle);
     if (semantic) binds.push(JSON.stringify(opts.semanticIds));
   }
-  sql += " ORDER BY i.published_at DESC LIMIT 500";
+  sql += ` ORDER BY i.published_at DESC LIMIT ${FEED_ROW_LIMIT}`;
 
   const nowMs = Date.now();
   const yesterday = learningDayKey(nowMs - 24 * 60 * 60 * 1000);
@@ -639,6 +661,10 @@ export async function getFeed(
   );
 
   const displayTldr = resolveTldrForDisplay(tldr, items);
+  const published =
+    history || queryText || opts.category
+      ? undefined
+      : publishedPerDay(rows, since);
   return boundFeedResponse({
     tldr: withTldrImages(
       displayTldr,
@@ -646,6 +672,7 @@ export async function getFeed(
     ),
     days: groupByDay(items, readCounts).map((day) => ({
       ...day,
+      published: published?.get(day.date),
       videos: videosByDate.get(day.date) ?? parseDayVideoRow(null),
     })),
     categories: (catsRes.results ?? []) as { name: string; count: number }[],
@@ -657,7 +684,7 @@ export async function getFeed(
       (fetchedRes.results?.[0] as { last: number | null } | undefined)?.last ??
       null,
     hasMore: history
-      ? items.length >= 500
+      ? items.length >= FEED_ROW_LIMIT
       : (olderRes.results ?? []).length > 0,
   });
 }

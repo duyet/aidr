@@ -95,6 +95,9 @@ export interface DayGroup {
   items: FeedItem[];
   categoryCounts: Record<string, number>;
   totalItems?: number;
+  /** Every story published that day: the count Calendar and the day page show.
+   *  `items` can hold fewer, since the feed caps one source's share. */
+  published?: number;
   videos?: Record<Lang, DayVideo | null>;
 }
 

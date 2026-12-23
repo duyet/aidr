@@ -2,6 +2,7 @@ import { type ReactNode, useEffect } from "react";
 import { abSeen } from "../../lib/ab";
 import type { BriefStory } from "../../lib/brief";
 import { dayArchivePath } from "../../lib/day-archive";
+import { dayStoryCount } from "../../lib/homepage-feed";
 import { usePrefs } from "../../lib/prefs";
 import type { FeedResponse, Lang } from "../../lib/types";
 import { Bi } from "../Bi";
@@ -77,7 +78,7 @@ export function HomeBrief({
         </>
       )}
       <TldrFooter
-        totalStories={feed.totalStories}
+        totalStories={dayStoryCount(feed)}
         updatedAt={feed.updatedAt}
         lastFetchedAt={feed.lastFetchedAt}
       >
