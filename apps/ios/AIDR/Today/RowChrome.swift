@@ -82,7 +82,14 @@ struct MenuRowStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .onChange(of: configuration.isPressed) { _, pressed in
-        if pressed { began = Date() }
+        if pressed {
+          began = Date()
+        } else {
+          // A quick tap can open the row before this runs, so a start time left
+          // here would make the next tap look like a long press and do nothing.
+          // The tap of this same press still reads it: the clear waits a turn.
+          Task { began = nil }
+        }
       }
   }
 }
