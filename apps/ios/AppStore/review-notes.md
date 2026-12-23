@@ -34,22 +34,22 @@ Search: keywords and topics; a hashtag or keyword tapped in a story opens it her
 
 TEST STEPS
 1. Feed: swipe up through a few stories, tap Read more to open one.
-2. Today: tap a story, then "aidr.today" or a source. It opens in Safari View Controller. Press and hold for a preview.
-3. Story > More (bottom bar) > Share as image. It opens ready to send; tap Edit to pick a background, padding and corners, add text or draw with the pencil, then Save Image. The photo-add permission is asked only then.
+2. Today: tap a story, then "aidr.today" or a source. It opens in Safari View Controller.
+3. Story > More (bottom bar) > Share as image. It opens ready to send; tap Edit to pick a background, padding and corners, add text or draw, then Save Image. The photo-add permission is asked only then.
 4. Archive > Weeks: open a week. Calendar: tap a day. Search: type a word, or tap a hashtag in a story.
-5. Settings > Language: switch English and Vietnamese. Pick a look; text size is in Display & text.
+5. Settings > Language: switch English and Vietnamese.
 6. Notifications: Settings > Notifications > Allow notifications (prompt appears only now) > Daily edition on > set Time two minutes ahead. A banner with the top headline and its picture arrives at that minute, also while the app is open. A time already passed today fires tomorrow.
-The other kinds are local too and fire after a refresh finds new data: "Also as soon as it's out" when a newer edition appears, "Trending stories" when the AI;DR Telegram channel marks a story trending, "Weekly edition" once when last week's issue is out. The first refresh after install only records state.
+Daily is local. The others fire after a refresh finds new data: "Also as soon as it's out" for a newer edition, "Trending stories" when our Telegram channel marks one (or as a push from aidr.today), "Weekly edition" when last week's issue is out. The first refresh only records state.
 7. Offline: open the app once online, turn on Airplane Mode, relaunch. Today shows the saved edition with "Offline · saved HH:mm". A first launch with no network shows "Couldn't load" and Try again.
 8. Account: Settings > Account > Sign in (demo account). Delete account: Settings > Privacy > Delete account; the row shows only while signed in. If you delete the demo account, tell us and we restore it. Suggest a story (Feed cover) opens aidr.today in a Safari view; sending needs the same demo account.
 
 PRIVACY (5.1.1, 5.1.2)
-No tracking. The one third-party SDK is Clerk, for the optional sign-in (email, name, user ID). The server counts API requests by route, status and app version, with no identifier (App Privacy: Other Usage Data, not linked). Anonymous usage counts (app open, story open, share, like) are posted to aidr.today/api/e under a random id, not the IDFA or vendor id, not linked to the account. No ATT prompt: nothing is tracked. Turn them off at Settings > Privacy > Share anonymous usage (on by default), which deletes the id. App Privacy lists Product Interaction and Device ID, Analytics, not linked, no tracking. Pictures load from publishers. Notifications are scheduled on the device; the app registers no push token. Privacy: https://aidr.today/privacy (also Settings > Privacy > Privacy policy). Support: https://aidr.today/support.
+No tracking. The one third-party SDK is Clerk, for the optional sign-in (email, name, user ID). The server counts API requests by route, status and app version, with no identifier (App Privacy: Other Usage Data, not linked). Anonymous usage counts (app open, story open, share, like) are posted to aidr.today/api/e under a random id, not the IDFA or vendor id, not linked to the account. Turn them off at Settings > Privacy > Share anonymous usage (on by default), which deletes the id. App Privacy lists Product Interaction and Device ID, not linked, no tracking. Pictures load from publishers. With notifications on, the app sends aidr.today a push token, a random id, language, alert kinds, time zone, app version and, with Only my topics on, topics: for trending pushes and a silent refresh, not linked to the account, deleted when turned off. Signed in, settings sync to the account. Privacy: https://aidr.today/privacy (also in Settings > Privacy). Support: https://aidr.today/support.
 
 CONTENT (5.2)
 Each story shows a headline, a short AI-written summary, a publisher picture and links to the original. No article text is copied. Source list: https://aidr.today/data. Removal requests: me@duyet.net. Settings says summaries can be wrong.
 
-The screenshots show the live edition of the day, with its publisher pictures. The app shows the same edition.
+The screenshots show the live edition of the day, with its publisher pictures.
 
 Encryption: HTTPS through the system only (ITSAppUsesNonExemptEncryption = NO). iPhone only, portrait.
 ```
@@ -90,7 +90,7 @@ Set in App Information > Age Ratings. Item names are the ones on Apple's age-rat
 | Capabilities | User-Generated Content | No | The app shows no text, photo or video attributed to a user and has no posting, comments, messaging or profiles. Readers can suggest edits and stories only on the website, with an account; each suggestion passes an automated review and is rewritten before it can change a summary. Apple lists User-Generated Content in the 4+ tier, so a Yes would not change the rating; if App Review asks, switch to Yes and say the same. |
 | Capabilities | Social Media | No | no feed of users' posts, no follow, no profiles |
 | Capabilities | Social Media Disabled for Users Under 13 | Not applicable | no social media feature |
-| Capabilities | Messaging and Chat | No | no chat, no free text sent to other users or to a model |
+| Capabilities | Messaging and Chat | No | no messages between users. "Ask about this story" sends free text to an AI model, but stays hidden until aidr.today turns it on: answer this again before the switch |
 | Capabilities | Shared Location | No | no location |
 | Capabilities | Advertising | No | none |
 | Mature themes | Profanity or Crude Humor | None | |
@@ -116,7 +116,7 @@ Decision on Unrestricted Web Access (2.3.6 wants honest answers):
 - Chosen answer: **No**. The app is not a browser. If App Review disagrees and sets 16+, accept it. That changes the rating only.
 - Required for this answer: no `WKWebView` for general browsing, no address bar for browsing, SFSafariViewController visible and not obscured (5.1.1(vii)).
 
-AI output and the rating: the app has no chat and no on-device model. Summaries are written on the server and only shown. A summary can restate a sensitive story; the "Infrequent" answers cover it.
+AI output and the rating: the app has no on-device model. Summaries are written on the server and only shown. "Ask about this story", an AI chat for signed-in readers who agree first, is hidden until aidr.today turns it on; answer the rating questions again before that. A summary can restate a sensitive story; the "Infrequent" answers cover it.
 
 ## Export compliance
 
@@ -140,7 +140,7 @@ Before submit, confirm two facts in this text against the code: the app shows no
 This is the most likely rejection (source 26, threads 82714, 835821, 706456). Forum evidence: reviewers brushed aside bookmarks, share and offline alone. The one documented approval came after the developer named a native-only feature to the reviewer (thread 82714). Reply in Resolution Center, once, with:
 
 ```text
-Thank you for the review. AI;DR is native SwiftUI, not a wrapped website. Please test these with the steps in the review notes and the attached recording: (1) Feed pages through the day's edition one story at a time; (2) the saved edition and its stories open with no network; (3) local notifications for the daily edition, a new edition, trending stories and the weekly edition, each with its own switch, carry the headline and its picture; (4) Share as image renders a card on the device with the reader's background, padding and corners; (5) the calendar heat map and weekly editions browse every past edition; (6) the reader's look, text size and language apply across the app. The app ranks stories, writes short summaries and builds a digest; it is not a list of links. We are happy to adjust anything specific.
+Thank you for the review. AI;DR is native SwiftUI, not a wrapped website. Please test these with the steps in the review notes and the attached recording: (1) Feed pages through the day's edition one story at a time; (2) the saved edition and its stories open with no network; (3) notifications for the daily edition, a new edition, trending stories and the weekly edition, each with its own switch; (4) Share as image renders a card on the device with the reader's background, padding and corners; (5) the calendar heat map and weekly editions browse every past edition; (6) the reader's look, text size and language apply across the app. The app ranks stories, writes short summaries and builds a digest; it is not a list of links. We are happy to adjust anything specific.
 ```
 
 If it is rejected a second time with the same text, file one appeal with the App Review Board with the same facts. Apple staff in the forums say: one appeal per rejection, give specific reasons, answer any request for information first (source 26, thread 786954).
