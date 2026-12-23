@@ -371,6 +371,7 @@ private struct StoryContent: View {
     .scrollBounceBehavior(.always, axes: .vertical)
     .aidrHeroUnderBar(heroUnderBar)
     .aidrNoBottomEdge()
+    .toolbar { languageToolbar }
     .onChange(of: [isCurrent, heroUnderBar], initial: true) { _, _ in
       if isCurrent { chrome.heroUnderBar = heroUnderBar }
     }
@@ -488,7 +489,9 @@ private struct StoryContent: View {
         hasVideo: hasVideo, count: count,
         countLabel: lang == .vi ? "\(count) ảnh và video" : "\(count) items",
         openLabel: openLabel(media),
+        creditLift: creditText != nil,
         open: openMedia, transition: pictureZoom)
+      .overlay(alignment: .bottomTrailing) { imageCredit }
       .onGeometryChange(for: CGFloat.self, of: { proxy in proxy.size.height }, action: { height in heroHeight = height })
       .contextMenu {
         if !reportableMedia.isEmpty { reportButton(reportableMedia) }
@@ -527,7 +530,6 @@ private struct StoryContent: View {
 
   private var column: some View {
     VStack(alignment: .leading, spacing: 0) {
-      slimLine.padding(.bottom, Spacing.md)
       StoryHeader(
         item: item, isComplete: isComplete, fetchedAt: fetchedAt, isOffline: isOffline, lang: lang,
         textLang: textLang, scroll: scroll)
@@ -545,14 +547,6 @@ private struct StoryContent: View {
     .padding(.bottom, Spacing.xxl)
     .frame(maxWidth: 680, alignment: .leading)
     .frame(maxWidth: .infinity)
-  }
-
-  private var slimLine: some View {
-    HStack(spacing: Spacing.md) {
-      languageSwitch.fixedSize()
-      imageCredit
-      Spacer(minLength: 0)
-    }
   }
 
   /// The menu also has this. The story itself had no way to the model page.
@@ -659,6 +653,14 @@ private struct StoryContent: View {
     }
   }
 
+  /// The pager keeps neighbours alive, so only the page on screen puts its switch in the bar.
+  @ToolbarContentBuilder private var languageToolbar: some ToolbarContent {
+    if isCurrent {
+      ToolbarItem(placement: .topBarTrailing) { languageSwitch }
+        .aidrHiddenSharedBackground()
+    }
+  }
+
   private var languageSwitch: some View {
     StoryLanguageSwitch(item: item, shown: textLang) { column in
       track(.languageSwitch(to: column))
@@ -666,20 +668,34 @@ private struct StoryContent: View {
     }
   }
 
+  private var creditText: String? {
+    guard hasHero, !StoryDetail.heroSources(item).isEmpty, let host = StoryDetail.imageCredit(item) else { return nil }
+    if let handle = xHandle(host) { return lang == .vi ? "Ảnh: @\(handle)" : "Image: @\(handle)" }
+    return lang == .vi ? "Ảnh: \(host)" : "Image: \(host)"
+  }
+
+  /// Small white text on the picture, bottom trailing, over a soft dark glow so it reads on any picture.
   @ViewBuilder private var imageCredit: some View {
-    if hasHero, !StoryDetail.heroSources(item).isEmpty, let host = StoryDetail.imageCredit(item) {
+    if let creditText {
       HStack(spacing: 4) {
-        if let handle = xHandle(host), let mark = SourceMarks.mark(host: "x.com") {
+        if let host = StoryDetail.imageCredit(item), xHandle(host) != nil, let mark = SourceMarks.mark(host: "x.com") {
           SourceMarkView(mark: mark, size: 12)
-          Text(lang == .vi ? "Ảnh: @\(handle)" : "Image: @\(handle)")
-        } else {
-          Text(lang == .vi ? "Ảnh: \(host)" : "Image: \(host)")
         }
+        Text(creditText)
       }
-      .font(.inter(12, relativeTo: .caption))
-      .foregroundStyle(Palette.mutedForeground)
-      .lineLimit(1)
-      .accessibilityIdentifier("story-image-credit")
+        .font(.inter(11, .medium, relativeTo: .caption2))
+        .foregroundStyle(.white)
+        .shadow(color: .black.opacity(0.85), radius: 2)
+        .shadow(color: .black.opacity(0.6), radius: 6)
+        .lineLimit(1)
+        .padding(.horizontal, Spacing.md)
+        .padding(.vertical, 2)
+        .background { Ellipse().fill(.black.opacity(0.35)).blur(radius: 10) }
+        .padding(.trailing, Spacing.sm)
+        // Above the fade into the page, which is the page's own colour and would swallow white text.
+        .padding(.bottom, Spacing.xxl + Spacing.xs)
+        .allowsHitTesting(false)
+        .accessibilityIdentifier("story-image-credit")
     }
   }
 

@@ -27,41 +27,25 @@ struct StoryActions: View {
   private static let chipHeight: CGFloat = QuietCapsule.height
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.sm) {
-      links
-      controls
-    }
-    .animation(Motion.spring, value: copied)
-    .task(id: copied) {
-      guard copied else { return }
-      try? await Task.sleep(for: .seconds(1.8))
-      copied = false
-    }
-    .sensoryFeedback(.success, trigger: copied) { _, now in now }
+    controls
+      .animation(Motion.spring, value: copied)
+      .task(id: copied) {
+        guard copied else { return }
+        try? await Task.sleep(for: .seconds(1.8))
+        copied = false
+      }
+      .sensoryFeedback(.success, trigger: copied) { _, now in now }
   }
 
   // MARK: Links
 
-  private var links: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: Spacing.xl) {
-        originalLink
-        pageLink
-      }
-      VStack(alignment: .leading, spacing: 0) {
-        originalLink
-        pageLink
-      }
-    }
-  }
-
-  private func linkLabel(_ text: String, weight: InterFont, ink: Color, mark: SourceMark? = nil) -> some View {
+  private func linkLabel(_ text: String, weight: InterFont, ink: Color, mark: SourceMark? = nil, arrow: Bool = true) -> some View {
     HStack(spacing: 4) {
       if let mark {
         SourceMarkView(mark: mark, size: 16).padding(.trailing, 2)
       }
-      Text(text)
-      Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .bold))
+      Text(text).lineLimit(1)
+      if arrow { Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .bold)) }
     }
     .font(.inter(15, weight, relativeTo: .subheadline))
     .foregroundStyle(ink)
@@ -69,24 +53,15 @@ struct StoryActions: View {
     .contentShape(Rectangle())
   }
 
-  private var originalLink: some View {
+  private func originalLink(arrow: Bool, showsMark: Bool = true) -> some View {
     Button(action: readSource) {
       linkLabel(
         lang == .vi ? "Đọc bài gốc" : "Read original", weight: .semibold, ink: Palette.foreground,
-        mark: SourceMarks.mark(url: StoryDetail.safeURL(item.url)?.absoluteString))
+        mark: showsMark ? SourceMarks.mark(url: StoryDetail.safeURL(item.url)?.absoluteString) : nil, arrow: arrow)
     }
     .buttonStyle(.plain)
     .accessibilityLabel(lang == .vi ? "Đọc bài gốc trên \(sourceHost)" : "Read the original on \(sourceHost)")
     .accessibilityIdentifier("story-read-source")
-  }
-
-  private var pageLink: some View {
-    Button(action: readPage) {
-      linkLabel("aidr.today", weight: .medium, ink: Palette.mutedForeground)
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel(lang == .vi ? "Mở trên aidr.today" : "Open on aidr.today")
-    .accessibilityIdentifier("story-read-page")
   }
 
   private var summaryLength: Binding<ReaderSummaryLength> {
@@ -117,14 +92,38 @@ struct StoryActions: View {
 
   // MARK: Controls
 
+  /// Read original, sources, then like, share and More. A tight row drops the site mark first.
+  /// A narrow window or large text puts like, share and More on a row of their own.
   private var controls: some View {
+    ViewThatFits(in: .horizontal) {
+      oneRow(showsMark: true)
+      oneRow(showsMark: false)
+      VStack(alignment: .leading, spacing: Spacing.sm) {
+        HStack(spacing: Spacing.sm) {
+          originalLink(arrow: true)
+          if sourceCount > 0 { sourcesButton }
+          Spacer(minLength: 0)
+        }
+        HStack(spacing: Spacing.sm) {
+          Spacer(minLength: 0)
+          trailingControls
+        }
+      }
+    }
+    .font(.inter(14, .medium, relativeTo: .footnote))
+  }
+
+  private func oneRow(showsMark: Bool) -> some View {
     HStack(spacing: Spacing.sm) {
-      StoryLikeButton(id: item.id, lang: lang, voteNet: item.voteNet, size: 15, identifier: "story-like")
-        .padding(.horizontal, Spacing.md)
-        .background { QuietCapsule() }
+      originalLink(arrow: false, showsMark: showsMark)
       if sourceCount > 0 { sourcesButton }
-      shareButton
       Spacer(minLength: 0)
+      trailingControls
+    }
+  }
+
+  private var trailingControls: some View {
+    HStack(spacing: 4) {
       if copied {
         Image(systemName: "checkmark")
           .foregroundStyle(Palette.mutedForeground)
@@ -132,15 +131,18 @@ struct StoryActions: View {
           .accessibilityLabel(lang == .vi ? "Đã chép" : "Copied")
           .accessibilityIdentifier("story-copied")
       }
+      StoryLikeButton(id: item.id, lang: lang, voteNet: item.voteNet, size: 15, identifier: "story-like")
+        .padding(.horizontal, Spacing.sm)
+        .background { QuietCapsule() }
+      shareButton
       moreMenu
     }
-    .font(.inter(14, .medium, relativeTo: .footnote))
   }
 
   private var sourcesButton: some View {
     SourcesCapsule(
       marks: SourceMarks.stack(item), count: sourceCount, lang: lang, identifier: "story-sources-button",
-      action: showSources)
+      showsMarks: false, action: showSources)
   }
 
   /// The same string Copy writes. A paste from the share sheet starts with the title and ends with the story URL.
@@ -148,15 +150,13 @@ struct StoryActions: View {
 
   private var shareButton: some View {
     ShareLink(item: sharedText, subject: Text(headline), preview: SharePreview(headline)) {
-      HStack(spacing: 6) {
-        Image(systemName: "square.and.arrow.up").font(.system(size: 13, weight: .semibold))
-        Text(lang == .vi ? "Chia sẻ" : "Share").lineLimit(1)
-      }
-      .foregroundStyle(Palette.foreground)
-      .padding(.horizontal, Spacing.md)
-      .frame(minHeight: 44)
-      .background { QuietCapsule() }
-      .contentShape(Rectangle())
+      Image(systemName: "square.and.arrow.up")
+        .font(.system(size: 14, weight: .semibold))
+        .foregroundStyle(Palette.foreground)
+        .frame(width: Self.chipHeight, height: Self.chipHeight)
+        .background(Palette.foreground.opacity(0.06), in: Circle())
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .simultaneousGesture(TapGesture().onEnded { track(.share(.link)) })
@@ -166,6 +166,12 @@ struct StoryActions: View {
 
   private var moreMenu: some View {
     Menu {
+      Button(action: readPage) {
+        Label(lang == .vi ? "Mở trên aidr.today" : "Open on aidr.today", systemImage: "arrow.up.right.square")
+      }
+      .accessibilityLabel(lang == .vi ? "Mở trên aidr.today" : "Open on aidr.today")
+      .accessibilityIdentifier("story-read-page")
+      Divider()
       // A Picker here is flattened into this menu on iOS 26. Buttons keep Length as its own submenu.
       Menu {
         lengthChoice(.veryShort, lang == .vi ? "Rất ngắn" : "Very short")

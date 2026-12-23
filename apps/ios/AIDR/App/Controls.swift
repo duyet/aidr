@@ -42,6 +42,8 @@ struct SourcesCapsule: View {
   let count: Int
   let lang: Lang
   let identifier: String
+  /// False for a tight row: the count alone, no marks and no list icon.
+  var showsMarks = true
   let action: () -> Void
 
   static func label(_ count: Int, lang: Lang) -> String {
@@ -51,7 +53,9 @@ struct SourcesCapsule: View {
   var body: some View {
     Button(action: action) {
       HStack(spacing: 6) {
-        if marks.isEmpty {
+        if !showsMarks {
+          EmptyView()
+        } else if marks.isEmpty {
           Image(systemName: "list.bullet").font(.system(size: 13, weight: .semibold))
         } else {
           SourceMarkStack(marks: marks)
