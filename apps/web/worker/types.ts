@@ -6,6 +6,24 @@ export interface Env {
   OG_CACHE?: R2Bucket;
   CF_VERSION_METADATA?: { id: string; tag: string; timestamp: string };
   IMAGES?: ImagesBinding;
+  /** Per-IP cap on searches that need an embedding (worker/semantic/). */
+  SEARCH_LIMITER?: RateLimit;
+  /** Workers AI, used for embeddings only (worker/semantic/embed.ts). */
+  AI?: Ai;
+  /** Vectorize index `aidr-stories`. Unbound until the operator creates it. */
+  STORY_VECTORS?: Vectorize;
+  SEMANTIC_INDEX?: string;
+  SEMANTIC_DEDUPE?: string;
+  SEMANTIC_RELATED?: string;
+  SEMANTIC_SEARCH?: string;
+  SEMANTIC_DAILY_TEXTS?: string;
+  SEMANTIC_DAILY_QUERIES?: string;
+  SEMANTIC_DAILY_SEARCHES?: string;
+  SEMANTIC_RETENTION_DAYS?: string;
+  SEMANTIC_DUPLICATE_MIN?: string;
+  SEMANTIC_DIFFERENT_MAX?: string;
+  SEMANTIC_RELATED_MIN?: string;
+  SEMANTIC_SEARCH_MIN?: string;
   NEWS_INGEST: Workflow;
   /** Singleton DO that arms a 30-minute alarm and coalesces ingest triggers.
    *  Optional so node tests can omit it; production wrangler always binds it. */

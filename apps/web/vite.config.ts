@@ -81,6 +81,10 @@ function baseConfig(clerkProxyUrl: string): UserConfig {
       },
       cloudflare({
         viteEnvironment: { name: "ssr" },
+        // Workers AI and Vectorize have no local simulator. Without this,
+        // `pnpm dev` opens a remote session and fails when wrangler is not
+        // signed in. Local runs get no semantic features and fall back.
+        remoteBindings: false,
         // keep wrangler.toml's value (clerkProxyUrlForMode enforces it); local
         config: (worker) => {
           worker.vars = { ...worker.vars, CLERK_PROXY_URL: clerkProxyUrl };

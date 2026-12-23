@@ -1,4 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeader } from "@tanstack/react-start/server";
+import { semanticSearchIds } from "../../worker/semantic/search.js";
+import type { Env } from "../../worker/types.js";
 import { readSession } from "./db";
 import { getFeed, getItemsByIds } from "./feed-queries";
 import {
@@ -15,8 +18,16 @@ export const fetchFeed = createServerFn({ method: "GET" })
     const db = (env as { DB?: D1Database }).DB;
     if (!db) return null;
     try {
+      const semanticIds = data.q
+        ? await semanticSearchIds(
+            env as unknown as Env,
+            data.q,
+            getRequestHeader("cf-connecting-ip")
+          )
+        : undefined;
       const feed = await getFeed(readSession(db), {
         q: data.q,
+        semanticIds,
         days: data.days,
         readOrder: true,
         detail: false,

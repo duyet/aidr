@@ -31,6 +31,9 @@ import type { FeedItem } from "../../src/lib/types.js";
 type PublicReadResult =
   { ok: true; value: unknown } | { ok: false; error: string };
 
+/** Ids of stories close in meaning to a search (worker/semantic/search.ts). */
+type FindSimilar = (q: string) => Promise<string[]>;
+
 async function runLatestAiNews(
   reader: DbReader,
   args: LatestNewsArgs
@@ -41,10 +44,13 @@ async function runLatestAiNews(
 
 async function runSearchNews(
   reader: DbReader,
-  args: SearchNewsArgs
+  args: SearchNewsArgs,
+  findSimilar?: FindSimilar
 ): Promise<PublicReadResult> {
+  const semanticIds = args.q ? await findSimilar?.(args.q) : undefined;
   const feed = await getFeed(reader, {
     ...(args.q === undefined ? {} : { q: args.q }),
+    ...(semanticIds?.length ? { semanticIds } : {}),
     ...(args.days === undefined ? {} : { days: args.days }),
     ...(args.category === undefined ? {} : { category: args.category }),
     ...(args.before === undefined ? {} : { before: args.before }),
@@ -159,13 +165,14 @@ async function runGetStory(
 export async function runPublicReadTool(
   reader: DbReader,
   name: PublicReadToolName,
-  args: unknown
+  args: unknown,
+  findSimilar?: FindSimilar
 ): Promise<PublicReadResult> {
   switch (name) {
     case "latest_ai_news":
       return runLatestAiNews(reader, args as LatestNewsArgs);
     case "search_news":
-      return runSearchNews(reader, args as SearchNewsArgs);
+      return runSearchNews(reader, args as SearchNewsArgs, findSimilar);
     case "get_story":
       return runGetStory(reader, args as GetStoryArgs);
     case "get_ai_digest":

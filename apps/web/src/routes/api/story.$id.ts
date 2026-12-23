@@ -53,6 +53,7 @@ export const Route = createFileRoute("/api/story/$id")({
           const idPrefix = params.id.slice(0, 64);
           const item = await getStory(readSession(db), idPrefix, {
             related: true,
+            ...(env?.SEMANTIC_RELATED === "on" ? { similar: true } : {}),
             explain: env?.EXPLAIN_ENABLED === "1",
             summaryLengths: env?.SUMMARY_LENGTHS_ENABLED === "1",
           });

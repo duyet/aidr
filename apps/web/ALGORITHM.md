@@ -17,6 +17,7 @@ bilingual feed.
   - [3. Enrich](#3-enrich)
   - [4. Score (decision router, then Jev, then LLM)](#4-score-decision-router-then-jev-then-llm)
   - [5. Merge (LLM + title similarity)](#5-merge-llm--title-similarity)
+  - [5b. Semantic matching (embeddings, off)](#5b-semantic-matching-embeddings-off)
   - [6. Translate (LLM)](#6-translate-llm)
   - [7. Rank (pure code, `worker/ranking.ts`)](#7-rank-pure-code-workerrankingts)
   - [8. Write](#8-write)
@@ -156,7 +157,7 @@ inside the Workflow. The mode travels as `create({ id, params })` and
 `worker/ingest/mode.ts` owns the step names:
 `fetch, dedupe, score, translate, write, backfill-content,
 backfill-translate, backfill-en-summary, backfill-score, qa-translations, inbound-email,
-review-suggestions, review-submissions, freshness, tldr, explain, related, weekly, papers, paper-dossier, paper, day-card, email, notify, push, paper-deck`. In a dry run
+review-suggestions, review-submissions, freshness, semantic-index, tldr, explain, related, weekly, papers, paper-dossier, paper, day-card, email, notify, push, paper-deck`. In a dry run
 `inbound-email` only classifies the pending batch (no rows written, no
 acknowledgements sent).
 
@@ -2103,6 +2104,71 @@ deterministic pass.
   the canonical, deduped by URL without tracking parameters, never
   repeating the canonical's own URL, official links first. Only reader
   engagement (see 7) folds into its points/comments (`worker/dedupe.ts`).
+
+### 5b. Semantic matching (embeddings, off)
+
+`worker/semantic/`, tables of migration 0118. Every part has its own var in
+`wrangler.toml` and all are `"off"`: no embedding is computed, nothing is
+queried and the pipeline is unchanged.
+
+- **Model.** `@cf/google/embeddinggemma-2` on Workers AI (binding `AI`): 768
+  dimensions, multilingual, 8,192 tokens of context, 154 neurons per million
+  input tokens (pricing page, 2026-12-22). `embeddinggemma-300m` is
+  deprecated since 2026-11-20 and has no listed price. A story is embedded as
+  `title: … | text: …`, a search as `task: search result | query: …`.
+- **Caps** (`usage.ts`, `semantic_usage`, per UTC day). A text is cut to 1,000
+  bytes, so it costs at most about 1,000 tokens. `SEMANTIC_DAILY_TEXTS`
+  (3,000) is then at most 3M tokens, 462 of the 10,000 free neurons a day.
+  The code never allows more than 20,000 texts (3,080 neurons), whatever the
+  var says. The allowance is per account, so other Workers AI use shares it.
+  `SEMANTIC_DAILY_QUERIES` (1,500, at most 1,600): Vectorize counts (stored +
+  queried) x 768 a month, so 13,000 stored and 46,500 queries are 45.7M of the
+  50M included. A unit is taken before the call and never handed back.
+- **Index** (`index-stories.ts`, step `semantic-index`, `SEMANTIC_INDEX`).
+  Each run embeds up to 100 published stories missing from Vectorize
+  (`STORY_VECTORS`, index `aidr-stories`), newest first, so the same step
+  backfills. Stories older than 72h may use only half of the day's texts. It
+  first deletes vectors of stories that left the window or are no longer
+  published. The window is `SEMANTIC_RETENTION_DAYS` (60) and never more than
+  13,000 stories, 9.98M of the 10M stored dimensions included. At about 120
+  stories a day, 60 days is about 7,300 vectors. `story_vectors` records what
+  is stored. Run it alone with `steps: ["semantic-index"]`.
+- **Duplicates** (`dedupe.ts`, inside `merge-similar`, `SEMANTIC_DEDUPE`). New
+  items are compared with each other in memory, because Vectorize shows a new
+  vector only after a delay, and with the last 72h through Vectorize. A recent
+  story not indexed yet, or indexed under 5 minutes ago, is embedded in the
+  same call and compared in memory (at most 60). The step line is
+  `semantic-dedupe`.
+  - At or above `SEMANTIC_DUPLICATE_MIN` a pair is a duplicate, unless a guard
+    holds it back: the two share no evidence (`backsExisting`, the #733 gate),
+    their headlines carry different numbers ("v0.2.1", "v0.2.2"), or only one
+    has a follow-up word (`isLaterDevelopment`). A held pair goes to the model.
+  - Below `SEMANTIC_DIFFERENT_MAX` against everything, an item is its own
+    story. Between the two, the model decides. Items joined by any pair above
+    the lower threshold go to the model together.
+  - `shadow` changes nothing and stores the closest pairs, and every merged
+    pair, in `semantic_pairs` for 30 days. `on` sends only the unsettled items
+    to the cluster model, with no call when none is left, and adds the
+    duplicates to the clusters through `gateLlmClusters` and `buildMergePlan`.
+    The title and official passes still see every item.
+  - Any gap (a cap, a missing binding, a failed call, more than 60 recent
+    stories not indexed) drops the whole plan for that run: the model judges
+    every item, as today.
+  - **The thresholds are not calibrated.** 0.92 and 0.6 are guesses. Run
+    `shadow` for about two weeks, then
+    `pnpm --filter @aidr/web exec tsx scripts/review/semantic.ts` (read-only):
+    merge rate per score band, pairs `on` would newly merge, and merges it
+    would lose. Read those pairs before turning it `on`.
+- **Related** (`worker/related/similar.ts`): see 10g.
+- **Search** (`search.ts`, `SEMANTIC_SEARCH`). `/api/feed?q=`, the page search
+  and MCP `search_news` add stories close in meaning to the LIKE matches,
+  under the same window and category, sorted by day as before. Result ids are
+  kept 6 hours under a hash of the words (`semantic_searches`). A new search
+  passes the per-IP limiter (`SEARCH_LIMITER`, 10 a minute), then
+  `SEMANTIC_DAILY_SEARCHES` (500) and the two caps above. A refusal, an error
+  or 1.5 s without an answer gives the LIKE matches only.
+- **Turning it on.** The commands are beside the commented `[[vectorize]]`
+  block in `wrangler.toml`. To switch a part off, set its var to `"off"`.
 
 ### 6. Translate (LLM)
 
@@ -4213,6 +4279,13 @@ call, so no model var.
   and T on C as `follow_up` when T shares enough evidence. An old story gains
   its follow-ups without being read again. At most 8 rows per story (the
   lowest score goes first).
+- **By meaning** (`similar.ts`, `SEMANTIC_RELATED`, off; 5b). After the rules,
+  step `related-similar` asks Vectorize for the stories nearest to each new
+  one, over the whole index and not only 14 days. A pair scores from
+  `SEMANTIC_RELATED_MIN` up to the duplicate threshold, with the same day and
+  near-duplicate guards, at most 5 per story, in `story_similar`. `shadow`
+  fills the table, `on` also serves it as reason `similar`, only in places the
+  rules left empty.
 - **Store.** Read the stored rows of each touched story, keep its best 8 over
   stored and new (score, then related id), write only a new or changed row that
   makes the 8 and delete only a stored row that falls out (replay-safe, and no

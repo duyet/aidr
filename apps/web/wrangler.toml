@@ -64,6 +64,31 @@ new_sqlite_classes = ["NewsIngestScheduler"]
 [images]
 binding = "IMAGES"
 
+# Searches that need a new embedding (worker/semantic/search.ts): 10 a minute
+# per IP. Past it a search returns the word matches only.
+[[ratelimits]]
+name = "SEARCH_LIMITER"
+namespace_id = "8225"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
+# Workers AI, for embeddings only (worker/semantic/, ALGORITHM.md "Semantic
+# matching"). Needs no resource. Nothing calls it while the SEMANTIC_* vars
+# below are "off". No local simulator: vite.config.ts turns remote bindings off.
+[ai]
+binding = "AI"
+
+# Story vectors. Commented out because a deploy fails while the index does not
+# exist. To turn it on, run these from apps/web, in this order (the metadata
+# index only covers vectors added after it), then uncomment the block:
+#   pnpm exec wrangler vectorize create aidr-stories --dimensions=768 --metric=cosine
+#   pnpm exec wrangler vectorize create-metadata-index aidr-stories --property-name=published_at --type=number
+# [[vectorize]]
+# binding = "STORY_VECTORS"
+# index_name = "aidr-stories"
+
 # Rendered OG PNGs shared across every region (src/lib/og-cache.ts).
 [[r2_buckets]]
 binding = "OG_CACHE"
@@ -474,6 +499,30 @@ TRANSLATION_REVIEW_ENABLED = "false"
 # story_freshness; ranking ignores them. Any other value skips the step.
 # FIRECRAWL_API_KEY (Worker secret) adds Firecrawl search when set.
 FRESHNESS_CHECK = "shadow"
+# Semantic matching (ALGORITHM.md "Semantic matching"). All off. Each needs the
+# [[vectorize]] block above. Turn on in this order: INDEX first, wait for the
+# backfill, DEDUPE "shadow" and RELATED "shadow", read the review script, then
+# "on". SEARCH may follow INDEX directly.
+SEMANTIC_INDEX = "off"
+# off, shadow (store what it would do in semantic_pairs) or on.
+SEMANTIC_DEDUPE = "off"
+# off, shadow (fill story_similar, serve nothing) or on.
+SEMANTIC_RELATED = "off"
+SEMANTIC_SEARCH = "off"
+# Daily caps, counted in D1 (semantic_usage). A text costs at most 1,000 tokens
+# and the model costs 154 neurons per million, so 3,000 texts cost at most 462
+# of the account's 10,000 free neurons a day. 1,500 vector queries a day keep
+# the month under the 50M queried dimensions included with Workers Paid.
+SEMANTIC_DAILY_TEXTS = "3000"
+SEMANTIC_DAILY_QUERIES = "1500"
+SEMANTIC_DAILY_SEARCHES = "500"
+SEMANTIC_RETENTION_DAYS = "60"
+# Cosine thresholds. GUESSES: no shadow data exists yet. Calibrate with
+# scripts/review/semantic.ts before SEMANTIC_DEDUPE = "on".
+SEMANTIC_DUPLICATE_MIN = "0.92"
+SEMANTIC_DIFFERENT_MAX = "0.6"
+SEMANTIC_RELATED_MIN = "0.7"
+SEMANTIC_SEARCH_MIN = "0.5"
 # Canonical catalog id typesafe/jev (upstream alias jev-latest). System One
 # only: score judgments and review gates try it first; the chat chain above
 # is the backup. BYOK-only — Dashboard → BYOK → TypeSafe. Never add this id
