@@ -31,7 +31,9 @@ export function HomeBrief({
   const count = useTldrCount(total, prefs.tldrCount);
   const [lead, ...rows] = stories;
   const category = lead.item?.category ?? null;
-  const testsSentence = prefs.tldrView === "rows2" && rows.length > 0;
+  // Without a sentence to show, both versions look the same.
+  const testsSentence =
+    prefs.tldrView === "rows2" && rows.some((story) => story.text);
   useEffect(() => {
     if (testsSentence && matchMedia("(max-width: 699px)").matches) {
       return abSeen("sentence");
