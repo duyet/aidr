@@ -4151,8 +4151,9 @@ draws a sparkline from 3 or more days.
 checks), `worker/ingest/paper-deck.ts`, step `paper-deck` (last, after `push`,
 so a slow deck delays no email, post or push; a new deck shows after the next
 run's edge purge), table `paper_decks` (0108). Chain
-`ANYROUTER_PAPER_DECK_MODEL` (`subquadratic/subq-savant-1.4,openai/gpt-6-luna`;
-until 2026-12-21 `openai/gpt-6-luna,openai/gpt-5.6-luna`). Unit 5
+`ANYROUTER_PAPER_DECK_MODEL` (`openai/gpt-6-luna,subquadratic/subq-savant-1.4`;
+Savant was first from 2026-12-21 to 2026-12-23, and wrote 6 of 20 decks against
+22 of 26 for gpt-6-luna over the last two of those days). Unit 5
 of [`plans/paper-analyzer-2026-12/DESIGN.md`](../../plans/paper-analyzer-2026-12/DESIGN.md);
 quality in `fulltext-results.md` there.
 
@@ -5341,9 +5342,14 @@ for plain `fetch` callers).
 Score tries Jev (`typesafe/jev` via `/systemone`, 30s cap per item) first,
 then this chat chain:
 
-- `deepseek/deepseek-v4-flash` (first since 2026-12-03; cluster gold F1 1.0
-  with no false merge, 8 of 8 prod cluster calls at a median 11s over 48h)
-- `openai/gpt-5.6-luna` (last resort; cluster 3 of 3 in the 2026-10-10 bench)
+- `openai/gpt-5.6-luna` (first since 2026-12-23; 16 of 24 prod cluster calls
+  that day from the second slot, cluster 3 of 3 in the 2026-10-10 bench)
+- `google/gemma-latest` (back since 2026-12-23; cluster gold F1 1.0 on
+  2026-10-10, 243 of 334 calls on the other tasks on 2026-12-23)
+
+`deepseek/deepseek-v4-flash` was first from 2026-12-03 to 2026-12-23. It is out
+of credit: 0 of 63 cluster calls since 2026-12-22, each one a wait of 10 to 13s
+before luna was asked.
 
 `anthropic/claude-haiku-5-5` left this chain on 2026-12-17. It was second from
 2026-12-12. Cluster calls then timed out on it, so each DeepSeek miss waited
