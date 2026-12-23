@@ -29,13 +29,27 @@ enum BackgroundRefresh {
   @MainActor
   static func pushed() async -> Bool {
     UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: SettingsKey.lastRefresh)
-    let work = Task { await RefreshJob.run(force: true) }
-    let limit = Task {
-      try await Task.sleep(for: pushedLimit)
-      work.cancel()
+    return await limited(to: pushedLimit) { await RefreshJob.run(force: true) }
+  }
+
+  /// False when the work is not done in time. It is cancelled then but not waited for: a feed
+  /// request shared with the rest of the app does not stop with the task that asked for it.
+  @MainActor
+  static func limited(to limit: Duration, _ work: @escaping @MainActor () async -> Bool) async -> Bool {
+    let (results, result) = AsyncStream.makeStream(of: Bool.self)
+    let job = Task {
+      result.yield(await work())
+      result.finish()
     }
-    defer { limit.cancel() }
-    return await work.value
+    let timer = Task {
+      do { try await Task.sleep(for: limit) } catch { return }
+      job.cancel()
+      result.yield(false)
+      result.finish()
+    }
+    defer { timer.cancel() }
+    for await first in results { return first }
+    return false
   }
 
   static func schedule() {
