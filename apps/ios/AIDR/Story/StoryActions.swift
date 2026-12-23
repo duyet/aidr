@@ -39,13 +39,12 @@ struct StoryActions: View {
 
   // MARK: Links
 
-  private func linkLabel(_ text: String, weight: InterFont, ink: Color, mark: SourceMark? = nil, arrow: Bool = true) -> some View {
+  private func linkLabel(_ text: String, weight: InterFont, ink: Color, mark: SourceMark? = nil) -> some View {
     HStack(spacing: 4) {
       if let mark {
         SourceMarkView(mark: mark, size: 16).padding(.trailing, 2)
       }
       Text(text).lineLimit(1)
-      if arrow { Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .bold)) }
     }
     .font(.inter(15, weight, relativeTo: .subheadline))
     .foregroundStyle(ink)
@@ -53,11 +52,11 @@ struct StoryActions: View {
     .contentShape(Rectangle())
   }
 
-  private func originalLink(arrow: Bool, showsMark: Bool = true) -> some View {
+  private func originalLink(showsMark: Bool) -> some View {
     Button(action: readSource) {
       linkLabel(
         lang == .vi ? "Đọc bài gốc" : "Read original", weight: .semibold, ink: Palette.foreground,
-        mark: showsMark ? SourceMarks.mark(url: StoryDetail.safeURL(item.url)?.absoluteString) : nil, arrow: arrow)
+        mark: showsMark ? SourceMarks.mark(url: StoryDetail.safeURL(item.url)?.absoluteString) : nil)
     }
     .buttonStyle(.plain)
     .accessibilityLabel(lang == .vi ? "Đọc bài gốc trên \(sourceHost)" : "Read the original on \(sourceHost)")
@@ -92,18 +91,15 @@ struct StoryActions: View {
 
   // MARK: Controls
 
-  /// Read original, sources, then like, share and More. A tight row drops the site mark first.
+  /// Sources, then like, share and More. The sources sheet opens the original; a story with
+  /// no sources keeps its own link. A tight row drops the site marks first.
   /// A narrow window or large text puts like, share and More on a row of their own.
   private var controls: some View {
     ViewThatFits(in: .horizontal) {
       oneRow(showsMark: true)
       oneRow(showsMark: false)
       VStack(alignment: .leading, spacing: Spacing.sm) {
-        HStack(spacing: Spacing.sm) {
-          originalLink(arrow: true)
-          if sourceCount > 0 { sourcesButton }
-          Spacer(minLength: 0)
-        }
+        leadingControl(showsMark: true)
         HStack(spacing: Spacing.sm) {
           Spacer(minLength: 0)
           trailingControls
@@ -115,10 +111,17 @@ struct StoryActions: View {
 
   private func oneRow(showsMark: Bool) -> some View {
     HStack(spacing: Spacing.sm) {
-      originalLink(arrow: false, showsMark: showsMark)
-      if sourceCount > 0 { sourcesButton }
+      leadingControl(showsMark: showsMark)
       Spacer(minLength: 0)
       trailingControls
+    }
+  }
+
+  @ViewBuilder private func leadingControl(showsMark: Bool) -> some View {
+    if sourceCount > 0 {
+      sourcesButton(showsMarks: showsMark)
+    } else {
+      originalLink(showsMark: showsMark)
     }
   }
 
@@ -139,10 +142,10 @@ struct StoryActions: View {
     }
   }
 
-  private var sourcesButton: some View {
+  private func sourcesButton(showsMarks: Bool) -> some View {
     SourcesCapsule(
       marks: SourceMarks.stack(item), count: sourceCount, lang: lang, identifier: "story-sources-button",
-      showsMarks: false, action: showSources)
+      showsMarks: showsMarks, action: showSources)
   }
 
   /// The same string Copy writes. A paste from the share sheet starts with the title and ends with the story URL.

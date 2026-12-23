@@ -27,6 +27,7 @@ struct PaperScreen: View {
       .background(Palette.background)
       .navigationTitle(asTimeline ? "" : "Paper of the day")
       .navigationBarTitleDisplayMode(.inline)
+      .aidrClearTopBar()
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) {
           if !asTimeline, let url = paper?.shareURL(lang) {
