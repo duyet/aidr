@@ -25,7 +25,11 @@ struct ModelReleasesScreen: View {
 
   private var widgetToken: String {
     guard let page = timeline.page else { return "none" }
-    return WidgetHeadlines.models(page).map { "\($0.id)\t\($0.title)\t\($0.image ?? "")" }.joined(separator: "\n")
+    let minute = timeline.first.savedAt.map { Int($0.timeIntervalSince1970 / 60) } ?? 0
+    let rows = WidgetHeadlines.models(page).map {
+      "\($0.id)\t\($0.title)\t\($0.image ?? "")\t\($0.score ?? 0)"
+    }
+    return (["\(lang.rawValue)\t\(minute)"] + rows).joined(separator: "\n")
   }
 
   private var filterBinding: Binding<ModelFilter> {
@@ -51,7 +55,8 @@ struct ModelReleasesScreen: View {
       .task(id: timeline.filter) { await timeline.load() }
       .onChange(of: widgetToken, initial: true) { _, token in
         guard token != "none", let page = timeline.page else { return }
-        WidgetSnapshotWriter.store(.models, WidgetHeadlines.models(page))
+        WidgetSnapshotWriter.store(
+          .models, WidgetHeadlines.models(page), edition: WidgetEdition(lang: lang, updatedAt: timeline.first.savedAt))
       }
       .onChange(of: scenePhase) { _, phase in
         if phase == .active { Task { await timeline.load() } }

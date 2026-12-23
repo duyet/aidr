@@ -313,7 +313,8 @@ final class InteractionTests: XCTestCase {
     // Only-my-topics pulls older stories into the list and buries this button. Scroll the unfiltered day instead.
     let button = Driver.element(app, "earlier-more")
     var found = button.exists
-    for _ in 0..<24 where !found {
+    // The live day grows until midnight: 24 swipes did not reach the end of 165 stories.
+    for _ in 0..<70 where !found {
       app.swipeUp(velocity: .fast)
       found = button.exists && !button.frame.isEmpty
     }
