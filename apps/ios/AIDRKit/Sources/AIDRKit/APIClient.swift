@@ -85,6 +85,17 @@ public struct APIClient: Sendable {
     return request
   }
 
+  func jsonRequest(_ method: String, _ path: String, body: some Encodable) throws -> URLRequest {
+    let encoder = JSONEncoder()
+    encoder.keyEncodingStrategy = .convertToSnakeCase
+    encoder.outputFormatting = .sortedKeys
+    var request = urlRequest(path)
+    request.httpMethod = method
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.httpBody = try encoder.encode(body)
+    return request
+  }
+
   static let retryDelays: [Duration] = [.milliseconds(400), .milliseconds(1200)]
 
   func send(_ original: URLRequest) async throws -> (Data, URLResponse) {

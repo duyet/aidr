@@ -43,6 +43,7 @@ struct RootHost: View {
         openSiteLink(url)
       }
       .task { await BackgroundRefresh.foreground() }
+      .modifier(PushRegistrationSync(prefs: prefs, isActive: scenePhase == .active))
       .onChange(of: Clerk.shared.user?.id, initial: true) { _, id in
         if let id {
           PrefsSync.shared.signedIn(id)

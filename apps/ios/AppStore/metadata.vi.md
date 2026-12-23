@@ -33,7 +33,7 @@ Nói thật
 AI chọn và tóm tắt tin nên có thể sai. Tin nào cũng dẫn về nơi đăng đầu tiên, chạm Đọc bài gốc để xem. Tiêu đề và hình ảnh thuộc về nhà xuất bản của từng tin.
 
 Quyền riêng tư
-Đọc tin không cần tài khoản. Không quảng cáo, không theo dõi bạn qua các app và website khác. App gửi số liệu sử dụng ẩn danh, như lượt mở một tin, và bạn tắt được trong Cài đặt. Cài đặt chỉ nằm trên iPhone của bạn, hoặc theo tài khoản khi bạn đăng nhập. Mục Gợi ý tin dùng tài khoản trên website aidr.today, xóa được tại https://aidr.today/account.
+Đọc tin không cần tài khoản. Không quảng cáo, không theo dõi bạn qua các app và website khác. App gửi số liệu sử dụng ẩn danh, như lượt mở một tin, và bạn tắt được trong Cài đặt. Cài đặt chỉ nằm trên iPhone của bạn, hoặc theo tài khoản khi bạn đăng nhập. Riêng khi bạn bật thông báo, app gửi cho aidr.today mã nhận thông báo đẩy và vài lựa chọn cần để gửi tin, như ngôn ngữ và múi giờ, không gắn với tài khoản của bạn. Mục Gợi ý tin dùng tài khoản trên website aidr.today, xóa được tại https://aidr.today/account.
 
 ## Keywords
 

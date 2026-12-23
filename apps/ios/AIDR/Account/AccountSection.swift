@@ -34,8 +34,8 @@ struct AccountSection: View {
     } footer: {
       if user == nil {
         SettingsFootnote(text: t(
-          "Không bắt buộc. Mọi tính năng vẫn dùng được khi chưa đăng nhập. Cài đặt của bạn chỉ nằm trên iPhone này; khi đăng nhập, chúng được lưu cùng tài khoản và theo bạn sang thiết bị khác.",
-          "Optional. Everything in the app works without an account. Your settings stay on this iPhone; once you sign in, they are kept with your account and follow you to your other devices."))
+          "Không bắt buộc. Mọi tính năng vẫn dùng được khi chưa đăng nhập. Cài đặt của bạn nằm trên iPhone này, trừ những gì thông báo đẩy cần; khi đăng nhập, chúng được lưu cùng tài khoản và theo bạn sang thiết bị khác.",
+          "Optional. Everything in the app works without an account. Your settings stay on this iPhone, apart from what push notifications need; once you sign in, they are kept with your account and follow you to your other devices."))
           .accessibilityIdentifier("settings-account-sync-note")
       } else {
         SettingsFootnote(text: t(

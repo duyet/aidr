@@ -5,6 +5,7 @@ import UserNotifications
 
 @main
 struct AIDRApp: App {
+  @UIApplicationDelegateAdaptor(PushAppDelegate.self) private var pushDelegate
   private let notifyDelegate = NotifyDelegate()
 
   init() {

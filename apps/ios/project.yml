@@ -60,7 +60,7 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         NSPhotoLibraryAddUsageDescription: "Save AI;DR story cards to your photo library."
         BGTaskSchedulerPermittedIdentifiers: [oneni.aidr.app.refresh]
-        UIBackgroundModes: [fetch]
+        UIBackgroundModes: [fetch, remote-notification]
         CFBundleURLTypes:
           - CFBundleURLName: oneni.aidr.app
             CFBundleURLSchemes: [aidr]
