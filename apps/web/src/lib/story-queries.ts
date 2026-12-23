@@ -1,6 +1,6 @@
 import { imageCredit } from "../../worker/image-credit.js";
 import { canonicalizeMediaUrl, publicStoryMedia } from "../../worker/media.js";
-import { VOTE_NET_COLUMN, VOTE_NET_JOIN_I } from "../../worker/ranking.js";
+import { VOTE_NET_LOOKUP_I } from "../../worker/ranking.js";
 import type { DbReader } from "./db";
 import {
   EN_SUMMARY_SQL,
@@ -268,9 +268,8 @@ async function queryStories(
               ${VI_SUMMARY_SQL} AS summary_vi, i.category, i.published_at,
               i.points, i.comments, i.rank_score, i.source_id, i.source_lang, i.tags,
               COALESCE(i.llm_tokens, 0) AS llm_tokens, i.image_url,
-              i.media_manifest, ${VOTE_NET_COLUMN}
+              i.media_manifest, ${VOTE_NET_LOOKUP_I}
        FROM items i
-       ${VOTE_NET_JOIN_I}
        LEFT JOIN translations t ON t.item_id = i.id AND t.lang = 'vi'
        ${EN_TRANSLATION_JOIN}
        WHERE ${idPrefixPredicate("i.id")} AND +i.status = 'published' LIMIT ${limit}`;

@@ -28,6 +28,15 @@ export const LLM_STEP = {
   timeout: "5 minutes",
 } as const;
 
+/**
+ * The run row is one small upsert. When D1 is overloaded it rejects work for
+ * a 10 second window, so each retry waits longer than that window.
+ */
+export const CLOSE_RUN_STEP = {
+  retries: { limit: 3, delay: 15_000, backoff: "exponential" },
+  timeout: "1 minute",
+} as const;
+
 export const TLDR_STEP = {
   retries: { limit: 1, delay: 10_000 },
   timeout: "4 minutes",

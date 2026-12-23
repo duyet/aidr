@@ -12,7 +12,8 @@ import { backfillContent } from "./ingest/backfill.js";
 import { backfillEnSummaries } from "./ingest/backfill-en-summary.js";
 import { backfillScores } from "./ingest/backfill-score.js";
 import { backfillTranslations } from "./ingest/backfill-translate.js";
-import { type IngestContext, LLM_STEP } from "./ingest/context.js";
+import { closeRun } from "./ingest/close-run.js";
+import type { IngestContext } from "./ingest/context.js";
 import { prerenderDayCards } from "./ingest/day-card.js";
 import { dedupeNewRows } from "./ingest/dedupe.js";
 import { dispatchImageRenders } from "./ingest/dispatch-images.js";
@@ -87,7 +88,6 @@ import type { Env } from "./types.js";
 import {
   ingestRunId,
   persistOpenedWorkflowRun,
-  persistWorkflowRun,
   pruneWorkflowRuns,
 } from "./workflow-run.js";
 import { safeStep } from "./workflow-step.js";
@@ -487,24 +487,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         statsJson: serializeRunStats(stats),
       };
 
-      try {
-        await safeStep(
-          step,
-          "close-run",
-          undefined,
-          async () => {
-            await persistWorkflowRun(this.env.DB, row);
-          },
-          { config: LLM_STEP }
-        );
-      } catch (error) {
-        console.error("close-run step failed:", error);
-      }
-      try {
-        await persistWorkflowRun(this.env.DB, row);
-      } catch (error) {
-        console.error("close-run d1 failed:", error);
-      }
+      await closeRun(step, this.env.DB, row);
       if (!mode.dryRun && runError === null) {
         await dispatchEditionReview(this.env, finishedAtMs);
       }

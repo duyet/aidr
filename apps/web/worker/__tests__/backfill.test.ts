@@ -211,9 +211,7 @@ describe("buildMissingMediaQuery", () => {
     const sql = buildMissingMediaQuery(9);
     expect(sql).toContain("status = 'published'");
     expect(sql).toMatch(/summary IS NOT NULL AND summary != ''/);
-    expect(sql).toMatch(
-      /media_manifest IS NULL OR media_manifest = '' OR media_manifest = '\[\]'/
-    );
+    expect(sql).toContain("media_manifest IN ('', '[]')");
     expect(sql).toContain("ORDER BY published_at DESC");
     expect(sql).toContain("LIMIT 9");
   });

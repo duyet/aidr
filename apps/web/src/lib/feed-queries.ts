@@ -1,5 +1,5 @@
 import { canonicalizeMediaUrl, publicStoryMedia } from "../../worker/media.js";
-import { VOTE_NET_COLUMN, VOTE_NET_JOIN_I } from "../../worker/ranking.js";
+import { VOTE_NET_LOOKUP_I } from "../../worker/ranking.js";
 import { READ_COUNT_COLUMN, readFactor } from "../../worker/reads.js";
 import { sourceFamily } from "../../worker/source-diversity.js";
 import {
@@ -83,9 +83,8 @@ const ITEM_SELECT_BASE = `
            ORDER BY s.position LIMIT 1) AS hn_url,
          i.source_lang, i.tags,
          COALESCE(i.llm_tokens, 0) AS llm_tokens, i.image_url, i.media_manifest,
-         ${VOTE_NET_COLUMN}{reads}{detail}{lengths}
+         ${VOTE_NET_LOOKUP_I}{reads}{detail}{lengths}
   FROM items i
-  ${VOTE_NET_JOIN_I}
   LEFT JOIN translations t ON t.item_id = i.id AND t.lang = 'vi'
   ${EN_TRANSLATION_JOIN}{lengthJoins}
   WHERE i.status = 'published'
@@ -553,14 +552,15 @@ export async function getFeed(
       )
       .bind(archiveDateOfSec(since) ?? "", archiveDateOfSec(until - 1) ?? ""),
   ];
-  if (detail) {
+  const sourcesSql = (ids: string) =>
+    `SELECT item_id, kind, author, posted_at, quote, url FROM item_sources
+     WHERE item_id IN (${ids}) ORDER BY item_id, position`;
+  // A search or history read walks every published story, so its sources are
+  // read by id afterwards instead of running that walk a second time.
+  const sourcesInBatch = detail && !history && !queryText;
+  if (sourcesInBatch) {
     stmts.push(
-      db
-        .prepare(
-          `SELECT item_id, kind, author, posted_at, quote, url FROM item_sources
-           WHERE item_id IN (SELECT id FROM (${sql})) ORDER BY item_id, position`
-        )
-        .bind(...binds)
+      db.prepare(sourcesSql(`SELECT id FROM (${sql})`)).bind(...binds)
     );
   }
   const batchStartedAt = Date.now();
@@ -577,6 +577,12 @@ export async function getFeed(
   const olderRes = batched[FEED_BATCH.older];
 
   const rows = (itemsRes.results ?? []) as ItemRow[];
+  if (detail && !sourcesInBatch && rows.length > 0) {
+    batched[FEED_BATCH.sources] = await db
+      .prepare(sourcesSql("SELECT value FROM json_each(?)"))
+      .bind(JSON.stringify(rows.map((row) => row.id)))
+      .all();
+  }
   const items = capSourceShare(rows.map((row) => toFeedItem(row, detail)));
   const readCounts = hasReads
     ? new Map(rows.map((row) => [row.id, row.read_count ?? 0]))

@@ -189,15 +189,17 @@ export function rankSignals(
   return { points, comments, sourceCount: families.size };
 }
 
-export const VOTE_NET_COLUMN = "COALESCE(vote_sum.vote_net, 0) AS vote_net";
+const VOTE_NET_COLUMN = "COALESCE(vote_sum.vote_net, 0) AS vote_net";
 const VOTE_NET_JOIN_ITEMS = `LEFT JOIN (
     SELECT item_id, SUM(value) AS vote_net
     FROM item_votes GROUP BY item_id
   ) AS vote_sum ON vote_sum.item_id = items.id`;
-export const VOTE_NET_JOIN_I = `LEFT JOIN (
-    SELECT item_id, SUM(value) AS vote_net
-    FROM item_votes GROUP BY item_id
-  ) AS vote_sum ON vote_sum.item_id = i.id`;
+/**
+ * Net for one `items i` row. Public reads use this instead of the grouped
+ * join: that join scans every vote, and the primary key is (item_id, user_id).
+ */
+export const VOTE_NET_LOOKUP_I =
+  "COALESCE((SELECT SUM(v.value) FROM item_votes v WHERE v.item_id = i.id), 0) AS vote_net";
 
 export const RANK_KIND_COLUMN = `(SELECT t.value FROM item_tags t
     WHERE t.item_id = items.id AND t.facet = 'kind' AND t.source = 'rule') AS rank_kind`;
@@ -210,6 +212,11 @@ export const RANK_SIGNAL_JOIN = `LEFT JOIN (
   ) AS merged ON merged.canonical_id = items.id
   ${VOTE_NET_JOIN_ITEMS}`;
 
+/**
+ * The same columns without `RANK_SIGNAL_JOIN`, which reads every merged row
+ * whatever the outer query returns. Use these when it returns a few hundred
+ * rows or fewer; both give the same values.
+ */
 export const RANK_SIGNAL_COLUMNS_ONE = `source_id, points, comments, url AS signal_url,
   (SELECT json_group_array(json_array(m.source_id, m.points, m.comments, m.url))
      FROM items m WHERE m.duplicate_of = items.id AND m.status = 'merged') AS merged_members,
@@ -279,7 +286,7 @@ export function rankScoreForRow(
 
 export function buildRerankQuery(): string {
   return `SELECT id, published_at, llm_importance, llm_quality, category,
-                 ${RANK_SIGNAL_COLUMNS}
-          FROM items ${RANK_SIGNAL_JOIN}
+                 ${RANK_SIGNAL_COLUMNS_ONE}
+          FROM items
           WHERE published_at >= ? AND status = 'published'`;
 }

@@ -397,24 +397,27 @@ export function getModelChains(env: {
   };
 }
 
+const TOP_GROUPS = 10;
+
 const SQL = {
-  itemsCount: "SELECT COUNT(*) AS c FROM items",
-  translationsCount: "SELECT COUNT(*) AS c FROM translations",
-  viTitles:
-    "SELECT COUNT(*) AS c FROM translations WHERE lang = 'vi' AND title IS NOT NULL AND TRIM(title) != ''",
-  viSummaries:
-    "SELECT COUNT(*) AS c FROM translations WHERE lang = 'vi' AND summary IS NOT NULL AND TRIM(summary) != ''",
+  // One pass over a table answers every total: D1 bills each row of each pass.
+  itemTotals: `SELECT COUNT(*) AS items, SUM(llm_tokens) AS tokens,
+           AVG(CASE WHEN llm_tokens > 0 THEN llm_tokens END) AS avg_tokens
+    FROM items`,
+  translationTotals: `SELECT COUNT(*) AS translations,
+           COUNT(CASE WHEN lang = 'vi' AND TRIM(title) != '' THEN 1 END) AS vi_titles,
+           COUNT(CASE WHEN lang = 'vi' AND TRIM(summary) != '' THEN 1 END) AS vi_summaries
+    FROM translations`,
   contentEdits: "SELECT COUNT(*) AS c FROM item_content_log",
   tldrCount: "SELECT COUNT(*) AS c FROM tldr_snapshots",
   subscribersCount: "SELECT COUNT(*) AS c FROM subscribers",
   sourcesCount: "SELECT COUNT(*) AS c FROM sources",
   itemSourcesCount: "SELECT COUNT(*) AS c FROM item_sources",
-  byStatus:
-    "SELECT status AS name, COUNT(*) AS count FROM items GROUP BY status ORDER BY count DESC",
+  itemGroups: `SELECT status, source_id, COALESCE(category, 'uncategorized') AS category,
+           COUNT(*) AS count
+    FROM items GROUP BY 1, 2, 3`,
   bySource:
     "SELECT source_id AS name, COUNT(*) AS count FROM items GROUP BY source_id ORDER BY count DESC LIMIT 10",
-  byCategory:
-    "SELECT COALESCE(category, 'uncategorized') AS name, COUNT(*) AS count FROM items GROUP BY name ORDER BY count DESC LIMIT 10",
   itemsPerDay: `SELECT date(published_at, 'unixepoch') AS date, COUNT(*) AS count
     FROM items
     WHERE status = 'published' AND published_at >= unixepoch('now', '-${DATA_WINDOW_DAYS} days')
@@ -426,9 +429,6 @@ const SQL = {
     WHERE fetched_at >= unixepoch('now', '-${DATA_WINDOW_DAYS} days')
     GROUP BY date ORDER BY date ASC`,
   latestTldr: "SELECT date FROM tldr_snapshots ORDER BY date DESC LIMIT 1",
-  tokenTotal: "SELECT SUM(llm_tokens) AS s FROM items",
-  tokenAvg:
-    "SELECT AVG(llm_tokens) AS a FROM items WHERE llm_tokens IS NOT NULL AND llm_tokens > 0",
   tokenPerDay: `SELECT date(fetched_at, 'unixepoch') AS date, SUM(llm_tokens) AS count
     FROM items
     WHERE fetched_at >= unixepoch('now', '-${DATA_WINDOW_DAYS} days')
@@ -518,6 +518,61 @@ async function loadDatabaseBytes(db: DbReader): Promise<number | null> {
   } catch {
     return null;
   }
+}
+
+interface ItemGroupRow {
+  status: string;
+  source_id: string;
+  category: string;
+  count: number;
+}
+
+/** Counts per value, most first, ties by name. */
+export function countGroups(
+  rows: readonly ItemGroupRow[],
+  key: "status" | "source_id" | "category",
+  limit = Number.POSITIVE_INFINITY
+): NamedCount[] {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    counts.set(row[key], (counts.get(row[key]) ?? 0) + row.count);
+  }
+  return [...counts]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || (a.name < b.name ? -1 : 1))
+    .slice(0, limit);
+}
+
+interface TableTotals {
+  items: number;
+  translations: number;
+  viTitles: number;
+  viSummaries: number;
+  tokenTotal: number;
+  tokenAvg: number;
+}
+
+function tableTotals(
+  row: Record<string, { results?: unknown[] } | undefined>
+): TableTotals {
+  const items = firstRow<{
+    items: number;
+    tokens: number | null;
+    avg_tokens: number | null;
+  }>(row.itemTotals);
+  const translations = firstRow<{
+    translations: number;
+    vi_titles: number;
+    vi_summaries: number;
+  }>(row.translationTotals);
+  return {
+    items: items?.items ?? 0,
+    translations: translations?.translations ?? 0,
+    viTitles: translations?.vi_titles ?? 0,
+    viSummaries: translations?.vi_summaries ?? 0,
+    tokenTotal: items?.tokens ?? 0,
+    tokenAvg: Math.round(items?.avg_tokens ?? 0),
+  };
 }
 
 type NamedStatement = [string, D1PreparedStatement];
@@ -781,42 +836,35 @@ export async function loadSystemOverview(
 ): Promise<SystemOverview> {
   const [row, databaseBytes] = await Promise.all([
     batchNamed(db, [
-      ["items", db.prepare(SQL.itemsCount)],
-      ["translations", db.prepare(SQL.translationsCount)],
+      ["itemTotals", db.prepare(SQL.itemTotals)],
+      ["translationTotals", db.prepare(SQL.translationTotals)],
       ["tldr", db.prepare(SQL.tldrCount)],
       ["subscribers", db.prepare(SQL.subscribersCount)],
       ["sources", db.prepare(SQL.sourcesCount)],
       ["itemSources", db.prepare(SQL.itemSourcesCount)],
       ["runs", db.prepare(runsSelectSql(30))],
       ["latestTldr", db.prepare(SQL.latestTldr)],
-      ["tokenTotal", db.prepare(SQL.tokenTotal)],
-      ["tokenAvg", db.prepare(SQL.tokenAvg)],
-      ["viTitles", db.prepare(SQL.viTitles)],
-      ["viSummaries", db.prepare(SQL.viSummaries)],
       ["contentEdits", db.prepare(SQL.contentEdits)],
     ]),
     loadDatabaseBytes(db),
   ]);
 
   const runRows = resultRows<RunDbRow>(row.runs).map(normalizeRunRow);
-  const tokenTotal = firstRow<{ s: number | null }>(row.tokenTotal)?.s ?? 0;
-  const tokenAvg = Math.round(
-    firstRow<{ a: number | null }>(row.tokenAvg)?.a ?? 0
-  );
+  const totals = tableTotals(row);
 
   return {
     totals: {
-      items: firstRow<{ c: number }>(row.items)?.c ?? 0,
-      translations: firstRow<{ c: number }>(row.translations)?.c ?? 0,
+      items: totals.items,
+      translations: totals.translations,
       tldrSnapshots: firstRow<{ c: number }>(row.tldr)?.c ?? 0,
       subscribers: firstRow<{ c: number }>(row.subscribers)?.c ?? 0,
       sources: firstRow<{ c: number }>(row.sources)?.c ?? 0,
       itemSourcesRows: firstRow<{ c: number }>(row.itemSources)?.c ?? 0,
-      viTitles: firstRow<{ c: number }>(row.viTitles)?.c ?? 0,
-      viSummaries: firstRow<{ c: number }>(row.viSummaries)?.c ?? 0,
+      viTitles: totals.viTitles,
+      viSummaries: totals.viSummaries,
       contentEdits: firstRow<{ c: number }>(row.contentEdits)?.c ?? 0,
     },
-    tokens: { total: tokenTotal, avgPerItem: tokenAvg },
+    tokens: { total: totals.tokenTotal, avgPerItem: totals.tokenAvg },
     runsToday: countRunsToday(runRows),
     lastRun: runRows[0] ?? null,
     latestTldrDate: firstRow<{ date: string }>(row.latestTldr)?.date ?? null,
@@ -836,19 +884,16 @@ export interface SystemActivity {
 export async function loadSystemActivity(
   db: DbReader
 ): Promise<SystemActivity> {
-  const [byStatus, bySource, byCategory, perDay, ingestPerDay] = await db.batch(
-    [
-      db.prepare(SQL.byStatus),
-      db.prepare(SQL.bySource),
-      db.prepare(SQL.byCategory),
-      db.prepare(SQL.itemsPerDay),
-      db.prepare(SQL.itemsIngestPerDay),
-    ]
-  );
+  const [itemGroups, perDay, ingestPerDay] = await db.batch([
+    db.prepare(SQL.itemGroups),
+    db.prepare(SQL.itemsPerDay),
+    db.prepare(SQL.itemsIngestPerDay),
+  ]);
+  const groups = resultRows<ItemGroupRow>(itemGroups);
   return {
-    itemsByStatus: resultRows<NamedCount>(byStatus),
-    itemsBySource: resultRows<NamedCount>(bySource),
-    itemsByCategory: resultRows<NamedCount>(byCategory),
+    itemsByStatus: countGroups(groups, "status"),
+    itemsBySource: countGroups(groups, "source_id", TOP_GROUPS),
+    itemsByCategory: countGroups(groups, "category", TOP_GROUPS),
     itemsPerDay: resultRows<DayCount>(perDay),
     itemsIngestPerDay: resultRows<ItemsIngestDay>(ingestPerDay),
     windowDays: DATA_WINDOW_DAYS,
@@ -975,14 +1020,13 @@ async function loadClaudeReviewUsage(db: DbReader): Promise<ClaudeReviewUsage> {
 }
 
 export async function loadSystemLlm(db: DbReader): Promise<SystemLlm> {
-  const [llmPerDay, llmByModel, tokenTotalRes, tokenAvgRes, tokenPerDayRes] =
-    await db.batch([
-      db.prepare(SQL.llmCallsPerDay),
-      db.prepare(SQL.llmTokensByModel),
-      db.prepare(SQL.tokenTotal),
-      db.prepare(SQL.tokenAvg),
-      db.prepare(SQL.tokenPerDay),
-    ]);
+  const [llmPerDay, llmByModel, itemTotals, tokenPerDayRes] = await db.batch([
+    db.prepare(SQL.llmCallsPerDay),
+    db.prepare(SQL.llmTokensByModel),
+    db.prepare(SQL.itemTotals),
+    db.prepare(SQL.tokenPerDay),
+  ]);
+  const totals = tableTotals({ itemTotals });
 
   return {
     windowDays: LLM_WINDOW_DAYS,
@@ -1001,10 +1045,8 @@ export async function loadSystemLlm(db: DbReader): Promise<SystemLlm> {
       tokens: number | null;
     }>(llmByModel).map((r) => ({ ...r, tokens: r.tokens ?? 0 })),
     tokens: {
-      total: firstRow<{ s: number | null }>(tokenTotalRes)?.s ?? 0,
-      avgPerItem: Math.round(
-        firstRow<{ a: number | null }>(tokenAvgRes)?.a ?? 0
-      ),
+      total: totals.tokenTotal,
+      avgPerItem: totals.tokenAvg,
       perDay: resultRows<{ date: string; count: number | null }>(
         tokenPerDayRes
       ).map((r) => ({ date: r.date, count: r.count ?? 0 })),
@@ -1152,37 +1194,29 @@ export async function loadSystemStats(
 ): Promise<SystemStats> {
   const [row, databaseBytes] = await Promise.all([
     batchNamed(db, [
-      ["items", db.prepare(SQL.itemsCount)],
-      ["translations", db.prepare(SQL.translationsCount)],
+      ["itemTotals", db.prepare(SQL.itemTotals)],
+      ["translationTotals", db.prepare(SQL.translationTotals)],
       ["tldr", db.prepare(SQL.tldrCount)],
       ["subscribers", db.prepare(SQL.subscribersCount)],
       ["sources", db.prepare(SQL.sourcesCount)],
       ["itemSources", db.prepare(SQL.itemSourcesCount)],
-      ["byStatus", db.prepare(SQL.byStatus)],
-      ["bySource", db.prepare(SQL.bySource)],
-      ["byCategory", db.prepare(SQL.byCategory)],
+      ["itemGroups", db.prepare(SQL.itemGroups)],
       ["perDay", db.prepare(SQL.itemsPerDay)],
       ["runs", db.prepare(runsSelectSql(30))],
       ["latestTldr", db.prepare(SQL.latestTldr)],
       ["ingestSources", db.prepare(SQL.ingestSources)],
-      ["tokenTotal", db.prepare(SQL.tokenTotal)],
-      ["tokenAvg", db.prepare(SQL.tokenAvg)],
       ["tokenPerDay", db.prepare(SQL.tokenPerDay)],
-      ["viTitles", db.prepare(SQL.viTitles)],
-      ["viSummaries", db.prepare(SQL.viSummaries)],
       ["contentEdits", db.prepare(SQL.contentEdits)],
     ]),
     loadDatabaseBytes(db),
   ]);
 
-  const tokenTotal = firstRow<{ s: number | null }>(row.tokenTotal)?.s ?? 0;
-  const tokenAvg = Math.round(
-    firstRow<{ a: number | null }>(row.tokenAvg)?.a ?? 0
-  );
+  const totals = tableTotals(row);
   const tokenPerDay = resultRows<{ date: string; count: number | null }>(
     row.tokenPerDay
   ).map((r) => ({ date: r.date, count: r.count ?? 0 }));
 
+  const groups = resultRows<ItemGroupRow>(row.itemGroups);
   const runRowsRaw = resultRows<RunDbRow>(row.runs).map(normalizeRunRow);
   const runsToday = countRunsToday(runRowsRaw);
 
@@ -1203,24 +1237,24 @@ export async function loadSystemStats(
 
   return {
     totals: {
-      items: firstRow<{ c: number }>(row.items)?.c ?? 0,
-      translations: firstRow<{ c: number }>(row.translations)?.c ?? 0,
+      items: totals.items,
+      translations: totals.translations,
       tldrSnapshots: firstRow<{ c: number }>(row.tldr)?.c ?? 0,
       subscribers: firstRow<{ c: number }>(row.subscribers)?.c ?? 0,
       sources: firstRow<{ c: number }>(row.sources)?.c ?? 0,
       itemSourcesRows: firstRow<{ c: number }>(row.itemSources)?.c ?? 0,
-      viTitles: firstRow<{ c: number }>(row.viTitles)?.c ?? 0,
-      viSummaries: firstRow<{ c: number }>(row.viSummaries)?.c ?? 0,
+      viTitles: totals.viTitles,
+      viSummaries: totals.viSummaries,
       contentEdits: firstRow<{ c: number }>(row.contentEdits)?.c ?? 0,
     },
     databaseBytes,
-    itemsByStatus: resultRows<NamedCount>(row.byStatus),
-    itemsBySource: resultRows<NamedCount>(row.bySource),
-    itemsByCategory: resultRows<NamedCount>(row.byCategory),
+    itemsByStatus: countGroups(groups, "status"),
+    itemsBySource: countGroups(groups, "source_id", TOP_GROUPS),
+    itemsByCategory: countGroups(groups, "category", TOP_GROUPS),
     itemsPerDay: resultRows<DayCount>(row.perDay),
     tokens: {
-      total: tokenTotal,
-      avgPerItem: tokenAvg,
+      total: totals.tokenTotal,
+      avgPerItem: totals.tokenAvg,
       perDay: tokenPerDay,
     },
     runs: runRows,

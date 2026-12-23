@@ -1288,3 +1288,17 @@ access; nothing here runs from CI.
   when a write fails, so readers see nothing.
 - Rollback: roll the Worker back, then `DROP TABLE IF EXISTS ab_counts;`. Only
   the "Design tests" card on `/data?tab=audience` reads it.
+
+## 0120_read_cost_indexes.sql
+
+- Change: adds eight indexes and no table or column: seven partial indexes on
+  `items` for the X posts of a model page and the ingest backfill queues, and
+  one on `model_releases (org, name, released_at)`.
+- Risk: additive. Old and new Workers run with or without them, only reading
+  more rows without. Creating them reads `items` once per index.
+- Rollback: `DROP INDEX IF EXISTS idx_items_x_posts; DROP INDEX IF EXISTS
+  idx_items_queue_score; DROP INDEX IF EXISTS idx_items_queue_media; DROP INDEX
+  IF EXISTS idx_items_queue_summary; DROP INDEX IF EXISTS
+  idx_items_queue_en_summary; DROP INDEX IF EXISTS idx_items_empty_en_summary;
+  DROP INDEX IF EXISTS idx_items_vi_source; DROP INDEX IF EXISTS
+  idx_model_releases_org;`.

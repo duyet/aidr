@@ -10,6 +10,7 @@ import {
   IMPORTANCE_EXPONENT,
   LOW_IMPORTANCE_ENGAGEMENT_CAP,
   RANK_SIGNAL_COLUMNS,
+  RANK_SIGNAL_COLUMNS_ONE,
   RANK_SIGNAL_JOIN,
   type RankSignalRow,
   READER_VOTE_CAP,
@@ -210,8 +211,7 @@ describe("hourly re-rank keeps the source boost", () => {
   });
 
   it("reads the cluster signals for every re-ranked row", () => {
-    expect(buildRerankQuery()).toContain(RANK_SIGNAL_COLUMNS);
-    expect(buildRerankQuery()).toContain(RANK_SIGNAL_JOIN);
+    expect(buildRerankQuery()).toContain(RANK_SIGNAL_COLUMNS_ONE);
   });
 });
 
