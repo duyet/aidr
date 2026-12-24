@@ -478,5 +478,21 @@
       "en": "/media/changelog/website/v0.1.29/home-phone-en.webp",
       "vi": "/media/changelog/website/v0.1.29/home-phone-vi.webp"
     }
+  ],
+  "website@0.1.30": [
+    {
+      "name": "home-desktop",
+      "width": 1200,
+      "height": 750,
+      "en": "/media/changelog/website/v0.1.30/home-desktop-en.webp",
+      "vi": "/media/changelog/website/v0.1.30/home-desktop-vi.webp"
+    },
+    {
+      "name": "home-phone",
+      "width": 390,
+      "height": 844,
+      "en": "/media/changelog/website/v0.1.30/home-phone-en.webp",
+      "vi": "/media/changelog/website/v0.1.30/home-phone-vi.webp"
+    }
   ]
 }
