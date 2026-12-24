@@ -72,6 +72,7 @@ struct RootView: View {
           .toolbarColorScheme(barScheme, for: .tabBar)
       }
     }
+    .tabViewStyle(.sidebarAdaptable)
     .aidrTabBarMinimize(pinned: feedFront)
     .toolbar(app.briefChromeHidden && feedFront ? .hidden : .automatic, for: .tabBar)
     .tint(onArtwork ? Color.white : Palette.foreground)

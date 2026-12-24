@@ -20,6 +20,7 @@ struct BriefPager: View {
   @State private var settled: String?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.horizontalSizeClass) private var widthClass
   @Environment(AppState.self) private var appState
 
   init(
@@ -64,10 +65,21 @@ struct BriefPager: View {
   }
 
   var body: some View {
-    let insets = BriefInsets.pages
+    Group {
+      if widthClass == .regular {
+        GeometryReader { geo in
+          pager(insets: BriefInsets.pages(regularWidth: true, container: geo.safeAreaInsets))
+        }
+      } else {
+        pager(insets: BriefInsets.pages)
+      }
+    }
+  }
+
+  private func pager(insets: EdgeInsets) -> some View {
     let list = pages
     let ids = flow.storyIds
-    ZStack(alignment: .top) {
+    return ZStack(alignment: .top) {
       Palette.background.ignoresSafeArea()
       ScrollView(.vertical) {
         LazyVStack(spacing: 0) {
@@ -230,7 +242,14 @@ enum BriefResume {
 enum BriefInsets {
   static let tabBar: CGFloat = 70
 
-  static var pages: EdgeInsets {
+  /// Phone and a compact iPad window: the key window's bars, plus the bottom tab bar.
+  /// A regular iPad width has a sidebar instead, so the container's own insets are the whole chrome.
+  static var pages: EdgeInsets { pages(regularWidth: false, container: EdgeInsets()) }
+
+  static func pages(regularWidth: Bool, container: EdgeInsets) -> EdgeInsets {
+    if regularWidth {
+      return EdgeInsets(top: container.top, leading: 0, bottom: container.bottom, trailing: 0)
+    }
     let window = UIApplication.shared.connectedScenes
       .compactMap { $0 as? UIWindowScene }
       .flatMap(\.windows)

@@ -14,8 +14,8 @@ struct LanguageSettingsScreen: View {
         }
       } footer: {
         SettingsFootnote(text: t(
-          "“Theo máy” dùng ngôn ngữ của iPhone. Ứng dụng, tin và thông báo cùng đổi theo.",
-          "System uses your iPhone's language. The app, the stories and the notifications all switch together."))
+          "“Theo máy” dùng ngôn ngữ của \(DeviceName.en). Ứng dụng, tin và thông báo cùng đổi theo.",
+          "System uses your \(DeviceName.en)'s language. The app, the stories and the notifications all switch together."))
       }
       .listRowBackground(Palette.muted)
     }
@@ -39,7 +39,7 @@ struct LanguageSettingsScreen: View {
         VStack(alignment: .leading, spacing: 2) {
           Text(Self.name(option, in: lang))
           if option == .system {
-            Text("iPhone: " + (ReaderLanguage.system.resolve() == .vi ? "Tiếng Việt" : "English"))
+            Text("\(DeviceName.en): " + (ReaderLanguage.system.resolve() == .vi ? "Tiếng Việt" : "English"))
               .font(.inter(14, relativeTo: .callout))
               .foregroundStyle(Palette.mutedForeground)
           }

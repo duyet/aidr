@@ -43,8 +43,8 @@ struct StorageSettingsScreen: View {
       }
     } footer: {
       SettingsFootnote(text: t(
-        "Bản tin và bài viết lưu trên iPhone để đọc khi không có mạng. Ứng dụng tải lại khi cần.",
-        "Editions and stories saved on this iPhone for offline reading. The app downloads them again when needed."))
+        "Bản tin và bài viết lưu trên \(DeviceName.en) để đọc khi không có mạng. Ứng dụng tải lại khi cần.",
+        "Editions and stories saved on \(DeviceName.enThis) for offline reading. The app downloads them again when needed."))
     }
     .listRowBackground(Palette.muted)
   }

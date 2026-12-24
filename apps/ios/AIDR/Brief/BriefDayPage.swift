@@ -68,7 +68,7 @@ struct BriefDayPage: View {
     .padding(.horizontal, Spacing.xl)
     .padding(.top, insets.top + 28)
     .padding(.bottom, insets.bottom + Spacing.lg)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .aidrReadingColumn(fills: true)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("brief-day")
   }
@@ -122,7 +122,7 @@ struct BriefTailPage: View {
     .padding(.horizontal, Spacing.xl)
     .padding(.top, insets.top)
     .padding(.bottom, insets.bottom)
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .aidrReadingColumn(fills: true)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("brief-tail")
   }

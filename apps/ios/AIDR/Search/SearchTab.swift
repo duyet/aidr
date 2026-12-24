@@ -15,6 +15,7 @@ struct SearchTab: View {
   var body: some View {
     NavigationStack(path: $path) {
       content
+        .aidrReadingColumn()
         .safeAreaInset(edge: .top, spacing: 0) {
           if store.refreshFailed, store.feed != nil {
             OfflineBanner(savedAt: store.savedAt, lang: lang, identifier: "search-offline-note")

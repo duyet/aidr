@@ -68,8 +68,8 @@ struct LookSettingsScreen: View {
 
   private var readingNote: String {
     let base = t(
-      "Nền “Theo máy” theo chế độ sáng tối của iPhone. Cỡ chữ “Theo iPhone” dùng cỡ đặt trong Cài đặt của iPhone, kể cả các cỡ trợ năng.",
-      "The System background follows your iPhone's light and dark mode. Match iPhone uses the text size set in iPhone Settings, including the accessibility sizes.")
+      "Nền “Theo máy” theo chế độ sáng tối của \(DeviceName.en). Cỡ chữ “Theo \(DeviceName.en)” dùng cỡ đặt trong Cài đặt của \(DeviceName.en), kể cả các cỡ trợ năng.",
+      "The System background follows your \(DeviceName.en)'s light and dark mode. Match \(DeviceName.en) uses the text size set in \(DeviceName.en) Settings, including the accessibility sizes.")
     guard store.prefs.appearance == .eink else { return base }
     return base + t(" E-ink không có màu nên phần tô sáng luôn tắt.", " E-ink has no color, so highlights stay off.")
   }
@@ -174,7 +174,7 @@ struct LookSettingsScreen: View {
         }
         Spacer(minLength: Spacing.sm)
         Toggle(isOn: matchesSystem) {
-          valueText(t("Theo iPhone", "Match iPhone"))
+          valueText(t("Theo \(DeviceName.en)", "Match \(DeviceName.en)"))
         }
         .fixedSize()
         .tint(Palette.accent)
