@@ -383,11 +383,11 @@ private struct GalleryShot: View {
 
   private func load() async {
     let pipeline = ImagePipeline.shared
-    if let hit = pipeline.cached(shot.imageURL, maxPixel: ImagePipeline.row) {
+    if let hit = pipeline.cached(shot.imageURL, maxPixel: ImagePipeline.card) {
       picture = hit
       return
     }
-    let loaded = await pipeline.load(shot.imageURL, maxPixel: ImagePipeline.row)
+    let loaded = await pipeline.load(shot.imageURL, maxPixel: ImagePipeline.card)
     if Task.isCancelled { return }
     if let loaded, !loaded.isBlank { picture = loaded }
   }

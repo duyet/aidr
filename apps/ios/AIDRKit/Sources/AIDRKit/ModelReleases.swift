@@ -291,9 +291,13 @@ public struct ModelRelease: Decodable, Sendable, Equatable, Identifiable {
         push(raw, image, .web(credit))
       }
     }
+    // The gallery fills a large card, so it uses the story's full picture,
+    // not the 144 px /api/thumb proxy the small rows use.
     for story in stories {
-      guard let raw = story.imageUrl, let thumb = story.thumbURL() else { continue }
-      push(raw, thumb, .story(story.id))
+      guard let raw = story.imageUrl, let url = PaperOfDay.webURL(raw),
+        url.scheme?.lowercased() == "https"
+      else { continue }
+      push(raw, url, .story(story.id))
     }
     return out
   }
