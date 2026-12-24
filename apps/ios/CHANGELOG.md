@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.69](https://github.com/duyet/aidr/compare/ios-v0.1.68...ios-v0.1.69) (2026-12-24)
+
+
+### ✨ Features
+
+* **ios:** Settings on one screen, with Look and a day bar ([9c20bc1](https://github.com/duyet/aidr/commit/9c20bc14025ec5af443189153bbc6ec7a1cd23ea))
+
 ## [0.1.68](https://github.com/duyet/aidr/compare/ios-v0.1.67...ios-v0.1.68) (2026-12-24)
 
 
