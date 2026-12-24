@@ -290,7 +290,7 @@ Don't: use an OG text card as a full-bleed background under white text (measured
 
 ### Settings
 
-Do: a sheet with Done on every page [H12]. Root: Language and Interests rows, style cards, then rows that show their value and push one page each (Display & text, Layout, Notifications, Stored content, Account, Privacy, About AI;DR), then Reset. Depth is two. Each footer explains only its own section. Notifications: toggle, time, permission state with "Open Settings" when denied, background refresh hint. Stored content: last checked, stored size, Clear cache, Download images on cellular.
+Do: a sheet with Done on every page [H12]. Root fits one screen without footers (owner, 2026-12-23): account, Language and Interests, the four style cards with the Look row, Notifications with its switch and Widgets and sharing, then Stored content, Privacy, About, and two small text buttons (Run setup again, Reset, which asks first). Rows show their value and are 46 pt high. Depth is two. Look holds style, text, colors and the story list in one page under a story in the reader's own choices. Footers live on the pages and explain only their own section. Notifications: toggle, a bar of the day (`NotifyDay`) with the daily edition, an example Trending story and the quiet hours, time, permission state with "Open Settings" when denied, background refresh hint. Widgets and sharing: the steps iPhone leaves to the reader. Stored content: last checked, stored size, Clear cache, Download images on cellular.
 Don't: show "Send a test now" to everyone (debug build or when authorized only); put marketing copy inside a control card; ask for notification permission before the reader turns the toggle on [H4].
 
 ### Onboarding

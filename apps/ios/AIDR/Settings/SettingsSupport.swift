@@ -91,7 +91,6 @@ extension Lang {
 
 struct SettingsHeader: View {
   let text: String
-  let lang: Lang
   @ScaledMetric(relativeTo: .footnote) private var size: CGFloat = 13
 
   var body: some View {
@@ -112,9 +111,56 @@ struct SettingsFootnote: View {
   }
 }
 
+/// Rows on one tinted group, at the compact height of the first Settings screen.
+struct SettingsGroup<Content: View>: View {
+  var header: String?
+  var footer: String?
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    if let header {
+      Section { rows } header: { SettingsHeader(text: header) } footer: { note }
+    } else {
+      Section { rows } footer: { note }
+    }
+  }
+
+  private var rows: some View {
+    Group { content }
+      .listRowInsets(EdgeInsets(top: 6, leading: Spacing.lg, bottom: 6, trailing: Spacing.lg))
+      .listRowBackground(Palette.muted)
+  }
+
+  @ViewBuilder private var note: some View {
+    if let footer { SettingsFootnote(text: footer) }
+  }
+}
+
+/// A title with its control beside it, or under it when the line is too narrow.
+struct SettingsChoice<Control: View>: View {
+  let title: String
+  @ViewBuilder let control: Control
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.md) {
+        Text(title).fixedSize()
+        Spacer(minLength: Spacing.sm)
+        control.fixedSize()
+      }
+      VStack(alignment: .leading, spacing: Spacing.sm) {
+        Text(title)
+        control
+      }
+      .padding(.vertical, Spacing.xs)
+    }
+  }
+}
+
 struct SettingsPage: ViewModifier {
   let title: String
   let done: String
+  var large = false
   @Environment(AppState.self) private var app
 
   func body(content: Content) -> some View {
@@ -124,7 +170,9 @@ struct SettingsPage: ViewModifier {
       .scrollContentBackground(.hidden)
       .background(Palette.background)
       .navigationTitle(title)
-      .navigationBarTitleDisplayMode(.inline)
+      .toolbarTitleDisplayMode(large ? .inlineLarge : .inline)
+      .environment(\.defaultMinListRowHeight, 46)
+      .listSectionSpacing(Spacing.md)
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
           Button(done) { app.showSettings = false }

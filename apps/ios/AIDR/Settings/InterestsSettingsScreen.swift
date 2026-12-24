@@ -76,7 +76,7 @@ struct InterestsSettingsScreen: View {
           .accessibilityIdentifier("settings-daily-pick-\(pick.rawValue)")
         }
       } header: {
-        SettingsHeader(text: t("Mục mỗi ngày", "Daily picks"), lang: lang)
+        SettingsHeader(text: t("Mục mỗi ngày", "Daily picks"))
       } footer: {
         SettingsFootnote(text: t(
           "Mở trên tab Hôm nay. Đọc được khi ngoại tuyến sau lần tải đầu.",

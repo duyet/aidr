@@ -368,13 +368,13 @@ struct OnboardingFlow: View {
         .padding(.top, Spacing.xs)
       label(t("Giao diện", "Appearance"))
       LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.sm), count: 4), spacing: Spacing.md) {
-        ForEach(DisplaySettingsScreen.looks, id: \.value) { look in
+        ForEach(LookSettingsScreen.looks, id: \.value) { look in
           lookButton(look)
         }
       }
       label(t("Màu nhấn", "Accent"))
       HStack {
-        ForEach(DisplaySettingsScreen.accents, id: \.value) { item in
+        ForEach(LookSettingsScreen.accents, id: \.value) { item in
           accentButton(item.value, name: t(item.vi, item.en), fill: item.fill, ink: item.ink)
         }
       }
@@ -416,7 +416,7 @@ struct OnboardingFlow: View {
     .accessibilityIdentifier("onboarding-preview")
   }
 
-  private func lookButton(_ look: DisplaySettingsScreen.Look) -> some View {
+  private func lookButton(_ look: LookSettingsScreen.Look) -> some View {
     let selected = prefs.appearance == look.value
     return Button {
       store.prefs.appearance = look.value

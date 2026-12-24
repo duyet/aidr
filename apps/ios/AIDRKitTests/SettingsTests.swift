@@ -40,6 +40,23 @@ struct SettingsTests {
     #expect(calendar.component(.day, from: evening) == 27)
   }
 
+  @Test func theDayBarPutsTheDailyEditionWhereItReallyArrives() {
+    let open = NotifyDay(window: NotifyWindow(), daily: 7 * 60, trending: true)
+    #expect(open.quiet.isEmpty)
+    #expect(open.daily == 7 * 60)
+
+    let day = NotifyDay(window: NotifyWindow(hours: .day), daily: 7 * 60, trending: false)
+    #expect(day.quiet == [0..<9 * 60, 21 * 60..<24 * 60])
+    #expect(day.daily == 9 * 60, "07:00 is quiet, so the edition waits until the window opens")
+    #expect(day.trending == nil)
+
+    let window = NotifyWindow(hours: .custom, customStart: 21 * 60, customEnd: 7 * 60)
+    let night = NotifyDay(window: window, daily: nil, trending: true)
+    #expect(night.quiet == [7 * 60..<21 * 60], "a window past midnight is quiet once, in the middle of the day")
+    #expect(night.daily == nil)
+    #expect(night.trending.map(window.isOpen) == true, "the example never sits in the quiet hours")
+  }
+
   @Test func prefetchWarmsTheImagesTodayAsksFor() throws {
     let feed = try Fixtures.feed()
     for lang in [Lang.en, .vi] {

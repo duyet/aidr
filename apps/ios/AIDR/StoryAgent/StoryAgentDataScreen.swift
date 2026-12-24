@@ -83,7 +83,7 @@ struct StoryAgentDataScreen: View {
           .swipeActions { deleteButton(.story(story.id)) }
         }
       } header: {
-        SettingsHeader(text: t("Tin bạn đã hỏi", "Stories you asked about"), lang: lang)
+        SettingsHeader(text: t("Tin bạn đã hỏi", "Stories you asked about"))
       }
       .listRowBackground(Palette.muted)
     }
@@ -103,7 +103,7 @@ struct StoryAgentDataScreen: View {
           }
         }
       } header: {
-        SettingsHeader(text: t("Ghi chú bạn nhờ nhớ", "Notes you asked it to remember"), lang: lang)
+        SettingsHeader(text: t("Ghi chú bạn nhờ nhớ", "Notes you asked it to remember"))
       }
       .listRowBackground(Palette.muted)
     }
@@ -114,7 +114,7 @@ struct StoryAgentDataScreen: View {
       Section {
         Text(verbatim: topics.joined(separator: ", "))
       } header: {
-        SettingsHeader(text: t("Chủ đề của các tin đó", "Topics of those stories"), lang: lang)
+        SettingsHeader(text: t("Chủ đề của các tin đó", "Topics of those stories"))
       }
       .listRowBackground(Palette.muted)
     }

@@ -10,6 +10,7 @@ struct PaperScreen: View {
   @State private var reader: PaperPDFTarget?
   /// The paper's own language, like the news page. Nil follows the app language.
   @State private var textChoice: Lang?
+  @State private var scrolled = false
   @Environment(\.scenePhase) private var scenePhase
   @Environment(AppState.self) private var appState
 
@@ -29,6 +30,16 @@ struct PaperScreen: View {
       .navigationBarTitleDisplayMode(.inline)
       .aidrClearTopBar()
       .toolbar {
+        if !asTimeline {
+          // The bar has no background, so the title leaves before the page runs under it.
+          ToolbarItem(placement: .principal) {
+            Text("Paper of the day")
+              .font(.headline)
+              .foregroundStyle(Palette.foreground)
+              .opacity(scrolled ? 0 : 1)
+              .animation(.easeOut(duration: 0.15), value: scrolled)
+          }
+        }
         ToolbarItem(placement: .topBarTrailing) {
           if !asTimeline, let url = paper?.shareURL(lang) {
             ShareLink(item: url).simultaneousGesture(TapGesture().onEnded { track(.share(.link)) })
@@ -90,6 +101,11 @@ struct PaperScreen: View {
           .padding(.bottom, Spacing.xxl)
         }
         .refreshable { await store.load(force: true) }
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+          geometry.contentOffset.y + geometry.contentInsets.top > 4
+        } action: { _, moved in
+          scrolled = moved
+        }
       } else {
         ContentUnavailableView {
           Label(t("Không có paper này", "No paper for this day"), systemImage: "doc.text.magnifyingglass")

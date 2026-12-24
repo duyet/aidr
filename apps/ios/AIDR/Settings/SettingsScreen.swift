@@ -15,47 +15,42 @@ struct SettingsScreen: View {
   @AppStorage(SettingsKey.notifyWeekdays) private var notifyWeekdays = false
   @State private var showSetup = false
   @State private var showInterests = false
+  @State private var showNotifications = false
+  @State private var confirmingReset = false
 
   private var shown: Lang { prefsStore.prefs.language.resolve() }
 
   var body: some View {
     NavigationStack {
       Form {
-        Section {
+        SettingsGroup { accountRow }
+
+        SettingsGroup {
           pageRow(
             t("Ngôn ngữ", "Language"), "globe",
             value: LanguageSettingsScreen.name(prefsStore.prefs.language, in: shown),
             id: "settings-row-language", page: LanguageSettingsScreen(store: prefsStore))
           interestsRow
         }
-        .listRowBackground(Palette.muted)
 
-        PresetSection(store: prefsStore, lang: shown)
-
-        Section {
+        SettingsGroup {
+          PresetCards(store: prefsStore, lang: shown)
           pageRow(
-            t("Hiển thị và chữ", "Display & text"), "textformat.size", value: appearanceName,
-            id: "settings-row-display", page: DisplaySettingsScreen(store: prefsStore))
-          pageRow(
-            t("Bố cục", "Layout"), "rectangle.grid.1x2", value: layoutName,
-            id: "settings-row-layout", page: LayoutSettingsScreen(store: prefsStore))
+            t("Giao diện", "Look"), "textformat.size", value: lookValue,
+            id: "settings-row-look", page: LookSettingsScreen(store: prefsStore, model: model))
         }
-        .listRowBackground(Palette.muted)
 
-        Section {
+        SettingsGroup {
+          notificationsRow
           pageRow(
-            t("Thông báo", "Notifications"), "bell", value: notifyValue,
-            id: "settings-row-notifications", page: NotificationSettingsScreen(model: model))
+            t("Widget và chia sẻ", "Widgets and sharing"), "square.grid.3x1.below.line.grid.1x2",
+            id: "settings-row-widgets", page: WidgetsSharingScreen())
+        }
+
+        SettingsGroup {
           pageRow(
             t("Nội dung đã lưu", "Stored content"), "internaldrive", value: model.storedSize,
             id: "settings-row-storage", page: StorageSettingsScreen(model: model))
-        }
-        .listRowBackground(Palette.muted)
-
-        Section {
-          pageRow(
-            t("Tài khoản", "Account"), "person.crop.circle", value: accountValue,
-            id: "settings-row-account", page: AccountSettingsScreen())
           pageRow(
             t("Quyền riêng tư", "Privacy"), "hand.raised",
             id: "settings-privacy", page: PrivacySettingsScreen())
@@ -63,12 +58,14 @@ struct SettingsScreen: View {
             t("Về AI;DR", "About AI;DR"), "info.circle", value: shortVersion,
             id: "settings-row-about", page: AboutSettingsScreen())
         }
-        .listRowBackground(Palette.muted)
 
-        setupSection
-        resetSection
+        Section { lastActions }
+          .listRowInsets(EdgeInsets())
+          .listRowBackground(Color.clear)
       }
-      .modifier(SettingsPage(title: t("Cài đặt", "Settings"), done: t("Xong", "Done")))
+      .contentMargins(.top, Spacing.sm, for: .scrollContent)
+      .navigationDestination(isPresented: $showNotifications) { NotificationSettingsScreen(model: model) }
+      .modifier(SettingsPage(title: t("Cài đặt", "Settings"), done: t("Xong", "Done"), large: true))
       .fullScreenCover(isPresented: $showSetup) {
         OnboardingFlow(store: prefsStore) { _ in showSetup = false }
       }
@@ -107,10 +104,14 @@ struct SettingsScreen: View {
       showInterests = true
     } label: {
       LabeledContent {
-        Text(InterestsSettingsScreen.summary(prefsStore.prefs.interests, lang: shown))
-          .font(.inter(14, relativeTo: .callout))
-          .foregroundStyle(Palette.mutedForeground)
-          .lineLimit(1)
+        HStack(spacing: 6) {
+          valueText(InterestsSettingsScreen.summary(prefsStore.prefs.interests, lang: shown))
+          Image(systemName: "chevron.right")
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(.tertiary)
+            .padding(.trailing, 2)
+            .accessibilityHidden(true)
+        }
       } label: {
         Label(t("Chủ đề quan tâm", "Interests"), systemImage: "square.grid.2x2")
       }
@@ -126,12 +127,7 @@ struct SettingsScreen: View {
       page
     } label: {
       LabeledContent {
-        if let value {
-          Text(value)
-            .font(.inter(14, relativeTo: .callout))
-            .foregroundStyle(Palette.mutedForeground)
-            .lineLimit(1)
-        }
+        if let value { valueText(value) }
       } label: {
         Label(title, systemImage: symbol)
       }
@@ -139,50 +135,113 @@ struct SettingsScreen: View {
     .accessibilityIdentifier(id)
   }
 
-  private var setupSection: some View {
-    Section {
-      Button(t("Chạy lại phần thiết lập", "Run setup again")) { showSetup = true }
-        .foregroundStyle(Palette.accent)
-        .accessibilityIdentifier("settings-run-setup")
-    } footer: {
-      SettingsFootnote(text: t(
-        "Đi lại ngôn ngữ, chủ đề, giao diện và bản tin. Bỏ qua thì giữ như hiện tại.",
-        "Walks through language, interests, look and the daily brief again. Skip keeps what you have now."))
-    }
-    .listRowBackground(Palette.muted)
+  private func valueText(_ value: String) -> some View {
+    Text(value)
+      .font(.inter(14, relativeTo: .callout))
+      .foregroundStyle(Palette.mutedForeground)
+      .lineLimit(1)
   }
 
-  private var resetSection: some View {
-    Section {
-      Button(t("Khôi phục mặc định", "Reset to defaults")) { prefsStore.reset() }
-        .accessibilityIdentifier("settings-reset")
-    } footer: {
-      VStack(alignment: .leading, spacing: 0) {
-        SettingsFootnote(text: t(
-          "Đưa ngôn ngữ, phong cách, chữ, màu, bố cục, chủ đề quan tâm và mục Hôm nay hiển thị về như ban đầu. Thông báo và tài khoản không đổi.",
-          "Puts language, style, text, colors, layout, interests and what Today shows back as they were. Notifications and your account are not changed."))
-        SettingsBrandMark()
-      }
+  private var accountRow: some View {
+    let user = Clerk.shared.user
+    let label = user.flatMap {
+      AccountLabel(
+        firstName: $0.firstName, lastName: $0.lastName, username: $0.username,
+        email: $0.primaryEmailAddress?.emailAddress)
     }
-    .listRowBackground(Palette.muted)
+    return NavigationLink {
+      AccountSettingsScreen()
+    } label: {
+      HStack(spacing: Spacing.md) {
+        Group {
+          if let initial = label?.title.first {
+            Text(String(initial).uppercased()).font(.inter(17, .bold))
+          } else {
+            Image(systemName: "person.fill").font(.system(size: 17, weight: .semibold))
+          }
+        }
+        .foregroundStyle(Palette.signalInk)
+        .frame(width: 42, height: 42)
+        .background(Palette.signal, in: Circle())
+        .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 1) {
+          Text(label?.title ?? (user == nil ? t("Đăng nhập", "Sign in") : t("Đã đăng nhập", "Signed in")))
+            .font(.inter(16, .semibold, relativeTo: .body))
+          if let detail = user == nil ? t("Bạn chưa đăng nhập", "You are not signed in") : label?.subtitle {
+            Text(detail)
+              .font(.inter(13, relativeTo: .footnote))
+              .foregroundStyle(Palette.mutedForeground)
+          }
+        }
+        .lineLimit(1)
+      }
+      .padding(.vertical, 2)
+    }
+    .accessibilityIdentifier("settings-row-account")
+  }
+
+  /// The row opens the page. The switch works from here.
+  private var notificationsRow: some View {
+    HStack(spacing: Spacing.sm) {
+      Button {
+        showNotifications = true
+      } label: {
+        LabeledContent {
+          if notifyEnabled { valueText(notifyValue) }
+        } label: {
+          Label(t("Thông báo", "Notifications"), systemImage: "bell")
+        }
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityIdentifier("settings-row-notifications")
+      Toggle(t("Cho phép thông báo", "Allow notifications"), isOn: Binding(
+        get: { notifyEnabled },
+        set: { on in
+          Task {
+            // Not allowed: the page says why and links to iPhone Settings.
+            if await model.setNotify(on, lang: shown) != on { showNotifications = true }
+          }
+        }))
+        .labelsHidden()
+        .tint(Palette.accent)
+        .accessibilityIdentifier("settings-notify-switch")
+    }
+  }
+
+  private var lastActions: some View {
+    HStack(spacing: Spacing.xl) {
+      Button(t("Chạy lại thiết lập", "Run setup again")) { showSetup = true }
+        .accessibilityIdentifier("settings-run-setup")
+      Button(t("Khôi phục mặc định", "Reset to defaults")) { confirmingReset = true }
+        .accessibilityIdentifier("settings-reset")
+        .confirmationDialog(
+          t("Khôi phục mặc định?", "Reset to defaults?"), isPresented: $confirmingReset, titleVisibility: .visible
+        ) {
+          Button(t("Khôi phục", "Reset"), role: .destructive) { prefsStore.reset() }
+            .accessibilityIdentifier("settings-reset-confirm")
+          Button(t("Hủy", "Cancel"), role: .cancel) {}
+        } message: {
+          Text(t(
+            "Đưa ngôn ngữ, phong cách, chữ, màu, bố cục, chủ đề quan tâm và mục Hôm nay hiển thị về như ban đầu. Thông báo và tài khoản không đổi.",
+            "Puts language, style, text, colors, layout, interests and what Today shows back as they were. Notifications and your account are not changed."))
+        }
+    }
+    .font(.inter(14, .medium, relativeTo: .footnote))
+    .foregroundStyle(Palette.mutedForeground)
+    .buttonStyle(.plain)
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity, minHeight: 44)
   }
 
   // MARK: Values
 
-  private var appearanceName: String? {
-    DisplaySettingsScreen.looks.first { $0.value == prefsStore.prefs.appearance }.map { t($0.vi, $0.en) }
-  }
-
-  private var layoutName: String {
-    switch prefsStore.prefs.layout {
-    case .compact: t("Gọn", "Compact")
-    case .comfortable: t("Thoáng", "Comfortable")
-    case .newspaper: t("Báo", "Newspaper")
-    }
+  private var lookValue: String {
+    let prefs = prefsStore.prefs
+    return LookSettingsScreen.name(prefs.appearance, in: shown) + ", " + LookSettingsScreen.name(prefs.layout, in: shown)
   }
 
   private var notifyValue: String {
-    guard notifyEnabled else { return t("Tắt", "Off") }
     var parts: [String] = []
     if notifyDaily,
       let time = Calendar.current.date(bySettingHour: notifyMinutes / 60, minute: notifyMinutes % 60, second: 0, of: Date())
@@ -198,14 +257,6 @@ struct SettingsScreen: View {
     }
     if notifyWeekdays { parts.append(t("Ngày thường", "Weekdays")) }
     return parts.isEmpty ? t("Bật", "On") : parts.joined(separator: " · ")
-  }
-
-  private var accountValue: String {
-    guard let user = Clerk.shared.user else { return t("Chưa đăng nhập", "Not signed in") }
-    let label = AccountLabel(
-      firstName: user.firstName, lastName: user.lastName, username: user.username,
-      email: user.primaryEmailAddress?.emailAddress)
-    return label?.title ?? t("Đã đăng nhập", "Signed in")
   }
 
   private var shortVersion: String {

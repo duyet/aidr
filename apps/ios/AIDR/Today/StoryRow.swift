@@ -116,7 +116,7 @@ struct StoryRow: View {
           .foregroundStyle(Palette.mutedForeground)
           .lineLimit(1)
       }
-      if let summary = story.summary {
+      if prefs.summaries, let summary = story.summary {
         Text(summary)
           .font(.inter(13, relativeTo: .footnote))
           .lineSpacing(2)

@@ -63,6 +63,9 @@ enum Driver {
     guard element(app, "settings-preset-ios").waitForExistence(timeout: 45) else { return }
     for _ in 0..<12 where !(reset.exists && reset.isHittable) { app.swipeUp() }
     if reset.exists { reset.tap() }
+    // A test that saved Vietnamese leaves the app in Vietnamese here.
+    let confirm = app.buttons.matching(NSPredicate(format: "label IN %@", ["Reset", "Khôi phục"])).firstMatch
+    if confirm.waitForExistence(timeout: 5) { confirm.tap() }
     Thread.sleep(forTimeInterval: 1)
     app.terminate()
   }

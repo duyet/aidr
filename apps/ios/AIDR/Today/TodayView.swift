@@ -187,7 +187,7 @@ private struct TodayPage: View {
             DayHeader(
               heading: heading,
               summary: TodayFormat.summary(
-                count: filter.stories.count, onTopics: filter.onTopics, inBrief: briefCount,
+                count: filter.stories.count, onTopics: filter.onTopicsToday, inBrief: briefCount,
                 updatedAt: savedAt ?? feed.updatedDate, offline: refreshFailed, now: context.date, lang: lang)
             )
           }

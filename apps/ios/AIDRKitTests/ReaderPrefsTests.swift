@@ -9,6 +9,17 @@ struct ReaderPrefsTests {
     return UserDefaults(suiteName: name)!
   }
 
+  @Test func summariesStartOnEvenWhereAnOlderBuildSavedOff() throws {
+    let old = try JSONDecoder().decode(ReaderPrefs.self, from: Data(#"{"summaries":false,"accent":"rose"}"#.utf8))
+    #expect(old.summaries, "the older build wrote its default, not a choice")
+    #expect(old.accent == .rose)
+
+    var prefs = ReaderPrefs()
+    prefs.summaries = false
+    let again = try JSONDecoder().decode(ReaderPrefs.self, from: JSONEncoder().encode(prefs))
+    #expect(!again.summaries, "turning them off now is kept")
+  }
+
   @Test func savedChoicesSurviveARelaunch() {
     let defaults = freshDefaults()
     let store = ReaderPrefsStore(defaults: defaults)
