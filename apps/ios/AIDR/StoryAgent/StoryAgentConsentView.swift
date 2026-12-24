@@ -48,7 +48,7 @@ struct StoryAgentConsentView: View {
       .font(.inter(15, relativeTo: .subheadline))
       .foregroundStyle(Palette.body)
       .padding(Spacing.xl)
-      .frame(maxWidth: 680, alignment: .leading)
+      .frame(maxWidth: ReadingMeasure.column, alignment: .leading)
       .frame(maxWidth: .infinity)
     }
     .safeAreaInset(edge: .bottom) {

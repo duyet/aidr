@@ -1,5 +1,10 @@
 import SwiftUI
 
+enum ReadingMeasure {
+  /// Story text, and every other reading page. Matches `StoryScreen`'s column.
+  static let column: CGFloat = 680
+}
+
 enum AidrGlass {
   case regular
   case regularInteractive
@@ -69,10 +74,15 @@ extension View {
     }
   }
 
-  /// A reading column on iPad. A phone is narrower than 720, so this changes nothing there.
+  /// A reading column on iPad, the same 680 pt the story page already uses. A phone is narrower, so this changes nothing there.
   func aidrReadingColumn(fills: Bool = false) -> some View {
-    frame(maxWidth: 720, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
+    frame(maxWidth: ReadingMeasure.column, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
       .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: fills ? .top : .center)
+  }
+
+  /// Settings on iPad uses a form sheet. A phone keeps the sheet it already has.
+  func aidrFormSheet() -> some View {
+    modifier(FormSheetModifier())
   }
 
   @ViewBuilder
@@ -92,6 +102,18 @@ extension ToolbarContent {
       self.sharedBackgroundVisibility(hidden ? .hidden : .automatic)
     } else {
       self
+    }
+  }
+}
+
+private struct FormSheetModifier: ViewModifier {
+  @Environment(\.horizontalSizeClass) private var widthClass
+
+  func body(content: Content) -> some View {
+    if widthClass == .regular {
+      content.presentationSizing(.form)
+    } else {
+      content
     }
   }
 }

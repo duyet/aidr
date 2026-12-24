@@ -155,6 +155,9 @@ private struct MonthGrid: View {
         }
       }
     }
+    // Wider than any iPhone, so the faces stay the phone size on iPad instead of stretching into bars.
+    .frame(maxWidth: 420)
+    .frame(maxWidth: .infinity, alignment: .center)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("calendar-grid")
   }

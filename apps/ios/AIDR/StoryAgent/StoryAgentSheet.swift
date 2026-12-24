@@ -148,7 +148,7 @@ struct StoryAgentChatView: View {
         }
         .padding(.horizontal, Spacing.xl - 4)
         .padding(.top, Spacing.lg)
-        .frame(maxWidth: 680, alignment: .leading)
+        .frame(maxWidth: ReadingMeasure.column, alignment: .leading)
         .frame(maxWidth: .infinity)
       }
       .scrollDismissesKeyboard(.interactively)

@@ -99,6 +99,7 @@ struct PaperScreen: View {
           .padding(.horizontal, Spacing.lg)
           .padding(.top, Spacing.sm)
           .padding(.bottom, Spacing.xxl)
+          .aidrReadingColumn()
         }
         .refreshable { await store.load(force: true) }
         .onScrollGeometryChange(for: Bool.self) { geometry in

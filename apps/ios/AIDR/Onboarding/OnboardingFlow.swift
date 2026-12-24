@@ -59,6 +59,7 @@ struct OnboardingFlow: View {
     .font(.inter(16, relativeTo: .body))
     .foregroundStyle(Palette.foreground)
     .tint(Palette.accent)
+    .aidrReadingColumn(fills: true)
     .background(Palette.background.ignoresSafeArea())
     .environment(\.locale, lang.locale)
     .preferredColorScheme(prefs.appearance.colorScheme)

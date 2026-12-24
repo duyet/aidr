@@ -108,6 +108,7 @@ struct RootView: View {
         .environment(app)
         .preferredColorScheme(prefs.appearance.colorScheme)
         .dynamicTypeSize(prefs.textSize.dynamicTypeRange)
+        .aidrFormSheet()
     }
   }
 }

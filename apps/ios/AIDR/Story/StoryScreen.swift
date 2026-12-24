@@ -366,6 +366,7 @@ private struct StoryContent: View {
         heroBlock
         column
       }
+      .aidrReadingColumn()
       .background(StoryTabBarScrollTarget(isCurrent: isCurrent))
     }
     .ignoresSafeArea(.container, edges: .top)
@@ -545,7 +546,7 @@ private struct StoryContent: View {
     .padding(.horizontal, Spacing.xl - 4)
     .padding(.top, Spacing.sm)
     .padding(.bottom, Spacing.xxl)
-    .frame(maxWidth: 680, alignment: .leading)
+    .frame(maxWidth: ReadingMeasure.column, alignment: .leading)
     .frame(maxWidth: .infinity)
   }
 

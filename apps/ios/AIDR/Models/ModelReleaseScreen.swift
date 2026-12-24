@@ -108,6 +108,7 @@ struct ModelReleaseScreen: View {
         .padding(.horizontal, Spacing.lg)
         .padding(.top, Spacing.md)
         .padding(.bottom, Spacing.xxl)
+        .aidrReadingColumn()
       }
     } else if timeline.page != nil {
       ContentUnavailableView {

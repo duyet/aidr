@@ -38,6 +38,7 @@ struct DayScreen: View {
       }
       .padding(.horizontal, Spacing.lg)
       .padding(.bottom, Spacing.xxl)
+      .aidrReadingColumn()
     }
     .id(model.date)
     .background(Palette.background)

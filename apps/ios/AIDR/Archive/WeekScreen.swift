@@ -31,6 +31,7 @@ struct WeekScreen: View {
       }
       .padding(.horizontal, Spacing.lg)
       .padding(.bottom, Spacing.xxl)
+      .aidrReadingColumn()
     }
     .id(model.week)
     .background(Palette.background)

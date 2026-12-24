@@ -101,6 +101,7 @@ struct ModelReleasesScreen: View {
         .padding(.horizontal, Spacing.lg)
         .padding(.top, Spacing.sm)
         .padding(.bottom, Spacing.xxl)
+        .aidrReadingColumn()
       }
       .refreshable { await timeline.load(force: true) }
     } else {
