@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.70](https://github.com/duyet/aidr/compare/ios-v0.1.69...ios-v0.1.70) (2026-12-24)
+
+
+### ✨ Features
+
+* **ios:** run natively on iPad ([6bc3260](https://github.com/duyet/aidr/commit/6bc3260615cce92b1c6b8aff64b384570aa205d9))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** return the brief pager from the sized layout ([df68d43](https://github.com/duyet/aidr/commit/df68d43d1c86640662722562eed12f7660d710d5))
+
 ## [0.1.69](https://github.com/duyet/aidr/compare/ios-v0.1.68...ios-v0.1.69) (2026-12-24)
 
 
