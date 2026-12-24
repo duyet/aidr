@@ -51,7 +51,7 @@ Each story shows a headline, a short AI-written summary, a publisher picture and
 
 The screenshots show the live edition of the day, with its publisher pictures.
 
-Encryption: HTTPS through the system only (ITSAppUsesNonExemptEncryption = NO). iPhone portrait. iPad portrait and landscape, including Split View.
+Encryption: system HTTPS only (ITSAppUsesNonExemptEncryption = NO). iPhone portrait. iPad rotates.
 ```
 
 ## Full test script (for the operator and for a reply)

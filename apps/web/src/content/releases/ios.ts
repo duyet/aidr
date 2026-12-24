@@ -7,6 +7,28 @@
 import type { ChangelogItem } from "../../lib/changelog/types";
 
 export const IOS_NOTES: Record<string, ChangelogItem[]> = {
+  "0.1.70": [
+    {
+      stage: "new",
+      en: "AI;DR now runs on iPad.",
+    },
+    {
+      stage: "improved",
+      en: "Turn the iPad or resize the window, and the layout follows.",
+    },
+    {
+      stage: "improved",
+      en: "On a wide screen the tabs sit in a sidebar.",
+    },
+    {
+      stage: "improved",
+      en: "Stories and the brief stay in a reading column.",
+    },
+    {
+      stage: "improved",
+      en: "On iPhone it stays portrait, with the tabs along the bottom.",
+    },
+  ],
   "0.1.62": [
     {
       stage: "improved",

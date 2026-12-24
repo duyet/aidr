@@ -41,15 +41,11 @@ aidr,tldr,tuc,cong,nghe,tri,tue,nhan,tao,hoc,may,ban,LLM,ngon,ngu,hinh,nhanh
 
 ## What's New
 
-Trên một tin, Độ dài nằm trong Thêm, và danh sách giữ độ dài đã chọn.
-Chia sẻ một tin thì chữ bắt đầu bằng tiêu đề và kết thúc bằng liên kết.
-Model chỉ khác mức suy luận, như High hoặc Low, hiện một lần.
-Mỗi model có thể có nhãn loại, như LLM, Audio hoặc Decision. Bộ lọc Model giữ một loại.
-Tên benchmark nằm trên cột, và lab trong bộ lọc hiện logo.
-Tin nói về một model có liên kết tới trang model đó.
-Paper of the day giữ nguyên tên tiếng Anh khi app đang tiếng Việt.
-Cài đặt có mục Chạy lại phần thiết lập, kể cả sau khi bấm Bỏ qua.
-Màn thiết lập tiếng Việt nói rõ từng bước, câu ngắn hơn.
+AI;DR chạy trên iPad.
+Xoay iPad hoặc thu màn hình, bố cục đổi theo.
+Màn hình rộng thì các mục chuyển sang thanh bên.
+Tin và bản tin nằm trong một cột vừa đọc.
+Trên iPhone vẫn dọc, các mục ở cạnh dưới.
 
 ## Support URL
 

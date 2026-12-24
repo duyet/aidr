@@ -41,15 +41,11 @@ aidr,tldr,artificial,intelligence,LLM,machine,learning,tech,headlines,digest,bri
 
 ## What's New
 
-On a story, Length sits under More, and the lists keep the length you pick.
-Share a story and the text starts with the title and ends with the link.
-A model that only changes its reasoning setting, such as High or Low, is listed once.
-Each model can show a kind, such as LLM, Audio or Decision, and the Models filter can keep one kind.
-Benchmark names sit above the bars, and a lab in the filter shows its logo.
-A story about a model links to that model's page.
-Paper of the day keeps that English name when the app is in Vietnamese.
-Settings has Run setup again, including after Skip.
-The Vietnamese setup screens say what each step does, in shorter lines.
+AI;DR now runs on iPad.
+Turn the iPad or resize the window, and the layout follows.
+On a wide screen the tabs sit in a sidebar.
+Stories and the brief stay in a reading column.
+On iPhone it stays portrait, with the tabs along the bottom.
 
 ## Primary category
 
