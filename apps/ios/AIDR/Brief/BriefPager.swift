@@ -79,7 +79,7 @@ struct BriefPager: View {
   private func pager(insets: EdgeInsets) -> some View {
     let list = pages
     let ids = flow.storyIds
-    ZStack(alignment: .top) {
+    return ZStack(alignment: .top) {
       Palette.background.ignoresSafeArea()
       ScrollView(.vertical) {
         LazyVStack(spacing: 0) {
