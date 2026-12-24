@@ -182,12 +182,12 @@ struct PaperPDFScreen: View {
           .ignoresSafeArea(edges: .bottom)
           .accessibilityElement(children: .contain)
           .accessibilityIdentifier("paper-pdf-view")
-        if model.count > 0 { pager(count: model.count) }
+        if model.count > 0 { controls(count: model.count) }
       }
     } else {
       VStack(spacing: Spacing.md) {
         loading(model.fraction)
-        if model.count > 0 { pager(count: model.count) }
+        if model.count > 0 { controls(count: model.count) }
       }
     }
   }
@@ -247,48 +247,72 @@ struct PaperPDFScreen: View {
     }
   }
 
-  private func pager(count: Int) -> some View {
-    let label = t("Trang \(pageIndex + 1) / \(count)", "Page \(pageIndex + 1) of \(count)")
-    return HStack(spacing: Spacing.sm) {
-      Button {
-        pageIndex = max(0, pageIndex - 1)
-      } label: {
-        Image(systemName: "chevron.left")
-      }
-      .disabled(pageIndex <= 0)
-      .accessibilityLabel(t("Trang trước", "Previous page"))
-      Text(label)
-        .font(.inter(13, .medium, relativeTo: .footnote))
-        .monospacedDigit()
-        .foregroundStyle(Palette.foreground)
-        .accessibilityLabel(label)
-        .accessibilityIdentifier("paper-pdf-page")
-      Button {
-        pageIndex = min(count - 1, pageIndex + 1)
-      } label: {
-        Image(systemName: "chevron.right")
-      }
-      .disabled(pageIndex + 1 >= count)
-      .accessibilityLabel(t("Trang sau", "Next page"))
-      Menu {
-        Picker(t("Cách xem", "View as"), selection: $scrolls) {
-          Label(t("Từng trang", "Page by page"), systemImage: "arrow.left.arrow.right").tag(false)
-          Label(t("Cuộn dọc", "Scroll"), systemImage: "arrow.up.arrow.down").tag(true)
-        }
-      } label: {
-        Image(systemName: scrolls ? "arrow.up.arrow.down" : "arrow.left.arrow.right")
-          .frame(minWidth: 32, minHeight: 32)
-          .contentShape(Rectangle())
-      }
-      .accessibilityLabel(t("Cách xem", "View as"))
-      .accessibilityValue(scrolls ? t("Cuộn dọc", "Scroll") : t("Từng trang", "Page by page"))
-      .accessibilityIdentifier("paper-pdf-layout")
+  /// Two separate controls: page navigation and the display mode.
+  private func controls(count: Int) -> some View {
+    HStack(spacing: Spacing.sm) {
+      pager(count: count)
+      displayMode
     }
-    .padding(.horizontal, Spacing.md)
-    .padding(.vertical, Spacing.xs)
-    .background(Palette.background.opacity(0.92), in: Capsule())
-    .overlay(Capsule().strokeBorder(Palette.border))
     .padding(.bottom, Spacing.lg)
+  }
+
+  private func pill<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+    content()
+      .padding(.horizontal, Spacing.md)
+      .padding(.vertical, Spacing.xs)
+      .background(Palette.background.opacity(0.92), in: Capsule())
+      .overlay(Capsule().strokeBorder(Palette.border))
+  }
+
+  private func pager(count: Int) -> some View {
+    let position = "\(pageIndex + 1) / \(count)"
+    let label = t("Trang \(pageIndex + 1) / \(count)", "Page \(pageIndex + 1) of \(count)")
+    return pill {
+      HStack(spacing: Spacing.sm) {
+        Button {
+          pageIndex = max(0, pageIndex - 1)
+        } label: {
+          Image(systemName: "chevron.left")
+        }
+        .disabled(pageIndex <= 0)
+        .accessibilityLabel(t("Trang trước", "Previous page"))
+        Text(position)
+          .font(.inter(13, .medium, relativeTo: .footnote))
+          .monospacedDigit()
+          .foregroundStyle(Palette.foreground)
+          .accessibilityLabel(label)
+          .accessibilityIdentifier("paper-pdf-page")
+        Button {
+          pageIndex = min(count - 1, pageIndex + 1)
+        } label: {
+          Image(systemName: "chevron.right")
+        }
+        .disabled(pageIndex + 1 >= count)
+        .accessibilityLabel(t("Trang sau", "Next page"))
+      }
+    }
+  }
+
+  private var displayMode: some View {
+    let mode = scrolls ? t("Cuộn", "Scroll") : t("Từng trang", "Pages")
+    return Menu {
+      Picker(t("Cách xem", "View as"), selection: $scrolls) {
+        Label(t("Từng trang", "Page by page"), systemImage: "arrow.left.arrow.right").tag(false)
+        Label(t("Cuộn dọc", "Scroll"), systemImage: "arrow.up.arrow.down").tag(true)
+      }
+    } label: {
+      pill {
+        HStack(spacing: Spacing.xs) {
+          Image(systemName: scrolls ? "arrow.up.arrow.down" : "arrow.left.arrow.right")
+          Text(mode)
+            .font(.inter(13, .medium, relativeTo: .footnote))
+        }
+        .foregroundStyle(Palette.foreground)
+      }
+    }
+    .accessibilityLabel(t("Cách xem", "View as"))
+    .accessibilityValue(scrolls ? t("Cuộn dọc", "Scroll") : t("Từng trang", "Page by page"))
+    .accessibilityIdentifier("paper-pdf-layout")
   }
 }
 
