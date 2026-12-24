@@ -43,6 +43,7 @@ struct CalendarTab: View {
         }
         .padding(.horizontal, Spacing.lg)
         .padding(.bottom, Spacing.xxl)
+        .aidrReadingColumn()
       }
       .background(Palette.background)
       .statusBarBackdrop()

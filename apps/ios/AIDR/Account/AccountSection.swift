@@ -34,8 +34,8 @@ struct AccountSection: View {
     } footer: {
       if user == nil {
         SettingsFootnote(text: t(
-          "Không bắt buộc. Mọi tính năng vẫn dùng được khi chưa đăng nhập. Cài đặt của bạn nằm trên iPhone này, trừ những gì thông báo đẩy cần; khi đăng nhập, chúng được lưu cùng tài khoản và theo bạn sang thiết bị khác.",
-          "Optional. Everything in the app works without an account. Your settings stay on this iPhone, apart from what push notifications need; once you sign in, they are kept with your account and follow you to your other devices."))
+          "Không bắt buộc. Mọi tính năng vẫn dùng được khi chưa đăng nhập. Cài đặt của bạn nằm trên \(DeviceName.viThis), trừ những gì thông báo đẩy cần; khi đăng nhập, chúng được lưu cùng tài khoản và theo bạn sang thiết bị khác.",
+          "Optional. Everything in the app works without an account. Your settings stay on \(DeviceName.enThis), apart from what push notifications need; once you sign in, they are kept with your account and follow you to your other devices."))
           .accessibilityIdentifier("settings-account-sync-note")
       } else {
         SettingsFootnote(text: t(
@@ -93,16 +93,16 @@ struct AccountSection: View {
     if let report = sync.report, !report.isEmpty {
       if !report.deviceValues.isEmpty {
         Text(t(
-          "\(report.deviceValues.count) cài đặt trên iPhone này đã được thay bằng cài đặt của tài khoản.",
-          "\(report.deviceValues.count) settings on this iPhone were replaced by your account's."))
+          "\(report.deviceValues.count) cài đặt trên \(DeviceName.viThis) đã được thay bằng cài đặt của tài khoản.",
+          "\(report.deviceValues.count) settings on \(DeviceName.enThis) were replaced by your account's."))
           .font(.inter(14, relativeTo: .callout))
-        Button(t("Giữ cài đặt của iPhone này", "Keep this iPhone's")) { sync.keep(.device) }
+        Button(t("Giữ cài đặt của \(DeviceName.viThis)", "Keep \(DeviceName.enThis)'s")) { sync.keep(.device) }
           .accessibilityIdentifier("settings-account-sync-keep-device")
       }
       if !report.accountValues.isEmpty {
         Text(t(
-          "\(report.accountValues.count) cài đặt trong tài khoản đã được thay bằng cài đặt của iPhone này.",
-          "\(report.accountValues.count) settings in your account were replaced by this iPhone's."))
+          "\(report.accountValues.count) cài đặt trong tài khoản đã được thay bằng cài đặt của \(DeviceName.viThis).",
+          "\(report.accountValues.count) settings in your account were replaced by \(DeviceName.enThis)'s."))
           .font(.inter(14, relativeTo: .callout))
         Button(t("Dùng cài đặt của tài khoản", "Use your account's")) { sync.keep(.account) }
           .accessibilityIdentifier("settings-account-sync-keep-account")
@@ -157,8 +157,8 @@ struct DeleteAccountSection: View {
           Button(t("Hủy", "Cancel"), role: .cancel) {}
         } message: {
           Text(t(
-            "Tài khoản, thông tin đăng nhập, cài đặt và câu hỏi về tin lưu cùng tài khoản sẽ bị xóa vĩnh viễn. Cài đặt trên iPhone này vẫn giữ nguyên. Không thể hoàn tác.",
-            "Your account, its sign-in details, and the settings and story questions kept with it are deleted for good. The settings on this iPhone stay. This cannot be undone."))
+            "Tài khoản, thông tin đăng nhập, cài đặt và câu hỏi về tin lưu cùng tài khoản sẽ bị xóa vĩnh viễn. Cài đặt trên \(DeviceName.viThis) vẫn giữ nguyên. Không thể hoàn tác.",
+            "Your account, its sign-in details, and the settings and story questions kept with it are deleted for good. The settings on \(DeviceName.enThis) stay. This cannot be undone."))
         }
 
       if let failure {
@@ -169,8 +169,8 @@ struct DeleteAccountSection: View {
       }
     } footer: {
       SettingsFootnote(text: t(
-        "Xóa tài khoản sẽ xóa vĩnh viễn tài khoản AI;DR của bạn, các cài đặt và câu hỏi về tin lưu cùng tài khoản. Cài đặt trên iPhone này vẫn giữ nguyên.",
-        "Deleting your account removes your AI;DR account and the settings and story questions kept with it for good. The settings on this iPhone stay."))
+        "Xóa tài khoản sẽ xóa vĩnh viễn tài khoản AI;DR của bạn, các cài đặt và câu hỏi về tin lưu cùng tài khoản. Cài đặt trên \(DeviceName.viThis) vẫn giữ nguyên.",
+        "Deleting your account removes your AI;DR account and the settings and story questions kept with it for good. The settings on \(DeviceName.enThis) stay."))
     }
     .listRowBackground(Palette.muted)
   }

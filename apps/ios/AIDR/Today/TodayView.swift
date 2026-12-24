@@ -18,6 +18,7 @@ struct TodayView: View {
   var body: some View {
     NavigationStack(path: $path) {
       content
+        .aidrReadingColumn()
         .animation(Motion.fade, value: store.feed == nil)
         .background(Palette.background)
         .navigationBarTitleDisplayMode(.inline)

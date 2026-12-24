@@ -91,8 +91,8 @@ struct MoreSection: View {
         .accessibilityIdentifier("for-you-header")
       Text(
         lang == .vi
-          ? "Theo chủ đề bạn theo dõi: \(ReaderInterest.list(interests, lang: lang)). Lọc ngay trên iPhone này; bản tin phía trên vẫn giống với mọi người."
-          : "From your interests: \(ReaderInterest.list(interests, lang: lang)). Picked on this iPhone; the brief above is the same for everyone."
+          ? "Theo chủ đề bạn theo dõi: \(ReaderInterest.list(interests, lang: lang)). Lọc ngay trên \(DeviceName.viThis); bản tin phía trên vẫn giống với mọi người."
+          : "From your interests: \(ReaderInterest.list(interests, lang: lang)). Picked on \(DeviceName.enThis); the brief above is the same for everyone."
       )
       .font(.inter(12.5, relativeTo: .caption))
       .foregroundStyle(Palette.mutedForeground)

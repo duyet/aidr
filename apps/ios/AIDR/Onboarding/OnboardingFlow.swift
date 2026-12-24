@@ -219,7 +219,7 @@ struct OnboardingFlow: View {
         choiceRow(
           LanguageSettingsScreen.name(option, in: lang),
           detail: option == .system
-            ? "iPhone: " + (ReaderLanguage.system.resolve() == .vi ? "Tiếng Việt" : "English") : nil,
+            ? "\(DeviceName.en): " + (ReaderLanguage.system.resolve() == .vi ? "Tiếng Việt" : "English") : nil,
           selected: prefs.language == option, id: "onboarding-language-\(option.rawValue)"
         ) {
           store.prefs.language = option
@@ -487,7 +487,7 @@ struct OnboardingFlow: View {
         get: { prefs.textSize == .system },
         set: { store.prefs.textSize = $0 ? .system : .nearest(to: UIApplication.shared.preferredContentSizeCategory) }
       )) {
-        Text(t("Theo iPhone", "Match iPhone"))
+        Text(t("Theo \(DeviceName.en)", "Match \(DeviceName.en)"))
       }
       .tint(Palette.accent)
       .accessibilityIdentifier("onboarding-text-system")
@@ -543,12 +543,12 @@ struct OnboardingFlow: View {
     }
     if denied {
       return t(
-        "Thông báo đang tắt cho AI;DR trong Cài đặt của iPhone. Bật lại trong Cài đặt > Thông báo.",
-        "Notifications are off for AI;DR in iPhone Settings. You can turn them on later in Settings > Notifications.")
+        "Thông báo đang tắt cho AI;DR trong Cài đặt của \(DeviceName.en). Bật lại trong Cài đặt > Thông báo.",
+        "Notifications are off for AI;DR in \(DeviceName.en) Settings. You can turn them on later in Settings > Notifications.")
     }
     return t(
-      "iPhone chỉ hỏi quyền khi chạm Nhắc tôi. Đổi giờ hoặc tắt trong Cài đặt.",
-      "iPhone asks for permission only if you tap Remind me. Change the time or turn it off in Settings any time.")
+      "\(DeviceName.en) chỉ hỏi quyền khi chạm Nhắc tôi. Đổi giờ hoặc tắt trong Cài đặt.",
+      "\(DeviceName.en) asks for permission only if you tap Remind me. Change the time or turn it off in Settings any time.")
   }
 
   private var timeText: String {

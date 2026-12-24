@@ -14,7 +14,7 @@ Apple names device classes, not inches. Its iPhone line: "At least one screensho
 
 Rules from the same page: 1 to 10 screenshots per size, `.jpeg`, `.jpg` or `.png`, "Images can't include alpha channels or transparencies." Localize them for each language of the listing (English and Vietnamese).
 
-- iPad: the target is iPhone only (`TARGETED_DEVICE_FAMILY: "1"`), so no iPad set. If iPad is added, a 13 inch set becomes required.
+- iPad: the app runs on iPad (`TARGETED_DEVICE_FAMILY: "1,2"`). A 13 inch screenshot set is required before the next App Store submission. TestFlight does not need it.
 - iPhone Duo (foldable class): only for builds made with the iOS 27.1 SDK or later, from April 2027. Not 0.1.x.
 
 ## Regenerate

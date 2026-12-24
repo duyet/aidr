@@ -115,7 +115,7 @@ struct BriefStoryPage: View {
     }
     .padding(.horizontal, Spacing.xl)
     .padding(.bottom, insets.bottom + Spacing.lg)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .aidrReadingColumn(fills: true)
     .background {
       ZStack(alignment: .top) {
         BriefAmbientBackground(url: story.backdropURL(base: ThumbSource.base) ?? story.imageURL)

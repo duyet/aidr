@@ -69,6 +69,12 @@ extension View {
     }
   }
 
+  /// A reading column on iPad. A phone is narrower than 720, so this changes nothing there.
+  func aidrReadingColumn(fills: Bool = false) -> some View {
+    frame(maxWidth: 720, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
+      .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: fills ? .top : .center)
+  }
+
   @ViewBuilder
   func aidrTabBarMinimize(pinned: Bool) -> some View {
     if #available(iOS 26, *) {

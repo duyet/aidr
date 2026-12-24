@@ -49,7 +49,7 @@ struct BriefCoverPage: View {
     .padding(.horizontal, Spacing.xl)
     .padding(.top, insets.top + 28)
     .padding(.bottom, insets.bottom + Spacing.lg)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .aidrReadingColumn(fills: true)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("brief-cover")
   }
