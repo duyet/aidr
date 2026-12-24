@@ -1,5 +1,18 @@
 [
   {
+    "id": "ios-0.1.69",
+    "date": "2026-12-24",
+    "product": "ios",
+    "version": "0.1.69",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Settings on one screen, with Look and a day bar."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.68",
     "date": "2026-12-24",
     "product": "ios",
