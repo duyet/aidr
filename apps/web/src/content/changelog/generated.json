@@ -1,5 +1,50 @@
 [
   {
+    "id": "ios-0.1.68",
+    "date": "2026-12-24",
+    "product": "ios",
+    "version": "0.1.68",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Redraw the widgets, add yellow and the Lock Screen."
+      },
+      {
+        "stage": "new",
+        "en": "Redraw the widgets, add yellow and the Lock Screen."
+      },
+      {
+        "stage": "new",
+        "en": "Show the picture of a paper's main result."
+      },
+      {
+        "stage": "new",
+        "en": "Show the picture of a paper's main result."
+      },
+      {
+        "stage": "fixed",
+        "en": "Clear the top bar on stories and papers, open the original from Sources."
+      },
+      {
+        "stage": "fixed",
+        "en": "Clear the top bar on stories and papers, open the original from Sources."
+      },
+      {
+        "stage": "fixed",
+        "en": "Keep a long headline and the paper title whole in the small widget."
+      },
+      {
+        "stage": "fixed",
+        "en": "Open a story again on the second tap."
+      },
+      {
+        "stage": "fixed",
+        "en": "Stop the widget crashing when a headline size is offered twice."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.67",
     "date": "2026-12-23",
     "product": "ios",
