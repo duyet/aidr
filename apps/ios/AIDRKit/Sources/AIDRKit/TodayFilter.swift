@@ -13,7 +13,10 @@ public struct TodayFilter: Sendable {
   public let only: Set<ReaderInterest>
   public let tag: String?
   public let ranked: [TodayStory]
+  /// Every story in the filtered list, older days included.
   public let onTopics: Int?
+  /// Only the stories `stories` counts, so the header compares like with like.
+  public let onTopicsToday: Int?
 
   public var isFiltered: Bool { !only.isEmpty || tag != nil }
 
@@ -43,5 +46,6 @@ public struct TodayFilter: Sendable {
     self.tag = tag
     ranked = TodayStories.filter(merged, interests: only, tag: tag)
     onTopics = only.isEmpty ? nil : TodayStories.filter(merged, interests: only).count
+    onTopicsToday = only.isEmpty ? nil : TodayStories.filter(scope, interests: only).count
   }
 }

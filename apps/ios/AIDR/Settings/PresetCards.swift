@@ -41,11 +41,15 @@ private struct PresetCard: View {
           .font(.system(size: 22, weight: .semibold, design: prefs.headFont.design))
           .foregroundStyle(look.foreground)
           .dynamicTypeSize(.large)
-        Text(preset.title(lang))
-          .font(.inter(12.5, .semibold, relativeTo: .caption))
-          .foregroundStyle(look.foreground)
-          .lineLimit(1)
-          .minimumScaleFactor(0.7)
+        // The hidden letter keeps the line's height when a long name shrinks, so the cards stay equal.
+        ZStack(alignment: .leading) {
+          Text("A").hidden()
+          Text(preset.title(lang))
+            .minimumScaleFactor(0.7)
+        }
+        .font(.inter(12.5, .semibold, relativeTo: .caption))
+        .foregroundStyle(look.foreground)
+        .lineLimit(1)
       }
       .padding(.horizontal, 10)
       .padding(.vertical, Spacing.sm)

@@ -109,6 +109,7 @@ struct SettingsScreen: View {
           Image(systemName: "chevron.right")
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(.tertiary)
+            .padding(.trailing, 2)
             .accessibilityHidden(true)
         }
       } label: {

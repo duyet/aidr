@@ -126,8 +126,18 @@ struct TodayAfterMidnightTests {
     #expect(filter.day.count == 5, "the day's own list still ranks on its own")
     let now = Date(timeIntervalSince1970: 1_800_000_000)
     let header = TodayFormat.summary(
-      count: filter.stories.count, onTopics: filter.onTopics, inBrief: 13, updatedAt: nil, now: now, lang: .en)
+      count: filter.stories.count, onTopics: filter.onTopicsToday, inBrief: 13, updatedAt: nil, now: now, lang: .en)
     #expect(header == "18 stories · 3 on your topics · 13 in the brief")
+  }
+
+  @Test func olderStoriesJoinTheListButNotTheHeadersCount() throws {
+    let feed = try Self.feed()
+    let older = try #require(feed.days.last?.items.filter { $0.id.hasPrefix("u") })
+    let filter = TodayFilter(
+      feed: feed, lang: .en, bilingual: false, interests: [.models], only: [.models], tag: nil, hidden: [], extra: older)
+    #expect(filter.ranked.count == 5, "the list goes on with yesterday's two")
+    #expect(filter.onTopics == 5)
+    #expect(filter.onTopicsToday == 3, "the header counts them out of the day's 18")
   }
 
   @Test func aHiddenStoryLeavesTheChipsTheCountsAndTheListTogether() throws {
