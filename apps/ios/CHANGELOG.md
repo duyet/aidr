@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.1.68](https://github.com/duyet/aidr/compare/ios-v0.1.67...ios-v0.1.68) (2026-12-24)
+
+
+### ✨ Features
+
+* **ios:** redraw the widgets, add yellow and the Lock Screen ([dcd487d](https://github.com/duyet/aidr/commit/dcd487d3f8d7b93fae8953d6bb0a36035873fec4))
+* **ios:** redraw the widgets, add yellow and the Lock Screen ([c86a043](https://github.com/duyet/aidr/commit/c86a0432297b02d7e2bfa9c34f658e2961352667))
+* **ios:** show the picture of a paper's main result ([7c1db68](https://github.com/duyet/aidr/commit/7c1db680cb0490b9467f4969fa3fdb1f64038da1))
+* **ios:** show the picture of a paper's main result ([5c740f7](https://github.com/duyet/aidr/commit/5c740f7e426374281cb78944a0963a4e995c5bc7))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** clear the top bar on stories and papers, open the original from Sources ([576d6ce](https://github.com/duyet/aidr/commit/576d6cece346351ed9a3f9b83845aef9fd34af62))
+* **ios:** clear the top bar on stories and papers, open the original from Sources ([c818acd](https://github.com/duyet/aidr/commit/c818acdfe2cae44fee600c53c23ea6d174d6cb07))
+* **ios:** keep a long headline and the paper title whole in the small widget ([e66eae7](https://github.com/duyet/aidr/commit/e66eae76fa27614cec00c924de21f4f9ad349272))
+* **ios:** open a story again on the second tap ([244c37e](https://github.com/duyet/aidr/commit/244c37e5622176116248f4acf4a57ee6e7149c04))
+* **ios:** show AI;DR in the share sheet, and four TestFlight notes ([e961993](https://github.com/duyet/aidr/commit/e961993e80eeede89db9e17c125582d97c46b5bd))
+* **ios:** show AI;DR in the share sheet, and four TestFlight notes ([35f2dea](https://github.com/duyet/aidr/commit/35f2deaabaaf0e94a4e1910c971f07c818567044))
+* **ios:** stop cutting small widget text, and keep crash reports from the unit tests ([f5c8a02](https://github.com/duyet/aidr/commit/f5c8a021e4ef20e87f47cc3c3f82fe74985ecdc2))
+* **ios:** stop the widget crashing when a headline size is offered twice ([a8b6ea0](https://github.com/duyet/aidr/commit/a8b6ea007bffbe9e140b7a04ef0f8ea4ba3ebd10))
+
 ## [0.1.67](https://github.com/duyet/aidr/compare/ios-v0.1.66...ios-v0.1.67) (2026-12-23)
 
 
