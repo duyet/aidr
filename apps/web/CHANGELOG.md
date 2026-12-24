@@ -1,5 +1,81 @@
 # Changelog
 
+## [0.1.30](https://github.com/duyet/aidr/compare/web-v0.1.29...web-v0.1.30) (2026-12-24)
+
+
+### ✨ Features
+
+* **papers:** draw each paper's main finding from quoted numbers ([b3fa2a7](https://github.com/duyet/aidr/commit/b3fa2a761f8dbee9a34e0ee8a2dacc811d5c6bc2))
+* **papers:** draw each paper's main finding from quoted numbers ([6ae74fb](https://github.com/duyet/aidr/commit/6ae74fbccfa37c5cc7789f8b1eaf4fedcce5e1a5))
+* **papers:** give the Paper of the day its slides and picture first ([7336938](https://github.com/duyet/aidr/commit/73369389f4084c442f4c63a9e9c37a922c170754))
+* **web:** add semantic duplicate, related and search features, all off ([51b546c](https://github.com/duyet/aidr/commit/51b546c1e9c4c678540e2a96d967f92b1d0e7d42))
+* **web:** answer a signed-in reader's questions about a story, off ([#1544](https://github.com/duyet/aidr/issues/1544)) ([cb2ec84](https://github.com/duyet/aidr/commit/cb2ec84d78e6429e5f0ee5ff27f344050cc802c1))
+* **web:** describe summary-less stories and answer common questions on /about ([37bb126](https://github.com/duyet/aidr/commit/37bb126846d4ab7d72b315075f2cd4d0457a07b6))
+* **web:** describe summary-less stories and answer common questions on /about ([84962e1](https://github.com/duyet/aidr/commit/84962e111ad147d456ff5f4a6549e0205d31f552))
+* **web:** lead Weeks with the latest issue ([5c34206](https://github.com/duyet/aidr/commit/5c3420679fd3352c19d671e3fdb2418af3ab3da8))
+* **web:** make the brief the home page and the date the day page's navigation ([abede02](https://github.com/duyet/aidr/commit/abede02c26e1206231998e006a96ab86fb18b779))
+* **web:** make the pages compact and cleaner ([79e9e63](https://github.com/duyet/aidr/commit/79e9e6386d4b6a083f64aec88a35d3e105ff69ad))
+* **web:** make the pages compact and cleaner ([4cb9573](https://github.com/duyet/aidr/commit/4cb957384c43f7cc3f86574ea6788423a073184f))
+* **web:** new home, day, Weeks and Models pages ([758a0d6](https://github.com/duyet/aidr/commit/758a0d6eb255a3c992dea2f21fb2129860830543))
+* **web:** put model releases first ([96e37eb](https://github.com/duyet/aidr/commit/96e37eb07cf59b56d372b28a46e9762897ed33e3))
+* **web:** run design tests that count people only ([4953740](https://github.com/duyet/aidr/commit/49537400b5f249c5797a11397d1c82e7b49f71db))
+* **web:** run design tests that count people only ([6964f14](https://github.com/duyet/aidr/commit/6964f141a0ccb1b7b6e054224d423e81253e67b7))
+* **web:** semantic duplicate, related and search features, all off ([de5b5dd](https://github.com/duyet/aidr/commit/de5b5dd2e102f7925e684fb2afac567e94d7bcb9))
+* **web:** turn on the aidr-push queue blocks ([#1540](https://github.com/duyet/aidr/issues/1540)) ([3746a72](https://github.com/duyet/aidr/commit/3746a7251817635fe172d1e4f24ef17ee07c1fbf))
+
+
+### 🐛 Bug Fixes
+
+* **changelog:** strip commit hashes and refs from reader wording ([797b4ea](https://github.com/duyet/aidr/commit/797b4ea4382277cb63a7113fcd9f2204754b2ad0))
+* **changelog:** write the recent iPhone notes for readers ([7ac30a9](https://github.com/duyet/aidr/commit/7ac30a96789d7dc83f08683989fe47cc50967ac9))
+* **ios:** steady Feed layout, readable switches, whole model names ([7ead459](https://github.com/duyet/aidr/commit/7ead459acd15c202b89f958dd01cee4e34db278e))
+* **llm:** let SubQ Savant reason past the first-token cap ([0551d80](https://github.com/duyet/aidr/commit/0551d80e76d520767c07d36437e7eba81e085c05))
+* **llm:** let SubQ Savant reason past the first-token cap ([6bdb010](https://github.com/duyet/aidr/commit/6bdb010f87fbeb09102c7e00ebf6b472a54183eb))
+* **llm:** move summary chains off GPT-5.6 Luna to SubQ Savant ([#1521](https://github.com/duyet/aidr/issues/1521)) ([7b62db7](https://github.com/duyet/aidr/commit/7b62db7d563596624fab9a0d064a30f2a6b5ab9e))
+* **llm:** put GPT-5.6 Luna behind Gemma and drop DeepSeek and MiniMax ([7e4709b](https://github.com/duyet/aidr/commit/7e4709bef99b7adfccf1cb8b43351ba8d90ba025))
+* **llm:** put GPT-5.6 Luna behind Gemma and drop DeepSeek and MiniMax ([b706609](https://github.com/duyet/aidr/commit/b706609db5c140a1bf057f982a53313b34ca956b))
+* **models:** clear a wrong price under any model key ([5a3d4ab](https://github.com/duyet/aidr/commit/5a3d4abe9520e6c59afceea3c0f293fc3eaf3f14))
+* **models:** keep each model's best Artificial Analysis setting ([6e2a0c8](https://github.com/duyet/aidr/commit/6e2a0c860bb0291da322c964da8bf7c0d5798c29))
+* **models:** keep each model's best Artificial Analysis setting ([34f5bb4](https://github.com/duyet/aidr/commit/34f5bb45f54230a13ff4434ed31e6ef201177025))
+* **models:** stop reading AnyRouter prices as prices per token ([3752593](https://github.com/duyet/aidr/commit/3752593c6a6741c1293efda31fb37de5b5571d59))
+* **models:** stop reading AnyRouter prices as prices per token ([c579c1f](https://github.com/duyet/aidr/commit/c579c1f835623cd45f13386975e1841654a062c0))
+* **papers:** give the Paper of the day its picture, and stop the step failing ([1dae8cc](https://github.com/duyet/aidr/commit/1dae8cc38351c5b8a180a0da8e6cc7bd26c4ddec))
+* **papers:** read the trend inputs without scanning every merged story ([1c7e361](https://github.com/duyet/aidr/commit/1c7e361e6ae6b897388f77015ec19f5bb723a64f))
+* stop silent data loss in paper dossiers, cutover and usage history ([9e5c27b](https://github.com/duyet/aidr/commit/9e5c27b6d3e944cd9174acf5c9626577570caa05))
+* stop three silent data losses in paper dossiers, cutover and usage history ([a4b1bc5](https://github.com/duyet/aidr/commit/a4b1bc530bf3ac585481ee97b0b6cb4aae8c273e))
+* **web,ios:** highlight a model name with its whole version ([80b34f6](https://github.com/duyet/aidr/commit/80b34f605f649f04448576fdb2738050ea5a75f5))
+* **web:** fit the day links and card meta on a 320px phone ([ee35b84](https://github.com/duyet/aidr/commit/ee35b84362887e9f6c05071283660cd720468ff1))
+* **web:** fit the issue number in the small week box ([efc39ea](https://github.com/duyet/aidr/commit/efc39eaaa78690deb640487938de2c84a1614533))
+* **web:** fit the issue number in the small week box ([3f5246a](https://github.com/duyet/aidr/commit/3f5246a5bf5065fbb4c352963bc164d3795362af))
+* **web:** keep the new styles inside the CSS budget ([b0573ba](https://github.com/duyet/aidr/commit/b0573ba6fff147b068e5c3a288ada688035278d1))
+* **web:** keep the report client gate ahead of the body cap ([fedf659](https://github.com/duyet/aidr/commit/fedf659741486d4811522cfa5e5ce2fe0b771393))
+* **web:** leave a brief without sentences out of the sentence test ([64634a4](https://github.com/duyet/aidr/commit/64634a495fb7f0820da35a421d192e4cab83dfc0))
+* **web:** leave a brief without sentences out of the sentence test ([cb74d83](https://github.com/duyet/aidr/commit/cb74d8347e69616051c2c1d02c770c330c0753e0))
+* **web:** light calendar pictures and a calmer phone layout ([1537eb5](https://github.com/duyet/aidr/commit/1537eb5bc8bf828792f17bf2e2751237d89e99a0))
+* **web:** offer the outer cache only the time a stored page has left ([7eb273d](https://github.com/duyet/aidr/commit/7eb273d4dc4d53e21ef9ffdbc222880f20464166))
+* **web:** offer the outer cache only the time a stored page has left ([a6141bb](https://github.com/duyet/aidr/commit/a6141bb04310d306d7ecdb3a4159280dab7c8d1f))
+* **web:** polish the new home, Weeks and Models pages ([4c2fa0b](https://github.com/duyet/aidr/commit/4c2fa0b38b066d6ddf516a90dd3561863bffb864))
+* **web:** put the models that answer first on the cluster and deck chains ([2d0cea5](https://github.com/duyet/aidr/commit/2d0cea56e71323326ae9124299401f05a6d40419))
+* **web:** put the models that answer first on the cluster and deck chains ([cc0c461](https://github.com/duyet/aidr/commit/cc0c461b6efa6087f954a00435c334099b305352))
+* **web:** show the day's date once and hide an empty topics button ([635a08f](https://github.com/duyet/aidr/commit/635a08fd9008dd6057caaed08d26cb6e760faa0f))
+* **web:** show the day's real story count on home ([57e6666](https://github.com/duyet/aidr/commit/57e6666b0296ee4046deefab7b0a8396244ca928))
+* **web:** show the day's real story count on home ([a86d97d](https://github.com/duyet/aidr/commit/a86d97da27839e50289c880bbce15f4c63cfbbc3))
+* **web:** small spacing, weight and tap-size fixes ([c5dddd7](https://github.com/duyet/aidr/commit/c5dddd727f2410748d12c2f6cf1d86f1dc5f7dd4))
+* **web:** tidy the home side rail and the no-picture tile ([c9bd18a](https://github.com/duyet/aidr/commit/c9bd18a753492fe43cdeb73c9dc1d04b8dda25c1))
+
+
+### ⚡ Performance
+
+* **d1:** parallelize ingest reads and batch translation rule hits ([0c61142](https://github.com/duyet/aidr/commit/0c61142391653c5a3b384206c868fc98c4b5afc8))
+* **web:** cap public request bodies and prune old workflow runs ([354ab1c](https://github.com/duyet/aidr/commit/354ab1cdfafe6f1a042c97d79f64c480e40eccba))
+* **web:** look up one story's votes instead of scanning them all ([75877f0](https://github.com/duyet/aidr/commit/75877f0a29f2f733dbd841726e4595c238fe2644))
+* **web:** read fewer D1 rows per page and run, and write the run row once ([b60a4fe](https://github.com/duyet/aidr/commit/b60a4fe249c5d9e56c53d128fc1ebb28471aff94))
+* **web:** read fewer D1 rows per page and run, and write the run row once ([50f59d5](https://github.com/duyet/aidr/commit/50f59d56bf3014d249cc908bbc8b513217dae0c5))
+* **web:** serve the small share card once it is drawn, and draw it sooner ([a7c2a3c](https://github.com/duyet/aidr/commit/a7c2a3cab0bb2beff6b45cd99e032d391aeba151))
+* **web:** serve the small share card once it is drawn, and draw it sooner ([f2593e4](https://github.com/duyet/aidr/commit/f2593e42a5e925b9b1a84de245e3c32c73b71b4f))
+* **web:** start the PostHog replay at a person's first action, no surveys ([e864325](https://github.com/duyet/aidr/commit/e864325c4958ed9ff644442aed3e6098ccc8c7cf))
+* **web:** start the PostHog replay at a person's first action, no surveys ([6c067ab](https://github.com/duyet/aidr/commit/6c067ab80c46ba41b796f1a3f85bd78d9e827948))
+
 ## [0.1.29](https://github.com/duyet/aidr/compare/web-v0.1.28...web-v0.1.29) (2026-12-20)
 
 
