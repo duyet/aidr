@@ -41,11 +41,11 @@ aidr,tldr,artificial,intelligence,LLM,machine,learning,tech,headlines,digest,bri
 
 ## What's New
 
-Titles on the iOS look use the system font.
-On iPad the story picture lines up with the text.
-A day, a week, papers and models use that same column.
-The month grid stays the size it is on iPhone.
-Settings on iPad opens as a smaller sheet.
+Send a link to AI;DR from the share sheet.
+It shows up as Send to AI;DR.
+A page, a link, or text that contains a link all work.
+AI;DR reads what you send.
+If it already has the story, it tells you.
 
 ## Primary category
 

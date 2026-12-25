@@ -99,23 +99,17 @@ targets:
     info:
       path: AIDRShare/Info.plist
       properties:
-        CFBundleDisplayName: "Contribute to AI;DR"
+        CFBundleDisplayName: "Send to AI;DR"
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: en
         ITSAppUsesNonExemptEncryption: false
         NSExtension:
           NSExtensionAttributes:
-            NSExtensionActivationRule:
-              # Version 1, the default, hides the extension when the other app
-              # also offers a type not listed here, such as a preview picture.
-              # Version 2 shows it when at least one type matches.
-              NSExtensionActivationDictionaryVersion: 2
-              # Safari shares a page as a URL plus text; other apps share a
-              # bare URL or only text. Each key is its own accepted kind.
-              NSExtensionActivationSupportsWebURLWithMaxCount: 1
-              NSExtensionActivationSupportsWebPageWithMaxCount: 1
-              NSExtensionActivationSupportsText: true
+            # A count of 1 hides the extension when the other app attaches the
+            # page and anything else that counts as a URL, such as a preview.
+            # This shows it for a link or for text, however many other items come with them.
+            NSExtensionActivationRule: 'SUBQUERY(extensionItems, $extensionItem, SUBQUERY($extensionItem.attachments, $attachment, ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.plain-text" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.text").@count >= 1).@count >= 1'
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: AIDRShare.ShareViewController
     settings:

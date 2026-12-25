@@ -41,11 +41,11 @@ aidr,tldr,tuc,cong,nghe,tri,tue,nhan,tao,hoc,may,ban,LLM,ngon,ngu,hinh,nhanh
 
 ## What's New
 
-Tiêu đề ở giao diện iOS dùng chữ hệ thống.
-Trên iPad, ảnh tin thẳng hàng với phần chữ.
-Ngày, tuần, paper và model nằm cùng một cột.
-Ô ngày trên lịch giữ cỡ như iPhone.
-Cài đặt trên iPad mở thành trang hẹp hơn.
+Gửi đường dẫn cho AI;DR từ menu Chia sẻ.
+Tên hiện là Gửi cho AI;DR.
+Trang web, đường dẫn, hoặc chữ có đường dẫn đều gửi được.
+AI;DR đọc tin bạn gửi.
+Nếu tin đã có, ứng dụng báo cho bạn.
 
 ## Support URL
 
