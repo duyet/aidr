@@ -15,12 +15,15 @@ function decodeHtml(value: string): string {
 export function parseThinkingMachinesBlog(html: string): FetchedItem[] {
   const seen = new Map<string, FetchedItem>();
   const cards =
-    html.match(/<a\b[^>]*class="[^"]*post-item-link[^"]*"[^>]*>[\s\S]*?<\/a>/gi) ??
-    [];
+    html.match(
+      /<a\b[^>]*class="[^"]*post-item-link[^"]*"[^>]*>[\s\S]*?<\/a>/gi
+    ) ?? [];
   for (const block of cards) {
     const path = block.match(/href="(\/blog\/[^"#?]+)"/i)?.[1];
     if (!path || /^\/blog\/?$/.test(path)) continue;
-    const title = decodeHtml(block.match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/i)?.[1] ?? "");
+    const title = decodeHtml(
+      block.match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/i)?.[1] ?? ""
+    );
     const raw = block.match(/<time\b[^>]*datetime="([^"]+)"/i)?.[1];
     const publishedAt = raw ? Date.parse(raw) : Number.NaN;
     if (!title || !Number.isFinite(publishedAt)) continue;

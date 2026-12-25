@@ -17,8 +17,8 @@ import { lobstersAdapter } from "./lobsters.js";
 import { marketBriefAdapter } from "./marketbrief.js";
 import { openRouterAdapter } from "./openrouter.js";
 import { applyFloodGate, rssAdapter } from "./rss.js";
-import type { FetchedItem, SourceAdapter } from "./types.js";
 import { thinkingMachinesAdapter } from "./thinkingmachines.js";
+import type { FetchedItem, SourceAdapter } from "./types.js";
 import { xaiAdapter } from "./xai.js";
 
 const OUTLET_CREDIT_RE =

@@ -14,8 +14,8 @@ import { lobstersAdapter } from "../sources/lobsters.js";
 import { marketBriefAdapter } from "../sources/marketbrief.js";
 import { openRouterAdapter } from "../sources/openrouter.js";
 import { describeFetchError } from "../sources/rss.js";
-import type { SourceAdapter } from "../sources/types.js";
 import { thinkingMachinesAdapter } from "../sources/thinkingmachines.js";
+import type { SourceAdapter } from "../sources/types.js";
 import { xaiAdapter } from "../sources/xai.js";
 
 function cloningStep(): WorkflowStep {
