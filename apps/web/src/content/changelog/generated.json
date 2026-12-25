@@ -1,5 +1,18 @@
 [
   {
+    "id": "ios-0.1.74",
+    "date": "2026-12-25",
+    "product": "ios",
+    "version": "0.1.74",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Put the story tag and model page on one row."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.73",
     "date": "2026-12-25",
     "product": "ios",
