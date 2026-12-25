@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.72](https://github.com/duyet/aidr/compare/ios-v0.1.71...ios-v0.1.72) (2026-12-25)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** name the share action Send to AI;DR ([f9e5255](https://github.com/duyet/aidr/commit/f9e52552af03ef2fd3a9cda72f58af5fba2557e5))
+* **ios:** show Send to AI;DR for any shared link ([44b628b](https://github.com/duyet/aidr/commit/44b628b8ba570bd55066cf273d3ed383deacd8f2))
+
 ## [0.1.71](https://github.com/duyet/aidr/compare/ios-v0.1.70...ios-v0.1.71) (2026-12-25)
 
 
