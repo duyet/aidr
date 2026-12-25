@@ -138,7 +138,10 @@ test("the project and the archive pass the extension profile through", () => {
   assert.match(block, /NSExtensionActivationDictionaryVersion: 2/);
   assert.match(block, /NSExtensionActivationSupportsText: true/);
   assert.match(block, /NSExtensionActivationSupportsWebURLWithMaxCount: 32/);
-  assert.doesNotMatch(block, /NSExtensionActivationSupportsWebURLWithMaxCount: 1\b/);
+  assert.doesNotMatch(
+    block,
+    /NSExtensionActivationSupportsWebURLWithMaxCount: 1\b/
+  );
   assert.doesNotMatch(block, /CODE_SIGN_ENTITLEMENTS/);
   assert.doesNotMatch(block, /aps-environment/);
   assert.doesNotMatch(block, /associated-domains/);
