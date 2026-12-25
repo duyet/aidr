@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
+  ACTION_CAPABILITIES,
   APP_CAPABILITIES,
   APP_GROUP_ID,
   bundleIdBody,
   exportOptionsPlist,
   profileIncludesEntitlements,
-  ACTION_CAPABILITIES,
   SHARE_CAPABILITIES,
   signingTargets,
   WIDGET_CAPABILITIES,
@@ -157,8 +157,14 @@ test("the project and the archive pass the extension profile through", () => {
     /NSExtensionActivationSupportsWebURLWithMaxCount: 1\b/
   );
   const actionStart = project.indexOf("  AIDRAction:");
-  const actionBlock = project.slice(actionStart, project.indexOf("\n  AIDRWidget:"));
-  assert.match(actionBlock, /PRODUCT_BUNDLE_IDENTIFIER: oneni\.aidr\.app\.action/);
+  const actionBlock = project.slice(
+    actionStart,
+    project.indexOf("\n  AIDRWidget:")
+  );
+  assert.match(
+    actionBlock,
+    /PRODUCT_BUNDLE_IDENTIFIER: oneni\.aidr\.app\.action/
+  );
   assert.match(
     actionBlock,
     /PROVISIONING_PROFILE_SPECIFIER: \$\(AIDR_ACTION_PROFILE\)/
@@ -166,7 +172,10 @@ test("the project and the archive pass the extension profile through", () => {
   assert.match(actionBlock, /PRODUCT_MODULE_NAME: AIDRAction/);
   assert.match(actionBlock, /com\.apple\.ui-services/);
   assert.doesNotMatch(actionBlock, /com\.apple\.share-services/);
-  assert.match(actionBlock, /NSExtensionPrincipalClass: AIDRAction\.ShareViewController/);
+  assert.match(
+    actionBlock,
+    /NSExtensionPrincipalClass: AIDRAction\.ShareViewController/
+  );
   assert.match(actionBlock, /NSExtensionActivationDictionaryVersion: 2/);
   assert.doesNotMatch(actionBlock, /CODE_SIGN_ENTITLEMENTS/);
   assert.doesNotMatch(block, /CODE_SIGN_ENTITLEMENTS/);
