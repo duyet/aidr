@@ -1,5 +1,34 @@
 [
   {
+    "id": "ios-0.1.72",
+    "date": "2026-12-25",
+    "product": "ios",
+    "version": "0.1.72",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Send a link to AI;DR from the share sheet."
+      },
+      {
+        "stage": "new",
+        "en": "It shows up as Send to AI;DR."
+      },
+      {
+        "stage": "improved",
+        "en": "A page, a link, or text that contains a link all work."
+      },
+      {
+        "stage": "improved",
+        "en": "AI;DR reads what you send."
+      },
+      {
+        "stage": "improved",
+        "en": "If it already has the story, it tells you."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.71",
     "date": "2026-12-25",
     "product": "ios",
