@@ -5,6 +5,8 @@ import { fetchSources } from "../ingest/fetch.js";
 import { resolveSkipReasons } from "../ingest/source-health.js";
 import { emptySourceHealth } from "../source-health.js";
 import { anthropicAdapter } from "../sources/anthropic.js";
+import { bflAdapter } from "../sources/bfl.js";
+import { deepseekAdapter } from "../sources/deepseek.js";
 import { hfPapersAdapter } from "../sources/hfpapers.js";
 import { hnAdapter } from "../sources/hn.js";
 import { huggingNewsAdapter } from "../sources/huggingnews.js";
@@ -13,6 +15,7 @@ import { marketBriefAdapter } from "../sources/marketbrief.js";
 import { openRouterAdapter } from "../sources/openrouter.js";
 import { describeFetchError } from "../sources/rss.js";
 import type { SourceAdapter } from "../sources/types.js";
+import { thinkingMachinesAdapter } from "../sources/thinkingmachines.js";
 import { xaiAdapter } from "../sources/xai.js";
 
 function cloningStep(): WorkflowStep {
@@ -47,6 +50,9 @@ const ADAPTERS: readonly (readonly [string, SourceAdapter])[] = [
   ["marketbrief", marketBriefAdapter],
   ["hfpapers", hfPapersAdapter],
   ["openrouter", openRouterAdapter],
+  ["deepseek", deepseekAdapter],
+  ["thinkingmachines", thinkingMachinesAdapter],
+  ["bfl", bflAdapter],
 ];
 
 describe("non-RSS non-2xx is fetch_failed, not an empty feed", () => {

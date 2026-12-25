@@ -4,6 +4,8 @@ import {
 } from "../../src/lib/plain-text.js";
 import { stripSourceBoilerplate } from "../translation-terms.js";
 import { anthropicAdapter } from "./anthropic.js";
+import { bflAdapter } from "./bfl.js";
+import { deepseekAdapter } from "./deepseek.js";
 import { isEventPromo } from "./event-promo.js";
 import { githubReleasesAdapter } from "./githubreleases.js";
 import { hfModelsAdapter } from "./hfmodels.js";
@@ -16,6 +18,7 @@ import { marketBriefAdapter } from "./marketbrief.js";
 import { openRouterAdapter } from "./openrouter.js";
 import { applyFloodGate, rssAdapter } from "./rss.js";
 import type { FetchedItem, SourceAdapter } from "./types.js";
+import { thinkingMachinesAdapter } from "./thinkingmachines.js";
 import { xaiAdapter } from "./xai.js";
 
 const OUTLET_CREDIT_RE =
@@ -76,4 +79,7 @@ export const adapters: Record<string, SourceAdapter> = {
   hfmodels: normalized(floodGated(hfModelsAdapter)),
   hftrending: normalized(hfTrendingAdapter),
   openrouter: normalized(floodGated(openRouterAdapter)),
+  deepseek: normalized(floodGated(deepseekAdapter)),
+  thinkingmachines: normalized(floodGated(thinkingMachinesAdapter)),
+  bfl: normalized(floodGated(bflAdapter)),
 };

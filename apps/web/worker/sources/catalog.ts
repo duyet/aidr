@@ -11,6 +11,9 @@ export type SourceType =
   | "hfmodels"
   | "hftrending"
   | "openrouter"
+  | "deepseek"
+  | "thinkingmachines"
+  | "bfl"
   | "push";
 
 export interface SourceSpec {
@@ -87,7 +90,7 @@ const REGISTRY_0027: readonly SourceSpec[] = [
     type: "anthropic",
     config: { homepage: "https://www.anthropic.com" },
     enabled: true,
-    note: "No official RSS; the adapter scrapes the /news listing.",
+    note: "No official RSS. The adapter reads /news and the engineering listing, whose Claude product posts live under /research.",
   },
   {
     id: "google-ai",
@@ -967,6 +970,82 @@ export const REGISTRY_0117: readonly SourceSpec[] = [
   },
 ];
 
+/** Lab announcement surfaces checked on 2026-12-25. Gemini's product feed
+ *  carries model posts the Google AI feed does not. DeepSeek publishes dated
+ *  model releases on its docs changelog and has no RSS. */
+export const REGISTRY_0122: readonly SourceSpec[] = [
+  {
+    id: "gemini",
+    name: "Gemini",
+    official: ["Google"],
+    type: "rss",
+    probation: true,
+    config: {
+      feed: "https://blog.google/products-and-platforms/products/gemini/rss/",
+      homepage: "https://blog.google",
+      maxItems: PROBATION_MAX_ITEMS,
+    },
+    enabled: true,
+    staleAfterRuns: 672,
+    note: "13 of 20 item URLs on 2026-12-25 were absent from the Google AI feed, including Gemini Helium and Gemini Decision. The feed also carries tips, so the probation cap stays at 2.",
+  },
+  {
+    id: "deepseek-updates",
+    name: "DeepSeek changelog",
+    official: ["DeepSeek"],
+    type: "deepseek",
+    config: {
+      homepage: "https://api-docs.deepseek.com/updates",
+      maxItems: PROBATION_MAX_ITEMS,
+    },
+    enabled: true,
+    staleAfterRuns: 672,
+    note: "No RSS. robots.txt allows /. Each dated heading is a model or API release. Not on probation: an official row with no feed URL cannot be.",
+  },
+  {
+    id: "ibm-research",
+    name: "IBM Research",
+    official: ["IBM"],
+    type: "rss",
+    probation: true,
+    config: {
+      feed: "https://research.ibm.com/rss",
+      homepage: "https://research.ibm.com",
+      keywordFilter: "ai",
+      maxItems: PROBATION_MAX_ITEMS,
+    },
+    enabled: true,
+    staleAfterRuns: 672,
+    note: "Official research posts, including Granite. The feed also carries quantum and hardware notes, so the AI title filter stays on. Checked 2026-12-25.",
+  },
+  {
+    id: "thinking-machines",
+    name: "Thinking Machines",
+    official: ["Thinking Machines"],
+    type: "thinkingmachines",
+    config: {
+      homepage: "https://thinkingmachines.ai",
+      maxItems: PROBATION_MAX_ITEMS,
+    },
+    enabled: true,
+    staleAfterRuns: 672,
+    note: "No RSS. The blog list has a datetime on each post. The sitemap lastmod is the same day for every URL, so it is not a publish date.",
+  },
+  {
+    id: "bfl",
+    name: "Black Forest Labs",
+    official: ["Black Forest Labs"],
+    type: "bfl",
+    config: {
+      homepage: "https://bfl.ai",
+      maxItems: PROBATION_MAX_ITEMS,
+    },
+    enabled: true,
+    staleAfterRuns: 672,
+    note: "No RSS. robots.txt allows /blog. Each card is a FLUX post with a datetime. Sitemap lastmod is not used.",
+  },
+];
+
 export const HN_POPULAR_SOURCE: SourceSpec = {
   id: "hn",
   name: "Hacker News",
@@ -988,7 +1067,8 @@ export const SOURCE_REGISTRY: readonly SourceSpec[] = mergeRegistryRows(
   REGISTRY_0064,
   [HN_POPULAR_SOURCE],
   REGISTRY_0096,
-  REGISTRY_0117
+  REGISTRY_0117,
+  REGISTRY_0122
 );
 
 export function registrySourceIds(): string[] {

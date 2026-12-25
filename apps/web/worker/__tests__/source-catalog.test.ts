@@ -293,7 +293,7 @@ describe("registry / seed SQL / migration agreement", () => {
     );
   });
 
-  it("0027, 0030, 0032, 0036, 0043, 0044, 0051, 0057, 0064, 0069, 0096 and 0117 applied in order list exactly the registry rows", () => {
+  it("0027, 0030, 0032, 0036, 0043, 0044, 0051, 0057, 0064, 0069, 0096, 0117 and 0122 applied in order list exactly the registry rows", () => {
     const read = (name: string) =>
       readFileSync(resolve(dirname(MIGRATION_PATH), name), "utf8");
     const arxivSql = read("0030_arxiv_source.sql");
@@ -307,6 +307,7 @@ describe("registry / seed SQL / migration agreement", () => {
     const hnPopularSql = read("0069_hn_popular_without_query.sql");
     const newsMarketingSql = read("0096_news_marketing_sources.sql");
     const labBlogSql = read("0117_lab_blog_sources.sql");
+    const labAnnounceSql = read("0122_lab_announce_sources.sql");
     const disabledIds = new Set(
       [socialSql, refreshSql].flatMap((sql) =>
         [
@@ -328,7 +329,8 @@ describe("registry / seed SQL / migration agreement", () => {
       parseSourceInsertRows(hfTrendingSql),
       parseSourceInsertRows(hnPopularSql),
       parseSourceInsertRows(newsMarketingSql),
-      parseSourceInsertRows(labBlogSql)
+      parseSourceInsertRows(labBlogSql),
+      parseSourceInsertRows(labAnnounceSql)
     ).map((row) =>
       disabledIds.has(row.id) ? { ...row, enabled: false } : row
     );
@@ -344,6 +346,7 @@ describe("registry / seed SQL / migration agreement", () => {
       hnPopularSql,
       newsMarketingSql,
       labBlogSql,
+      labAnnounceSql,
     ]) {
       expect(sql).toContain("ON CONFLICT(id) DO UPDATE SET");
       expect(sql).not.toContain("enabled = excluded.enabled");
