@@ -131,10 +131,11 @@ test("the project and the archive pass the extension profile through", () => {
     block,
     /PROVISIONING_PROFILE_SPECIFIER: \$\(AIDR_SHARE_PROFILE\)/
   );
-  assert.match(block, /CFBundleDisplayName: "Contribute to AI;DR"/);
+  assert.match(block, /CFBundleDisplayName: "Send to AI;DR"/);
   assert.match(block, /com\.apple\.share-services/);
-  // Without version 2 iOS hides the extension when an app shares a link with a picture.
-  assert.match(block, /NSExtensionActivationDictionaryVersion: 2/);
+  // A max count of 1 hides the extension when the other app also attaches a preview.
+  assert.match(block, /UTI-CONFORMS-TO "public\.url"/);
+  assert.doesNotMatch(block, /NSExtensionActivationSupportsWebURLWithMaxCount/);
   assert.doesNotMatch(block, /CODE_SIGN_ENTITLEMENTS/);
   assert.doesNotMatch(block, /aps-environment/);
   assert.doesNotMatch(block, /associated-domains/);
