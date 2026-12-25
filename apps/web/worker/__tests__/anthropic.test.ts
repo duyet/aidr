@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { parseAnthropicNews } from "../sources/anthropic.js";
+import {
+  parseAnthropicArticles,
+  parseAnthropicNews,
+} from "../sources/anthropic.js";
 
 const HTML = `
 <a href="/news/claude-opus-5" class="sideLink">
@@ -29,5 +32,31 @@ describe("parseAnthropicNews", () => {
     expect(parseAnthropicNews(html)[0].title).toBe(
       "Anthropic\u2019s & \u2014 &#39;"
     );
+  });
+});
+
+describe("parseAnthropicArticles", () => {
+  const HTML = `
+  <article>
+    <header><time>Nov 25, 2026</time></header>
+    <h3><a href="/research/claude-code-auto-mode">How we built Claude Code auto mode</a></h3>
+  </article>
+  <article>
+    <a href="/research/team/alignment"><h2>Alignment</h2></a>
+    <time>Nov 25, 2026</time>
+  </article>
+  <article>
+    <a href="/research/undated">No date on this card</a>
+  </article>
+  `;
+
+  it("keeps dated product posts and drops team indexes and undated cards", () => {
+    const items = parseAnthropicArticles(HTML);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      url: "https://www.anthropic.com/research/claude-code-auto-mode",
+      title: "How we built Claude Code auto mode",
+    });
+    expect(items[0].publishedAt).toBe(Date.UTC(2026, 10, 25));
   });
 });

@@ -3,6 +3,7 @@ import { SourceFetchError } from "./rss.js";
 import type { FetchedItem, SourceAdapter } from "./types.js";
 
 const NEWS_URL = "https://www.anthropic.com/news";
+const ENGINEERING_URL = "https://www.anthropic.com/engineering";
 const MONTHS: Record<string, number> = {
   jan: 0,
   feb: 1,
@@ -82,24 +83,73 @@ export function parseAnthropicNews(html: string): FetchedItem[] {
   return [...seen.values()];
 }
 
+/**
+ * Engineering cards are articles, not the /news anchors. The product posts
+ * linked there use /research/ paths. Team index links are not posts.
+ */
+export function parseAnthropicArticles(html: string): FetchedItem[] {
+  const seen = new Map<string, FetchedItem>();
+  const articles = html.match(/<article\b[^>]*>[\s\S]*?<\/article>/gi) ?? [];
+  for (const block of articles) {
+    const path = block.match(/href="(\/(?:news|research)\/[^"#?]+)"/i)?.[1];
+    if (!path || path.startsWith("/research/team")) continue;
+    const url = `https://www.anthropic.com${path}`;
+    if (seen.has(url)) continue;
+    const escaped = path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const titleMatch = block.match(
+      new RegExp(`<a\\b[^>]*href="${escaped}"[^>]*>([\\s\\S]*?)</a>`, "i")
+    );
+    const title = titleMatch
+      ? decodeHtml(titleMatch[1].replace(/<[^>]+>/g, ""))
+      : null;
+    const timeMatch = block.match(/<time[^>]*>([^<]+)<\/time>/i);
+    const publishedAt = timeMatch ? parseNewsDate(timeMatch[1]) : null;
+    if (!title || publishedAt == null) continue;
+    seen.set(url, {
+      url,
+      title,
+      publishedAt,
+      sources: [
+        {
+          kind: "source",
+          url,
+          postedAt: Math.floor(publishedAt / 1000),
+        },
+      ],
+    });
+  }
+  return [...seen.values()];
+}
+
+async function fetchHtml(url: string): Promise<string> {
+  const res = await fetch(url, {
+    signal: AbortSignal.timeout(12_000),
+    headers: { Accept: "text/html" },
+  });
+  if (!res.ok) {
+    throw new SourceFetchError("fetch_failed", `${url} returned ${res.status}`);
+  }
+  return res.text();
+}
+
 export const anthropicAdapter: SourceAdapter = {
   type: "anthropic",
 
   async fetchItems(_config, sinceEpochSec) {
-    const res = await fetch(NEWS_URL, {
-      signal: AbortSignal.timeout(12_000),
-      headers: { Accept: "text/html" },
-    });
-    if (!res.ok) {
-      throw new SourceFetchError(
-        "fetch_failed",
-        `anthropic news returned ${res.status}`
-      );
+    const newsHtml = await fetchHtml(NEWS_URL);
+    let articles: FetchedItem[] = [];
+    try {
+      articles = parseAnthropicArticles(await fetchHtml(ENGINEERING_URL));
+    } catch {
+      // News is the primary listing. A failed engineering page must not drop it.
+      articles = [];
     }
-    const html = await res.text();
     const sinceMs = sinceEpochSec * 1000;
-    return parseAnthropicNews(html).filter(
-      (item) => item.publishedAt >= sinceMs
-    );
+    const seen = new Map<string, FetchedItem>();
+    for (const item of [...parseAnthropicNews(newsHtml), ...articles]) {
+      if (item.publishedAt < sinceMs || seen.has(item.url)) continue;
+      seen.set(item.url, item);
+    }
+    return [...seen.values()];
   },
 };
