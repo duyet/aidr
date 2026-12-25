@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.71](https://github.com/duyet/aidr/compare/ios-v0.1.70...ios-v0.1.71) (2026-12-25)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** keep iPad reading pages on the story column ([c5b7449](https://github.com/duyet/aidr/commit/c5b7449b2d3025ab79922e3e58351fa6c0b1cce0))
+* **ios:** use the system font for titles on the iOS look ([6903e4c](https://github.com/duyet/aidr/commit/6903e4cede7f2e9a7d7c63dcc8d821b0c276e0c6))
+
 ## [0.1.70](https://github.com/duyet/aidr/compare/ios-v0.1.69...ios-v0.1.70) (2026-12-24)
 
 
