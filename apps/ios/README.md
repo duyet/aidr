@@ -32,7 +32,7 @@ Signing in is optional. Every screen works signed out. Settings, Privacy holds D
 
 ## Share sheet
 
-`AIDRShare` is the share extension. In another app it is named "Send to AI;DR" (Vietnamese: "Gửi cho AI;DR") and appears for a link or for text, even when the other app also attaches a preview or a second URL. It posts one shared http(s) link to `POST /api/contribute`, with the page title when the sharing app supplies one (the server crawls the page otherwise), and shows a single line: sent, rate limited, could not be sent, or not a link. The anonymous id is the extension's own. The share extension does not use an App Group, and there is no second review screen.
+`AIDRShare` (`oneni.aidr.app.share`) is an action extension, so it is a row in the share sheet list, not an icon in the top row. In another app it is named "Send to AI;DR" (Vietnamese: "Gửi cho AI;DR"). The first time, the reader turns it on under Edit Actions. It appears for a link or for text, even when the other app also attaches a preview or a second URL. It posts one shared http(s) link to `POST /api/contribute`, with the page title when the sharing app supplies one (the server crawls the page otherwise), and shows a single line: sent, rate limited, could not be sent, or not a link. The anonymous id is the extension's own. The share extension does not use an App Group, and there is no second review screen.
 
 ## Widgets
 

@@ -41,10 +41,10 @@ aidr,tldr,tuc,cong,nghe,tri,tue,nhan,tao,hoc,may,ban,LLM,ngon,ngu,hinh,nhanh
 
 ## What's New
 
-Gửi đường dẫn cho AI;DR từ menu Chia sẻ.
-Tên hiện là Gửi cho AI;DR.
-Trang web, đường dẫn, hoặc chữ có đường dẫn đều gửi được.
-AI;DR đọc tin bạn gửi.
+Gửi cho AI;DR nằm trong danh sách hành động của menu Chia sẻ.
+Cuộn danh sách, chạm Sửa hành động, rồi bật nó.
+Đường dẫn từ ứng dụng khác được gửi cho AI;DR.
+AI;DR đọc tin.
 Nếu tin đã có, ứng dụng báo cho bạn.
 
 ## Support URL

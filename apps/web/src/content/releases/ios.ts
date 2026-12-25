@@ -7,6 +7,28 @@
 import type { ChangelogItem } from "../../lib/changelog/types";
 
 export const IOS_NOTES: Record<string, ChangelogItem[]> = {
+  "0.1.73": [
+    {
+      stage: "fixed",
+      en: "Send to AI;DR is in the share sheet’s action list.",
+    },
+    {
+      stage: "improved",
+      en: "Scroll that list, tap Edit Actions, and turn it on.",
+    },
+    {
+      stage: "improved",
+      en: "A link from another app is then sent to AI;DR.",
+    },
+    {
+      stage: "improved",
+      en: "AI;DR reads it.",
+    },
+    {
+      stage: "improved",
+      en: "If it already has the story, it tells you.",
+    },
+  ],
   "0.1.72": [
     {
       stage: "new",

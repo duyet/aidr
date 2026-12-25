@@ -132,10 +132,13 @@ test("the project and the archive pass the extension profile through", () => {
     /PROVISIONING_PROFILE_SPECIFIER: \$\(AIDR_SHARE_PROFILE\)/
   );
   assert.match(block, /CFBundleDisplayName: "Send to AI;DR"/);
-  assert.match(block, /com\.apple\.share-services/);
-  // A max count of 1 hides the extension when the other app also attaches a preview.
-  assert.match(block, /UTI-CONFORMS-TO "public\.url"/);
-  assert.doesNotMatch(block, /NSExtensionActivationSupportsWebURLWithMaxCount/);
+  // The icon row is share-services. Edit Actions only lists ui-services.
+  assert.match(block, /com\.apple\.ui-services/);
+  assert.doesNotMatch(block, /com\.apple\.share-services/);
+  assert.match(block, /NSExtensionActivationDictionaryVersion: 2/);
+  assert.match(block, /NSExtensionActivationSupportsText: true/);
+  assert.match(block, /NSExtensionActivationSupportsWebURLWithMaxCount: 32/);
+  assert.doesNotMatch(block, /NSExtensionActivationSupportsWebURLWithMaxCount: 1\b/);
   assert.doesNotMatch(block, /CODE_SIGN_ENTITLEMENTS/);
   assert.doesNotMatch(block, /aps-environment/);
   assert.doesNotMatch(block, /associated-domains/);

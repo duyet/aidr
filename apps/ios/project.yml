@@ -106,11 +106,16 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSExtension:
           NSExtensionAttributes:
-            # A count of 1 hides the extension when the other app attaches the
-            # page and anything else that counts as a URL, such as a preview.
-            # This shows it for a link or for text, however many other items come with them.
-            NSExtensionActivationRule: 'SUBQUERY(extensionItems, $extensionItem, SUBQUERY($extensionItem.attachments, $attachment, ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.plain-text" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.text").@count >= 1).@count >= 1'
-          NSExtensionPointIdentifier: com.apple.share-services
+            # The icon row is the other kind of extension. This list, and Edit
+            # Actions, only shows an action extension.
+            # Version 2 turns the extension on when any one rule matches, so a
+            # preview image beside the link does not hide it. A max of 1 does.
+            NSExtensionActivationRule:
+              NSExtensionActivationDictionaryVersion: 2
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 32
+              NSExtensionActivationSupportsWebPageWithMaxCount: 32
+          NSExtensionPointIdentifier: com.apple.ui-services
           NSExtensionPrincipalClass: AIDRShare.ShareViewController
     settings:
       base:
