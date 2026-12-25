@@ -537,8 +537,7 @@ private struct StoryContent: View {
       StorySummary(
         item: item, isComplete: isComplete, lang: textLang,
         length: prefsStore.prefs.summaryLength, scroll: scroll)
-      if !item.tags.isEmpty { StoryTags(tags: item.tags).padding(.bottom, Spacing.md) }
-      modelPageLink
+      tagsAndModel
       StoryAgentEntry(storyID: item.id, lang: lang, isCurrent: isCurrent)
       actions
       StoryReadNext(currentID: item.id, lang: lang, ids: $readNext)
@@ -548,6 +547,24 @@ private struct StoryContent: View {
     .padding(.bottom, Spacing.xxl)
     .frame(maxWidth: ReadingMeasure.column, alignment: .leading)
     .frame(maxWidth: .infinity)
+  }
+
+  /// The tag sits on the left and the model page on the right of one row. Two rows wasted a strip of the story.
+  @ViewBuilder private var tagsAndModel: some View {
+    let hasTags = !item.tags.isEmpty
+    let hasModel = modelReleaseID != nil && opener != nil
+    if hasTags && hasModel {
+      HStack(alignment: .center, spacing: Spacing.md) {
+        StoryTags(tags: item.tags)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        modelPageLink
+      }
+      .padding(.bottom, Spacing.md)
+    } else if hasTags {
+      StoryTags(tags: item.tags).padding(.bottom, Spacing.md)
+    } else {
+      modelPageLink
+    }
   }
 
   /// The menu also has this. The story itself had no way to the model page.
