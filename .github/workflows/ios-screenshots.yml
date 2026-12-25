@@ -86,7 +86,10 @@ jobs:
       - name: Live edition preflight
         run: |
           mkdir -p build
-          python3 scripts/check-live-feed.py --top 6 --save build/live-feed.json
+          # The iPad set is one Today shot, so only the lead row needs a picture.
+          top=6
+          if [ "${{ inputs.set }}" = "ipad" ]; then top=1; fi
+          python3 scripts/check-live-feed.py --top "$top" --save build/live-feed.json
 
       - name: Capture
         id: capture
@@ -114,7 +117,10 @@ jobs:
 
       - name: Live edition still valid
         if: ${{ !cancelled() && steps.capture.conclusion == 'success' }}
-        run: python3 scripts/check-live-feed.py --top 6 --save build/live-feed-after.json
+        run: |
+          top=6
+          if [ "${{ inputs.set }}" = "ipad" ]; then top=1; fi
+          python3 scripts/check-live-feed.py --top "$top" --save build/live-feed-after.json
 
       - name: Export and check
         id: export
