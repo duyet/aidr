@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.74](https://github.com/duyet/aidr/compare/ios-v0.1.73...ios-v0.1.74) (2026-12-25)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** put the story tag and model page on one row ([aa08551](https://github.com/duyet/aidr/commit/aa085519431ec533dfbb36c66a25432a6a8697e3))
+
 ## [0.1.73](https://github.com/duyet/aidr/compare/ios-v0.1.72...ios-v0.1.73) (2026-12-25)
 
 
