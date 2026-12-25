@@ -82,6 +82,20 @@ class PickSimulatorTest(unittest.TestCase):
         )
         self.assertEqual(out.stdout.strip(), "MAX")
 
+    def test_ipad_prefix_picks_the_newer_13_inch(self):
+        out = pick(
+            {
+                RUNTIME + "26-0": [
+                    device("iPad Pro 11-inch (M4)", "ELEVEN"),
+                    device("iPad Pro 13-inch (M4)", "OLD"),
+                    device("iPad Pro 13-inch (M5)", "NEW"),
+                    device("iPhone 17 Pro", "PHONE"),
+                ]
+            },
+            "iPad Pro 13-inch",
+        )
+        self.assertEqual(out.stdout.strip(), "NEW")
+
     def test_no_match_fails_and_lists_what_exists(self):
         out = pick({RUNTIME + "26-0": [device("iPhone 17", "A")]}, "iPhone 99")
         self.assertNotEqual(out.returncode, 0)

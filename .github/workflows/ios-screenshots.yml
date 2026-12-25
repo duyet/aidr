@@ -12,6 +12,12 @@ name: ios-screenshots
 
 on:
   workflow_dispatch:
+    inputs:
+      set:
+        description: iphone is the listing set. ipad is the 13 inch set App Review requires.
+        type: choice
+        options: [iphone, ipad]
+        default: iphone
 
 concurrency:
   group: ios-screenshots-${{ github.ref }}
@@ -41,12 +47,18 @@ jobs:
         id: sim
         run: |
           xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
-          pro=$(python3 scripts/pick-simulator.py "iPhone 17 Pro" < "$RUNNER_TEMP/devices.json")
-          max=$(python3 scripts/pick-simulator.py "iPhone 17 Pro Max" < "$RUNNER_TEMP/devices.json")
-          echo "pro=$pro" >> "$GITHUB_OUTPUT"
-          echo "max=$max" >> "$GITHUB_OUTPUT"
-          # One simulator at a time: booting both at once timed out on the runner.
-          xcrun simctl boot "$pro" || true
+          if [ "${{ inputs.set }}" = "ipad" ]; then
+            ipad=$(python3 scripts/pick-simulator.py "iPad Pro 13-inch" < "$RUNNER_TEMP/devices.json")
+            echo "ipad=$ipad" >> "$GITHUB_OUTPUT"
+            xcrun simctl boot "$ipad" || true
+          else
+            pro=$(python3 scripts/pick-simulator.py "iPhone 17 Pro" < "$RUNNER_TEMP/devices.json")
+            max=$(python3 scripts/pick-simulator.py "iPhone 17 Pro Max" < "$RUNNER_TEMP/devices.json")
+            echo "pro=$pro" >> "$GITHUB_OUTPUT"
+            echo "max=$max" >> "$GITHUB_OUTPUT"
+            # One simulator at a time: booting both at once timed out on the runner.
+            xcrun simctl boot "$pro" || true
+          fi
 
       - name: Install XcodeGen
         env:
@@ -62,9 +74,10 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p build
-          xcrun simctl bootstatus "${{ steps.sim.outputs.pro }}" -b
+          dest="${{ steps.sim.outputs.ipad || steps.sim.outputs.pro }}"
+          xcrun simctl bootstatus "$dest" -b
           xcodebuild build-for-testing -project AIDR.xcodeproj -scheme AIDR \
-            -destination "id=${{ steps.sim.outputs.pro }}" \
+            -destination "id=$dest" \
             -derivedDataPath build/dd -quiet 2>&1 | tee build/build.log
 
       # No dummy art: today's edition must be out, its first six rows (EN and VI)
@@ -81,19 +94,23 @@ jobs:
         run: |
           set -o pipefail
           capture() {
-            local size=$1 udid=$2
+            local size=$1 udid=$2 only=$3
             xcrun simctl boot "$udid" || true
             xcrun simctl bootstatus "$udid" -b
             xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active \
               --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
             xcodebuild test-without-building -project AIDR.xcodeproj -scheme AIDR \
               -destination "id=$udid" -derivedDataPath build/dd \
-              -only-testing:AIDRUITests/AppStoreScreenshotTests \
+              -only-testing:"$only" \
               -resultBundlePath "build/shots-$size.xcresult" -quiet 2>&1 | tee "build/shots-$size.log"
             xcrun simctl shutdown "$udid" || true
           }
-          capture 6.3 "${{ steps.sim.outputs.pro }}"
-          capture 6.9 "${{ steps.sim.outputs.max }}"
+          if [ "${{ inputs.set }}" = "ipad" ]; then
+            capture ipad "${{ steps.sim.outputs.ipad }}" AIDRUITests/AppStoreIPadShotTests
+          else
+            capture 6.3 "${{ steps.sim.outputs.pro }}" AIDRUITests/AppStoreScreenshotTests
+            capture 6.9 "${{ steps.sim.outputs.max }}" AIDRUITests/AppStoreScreenshotTests
+          fi
 
       - name: Live edition still valid
         if: ${{ !cancelled() && steps.capture.conclusion == 'success' }}
@@ -103,7 +120,8 @@ jobs:
         id: export
         if: ${{ !cancelled() }}
         run: |
-          for size in 6.3 6.9; do
+          if [ "${{ inputs.set }}" = "ipad" ]; then sizes="ipad"; else sizes="6.3 6.9"; fi
+          for size in $sizes; do
             test -d "build/shots-$size.xcresult" || continue
             xcrun xcresulttool export attachments --path "build/shots-$size.xcresult" --output-path "build/attachments-$size"
             python3 scripts/export-screenshots.py "build/attachments-$size" "build/all/$size"
@@ -114,14 +132,18 @@ jobs:
           # XCTest writes RGBA; App Store Connect rejects an alpha channel.
           find build/appstore/screenshots -name '*.png' -print0 | xargs -0 python3 scripts/flatten-png.py
           set -o pipefail
-          python3 AppStore/check-screenshots.py build/appstore/screenshots | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "${{ inputs.set }}" = "ipad" ]; then
+            python3 scripts/check-ipad-shots.py build/appstore/screenshots/ipad | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            python3 AppStore/check-screenshots.py build/appstore/screenshots | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
 
       # The listing gets framed shots: the caption of screenshots.md on the brand
       # yellow over the unchanged screen (AppStore/frame). 6.9 and 6.5 inch come from
       # the 6.9 inch capture, 6.3 inch from its own. The captures stay in
       # appstore-screenshots-raw.
       - name: Frame
-        if: ${{ !cancelled() && steps.export.conclusion == 'success' }}
+        if: ${{ inputs.set != 'ipad' && !cancelled() && steps.export.conclusion == 'success' }}
         run: |
           set -o pipefail
           mv build/appstore/screenshots build/appstore-raw

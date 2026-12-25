@@ -34,17 +34,23 @@ def main():
         if version is None:
             continue
         for d in items:
-            if not d["name"].startswith("iPhone") or not d.get("isAvailable", True):
+            name = d["name"]
+            ipad = bool(wanted and wanted.startswith("iPad") and name.startswith(wanted))
+            if not name.startswith("iPhone") and not ipad:
                 continue
-            if wanted and d["name"] != wanted:
+            if not d.get("isAvailable", True):
                 continue
-            gen = [int(x) for x in re.findall(r"\d+", d["name"])[:1]] or [0]
-            score = (version, -rank(d["name"]), gen[0])
+            if wanted and name != wanted and not ipad:
+                continue
+            gen = [int(x) for x in re.findall(r"\d+", name)[:1]] or [0]
+            chip = re.search(r"\(M(\d+)\)", name)
+            score = (version, -rank(name), gen[0], int(chip.group(1)) if chip else 0)
             if best is None or score > best[0]:
                 best = (score, d)
     if best is None:
-        names = sorted({d["name"] for items in devices.values() for d in items if d["name"].startswith("iPhone")})
-        sys.exit(f"no {wanted or 'iPhone'} simulator available; have: {', '.join(names)}")
+        prefix = "iPad" if wanted and wanted.startswith("iPad") else "iPhone"
+        names = sorted({d["name"] for items in devices.values() for d in items if d["name"].startswith(prefix)})
+        sys.exit(f"no {wanted or prefix} simulator available; have: {', '.join(names)}")
     d = best[1]
     print(f"{d['udid']}\t{d['name']}\tiOS {'.'.join(map(str, best[0][0]))}", file=sys.stderr)
     print(d["udid"])
