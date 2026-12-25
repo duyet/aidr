@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.73](https://github.com/duyet/aidr/compare/ios-v0.1.72...ios-v0.1.73) (2026-12-25)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** put Send to AI;DR in the icon row and in Edit Actions ([3258035](https://github.com/duyet/aidr/commit/3258035daee24dcb09da5145cac5d8b84cd40d20))
+* **ios:** show Send to AI;DR in the share sheet action list ([683de7a](https://github.com/duyet/aidr/commit/683de7a888f199dd401474d09cdaa9b6c1e720b3))
+
 ## [0.1.72](https://github.com/duyet/aidr/compare/ios-v0.1.71...ios-v0.1.72) (2026-12-25)
 
 
