@@ -10,11 +10,15 @@ export const IOS_NOTES: Record<string, ChangelogItem[]> = {
   "0.1.73": [
     {
       stage: "fixed",
-      en: "Send to AI;DR is in the share sheet’s action list.",
+      en: "Send to AI;DR is in the share sheet twice.",
     },
     {
       stage: "improved",
-      en: "Scroll that list, tap Edit Actions, and turn it on.",
+      en: "It is an icon in the top row, and a row in the action list.",
+    },
+    {
+      stage: "improved",
+      en: "Turn it on in either place. Once is enough.",
     },
     {
       stage: "improved",
@@ -22,11 +26,7 @@ export const IOS_NOTES: Record<string, ChangelogItem[]> = {
     },
     {
       stage: "improved",
-      en: "AI;DR reads it.",
-    },
-    {
-      stage: "improved",
-      en: "If it already has the story, it tells you.",
+      en: "If AI;DR already has the story, it tells you.",
     },
   ],
   "0.1.72": [

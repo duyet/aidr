@@ -7,6 +7,7 @@ import {
   bundleIdBody,
   exportOptionsPlist,
   profileIncludesEntitlements,
+  ACTION_CAPABILITIES,
   SHARE_CAPABILITIES,
   signingTargets,
   WIDGET_CAPABILITIES,
@@ -14,6 +15,7 @@ import {
 
 const targets = signingTargets();
 const share = targets.find((t) => t.bundleId === "oneni.aidr.app.share");
+const action = targets.find((t) => t.bundleId === "oneni.aidr.app.action");
 const app = targets.find((t) => t.bundleId === "oneni.aidr.app");
 const widget = targets.find((t) => t.bundleId === "oneni.aidr.app.widget");
 
@@ -46,6 +48,14 @@ test("the extension is a second App Store profile and asks for no capabilities",
     app.capabilities.find((c) => c.type === "APP_GROUPS")?.group,
     APP_GROUP_ID
   );
+});
+
+test("the action extension is another plain App Store profile", () => {
+  assert.equal(action.createIfMissing, true);
+  assert.deepEqual(action.capabilities, []);
+  assert.equal(action.profileName, "AIDR Action App Store CI");
+  assert.equal(action.bundleName, "AIDR Action");
+  assert.deepEqual(ACTION_CAPABILITIES, []);
 });
 
 test("the widget is a third App Store profile and asks only for the app group", () => {
@@ -103,6 +113,10 @@ test("export options name every provisioning profile", () => {
   );
   assert.match(
     plist,
+    /<key>oneni\.aidr\.app\.action<\/key><string>AIDR Action App Store CI<\/string>/
+  );
+  assert.match(
+    plist,
     /<key>oneni\.aidr\.app\.widget<\/key><string>AIDR Widget App Store CI<\/string>/
   );
   assert.doesNotMatch(plist, /aps-environment/);
@@ -125,16 +139,16 @@ test("the project and the archive pass the extension profile through", () => {
     "utf8"
   );
   const start = project.indexOf("  AIDRShare:");
-  const block = project.slice(start, project.indexOf("\n  AIDRWidget:"));
+  const block = project.slice(start, project.indexOf("\n  AIDRAction:"));
   assert.match(block, /PRODUCT_BUNDLE_IDENTIFIER: oneni\.aidr\.app\.share/);
   assert.match(
     block,
     /PROVISIONING_PROFILE_SPECIFIER: \$\(AIDR_SHARE_PROFILE\)/
   );
   assert.match(block, /CFBundleDisplayName: "Send to AI;DR"/);
-  // The icon row is share-services. Edit Actions only lists ui-services.
-  assert.match(block, /com\.apple\.ui-services/);
-  assert.doesNotMatch(block, /com\.apple\.share-services/);
+  // The icon row is share-services. Edit Actions is the action target.
+  assert.match(block, /com\.apple\.share-services/);
+  assert.doesNotMatch(block, /com\.apple\.ui-services/);
   assert.match(block, /NSExtensionActivationDictionaryVersion: 2/);
   assert.match(block, /NSExtensionActivationSupportsText: true/);
   assert.match(block, /NSExtensionActivationSupportsWebURLWithMaxCount: 32/);
@@ -142,6 +156,19 @@ test("the project and the archive pass the extension profile through", () => {
     block,
     /NSExtensionActivationSupportsWebURLWithMaxCount: 1\b/
   );
+  const actionStart = project.indexOf("  AIDRAction:");
+  const actionBlock = project.slice(actionStart, project.indexOf("\n  AIDRWidget:"));
+  assert.match(actionBlock, /PRODUCT_BUNDLE_IDENTIFIER: oneni\.aidr\.app\.action/);
+  assert.match(
+    actionBlock,
+    /PROVISIONING_PROFILE_SPECIFIER: \$\(AIDR_ACTION_PROFILE\)/
+  );
+  assert.match(actionBlock, /PRODUCT_MODULE_NAME: AIDRAction/);
+  assert.match(actionBlock, /com\.apple\.ui-services/);
+  assert.doesNotMatch(actionBlock, /com\.apple\.share-services/);
+  assert.match(actionBlock, /NSExtensionPrincipalClass: AIDRAction\.ShareViewController/);
+  assert.match(actionBlock, /NSExtensionActivationDictionaryVersion: 2/);
+  assert.doesNotMatch(actionBlock, /CODE_SIGN_ENTITLEMENTS/);
   assert.doesNotMatch(block, /CODE_SIGN_ENTITLEMENTS/);
   assert.doesNotMatch(block, /aps-environment/);
   assert.doesNotMatch(block, /associated-domains/);
@@ -149,6 +176,10 @@ test("the project and the archive pass the extension profile through", () => {
   assert.match(
     project,
     /target: AIDRShare\n {8}embed: true\n {8}codeSign: true\n {8}link: false/
+  );
+  assert.match(
+    project,
+    /target: AIDRAction\n {8}embed: true\n {8}codeSign: true\n {8}link: false/
   );
   assert.match(
     project,
@@ -206,6 +237,10 @@ test("the project and the archive pass the extension profile through", () => {
   assert.match(
     workflow,
     /AIDR_SHARE_PROFILE="\$\{\{ steps\.signing\.outputs\.share_profile \}\}"/
+  );
+  assert.match(
+    workflow,
+    /AIDR_ACTION_PROFILE="\$\{\{ steps\.signing\.outputs\.action_profile \}\}"/
   );
   assert.match(
     workflow,

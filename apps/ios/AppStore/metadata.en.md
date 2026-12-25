@@ -41,11 +41,11 @@ aidr,tldr,artificial,intelligence,LLM,machine,learning,tech,headlines,digest,bri
 
 ## What's New
 
-Send to AI;DR is in the share sheet’s action list.
-Scroll that list, tap Edit Actions, and turn it on.
+Send to AI;DR is in the share sheet twice.
+It is an icon in the top row, and a row in the action list.
+Turn it on in either place. Once is enough.
 A link from another app is then sent to AI;DR.
-AI;DR reads it.
-If it already has the story, it tells you.
+If AI;DR already has the story, it tells you.
 
 ## Primary category
 

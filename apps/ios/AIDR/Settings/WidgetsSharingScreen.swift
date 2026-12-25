@@ -31,8 +31,13 @@ struct WidgetsSharingScreen: View {
       ) {
         step(1, t("Mở bảng chia sẻ bằng nút bên dưới.", "Open the share menu with the button below."))
         step(2, t(
-          "Cuộn danh sách xuống cuối và chạm Sửa hành động.", "Scroll the list to the bottom and tap Edit Actions."))
-        step(3, t("Bật “Gửi cho AI;DR”.", "Turn on “Send to AI;DR”."))
+          "Trong danh sách, chạm Sửa hành động và bật “Gửi cho AI;DR”.",
+          "In the list, tap Edit Actions and turn on “Send to AI;DR”.")
+        )
+        step(3, t(
+          "Ở hàng icon, vuốt đến cuối, chạm nút ba chấm, rồi thêm “Gửi cho AI;DR”.",
+          "In the icon row, swipe to the end, tap the three dots, and add “Send to AI;DR”.")
+        )
         ShareLink(item: URL(string: "https://aidr.today")!) {
           Label(t("Mở bảng chia sẻ", "Open the share menu"), systemImage: "square.and.arrow.up")
         }

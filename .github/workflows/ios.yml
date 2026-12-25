@@ -711,7 +711,7 @@ jobs:
         run: node scripts/testflight-confirm.mjs preflight
 
       # One team certificate from the secrets, and the reused App Store
-      # profiles for the app, the share extension and the widget. Automatic
+      # profiles for the app, both share extensions and the widget. Automatic
       # signing made a new certificate on every runner.
       - name: Signing
         id: signing
@@ -728,7 +728,7 @@ jobs:
           xcodebuild archive -project AIDR.xcodeproj -scheme AIDR \
             -configuration Release -destination "generic/platform=iOS" \
             -archivePath build/AIDR.xcarchive \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" AIDR_PROFILE="${{ steps.signing.outputs.profile }}" AIDR_SHARE_PROFILE="${{ steps.signing.outputs.share_profile }}" AIDR_WIDGET_PROFILE="${{ steps.signing.outputs.widget_profile }}" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" AIDR_PROFILE="${{ steps.signing.outputs.profile }}" AIDR_SHARE_PROFILE="${{ steps.signing.outputs.share_profile }}" AIDR_ACTION_PROFILE="${{ steps.signing.outputs.action_profile }}" AIDR_WIDGET_PROFILE="${{ steps.signing.outputs.widget_profile }}" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" SWIFT_OPTIMIZATION_LEVEL=-Osize -quiet 2>&1 | tee build/archive.log
 
       # An attempt can time out after Apple took the file. "Redundant Binary

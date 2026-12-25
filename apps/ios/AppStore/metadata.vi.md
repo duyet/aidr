@@ -41,10 +41,10 @@ aidr,tldr,tuc,cong,nghe,tri,tue,nhan,tao,hoc,may,ban,LLM,ngon,ngu,hinh,nhanh
 
 ## What's New
 
-Gửi cho AI;DR nằm trong danh sách hành động của menu Chia sẻ.
-Cuộn danh sách, chạm Sửa hành động, rồi bật nó.
+Gửi cho AI;DR có hai chỗ trong menu Chia sẻ.
+Một icon ở hàng trên, và một dòng trong danh sách hành động.
+Bật một trong hai chỗ là đủ.
 Đường dẫn từ ứng dụng khác được gửi cho AI;DR.
-AI;DR đọc tin.
 Nếu tin đã có, ứng dụng báo cho bạn.
 
 ## Support URL

@@ -16,11 +16,12 @@
 // lacks one of their entitlements. `capabilities` runs only the first step
 // (it needs the three ASC_* variables, nothing else).
 //
-// The share extension (oneni.aidr.app.share) and the widget extension
-// (oneni.aidr.app.widget) are more bundles in the same archive. Each App ID is
-// created once if it is missing. The share extension gets no push, associated
-// domains, Sign in with Apple, or App Group. The app and the widget get App
-// Groups. Export options name every profile.
+// The share extension (oneni.aidr.app.share), the action extension
+// (oneni.aidr.app.action) and the widget extension (oneni.aidr.app.widget) are
+// more bundles in the same archive. Each App ID is created once if it is
+// missing. The share and action extensions get no push, associated domains,
+// Sign in with Apple, or App Group. The app and the widget get App Groups.
+// Export options name every profile.
 //
 // The App Store Connect API can turn APP_GROUPS on. It cannot register the
 // group identifier. Register group.oneni.aidr.app once in the developer portal
@@ -36,6 +37,7 @@
 // Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH, APPLE_TEAM_ID, IOS_DIST_P12
 // (base64), IOS_DIST_P12_PASSWORD. BUNDLE_ID and PROFILE_NAME default to AIDR's.
 // SHARE_BUNDLE_ID and SHARE_PROFILE_NAME default to the share extension's.
+// ACTION_BUNDLE_ID and ACTION_PROFILE_NAME default to the action extension's.
 // WIDGET_BUNDLE_ID and WIDGET_PROFILE_NAME default to the widget's.
 
 import { execFileSync } from "node:child_process";
@@ -57,6 +59,9 @@ export const APP_PROFILE_NAME = "AIDR App Store CI";
 export const SHARE_BUNDLE_ID = "oneni.aidr.app.share";
 export const SHARE_BUNDLE_NAME = "AIDR Share";
 export const SHARE_PROFILE_NAME = "AIDR Share App Store CI";
+export const ACTION_BUNDLE_ID = "oneni.aidr.app.action";
+export const ACTION_BUNDLE_NAME = "AIDR Action";
+export const ACTION_PROFILE_NAME = "AIDR Action App Store CI";
 export const WIDGET_BUNDLE_ID = "oneni.aidr.app.widget";
 export const WIDGET_BUNDLE_NAME = "AIDR Widget";
 export const WIDGET_PROFILE_NAME = "AIDR Widget App Store CI";
@@ -97,18 +102,22 @@ export const APP_CAPABILITIES = [
 ];
 /** The share extension asks for none of those. */
 export const SHARE_CAPABILITIES = [];
+/** The action extension asks for none of those either. */
+export const ACTION_CAPABILITIES = [];
 /** The widget shares the app group and nothing else. */
 export const WIDGET_CAPABILITIES = [APP_GROUP_CAPABILITY];
 
 /**
  * The bundles a signed archive must provision. The app id already exists.
- * The share and widget ids are created on the first run.
+ * The share, action and widget ids are created on the first run.
  */
 export function signingTargets({
   appBundleId = APP_BUNDLE_ID,
   appProfileName = APP_PROFILE_NAME,
   shareBundleId = SHARE_BUNDLE_ID,
   shareProfileName = SHARE_PROFILE_NAME,
+  actionBundleId = ACTION_BUNDLE_ID,
+  actionProfileName = ACTION_PROFILE_NAME,
   widgetBundleId = WIDGET_BUNDLE_ID,
   widgetProfileName = WIDGET_PROFILE_NAME,
 } = {}) {
@@ -127,6 +136,14 @@ export function signingTargets({
       profileName: shareProfileName,
       bundleName: SHARE_BUNDLE_NAME,
       capabilities: SHARE_CAPABILITIES,
+      createIfMissing: true,
+    },
+    {
+      role: "action",
+      bundleId: actionBundleId,
+      profileName: actionProfileName,
+      bundleName: ACTION_BUNDLE_NAME,
+      capabilities: ACTION_CAPABILITIES,
       createIfMissing: true,
     },
     {
@@ -195,6 +212,8 @@ function targetsFromEnv() {
     appProfileName: process.env.PROFILE_NAME || APP_PROFILE_NAME,
     shareBundleId: process.env.SHARE_BUNDLE_ID || SHARE_BUNDLE_ID,
     shareProfileName: process.env.SHARE_PROFILE_NAME || SHARE_PROFILE_NAME,
+    actionBundleId: process.env.ACTION_BUNDLE_ID || ACTION_BUNDLE_ID,
+    actionProfileName: process.env.ACTION_PROFILE_NAME || ACTION_PROFILE_NAME,
     widgetBundleId: process.env.WIDGET_BUNDLE_ID || WIDGET_BUNDLE_ID,
     widgetProfileName: process.env.WIDGET_PROFILE_NAME || WIDGET_PROFILE_NAME,
   });
@@ -448,17 +467,20 @@ async function setup() {
   );
   const app = targets.find((target) => target.role === "app");
   const share = targets.find((target) => target.role === "share");
+  const action = targets.find((target) => target.role === "action");
   const widget = targets.find((target) => target.role === "widget");
-  if (!app || !share || !widget)
-    throw new Error("signing targets are missing the app, share, or widget");
+  if (!app || !share || !action || !widget)
+    throw new Error(
+      "signing targets are missing the app, share, action, or widget"
+    );
   if (process.env.GITHUB_OUTPUT)
     writeFileSync(
       process.env.GITHUB_OUTPUT,
-      `profile=${app.profileName}\nshare_profile=${share.profileName}\nwidget_profile=${widget.profileName}\n`,
+      `profile=${app.profileName}\nshare_profile=${share.profileName}\naction_profile=${action.profileName}\nwidget_profile=${widget.profileName}\n`,
       { flag: "a" }
     );
   summary(
-    `Signing with the team's Apple Distribution certificate and the profiles "${app.profileName}", "${share.profileName}" and "${widget.profileName}".`
+    `Signing with the team's Apple Distribution certificate and the profiles "${app.profileName}", "${share.profileName}", "${action.profileName}" and "${widget.profileName}".`
   );
 }
 
