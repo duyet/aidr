@@ -1315,3 +1315,22 @@ access; nothing here runs from CI.
   sees between the migration and the deploy.
 - Rollback: none needed. The cleared prices were wrong. To see them, read
   `model_releases` from a Time Travel bookmark taken before the migration.
+
+## 0122_lab_announce_sources.sql
+
+- Change: upserts five source rows: `gemini`, `deepseek-updates`,
+  `ibm-research`, `thinking-machines`, `bfl`. It updates name, type and config,
+  and never writes `enabled`.
+- Risk: those sources start fetching on the next ingest run and their items
+  enter ranking, email and Telegram. An official post whose title names a model
+  can become that model's announcement picture.
+- Rollback (preferred, keeps history): switch them off. Ingest respects the
+  `enabled` flag and the seed never turns it back on.
+  `UPDATE sources SET enabled = 0 WHERE id IN ('gemini','deepseek-updates','ibm-research','thinking-machines','bfl');`
+- Rollback (full): delete the rows only if no item references them.
+  `SELECT COUNT(*) FROM items WHERE source_id IN ('gemini','deepseek-updates','ibm-research','thinking-machines','bfl');`
+  must be 0, otherwise use the disable statement. Then
+  `DELETE FROM sources WHERE id IN ('gemini','deepseek-updates','ibm-research','thinking-machines','bfl');`
+- Note: the runtime seed upserts from `worker/sources/catalog.ts`. Deleting a
+  row that is still in the catalog only lasts until the next ingest. Remove it
+  from the catalog in the same change.
