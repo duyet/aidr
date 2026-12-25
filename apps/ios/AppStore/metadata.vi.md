@@ -41,11 +41,11 @@ aidr,tldr,tuc,cong,nghe,tri,tue,nhan,tao,hoc,may,ban,LLM,ngon,ngu,hinh,nhanh
 
 ## What's New
 
-AI;DR chạy trên iPad.
-Xoay iPad hoặc thu màn hình, bố cục đổi theo.
-Màn hình rộng thì các mục chuyển sang thanh bên.
-Tin và bản tin nằm trong một cột vừa đọc.
-Trên iPhone vẫn dọc, các mục ở cạnh dưới.
+Tiêu đề ở giao diện iOS dùng chữ hệ thống.
+Trên iPad, ảnh tin thẳng hàng với phần chữ.
+Ngày, tuần, paper và model nằm cùng một cột.
+Ô ngày trên lịch giữ cỡ như iPhone.
+Cài đặt trên iPad mở thành trang hẹp hơn.
 
 ## Support URL
 

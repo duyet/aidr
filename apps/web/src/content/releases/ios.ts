@@ -7,6 +7,28 @@
 import type { ChangelogItem } from "../../lib/changelog/types";
 
 export const IOS_NOTES: Record<string, ChangelogItem[]> = {
+  "0.1.71": [
+    {
+      stage: "fixed",
+      en: "Titles on the iOS look use the system font.",
+    },
+    {
+      stage: "improved",
+      en: "On iPad the story picture lines up with the text.",
+    },
+    {
+      stage: "improved",
+      en: "A day, a week, papers and models use that same column.",
+    },
+    {
+      stage: "improved",
+      en: "The month grid stays the size it is on iPhone.",
+    },
+    {
+      stage: "improved",
+      en: "Settings on iPad opens as a smaller sheet.",
+    },
+  ],
   "0.1.70": [
     {
       stage: "new",

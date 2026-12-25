@@ -60,7 +60,7 @@ public struct ReaderPrefs: Codable, Hashable, Sendable {
   public var appearance: ReaderAppearance = .system
   public var language: ReaderLanguage = .system
   public var bodyFont: ReaderFontFamily = .sans
-  public var headFont: ReaderFontFamily = .serif
+  public var headFont: ReaderFontFamily = .sans
   public var textSize: ReaderTextSize = .system
   public var accent: ReaderAccent = .yellow
   public var highlight: ReaderHighlight = .topic
@@ -76,6 +76,16 @@ public struct ReaderPrefs: Codable, Hashable, Sendable {
   public var summaryLength: ReaderSummaryLength = .short
 
   public var topicFilter: Set<ReaderInterest> { onlyMyTopics ? interests : [] }
+
+  /// The old iOS look stored a serif title. That was the theme, not a choice, so it becomes the system font. A serif title with any other change stays.
+  public func withSystemTitlesOnTheOldIOSTheme() -> ReaderPrefs {
+    guard headFont == .serif, appearance == .system, bodyFont == .sans, textSize == .system,
+      accent == .yellow, highlight == .topic, layout == .comfortable
+    else { return self }
+    var out = self
+    out.headFont = .sans
+    return out
+  }
 
   /// `summaries` has its own saved name. The old one holds the former default, off, from the
   /// builds where the switch reached only the day pages, so it is no reader's choice.
@@ -134,8 +144,13 @@ public final class ReaderPrefsStore {
     self.defaults = defaults
     let saved = defaults.data(forKey: Self.defaultsKey)
       .flatMap { try? JSONDecoder().decode(ReaderPrefs.self, from: $0) }
-    prefs = saved ?? ReaderPrefs()
+    let loaded = saved ?? ReaderPrefs()
+    let migrated = loaded.withSystemTitlesOnTheOldIOSTheme()
+    prefs = migrated
     ReaderStyle.snapshot = prefs
+    if migrated != loaded, let data = try? JSONEncoder().encode(migrated) {
+      defaults.set(data, forKey: Self.defaultsKey)
+    }
   }
 
   public func reset() { prefs = ReaderPrefs() }

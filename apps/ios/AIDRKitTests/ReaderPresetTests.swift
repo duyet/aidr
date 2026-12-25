@@ -14,13 +14,13 @@ struct ReaderPresetTests {
     #expect(ReaderPreset.ios.apply(to: ReaderPrefs()) == ReaderPrefs())
   }
 
-  @Test func theIOSPresetSetsHeadlinesInSerif() {
-    #expect(ReaderPrefs().headFont == .serif)
+  @Test func theIOSPresetUsesTheSystemFont() {
+    #expect(ReaderPrefs().headFont == .sans)
     #expect(ReaderPrefs().bodyFont == .sans)
-    #expect(ReaderPrefs().preset != nil)
+    #expect(ReaderPreset.ios.apply(to: ReaderPrefs()).headFont == .sans)
     var saved = ReaderPrefs()
-    saved.headFont = .sans
-    #expect(saved.preset == nil)
+    saved.headFont = .serif
+    #expect(saved.preset == nil, "a chosen serif title leaves the iOS look")
   }
 
   @Test func presetsNeverMatchTwoAtOnce() {

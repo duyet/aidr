@@ -32,7 +32,7 @@ public enum ReaderPreset: String, CaseIterable, Identifiable, Sendable {
     case .ios:
       out.appearance = .system
       out.bodyFont = .sans
-      out.headFont = .serif
+      out.headFont = .sans
       out.textSize = .system
       out.accent = .yellow
       out.highlight = .topic

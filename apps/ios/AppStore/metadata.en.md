@@ -41,11 +41,11 @@ aidr,tldr,artificial,intelligence,LLM,machine,learning,tech,headlines,digest,bri
 
 ## What's New
 
-AI;DR now runs on iPad.
-Turn the iPad or resize the window, and the layout follows.
-On a wide screen the tabs sit in a sidebar.
-Stories and the brief stay in a reading column.
-On iPhone it stays portrait, with the tabs along the bottom.
+Titles on the iOS look use the system font.
+On iPad the story picture lines up with the text.
+A day, a week, papers and models use that same column.
+The month grid stays the size it is on iPhone.
+Settings on iPad opens as a smaller sheet.
 
 ## Primary category
 

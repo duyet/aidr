@@ -44,11 +44,28 @@ struct ReaderPrefsTests {
     #expect(prefs.highlight == .topic)
   }
 
-  @Test func headlinesDefaultToSerifButASavedSansStaysSans() throws {
+  @Test func headlinesDefaultToTheSystemFontAndASavedSerifStaysSerif() throws {
     let fresh = try JSONDecoder().decode(ReaderPrefs.self, from: Data(#"{"appearance":"dark"}"#.utf8))
-    #expect(fresh.headFont == .serif)
-    let saved = try JSONDecoder().decode(ReaderPrefs.self, from: Data(#"{"headFont":"sans"}"#.utf8))
-    #expect(saved.headFont == .sans, "a reader who chose sans keeps it")
+    #expect(fresh.headFont == .sans)
+    let saved = try JSONDecoder().decode(ReaderPrefs.self, from: Data(#"{"headFont":"serif","accent":"rose"}"#.utf8))
+    #expect(saved.headFont == .serif, "a reader who chose serif keeps it")
+  }
+
+  @Test func theOldIOSThemeSwitchesTitlesToTheSystemFont() throws {
+    let defaults = freshDefaults()
+    var old = ReaderPrefs()
+    old.headFont = .serif
+    defaults.set(try JSONEncoder().encode(old), forKey: ReaderPrefsStore.defaultsKey)
+    let store = ReaderPrefsStore(defaults: defaults)
+    #expect(store.prefs.headFont == .sans)
+    #expect(store.prefs.preset == .ios)
+
+    let kept = freshDefaults()
+    var custom = ReaderPrefs()
+    custom.headFont = .serif
+    custom.accent = .rose
+    kept.set(try JSONEncoder().encode(custom), forKey: ReaderPrefsStore.defaultsKey)
+    #expect(ReaderPrefsStore(defaults: kept).prefs.headFont == .serif)
   }
 
   @Test func aRetiredImageDigestViewDecodesToTheDefault() throws {
