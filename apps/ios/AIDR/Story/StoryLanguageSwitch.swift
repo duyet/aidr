@@ -12,12 +12,16 @@ struct StoryLanguageSwitch: View {
       segment(.en, "EN", "English")
       Text("/")
         .font(.inter(13, .medium, relativeTo: .footnote))
-        .foregroundStyle(Palette.quietForeground)
+        .foregroundStyle(Palette.foreground.opacity(0.5))
         .accessibilityHidden(true)
       segment(.vi, "VI", "Tiếng Việt")
     }
     .padding(.horizontal, Spacing.xs)
-    .background { Color.clear.aidrGlass(.regular, in: Capsule()).padding(.vertical, 6) }
+    // Tinted with the page color: clear glass over a light picture hid the other language in dark mode.
+    .background {
+      Color.clear.aidrGlass(.tinted(Palette.background.opacity(0.75), interactive: false), in: Capsule())
+        .padding(.vertical, 6)
+    }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("story-language")
   }
@@ -30,7 +34,7 @@ struct StoryLanguageSwitch: View {
     } label: {
       Text(short)
         .font(.inter(13, on ? .bold : .medium, relativeTo: .footnote))
-        .foregroundStyle(on ? Palette.foreground : Palette.mutedForeground)
+        .foregroundStyle(Palette.foreground.opacity(on ? 1 : 0.75))
         .padding(.horizontal, Spacing.sm)
         .frame(minWidth: 40, minHeight: 44)
         .contentShape(Rectangle())
