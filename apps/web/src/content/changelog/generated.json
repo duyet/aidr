@@ -1,5 +1,18 @@
 [
   {
+    "id": "ios-0.1.76",
+    "date": "2026-12-26",
+    "product": "ios",
+    "version": "0.1.76",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Keep EN / VI readable over a light picture in dark mode."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.75",
     "date": "2026-12-26",
     "product": "ios",
