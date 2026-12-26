@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.76](https://github.com/duyet/aidr/compare/ios-v0.1.75...ios-v0.1.76) (2026-12-26)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** keep EN / VI readable over a light picture in dark mode ([#1625](https://github.com/duyet/aidr/issues/1625)) ([85f2ce9](https://github.com/duyet/aidr/commit/85f2ce9a1caffb94ec3fb74a1c6eacab7ba043dc))
+
 ## [0.1.75](https://github.com/duyet/aidr/compare/ios-v0.1.74...ios-v0.1.75) (2026-12-26)
 
 
