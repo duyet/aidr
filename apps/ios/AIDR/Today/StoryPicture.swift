@@ -13,24 +13,39 @@ struct StoryPicture: View {
   var maxPixel = 420
   var radius: CGFloat = Radius.picture
   var topic: TopicColor?
+  /// A lead can leave the wide slot when the picture is much taller, so a chart is not a stamp between two smears.
+  var adaptsToPicture = false
 
   @State private var picture: PipelineImage?
   @State private var backdrop: UIImage?
 
+  private var frameAspect: CGFloat { frameAspect(for: picture) }
+
+  private func frameAspect(for picture: PipelineImage?) -> CGFloat {
+    guard adaptsToPicture, let picture, picture.aspect > 0,
+      PictureLayers.showsWhole(
+        pictureAspect: picture.aspect, boxAspect: boxAspect, fillsUpTo: PictureLayers.defaultFillsUpTo)
+    else { return boxAspect }
+    // Not a tower: a very tall picture still letterboxes a little.
+    return min(max(picture.aspect, 0.8), max(boxAspect, 0.8))
+  }
+
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+    let aspect = frameAspect
     Color.clear
-      .aspectRatio(boxAspect, contentMode: .fit)
+      .aspectRatio(aspect, contentMode: .fit)
       .overlay {
         Group {
           if let picture, !picture.isBlank {
-            PictureLayers(picture: picture, boxAspect: boxAspect, blur: 0, backdrop: backdrop)
+            PictureLayers(picture: picture, boxAspect: aspect, blur: 0, backdrop: backdrop)
           } else {
             TopicPlaceholder(glyph: glyph, topic: topic)
           }
         }
         .readerImageFilter()
       }
+      .animation(Motion.spring, value: aspect)
       .clipShape(shape)
       .overlay { shape.strokeBorder(Palette.border, lineWidth: 0.5) }
       .task(id: url) { await load() }
@@ -63,7 +78,8 @@ struct StoryPicture: View {
   private func needsBackdrop(_ picture: PipelineImage) -> Bool {
     !picture.isBlank
       && PictureLayers.showsWhole(
-        pictureAspect: picture.aspect, boxAspect: boxAspect, fillsUpTo: PictureLayers.defaultFillsUpTo)
+        pictureAspect: picture.aspect, boxAspect: frameAspect(for: picture),
+        fillsUpTo: PictureLayers.defaultFillsUpTo)
   }
 }
 
@@ -84,19 +100,29 @@ struct PictureLayers: View {
   var body: some View {
     let image = Image(uiImage: picture.image).resizable()
     if Self.showsWhole(pictureAspect: picture.aspect, boxAspect: boxAspect, fillsUpTo: fillsUpTo) {
+      // A 48 px copy scaled up reads as a smear. A chart's spare edge is one flat color.
+      let edge = feather ? nil : PictureEdgeFill.color(backdrop, pictureAspect: picture.aspect, boxAspect: boxAspect)
       ZStack {
-        if feather { Palette.muted } else { Color.black }
-        Color.clear
-          .overlay {
-            if let backdrop {
-              Image(uiImage: backdrop).resizable().interpolation(.high).scaledToFill()
-            } else if blur > 0 {
-              // Rasterize once. A live blur is refiltered on every scroll frame.
-              image.scaledToFill().scaleEffect(1.15).blur(radius: blur).drawingGroup()
+        if let edge {
+          Color(uiColor: edge)
+        } else if feather {
+          Palette.muted
+        } else {
+          Color.black
+        }
+        if edge == nil {
+          Color.clear
+            .overlay {
+              if let backdrop {
+                Image(uiImage: backdrop).resizable().interpolation(.high).scaledToFill()
+              } else if blur > 0 {
+                // Rasterize once. A live blur is refiltered on every scroll frame.
+                image.scaledToFill().scaleEffect(1.15).blur(radius: blur).drawingGroup()
+              }
             }
-          }
-          .clipped()
-        if !feather { Color.black.opacity(0.34) }
+            .clipped()
+          if !feather { Color.black.opacity(0.34) }
+        }
         if feather {
           image.scaledToFit().mask { edgeFade(wide: picture.aspect > boxAspect) }
         } else {
@@ -117,6 +143,54 @@ struct PictureLayers: View {
         .init(color: .black, location: 0.9), .init(color: .clear, location: 1),
       ],
       startPoint: wide ? .top : .leading, endPoint: wide ? .bottom : .trailing)
+  }
+}
+
+/// The spare edge of a letterboxed picture. A tiny copy scaled to the frame reads as a smear.
+enum PictureEdgeFill {
+  private static let cache = NSCache<NSString, UIColor>()
+
+  static func color(_ image: UIImage?, pictureAspect: CGFloat, boxAspect: CGFloat) -> UIColor? {
+    guard let image, let cg = image.cgImage, cg.width > 1, cg.height > 1 else { return nil }
+    let barsOnTop = pictureAspect > boxAspect
+    let key = "\(ObjectIdentifier(image).hashValue)|\(barsOnTop)" as NSString
+    if let hit = cache.object(forKey: key) { return hit }
+    guard let color = sample(cg, barsOnTop: barsOnTop) else { return nil }
+    cache.setObject(color, forKey: key)
+    return color
+  }
+
+  private static func sample(_ image: CGImage, barsOnTop: Bool) -> UIColor? {
+    let side = 24
+    let depth = 3
+    var pixels = [UInt8](repeating: 0, count: side * side * 4)
+    let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+      guard
+        let context = CGContext(
+          data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8,
+          bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(),
+          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+      else { return false }
+      context.interpolationQuality = .medium
+      context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+      return true
+    }
+    guard drawn else { return nil }
+    var red = 0, green = 0, blue = 0, count = 0
+    for y in 0..<side {
+      for x in 0..<side {
+        let edge = barsOnTop ? (y < depth || y >= side - depth) : (x < depth || x >= side - depth)
+        if !edge { continue }
+        let index = (y * side + x) * 4
+        red += Int(pixels[index])
+        green += Int(pixels[index + 1])
+        blue += Int(pixels[index + 2])
+        count += 1
+      }
+    }
+    guard count > 0 else { return nil }
+    let scale = CGFloat(count * 255)
+    return UIColor(red: CGFloat(red) / scale, green: CGFloat(green) / scale, blue: CGFloat(blue) / scale, alpha: 1)
   }
 }
 

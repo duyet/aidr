@@ -97,7 +97,8 @@ struct StoryRow: View {
     VStack(alignment: .leading, spacing: Spacing.md) {
       if imageURL != nil {
         StoryPicture(
-          url: imageURL, boxAspect: 16.0 / 9.0, glyph: glyph, maxPixel: 900, radius: Radius.picture
+          url: imageURL, boxAspect: 16.0 / 9.0, glyph: glyph, maxPixel: 900, radius: Radius.picture,
+          adaptsToPicture: true
         )
       }
       text(titleSize: 26, lines: 5)

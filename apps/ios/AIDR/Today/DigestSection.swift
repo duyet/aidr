@@ -195,7 +195,7 @@ private struct DigestLead: View {
       if let url = row.thumbnail {
         StoryPicture(
           url: url, boxAspect: 16.0 / 9.0, glyph: TopicGlyph.symbol(forCategory: row.category), maxPixel: 900,
-          radius: Radius.picture
+          radius: Radius.picture, adaptsToPicture: true
         )
         .storyZoomSource(id: row.itemId ?? "digest-\(row.rank)")
       }
