@@ -1,5 +1,18 @@
 [
   {
+    "id": "ios-0.1.77",
+    "date": "2026-12-26",
+    "product": "ios",
+    "version": "0.1.77",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Cap a tall lead picture at 4:3 and hide an empty AI;DR section."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.76",
     "date": "2026-12-26",
     "product": "ios",
