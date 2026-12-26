@@ -15,29 +15,32 @@ struct StoryPicture: View {
   var topic: TopicColor?
   /// A lead can leave the wide slot when the picture is much taller, so a chart is not a stamp between two smears.
   var adaptsToPicture = false
+  /// The tallest a lead gets. A whole page pushed every other story off the first screen.
+  private static let tallestLead: CGFloat = 4.0 / 3.0
 
   @State private var picture: PipelineImage?
   @State private var backdrop: UIImage?
 
-  private var frameAspect: CGFloat { frameAspect(for: picture) }
-
-  private func frameAspect(for picture: PipelineImage?) -> CGFloat {
-    guard adaptsToPicture, let picture, picture.aspect > 0,
-      PictureLayers.showsWhole(
-        pictureAspect: picture.aspect, boxAspect: boxAspect, fillsUpTo: PictureLayers.defaultFillsUpTo)
-    else { return boxAspect }
-    // Not a tower: a very tall picture still letterboxes a little.
-    return min(max(picture.aspect, 0.8), max(boxAspect, 0.8))
+  /// A tall lead fills its frame from the top edge. The whole picture is on the story.
+  private func cropsTall(_ picture: PipelineImage?) -> Bool {
+    guard adaptsToPicture, let picture, picture.aspect > 0, picture.aspect < Self.tallestLead else { return false }
+    return PictureLayers.showsWhole(
+      pictureAspect: picture.aspect, boxAspect: boxAspect, fillsUpTo: PictureLayers.defaultFillsUpTo)
   }
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-    let aspect = frameAspect
+    let tall = cropsTall(picture)
+    let aspect = tall ? Self.tallestLead : boxAspect
     Color.clear
       .aspectRatio(aspect, contentMode: .fit)
       .overlay {
         Group {
-          if let picture, !picture.isBlank {
+          if let picture, !picture.isBlank, tall {
+            Color.clear
+              .overlay(alignment: .top) { Image(uiImage: picture.image).resizable().scaledToFill() }
+              .clipped()
+          } else if let picture, !picture.isBlank {
             PictureLayers(picture: picture, boxAspect: aspect, blur: 0, backdrop: backdrop)
           } else {
             TopicPlaceholder(glyph: glyph, topic: topic)
@@ -76,9 +79,9 @@ struct StoryPicture: View {
   }
 
   private func needsBackdrop(_ picture: PipelineImage) -> Bool {
-    !picture.isBlank
+    !picture.isBlank && !cropsTall(picture)
       && PictureLayers.showsWhole(
-        pictureAspect: picture.aspect, boxAspect: frameAspect(for: picture),
+        pictureAspect: picture.aspect, boxAspect: boxAspect,
         fillsUpTo: PictureLayers.defaultFillsUpTo)
   }
 }

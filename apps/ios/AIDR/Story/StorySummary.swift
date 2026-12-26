@@ -10,7 +10,12 @@ struct StorySummary: View {
 
   private var paragraphs: [String] { StoryDetail.summary(item, lang: lang, length: length) }
 
+  /// A story with nothing to say beyond its headline has no section, so the page does not promise one.
   var body: some View {
+    if !paragraphs.isEmpty || !isComplete { section }
+  }
+
+  private var section: some View {
     VStack(alignment: .leading, spacing: Spacing.lg) {
       HStack(spacing: 6) {
         Circle().fill(Palette.signal).frame(width: 6, height: 6)
@@ -18,7 +23,9 @@ struct StorySummary: View {
           .font(.inter(13, .semibold, relativeTo: .footnote))
           .foregroundStyle(Palette.accent)
       }
-      if !paragraphs.isEmpty {
+      if paragraphs.isEmpty {
+        ProgressView()
+      } else {
         ForEach(Array(paragraphs.enumerated()), id: \.offset) { entry in
           StorySelectableText(
             scroll: scroll,
@@ -28,15 +35,6 @@ struct StorySummary: View {
           .lineSpacing(8)
           .fixedSize(horizontal: false, vertical: true)
         }
-      } else if !isComplete {
-        ProgressView()
-      } else {
-        Text(
-          lang == .vi
-            ? "Chưa có bản tóm tắt AI;DR tiếng Việt cho tin này." : "No English AI;DR for this story yet."
-        )
-        .font(.inter(15, relativeTo: .callout))
-        .foregroundStyle(Palette.mutedForeground)
       }
     }
     .frame(maxWidth: 620, alignment: .leading)
