@@ -1,5 +1,26 @@
 [
   {
+    "id": "ios-0.1.75",
+    "date": "2026-12-26",
+    "product": "ios",
+    "version": "0.1.75",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Capture the 13 inch iPad screenshots App Review requires."
+      },
+      {
+        "stage": "fixed",
+        "en": "Sample the picture edge without a shared cache."
+      },
+      {
+        "stage": "fixed",
+        "en": "Show a tall lead picture whole, without a smeared edge."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.74",
     "date": "2026-12-25",
     "product": "ios",
