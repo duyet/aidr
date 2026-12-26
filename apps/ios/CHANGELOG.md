@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.75](https://github.com/duyet/aidr/compare/ios-v0.1.74...ios-v0.1.75) (2026-12-26)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** capture the 13 inch iPad screenshots App Review requires ([f8c0613](https://github.com/duyet/aidr/commit/f8c06131d567369fb6d287e3fc6eafdc5378a846))
+* **ios:** sample the picture edge without a shared cache ([eb91bb8](https://github.com/duyet/aidr/commit/eb91bb86ff4deb7cc71a95e274a9785de2fcb050))
+* **ios:** show a tall lead picture whole, without a smeared edge ([4aac12a](https://github.com/duyet/aidr/commit/4aac12ad94f1e1d05a2fbf3fe37cd761a876ce40))
+
 ## [0.1.74](https://github.com/duyet/aidr/compare/ios-v0.1.73...ios-v0.1.74) (2026-12-25)
 
 
