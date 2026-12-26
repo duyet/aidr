@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.77](https://github.com/duyet/aidr/compare/ios-v0.1.76...ios-v0.1.77) (2026-12-26)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** cap a tall lead picture at 4:3 and hide an empty AI;DR section ([#1627](https://github.com/duyet/aidr/issues/1627)) ([1d8dae3](https://github.com/duyet/aidr/commit/1d8dae33dec85bc676053b0e4ab471b9bbfe6580))
+
 ## [0.1.76](https://github.com/duyet/aidr/compare/ios-v0.1.75...ios-v0.1.76) (2026-12-26)
 
 
