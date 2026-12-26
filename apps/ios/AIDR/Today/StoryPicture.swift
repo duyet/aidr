@@ -148,16 +148,9 @@ struct PictureLayers: View {
 
 /// The spare edge of a letterboxed picture. A tiny copy scaled to the frame reads as a smear.
 enum PictureEdgeFill {
-  private static let cache = NSCache<NSString, UIColor>()
-
   static func color(_ image: UIImage?, pictureAspect: CGFloat, boxAspect: CGFloat) -> UIColor? {
     guard let image, let cg = image.cgImage, cg.width > 1, cg.height > 1 else { return nil }
-    let barsOnTop = pictureAspect > boxAspect
-    let key = "\(ObjectIdentifier(image).hashValue)|\(barsOnTop)" as NSString
-    if let hit = cache.object(forKey: key) { return hit }
-    guard let color = sample(cg, barsOnTop: barsOnTop) else { return nil }
-    cache.setObject(color, forKey: key)
-    return color
+    return sample(cg, barsOnTop: pictureAspect > boxAspect)
   }
 
   private static func sample(_ image: CGImage, barsOnTop: Bool) -> UIColor? {
