@@ -21,9 +21,9 @@ public final class AnalyticsClient: @unchecked Sendable {
     var launched = false
   }
 
-  private let api: APIClient
-  private let defaults: UserDefaults
-  private let sending: Bool
+  let api: APIClient
+  let defaults: UserDefaults
+  let sending: Bool
   private let state = OSAllocatedUnfairLock(initialState: State())
 
   public init(api: APIClient, defaults: UserDefaults = .standard, sending: Bool) {

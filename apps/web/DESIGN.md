@@ -346,6 +346,9 @@ Plain English and plain Vietnamese. Short labels. No long dashes.
 
 - `src/lib/ab.ts` lists the running tests. Version A is the page as it is, B is
   the change. A browser keeps the version it drew.
+- iPhone tests are `IOS_AB_TESTS` there and `AIDRKit/ABTest.swift` in the app.
+  They share the table and the card. Only a release build draws and counts, only
+  with Share anonymous usage on; launch with `-aidr.ab.<test> b` to see B.
 - Set the version before paint: a CSS rule on `html[data-ab~=name]`, or a panel
   that only the client shows. Nothing may move or flash.
 - Count people only: a real tap, key or scroll first, then one "seen" and at

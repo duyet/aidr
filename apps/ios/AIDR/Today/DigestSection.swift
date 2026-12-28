@@ -38,7 +38,15 @@ struct DigestSection: View {
             DigestLead(row: lead, item: lead.itemId.flatMap { items[$0] }, learned: feed.learnedKeywords, lang: lang)
           }
         }
-        if rows.count > 1 { briefHeader(more: rows.count - 1) }
+        // Only rows with a headline of their own differ between the versions.
+        let tested = !compact && rows.dropFirst().contains { $0.itemId.flatMap { items[$0]?.title(in: lang) } != nil }
+        let sentence = tested && AnalyticsClient.shared.abVariant(.sentence) == .b
+        if rows.count > 1 {
+          briefHeader(more: rows.count - 1)
+            .onScrollVisibilityChange { visible in
+              if visible, tested { AnalyticsClient.shared.abSeen(.sentence) }
+            }
+        }
         ForEach(rows.dropFirst()) { row in
           DigestLink(row: row, day: feed.tldr?.date, thumb: thumbs[row.rank], lang: lang, neighbors: order) {
             if compact {
@@ -49,7 +57,7 @@ struct DigestSection: View {
             } else {
               DigestStoryRow(
                 row: row, item: row.itemId.flatMap { items[$0] }, learned: feed.learnedKeywords,
-                mark: row.itemId.flatMap { marks[$0] }, lang: lang)
+                mark: row.itemId.flatMap { marks[$0] }, sentence: sentence, lang: lang)
             }
           }
           .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
@@ -234,7 +242,10 @@ private struct DigestStoryRow: View {
   let item: Item?
   let learned: [String]
   let mark: RankMark?
+  var sentence = false
   let lang: Lang
+
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     HStack(alignment: .top, spacing: Spacing.md) {
@@ -247,6 +258,13 @@ private struct DigestStoryRow: View {
         Text(headline)
           .lineSpacing(2)
           .frame(maxWidth: .infinity, alignment: .leading)
+        if sentence, item?.title(in: lang) != nil, !row.text.isEmpty {
+          Text(bulletText(row, learned: learned, size: 14))
+            .foregroundStyle(Palette.mutedForeground)
+            .lineSpacing(2)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
         if let item { DigestMetaLine(item: item, mark: mark, lang: lang) }
       }
     }

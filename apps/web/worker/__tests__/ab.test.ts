@@ -32,6 +32,7 @@ const send = (over: Partial<Parameters<typeof decideAb>[0]> = {}) =>
   decideAb({
     ua: BROWSER,
     fetchSite: "same-origin",
+    client: "web",
     ip: "192.0.2.1",
     limiter: undefined,
     body: JSON.stringify({ test: "weekly", variant: "b", event: "seen" }),
@@ -63,6 +64,27 @@ describe("POST /api/ab", () => {
     await send({ ua: null });
     await send({ fetchSite: null });
     await send({ fetchSite: "cross-site" });
+    expect((await weekly())?.b.seen).toBe(0);
+  });
+
+  it("counts an iPhone test from the release app only, and no web test from it", async () => {
+    const body = JSON.stringify({
+      test: "ios_sentence",
+      variant: "b",
+      event: "seen",
+    });
+    const app = {
+      ua: "AIDR-iOS/0.1.80 (build 900; iOS 26.0)",
+      fetchSite: null,
+    };
+    await send({ ...app, client: "ios-app", body });
+    await send({ ...app, client: "ios-dev", body });
+    await send({ body });
+    await send({ ...app, client: "ios-app" });
+    const ios = (await loadAbResults(db as never)).find(
+      (r) => r.test === "ios_sentence"
+    );
+    expect(ios?.b.seen).toBe(1);
     expect((await weekly())?.b.seen).toBe(0);
   });
 

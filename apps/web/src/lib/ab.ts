@@ -18,7 +18,19 @@ export const AB_TESTS = {
   weekly: { goal: "signup", people: 7_600 },
 } as const;
 
+/**
+ * iPhone design tests, counted in the same table. The app draws and counts them
+ * (`AIDRKit/ABTest.swift`), so `AB_SCRIPT` must not. `ios-ab.test.ts` keeps the
+ * two lists equal.
+ */
+export const IOS_AB_TESTS = {
+  /** The brief's sentence under each headline on Today (b), or headlines only.
+   *  800 is enough to see 50% become 60%; the app has no baseline yet. */
+  ios_sentence: { goal: "story", people: 800 },
+} as const;
+
 export type AbTest = keyof typeof AB_TESTS;
+export type AnyAbTest = AbTest | keyof typeof IOS_AB_TESTS;
 export type AbGoal = (typeof AB_TESTS)[AbTest]["goal"];
 export type AbVariant = "a" | "b";
 export type AbEvent = "seen" | "goal";

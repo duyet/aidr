@@ -360,7 +360,13 @@ function PrivacyPage() {
             deleted when you turn the switch off. The app sends them to
             aidr.today, which forwards them to PostHog without your IP address
             or location. The website uses the same PostHog project, and the
-            events from the app are marked as coming from iOS.
+            events from the app are marked as coming from iOS. The app also
+            compares two versions of a small design detail. It picks one at
+            random, keeps the choice on your iPhone, and while the switch is on
+            adds one to a count on aidr.today when you see that detail, and one
+            more if you then open a story. That count holds no ID and is not
+            sent to PostHog. A Cloudflare rate limiter keeps a one-minute
+            counter for your IP address, which we never store.
           </li>
         </ul>
       </PageSection>
