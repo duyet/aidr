@@ -85,10 +85,6 @@ export const Route = createRootRoute({
       return {
         lang: "en" as const,
         navigationLang: resolution.lang,
-        documentLang:
-          location.pathname.replace(/\/+$/, "") === "/privacy"
-            ? resolution.lang
-            : undefined,
       };
     }
 
@@ -104,7 +100,6 @@ export const Route = createRootRoute({
     return {
       lang: neutral ? ("en" as const) : resolution.lang,
       navigationLang: resolution.lang,
-      documentLang: undefined,
     };
   },
   head: ({ matches }) => {
@@ -196,7 +191,6 @@ function RootComponent() {
   const routeContext = Route.useRouteContext();
   const [lang, setLang] = useState<Lang>(routeContext.lang);
   const navigationLang = routeContext.navigationLang ?? routeContext.lang;
-  const documentLang = routeContext.documentLang ?? lang;
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -251,7 +245,7 @@ function RootComponent() {
   const readerVars = resolveReaderVars(prefs, urlFontSize);
 
   return (
-    <html lang={documentLang} suppressHydrationWarning>
+    <html lang={lang} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

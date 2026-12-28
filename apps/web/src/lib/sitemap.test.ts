@@ -64,7 +64,8 @@ describe("staticSitemapUrls", () => {
     expect(locs).toContain(`${SITE_URL}/mcp?lang=en`);
     expect(locs).toContain(`${SITE_URL}/subscribe?lang=vi`);
     expect(locs).toContain(`${SITE_URL}/release?lang=en`);
-    expect(locs).toContain(`${SITE_URL}/privacy`);
+    expect(locs).toContain(`${SITE_URL}/privacy?lang=vi`);
+    expect(locs).toContain(`${SITE_URL}/privacy?lang=en`);
     expect(locs).toContain(`${SITE_URL}/terms`);
     expect(locs).toContain(`${SITE_URL}/contribute?lang=en`);
     expect(locs).not.toContain(`${SITE_URL}/mcp`);
