@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.78](https://github.com/duyet/aidr/compare/ios-v0.1.77...ios-v0.1.78) (2026-12-28)
+
+
+### ✨ Features
+
+* **ios:** run design tests in the iPhone app ([5d8fe00](https://github.com/duyet/aidr/commit/5d8fe0048e95d6594b75143ef26b82bdc90eec08))
+* **ios:** run design tests in the iPhone app ([529129a](https://github.com/duyet/aidr/commit/529129a9da67aa661d84844f61907f9d697cdef0))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** retry a design test count that did not arrive ([43fbb71](https://github.com/duyet/aidr/commit/43fbb714c5684aa9df63e63f422c77a776f44bf2))
+
 ## [0.1.77](https://github.com/duyet/aidr/compare/ios-v0.1.76...ios-v0.1.77) (2026-12-26)
 
 
