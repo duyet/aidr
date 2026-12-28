@@ -45,7 +45,12 @@ extension AnalyticsClient {
     guard !defaults.bool(forKey: done), let request = abRequest(test, event) else { return }
     defaults.set(true, forKey: done)
     let session = api.session
-    Task.detached(priority: .utility) { _ = try? await session.data(for: request) }
+    let defaults = defaults
+    Task.detached(priority: .utility) {
+      // A count that never arrived is not done: a goal must not outlive a lost "seen".
+      let response = try? await session.data(for: request).1 as? HTTPURLResponse
+      if response?.statusCode != 204 { defaults.removeObject(forKey: done) }
+    }
   }
 
   func abRequest(_ test: ABTest, _ event: String) -> URLRequest? {
