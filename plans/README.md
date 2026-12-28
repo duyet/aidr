@@ -130,7 +130,7 @@ Each action once, grouped by kind. Nothing here is safe for an agent to run.
   - Sign-in (I06), EEA consent (#704), crawler pick (#1140), #1142, #1143, #1144, techcrunch-ai (disable in the catalog or choose another feed), other repos (X01), all issues green (W43).
 - **Branches and worktrees:** merge or retire chore/new-cf-account (#1090, repoint to Cloudflare account 18bb51be, then the zone move); keep or discard feat/ios-prefs-sync (migration takes the next free number at merge time) and feat/ios-phase0; delete the Class A and B and backup/* branches, feat/telegram-video-media, perf/issue-141-preview-baseline, feat/919-jev-kind, fix/vi-term-rules, feat/video-ios-launch and desk/local-issue-loop--topics-ios; keep or discard the six dirty worktrees; renovate/all-non-major.
 - **Claude Code config and private logs:** the prompt-ledger Stop hook (`session-end-check.sh`) needs a tracked `.claude/settings.json`; the prompt extractor reads private prompt logs.
-- **Release-please PRs:** never merged by an agent. Merge the iOS release `chore(ios): release 0.1.x` per AGENTS.md.
+- **Release-please PRs:** agents merge them per AGENTS.md (owner, 2026-12-28).
 
 ## Dependency notes
 
