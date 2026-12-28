@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.31](https://github.com/duyet/aidr/compare/web-v0.1.30...web-v0.1.31) (2026-12-28)
+
+
+### ✨ Features
+
+* **ios:** run design tests in the iPhone app ([5d8fe00](https://github.com/duyet/aidr/commit/5d8fe0048e95d6594b75143ef26b82bdc90eec08))
+* **ios:** run design tests in the iPhone app ([529129a](https://github.com/duyet/aidr/commit/529129a9da67aa661d84844f61907f9d697cdef0))
+* **sources:** read lab announcement posts the registry was missing ([5ef0060](https://github.com/duyet/aidr/commit/5ef0060d98fc74337a617e7c533aaca87134cbf1))
+* **web:** title the home page for "AI news today" and date the pages ([#1631](https://github.com/duyet/aidr/issues/1631)) ([8b4ca09](https://github.com/duyet/aidr/commit/8b4ca096662e87070038cb7665fb0e91cc913af7))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** put Send to AI;DR in the icon row and in Edit Actions ([3258035](https://github.com/duyet/aidr/commit/3258035daee24dcb09da5145cac5d8b84cd40d20))
+* **ios:** show Send to AI;DR for any shared link ([44b628b](https://github.com/duyet/aidr/commit/44b628b8ba570bd55066cf273d3ed383deacd8f2))
+* **ios:** show Send to AI;DR in the share sheet action list ([683de7a](https://github.com/duyet/aidr/commit/683de7a888f199dd401474d09cdaa9b6c1e720b3))
+* **ios:** use the system font for titles on the iOS look ([6903e4c](https://github.com/duyet/aidr/commit/6903e4cede7f2e9a7d7c63dcc8d821b0c276e0c6))
+
 ## [0.1.30](https://github.com/duyet/aidr/compare/web-v0.1.29...web-v0.1.30) (2026-12-24)
 
 
