@@ -1,12 +1,12 @@
 import { Skeleton } from "@aidr/ui";
-import type { AbTest } from "../../lib/ab";
+import type { AnyAbTest } from "../../lib/ab";
 import type { AbResult, AbSide, AbVerdict } from "../../lib/ab-result";
 import { useSystemData } from "../../lib/use-system-stats";
 import { CardData } from "./CardData";
 import { ChartCard } from "./ChartCard";
 import { API } from "./endpoints";
 
-const TEXT: Record<AbTest, { a: string; b: string; goal: string }> = {
+const TEXT: Record<AnyAbTest, { a: string; b: string; goal: string }> = {
   sentence: {
     a: "Phone brief: headlines only",
     b: "Headline and one sentence",
@@ -21,6 +21,11 @@ const TEXT: Record<AbTest, { a: string; b: string; goal: string }> = {
     a: "Weekly sign-up on Weeks only",
     b: "Under the home brief too",
     goal: "signed up",
+  },
+  ios_sentence: {
+    a: "iPhone brief: headlines only",
+    b: "Headline and one sentence",
+    goal: "opened a story",
   },
 };
 
@@ -59,7 +64,7 @@ export function AbCard() {
   return (
     <ChartCard
       title="Design tests"
-      subtitle="Each browser gets A or B at random. Counted only after a person taps, types or scrolls."
+      subtitle="Each browser or iPhone gets A or B at random. Only people are counted."
     >
       <CardData state={state} skeleton={<Skeleton className="h-40 w-full" />}>
         {(results) => (

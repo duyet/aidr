@@ -1,4 +1,4 @@
-import { AB_TESTS, type AbTest, type AbVariant } from "./ab";
+import { AB_TESTS, type AbVariant, type AnyAbTest, IOS_AB_TESTS } from "./ab";
 import type { DbReader } from "./db";
 
 export interface AbSide {
@@ -9,7 +9,7 @@ export interface AbSide {
 export type AbVerdict = "collecting" | "a" | "b" | "same";
 
 export interface AbResult {
-  test: AbTest;
+  test: AnyAbTest;
   people: number;
   since: string | null;
   a: AbSide;
@@ -30,6 +30,8 @@ export function abVerdict(a: AbSide, b: AbSide, people: number): AbVerdict {
   return z > 0 ? "b" : "a";
 }
 
+const ALL = { ...AB_TESTS, ...IOS_AB_TESTS };
+
 export async function loadAbResults(db: DbReader): Promise<AbResult[]> {
   const { results } = await db
     .prepare(
@@ -43,7 +45,7 @@ export async function loadAbResults(db: DbReader): Promise<AbResult[]> {
       total: number;
       since: string;
     }>();
-  return (Object.keys(AB_TESTS) as AbTest[]).map((test) => {
+  return (Object.keys(ALL) as AnyAbTest[]).map((test) => {
     const rows = results.filter((row) => row.test === test);
     const side = (variant: AbVariant): AbSide => {
       const total = (event: keyof AbSide) =>
@@ -51,7 +53,7 @@ export async function loadAbResults(db: DbReader): Promise<AbResult[]> {
         0;
       return { seen: total("seen"), goal: total("goal") };
     };
-    const { people } = AB_TESTS[test];
+    const { people } = ALL[test];
     const [a, b] = [side("a"), side("b")];
     return {
       test,

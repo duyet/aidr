@@ -335,7 +335,14 @@ export function PrivacyVi() {
             hay mã nhà cung cấp của bạn, và mã này bị xóa khi bạn tắt công tắc.
             Ứng dụng gửi chúng tới aidr.today, nơi chuyển tiếp tới PostHog mà
             không kèm địa chỉ IP hay vị trí của bạn. Website dùng cùng dự án
-            PostHog, và các sự kiện từ ứng dụng được đánh dấu là từ iOS.
+            PostHog, và các sự kiện từ ứng dụng được đánh dấu là từ iOS. Ứng
+            dụng cũng so sánh hai phiên bản của một chi tiết thiết kế nhỏ. Ứng
+            dụng chọn ngẫu nhiên một phiên bản, giữ lựa chọn đó trên iPhone, và
+            khi công tắc đang bật thì cộng một vào số đếm trên aidr.today lúc
+            bạn thấy chi tiết đó, thêm một nếu sau đó bạn mở một tin. Số đếm này
+            không chứa mã nào và không gửi tới PostHog. Bộ giới hạn tốc độ của
+            Cloudflare giữ bộ đếm một phút cho địa chỉ IP của bạn, chúng tôi
+            không lưu địa chỉ này.
           </li>
         </ul>
       </PageSection>

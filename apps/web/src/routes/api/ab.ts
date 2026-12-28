@@ -3,6 +3,7 @@ import { decideAb } from "../../../worker/ab.js";
 import { utcDay } from "../../../worker/reads.js";
 import type { Env } from "../../../worker/types.js";
 import { resolveWorkerEnv } from "../../lib/system-api";
+import { classifyClient } from "../../lib/usage";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/api/ab")({
             status = await decideAb({
               ua: request.headers.get("User-Agent"),
               fetchSite: request.headers.get("Sec-Fetch-Site"),
+              client: classifyClient(request.headers).client,
               ip: request.headers.get("CF-Connecting-IP"),
               limiter: env.READ_LIMITER,
               body: await request.text(),
