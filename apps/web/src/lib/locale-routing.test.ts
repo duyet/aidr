@@ -38,6 +38,8 @@ describe("root locale search", () => {
     expect(isLanguageNeutralSsrPath("/sign-in/account")).toBe(true);
     expect(isLanguageNeutralSsrPath("/sign-up/verify")).toBe(true);
     expect(isLanguageNeutralSsrPath("/mcp")).toBe(false);
+    // Its text is in both languages, so each language needs its own address.
+    expect(isLanguageNeutralSsrPath("/privacy")).toBe(false);
     expect(isPrivateSsrPath("/subscribe", "?lang=en&settings=secret")).toBe(
       true
     );

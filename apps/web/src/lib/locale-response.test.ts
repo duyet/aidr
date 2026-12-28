@@ -228,6 +228,7 @@ describe("withSsrLocaleResponse", () => {
 
   it.each([
     "/",
+    "/privacy",
     "/release",
     "/mcp",
     "/contribute/new",
@@ -245,7 +246,7 @@ describe("withSsrLocaleResponse", () => {
     expect(response.headers.get("Vary")).toBeNull();
   });
 
-  it.each(["/about", "/brand", "/data", "/privacy", "/terms"])(
+  it.each(["/about", "/brand", "/data", "/terms"])(
     "covers language-neutral SSR route %s",
     (path) => {
       const response = withSsrLocaleResponse(

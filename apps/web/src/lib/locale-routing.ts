@@ -83,13 +83,7 @@ export class InvalidLocaleRequestError extends Error {
   }
 }
 
-const NEUTRAL_SSR_PATHS = new Set([
-  "/about",
-  "/brand",
-  "/data",
-  "/privacy",
-  "/terms",
-]);
+const NEUTRAL_SSR_PATHS = new Set(["/about", "/brand", "/data", "/terms"]);
 
 const PRIVATE_NEUTRAL_SSR_PREFIXES = [
   "/sign-in",
@@ -104,6 +98,7 @@ const LOCALIZED_SSR_PATHS = new Set([
   "/contribute",
   "/contribute/new",
   "/ios",
+  "/privacy",
   "/release",
   "/changelog",
   "/subscribe",

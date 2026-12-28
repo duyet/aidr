@@ -1,20 +1,12 @@
-import {
-  createFileRoute,
-  Link,
-  stripSearchParams,
-} from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ContentPage, PageSection } from "../components/ContentPage";
 import { PrivacyVi } from "../components/PrivacyVi";
 import { headRouteInput } from "../lib/head-route";
 import { useLang } from "../lib/lang-context";
-import type { RootSearch } from "../lib/locale-routing";
 import { localizedPageHead } from "../lib/seo";
 import { SITE_URL } from "../lib/site";
 
 export const Route = createFileRoute("/privacy")({
-  search: {
-    middlewares: [stripSearchParams<RootSearch>(["lang", "locale"])],
-  },
   head: ({ match }) => {
     const lang = match.context.lang;
     return localizedPageHead({
