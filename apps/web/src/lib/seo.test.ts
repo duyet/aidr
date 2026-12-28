@@ -20,11 +20,13 @@ import {
 } from "./seo";
 import {
   SITE_DESCRIPTION,
+  SITE_DESCRIPTION_VI,
   SITE_LOGO_URL,
   SITE_NAME,
   SITE_OG_HOME_IMAGE_URL,
   SITE_OG_IMAGE_URL,
   SITE_TITLE,
+  SITE_TITLE_VI,
   SITE_URL,
   TELEGRAM_HANDLE,
 } from "./site";
@@ -127,12 +129,10 @@ function feedWith(items: string[]): FeedResponse {
 describe("homepageHead", () => {
   it("emits og, twitter, and canonical tags for the site", () => {
     const head = homepageHead();
-    expect(metaContent(head.meta, "title")).toBe(SITE_TITLE);
-    expect(SITE_TITLE).toMatch(/ranked AI digest/);
-    expect(metaContent(head.meta, "description")).toBe(SITE_DESCRIPTION);
-    expect(SITE_DESCRIPTION.length).toBeGreaterThan(80);
-    expect(metaContent(head.meta, "og:title")).toBe(SITE_TITLE);
-    expect(metaContent(head.meta, "og:description")).toBe(SITE_DESCRIPTION);
+    expect(metaContent(head.meta, "title")).toBe(SITE_TITLE_VI);
+    expect(metaContent(head.meta, "description")).toBe(SITE_DESCRIPTION_VI);
+    expect(metaContent(head.meta, "og:title")).toBe(SITE_TITLE_VI);
+    expect(metaContent(head.meta, "og:description")).toBe(SITE_DESCRIPTION_VI);
     expect(metaContent(head.meta, "og:url")).toBe(`${SITE_URL}/?lang=vi`);
     expect(metaContent(head.meta, "og:type")).toBe("website");
     expect(metaContent(head.meta, "og:image")).toBe(SITE_OG_HOME_IMAGE_URL);
@@ -142,9 +142,9 @@ describe("homepageHead", () => {
     expect(metaContent(head.meta, "twitter:image")).toBe(
       SITE_OG_HOME_IMAGE_URL
     );
-    expect(metaContent(head.meta, "twitter:title")).toBe(SITE_TITLE);
+    expect(metaContent(head.meta, "twitter:title")).toBe(SITE_TITLE_VI);
     expect(metaContent(head.meta, "twitter:description")).toBe(
-      SITE_DESCRIPTION
+      SITE_DESCRIPTION_VI
     );
     expect(head.links).toContainEqual({
       rel: "canonical",
@@ -221,6 +221,13 @@ describe("homepageHead", () => {
       href: `${SITE_URL}/?lang=en`,
     });
     expect(metaContent(head.meta, "og:locale")).toBe("en_US");
+    expect(metaContent(head.meta, "title")).toBe(SITE_TITLE);
+    expect(metaContent(head.meta, "description")).toBe(SITE_DESCRIPTION);
+  });
+
+  it("names the search people type, in each page's own language", () => {
+    expect(SITE_TITLE).toContain("AI news today");
+    expect(SITE_TITLE_VI.toLowerCase()).toContain("tin ai hôm nay");
   });
 });
 
@@ -957,6 +964,20 @@ describe("homepageHead JSON-LD (WebSite / Organization / ItemList)", () => {
     expect(list.itemListElement[0]?.url).toBe(`${SITE_URL}/bbbbbbbb?lang=en`);
   });
 
+  it("dates the page by the newest story, never by the request time", () => {
+    const feed = { ...feedWith(ids), updatedAt: Date.now() };
+    const page = (value: FeedResponse) =>
+      homepageHead("en", {
+        feed: value,
+        route: INDEXABLE_ROUTE,
+      }).jsonLd.find((n) => n["@type"] === "WebPage");
+
+    expect(page(feed)?.dateModified).toBe("2023-11-14T22:13:20.000Z");
+    expect(page({ ...feed, lastFetchedAt: null })).not.toHaveProperty(
+      "dateModified"
+    );
+  });
+
   it("emits distinct, correct per-language graphs", () => {
     const vi = homepageHead("vi", {
       feed: feedWith(ids),
@@ -1217,7 +1238,8 @@ describe("site_name is one constant (#224 brand resolution)", () => {
 
   it("keeps the site-description copy untouched by the brand resolution", () => {
     expect(SITE_DESCRIPTION).toContain("AI;DR (aidr.today)");
-    expect(SITE_TITLE).toBe("AI;DR | ranked AI digest | aidr.today");
+    expect(SITE_TITLE).toMatch(/\| AI;DR$/);
+    expect(SITE_TITLE_VI).toMatch(/\| AI;DR$/);
   });
 });
 

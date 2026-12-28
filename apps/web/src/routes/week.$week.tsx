@@ -8,7 +8,8 @@ import { loadErrorHead, loadErrorHeaders } from "../lib/load-error";
 import { absoluteSiteUrl } from "../lib/locale-url";
 import { notFoundCopy } from "../lib/not-found";
 import { NOT_FOUND_HEADER } from "../lib/not-found-status";
-import { localizedPageHead, notFoundHead } from "../lib/seo";
+import { toEpochSeconds } from "../lib/run-items";
+import { localizedPageHead, notFoundHead, type PageDates } from "../lib/seo";
 import type { Lang } from "../lib/types";
 import {
   formatWeekRange,
@@ -40,6 +41,19 @@ function weekDescription(edition: WeekEdition, lang: Lang): string {
   return lang === "vi"
     ? `${count} tin AI đáng đọc nhất tuần ${range}.`
     : `The ${count} AI stories that mattered in the week of ${range}.`;
+}
+
+/** An open week is rebuilt per request, so its newest story dates it. */
+function weekPageDates(edition: WeekEdition): PageDates {
+  if (edition.created_at === undefined) {
+    return {
+      modified: Math.max(...edition.stories.map((s) => s.item.published_at)),
+    };
+  }
+  return {
+    published: toEpochSeconds(edition.created_at),
+    modified: toEpochSeconds(edition.updated_at),
+  };
 }
 
 export const Route = createFileRoute("/week/$week")({
@@ -97,6 +111,7 @@ export const Route = createFileRoute("/week/$week")({
       ...(leadImage ? { imageUrl: leadImage } : {}),
       lang,
       route: headRouteInput(match),
+      dates: weekPageDates(edition),
     });
     return {
       ...head,

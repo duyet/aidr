@@ -58,7 +58,7 @@ const HOME_IDENTITY = [
   "tin AI xếp hạng mỗi 30 phút",
   "aidr.today",
   "AI News",
-  "AI;DR | ranked AI digest | aidr.today",
+  "Tin AI hôm nay, xếp hạng mỗi 30 phút | AI;DR",
 ];
 
 function usage() {

@@ -91,6 +91,7 @@ export const Route = createFileRoute("/date/$date")({
       imageUrl: absoluteSiteUrl(dayArchiveOgPath(archive.date), lang),
       lang,
       route: headRouteInput(match),
+      dates: { published: archive.publishedAt, modified: archive.modifiedAt },
     });
     return {
       ...head,

@@ -85,6 +85,7 @@ function fakeDb(rows: {
   prevAt?: number | null;
   nextAt?: number | null;
   video?: Record<string, unknown> | null;
+  dates?: { published: number | null; modified: number | null };
 }) {
   const prepared: Prepared[] = [];
   const resultFor = (sql: string) => {
@@ -92,6 +93,8 @@ function fakeDb(rows: {
       return { results: rows.video ? [rows.video] : [] };
     if (sql.includes("FROM tldr_snapshots"))
       return { results: rows.tldr ? [rows.tldr] : [] };
+    if (sql.includes("AS modified"))
+      return { results: rows.dates ? [rows.dates] : [] };
     if (sql.includes("MAX(published_at)"))
       return { results: [{ at: rows.prevAt ?? null }] };
     if (sql.includes("MIN(published_at)"))
@@ -165,6 +168,7 @@ describe("getDayArchive", () => {
       prevAt: Date.parse("2026-09-30T12:00:00Z") / 1000,
       nextAt: Date.parse("2026-10-02T18:30:00Z") / 1000,
       video: { youtube_id: "B3vKYiV7rOw", short_id: "fStNAQhJo3M", title: " " },
+      dates: { published: 1_790_964_000, modified: 1_791_024_000 },
     });
 
     const archive = await getDayArchive(db, "2026-10-02");
@@ -179,6 +183,8 @@ describe("getDayArchive", () => {
     expect(archive.tldr?.bullets_vi[0]?.text).toBe("Bản tin tiếng Việt");
     expect(archive.prevDate).toBe("2026-09-30");
     expect(archive.nextDate).toBe("2026-10-03");
+    expect(archive.publishedAt).toBe(1_790_964_000);
+    expect(archive.modifiedAt).toBe(1_791_024_000);
     expect(archive.videos.en).toEqual({
       youtube_id: "B3vKYiV7rOw",
       short_id: "fStNAQhJo3M",
