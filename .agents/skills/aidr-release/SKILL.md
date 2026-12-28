@@ -13,8 +13,8 @@ it; this file says the order, the gates, and what "done" means.
 
 - **Every web release.** After user-visible changes ship, each release-please
   version gets a release page and a release film. Build both on a branch while
-  the release-please PR is still open, so they publish as soon as the owner
-  merges it.
+  the release-please PR is still open, so they publish as soon as it
+  merges.
 - The film is designed by an Opus session: music, voice-over, motion design,
   and anatomy-style isometric drawings (the machine kit in
   `videos/aidr-launch-2026/machine/kit/`) next to real UI captures, in a
@@ -24,7 +24,6 @@ it; this file says the order, the gates, and what "done" means.
 
 ## Gates (stop and ask the user)
 
-- Merging the web, extension and email release-please PRs (`chore(web):`, `chore(extension):`, `chore(email):`, `chore(main): release`) is the owner's job. Never merge, update-branch or auto-merge them, even when asked to run the whole flow. The `chore(ios): release` PR is the exception, under the `AGENTS.md` rule.
 - Anything that asks for a password or account verification.
 - A video that does not pass `aidr-video-review` at 8/10.
 
@@ -33,9 +32,9 @@ it; this file says the order, the gates, and what "done" means.
 1. **Ship code.** Feature PRs merged to master with CI green. Deploy runs
    on push (`.github/workflows/deploy-web.yml`); confirm it succeeded.
 2. **Cut versions.** release-please opens `chore(web): release X.Y.Z` and,
-   if the extension changed, `chore(extension): release A.B.C`. The owner
-   merges them; read the PR for the version and commit list and go on with
-   steps 3 to 5 while it is open. Tags: `web-vX.Y.Z`, `aidr-vA.B.C`
+   if the extension changed, `chore(extension): release A.B.C`. Read the
+   PR for the version and commit list, go on with steps 3 to 5 while it is
+   open, then merge it under the `AGENTS.md` rule. Tags: `web-vX.Y.Z`, `aidr-vA.B.C`
    (extension zips are attached to its GitHub release).
 3. **Release notes page** — skill `aidr-release-notes`. Range = previous
    page's `compare.head` .. new `web-v` tag. Content file, screenshots,

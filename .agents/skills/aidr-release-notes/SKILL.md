@@ -63,7 +63,7 @@ Schema `apps/web/src/lib/releases/types.ts`, registry `RELEASES` (newest first) 
 6. **Upload to YouTube** with skill `aidr-youtube-upload`. Public visibility needs the user's say-so. Copy the ids into the release file: `youtubeId` (English 16:9) and `youtubeIdVi` (Vietnamese 16:9). The film is the hero at the top of the release page. If Google asks to verify the account, stop and ask the user to sign in, and never type passwords.
 7. **Verify** `check-types`, `test` and `pnpm exec biome lint apps/web/src`.
 8. **Ship.** Branch `docs/release-vX.Y.Z`, semantic commits
-   (`docs(web): release notes for vX.Y.Z`), PR, CI green. The owner merges
+   (`docs(web): release notes for vX.Y.Z`), PR, CI green. Merge
    the release-please PR and this PR. Deploy runs
    on master push. Check `https://aidr.today/release/vX.Y.Z` and its Vietnamese
    variant (`?lang=vi`) return 200 and the film plays.
