@@ -1,8 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { HeadLink } from "../lib/seo";
 import type { FeedItem, Lang } from "../lib/types";
 import type { WeekEdition } from "../lib/week-model";
 import { Route } from "./week.$week";
+
+vi.mock("../lib/route-search", async (load) => ({
+  ...(await load<typeof import("../lib/route-search")>()),
+  getRouteSearch: () => new URLSearchParams(),
+}));
 
 const baseItem: FeedItem = {
   id: "aaaaaaaa11111111",
@@ -49,7 +54,11 @@ type HeadFn = (ctx: {
     pathname: string;
     status: string;
   };
-}) => { links: HeadLink[]; meta?: HeadMeta[] };
+}) => {
+  links: HeadLink[];
+  meta?: HeadMeta[];
+  jsonLd?: Record<string, unknown>[];
+};
 
 function ogImage(data: WeekEdition, lang: Lang): string | null {
   const head = Route.options.head as unknown as HeadFn;
@@ -143,5 +152,41 @@ describe("week page og:image", () => {
     const data = edition("Một dòng.");
     data.stories = [];
     expect(ogImage(data, "en")).toBe("https://aidr.today/og.jpg");
+  });
+});
+
+describe("week page JSON-LD dates", () => {
+  function webPage(data: WeekEdition) {
+    const head = Route.options.head as unknown as HeadFn;
+    return head({
+      loaderData: { kind: "week", edition: data },
+      match: {
+        context: { lang: "en" },
+        search: { lang: "en" },
+        pathname: "/week/2026-W41",
+        status: "success",
+      },
+    }).jsonLd?.find((n) => n["@type"] === "WebPage");
+  }
+
+  it("uses the stored edition's own write times", () => {
+    expect(
+      webPage({ ...edition("Một dòng."), created_at: 1_791_738_000_000 })
+    ).toMatchObject({
+      datePublished: "2026-10-11T17:00:00.000Z",
+      dateModified: "2026-10-11T17:03:39.000Z",
+    });
+  });
+
+  it("dates an open week by its newest story, not by the request", () => {
+    const page = webPage({
+      ...edition("Một dòng."),
+      updated_at: Date.now(),
+      provisional: true,
+    });
+    expect(page?.dateModified).toBe(
+      new Date(item.published_at * 1000).toISOString()
+    );
+    expect(page).not.toHaveProperty("datePublished");
   });
 });

@@ -717,6 +717,10 @@ export interface DayArchive {
   prevDate: string | null;
   nextDate: string | null;
   week?: string | null;
+  /** The day's first story, epoch seconds. */
+  publishedAt: number | null;
+  /** When the day's last story landed, epoch seconds. Same as the sitemap. */
+  modifiedAt: number | null;
 }
 
 function parseDayVideoColumns(
@@ -755,7 +759,7 @@ export async function getDayArchive(
   const { start, end } = dayBoundsSec(date);
   const itemSelect = itemSelectSql({ reads: false, detail: true });
 
-  const [itemsRes, tldrRes, prevRes, nextRes, videoRes] = await db.batch([
+  const batch = await db.batch([
     db
       .prepare(
         `${itemSelect} AND i.published_at >= ? AND i.published_at < ?
@@ -784,8 +788,20 @@ export async function getDayArchive(
         `SELECT ${DAY_VIDEO_COLUMNS} FROM day_videos WHERE date = ? LIMIT 1`
       )
       .bind(date),
+    db
+      .prepare(
+        `SELECT MIN(published_at) AS published,
+                MAX(max(published_at, COALESCE(fetched_at, 0))) AS modified
+         FROM items
+         WHERE status = 'published' AND published_at >= ? AND published_at < ?`
+      )
+      .bind(start, end),
   ]);
+  const [itemsRes, tldrRes, prevRes, nextRes, videoRes, datesRes] = batch;
   const videos = parseDayVideoRow(videoRes?.results?.[0]);
+  const dates = datesRes?.results?.[0] as
+    | { published: number | null; modified: number | null }
+    | undefined;
 
   const items = ((itemsRes.results ?? []) as ItemRow[]).map((row) =>
     toFeedItem(row)
@@ -840,5 +856,7 @@ export async function getDayArchive(
     videos,
     prevDate: neighbour(prevRes),
     nextDate: neighbour(nextRes),
+    publishedAt: dates?.published ?? null,
+    modifiedAt: dates?.modified ?? null,
   };
 }

@@ -28,11 +28,12 @@ interface WeekRow {
   intro_vi: string | null;
   stories_en: string;
   stories_vi: string;
+  created_at: number;
   updated_at: number;
 }
 
 const WEEK_ROW_SQL = `SELECT week, issue, start_date, end_date, item_ids,
-  intro_en, intro_vi, stories_en, stories_vi, updated_at
+  intro_en, intro_vi, stories_en, stories_vi, created_at, updated_at
   FROM weekly_snapshots WHERE week = ? LIMIT 1`;
 
 export async function getWeekEdition(
@@ -79,6 +80,7 @@ export async function getWeekEdition(
     })),
     prevWeek,
     nextWeek,
+    created_at: row.created_at,
     updated_at: row.updated_at,
   };
 }

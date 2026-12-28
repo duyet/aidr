@@ -102,6 +102,9 @@ class PublicFakeD1 {
     if (/^SELECT (MAX|MIN)\(published_at\) AS at FROM items/.test(sql)) {
       return { results: [{ at: null }] };
     }
+    if (sql.startsWith("SELECT MIN(published_at) AS published")) {
+      return { results: [{ published: null, modified: null }] };
+    }
     if (sql.startsWith("SELECT youtube_id, short_id, title")) {
       return null;
     }

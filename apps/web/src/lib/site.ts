@@ -3,10 +3,13 @@ export const SITE_URL = "https://aidr.today";
 export const SUBMIT_EMAIL = "submit@aidr.today";
 
 export const SITE_NAME = "AI;DR";
-export const SITE_TITLE = "AI;DR | ranked AI digest | aidr.today";
+export const SITE_TITLE = "AI news today, ranked every 30 minutes | AI;DR";
+export const SITE_TITLE_VI = "Tin AI hôm nay, xếp hạng mỗi 30 phút | AI;DR";
 export const SITE_SLOGAN = "AI news ranked and summary";
 export const SITE_DESCRIPTION =
   "AI;DR (aidr.today) ranks AI stories every 30 minutes from Hacker News, Hugging Face, and more. An LLM-scored digest in English and Vietnamese, and every item links to its source.";
+export const SITE_DESCRIPTION_VI =
+  "AI;DR (aidr.today) xếp hạng tin AI hôm nay mỗi 30 phút từ Hacker News, Hugging Face và nhiều nguồn khác. Có bản tiếng Việt và tiếng Anh, tin nào cũng dẫn link về nguồn.";
 
 export const SITE_LOGO_PATH = "/logo-sm.png";
 export const SITE_LOGO_URL = `${SITE_URL}${SITE_LOGO_PATH}`;

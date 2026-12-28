@@ -67,6 +67,8 @@ function archive(overrides: Partial<DayArchive> = {}): DayArchive {
     },
     prevDate: "2026-07-31",
     nextDate: null,
+    publishedAt: 1_785_520_800,
+    modifiedAt: 1_785_600_000,
     ...overrides,
   };
 }

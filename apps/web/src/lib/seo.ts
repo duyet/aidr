@@ -11,6 +11,7 @@ import {
 } from "./route-indexability";
 import {
   SITE_DESCRIPTION,
+  SITE_DESCRIPTION_VI,
   SITE_LOGO_URL,
   SITE_NAME,
   SITE_OG_HOME_IMAGE_URL,
@@ -18,6 +19,7 @@ import {
   SITE_OG_IMAGE_URL,
   SITE_OG_IMAGE_WIDTH,
   SITE_TITLE,
+  SITE_TITLE_VI,
   SITE_URL,
   STORY_OG_CARD_WINDOW_SEC,
 } from "./site";
@@ -319,11 +321,30 @@ function breadcrumbNode(
   };
 }
 
+/** When a page's content first and last changed, in epoch seconds. */
+export interface PageDates {
+  published?: number | null;
+  modified?: number | null;
+}
+
+function schemaDates(dates: PageDates | undefined): {
+  datePublished?: string;
+  dateModified?: string;
+} {
+  const datePublished = isoFromEpochSeconds(dates?.published);
+  const dateModified = isoFromEpochSeconds(dates?.modified);
+  return {
+    ...(datePublished ? { datePublished } : {}),
+    ...(dateModified ? { dateModified } : {}),
+  };
+}
+
 function staticPageGraph(opts: {
   url: string;
   title: string;
   description: string;
   lang?: Lang;
+  dates?: PageDates;
 }): JsonLdNode[] {
   const home = opts.lang ? absoluteSiteUrl("/", opts.lang) : canonicalUrl("/");
   return [
@@ -334,6 +355,7 @@ function staticPageGraph(opts: {
       name: opts.title,
       description: opts.description,
       inLanguage: schemaLang(opts.lang ?? "en"),
+      ...schemaDates(opts.dates),
       isPartOf: { "@type": "WebSite", "@id": SITE_WEBSITE_ID },
       breadcrumb: { "@id": `${opts.url}#breadcrumb` },
     },
@@ -367,6 +389,8 @@ function siteBreadcrumbItem(lang: Lang): { name: string; item: string } {
 function homepageGraph(opts: {
   lang: Lang;
   url: string;
+  title: string;
+  description: string;
   feed: FeedResponse | null | undefined;
 }): JsonLdNode[] {
   const bullets = displayTldrBullets(opts.feed?.tldr ?? null, opts.lang);
@@ -398,7 +422,7 @@ function homepageGraph(opts: {
       url: opts.url,
       name: SITE_NAME,
       alternateName: [...BRAND_ALTERNATE_NAMES],
-      description: SITE_DESCRIPTION,
+      description: opts.description,
       inLanguage: schemaLang(opts.lang),
       publisher: { "@type": "Organization", "@id": SITE_ORGANIZATION_ID },
     },
@@ -407,9 +431,11 @@ function homepageGraph(opts: {
       "@type": "WebPage",
       "@id": opts.url,
       url: opts.url,
-      name: SITE_TITLE,
-      description: SITE_DESCRIPTION,
+      name: opts.title,
+      description: opts.description,
       inLanguage: schemaLang(opts.lang),
+      // Not `updatedAt`: that is the time of the request.
+      ...schemaDates({ modified: opts.feed?.lastFetchedAt }),
       isPartOf: { "@type": "WebSite", "@id": SITE_WEBSITE_ID },
       breadcrumb: { "@id": `${opts.url}#breadcrumb` },
     },
@@ -506,6 +532,7 @@ export function pageHead(opts: {
   lang?: Lang;
   route?: RouteIndexabilityInput;
   faq?: readonly FaqBlock[];
+  dates?: PageDates;
 }): HeadTags {
   const url = canonicalUrl(opts.path);
   const description = opts.description ?? SITE_DESCRIPTION;
@@ -515,6 +542,7 @@ export function pageHead(opts: {
       title: opts.title,
       description,
       lang: opts.lang,
+      dates: opts.dates,
     }),
     ...(opts.faq ?? []).map((block) => faqNode(url, block)),
   ]);
@@ -563,13 +591,15 @@ export function homepageHead(
   } = {}
 ): HeadTags {
   const url = absoluteSiteUrl("/", lang);
+  const title = lang === "vi" ? SITE_TITLE_VI : SITE_TITLE;
+  const description = lang === "vi" ? SITE_DESCRIPTION_VI : SITE_DESCRIPTION;
   const graph = indexableGraph(opts.route, () =>
-    homepageGraph({ lang, url, feed: opts.feed })
+    homepageGraph({ lang, url, title, description, feed: opts.feed })
   );
   return {
     meta: shareTags({
-      title: SITE_TITLE,
-      description: SITE_DESCRIPTION,
+      title,
+      description,
       url,
       type: "website",
       imageUrl: SITE_OG_HOME_IMAGE_URL,

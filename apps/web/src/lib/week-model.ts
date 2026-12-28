@@ -18,6 +18,8 @@ export interface WeekEdition {
   stories: WeekStory[];
   prevWeek: string | null;
   nextWeek: string | null;
+  /** Set on a stored edition only; an open week is not published yet. */
+  created_at?: number;
   updated_at: number;
   provisional?: boolean;
 }
