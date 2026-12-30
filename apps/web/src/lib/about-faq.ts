@@ -16,6 +16,9 @@ const API_URL = `${SITE_URL}/api/public`;
 const MCP_URL = `${SITE_URL}/api/mcp`;
 const LLMS_URL = `${SITE_URL}/llms.txt`;
 
+/** The homepage shows the first this many questions of each block; /about shows all. */
+export const HOME_FAQ_COUNT = 5;
+
 /**
  * The questions on /about, in its JSON-LD and in /about.md. /about has one URL
  * for both languages, so it carries both blocks, each complete in its own.

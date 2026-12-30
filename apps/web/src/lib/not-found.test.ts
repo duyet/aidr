@@ -13,7 +13,7 @@ describe("notFoundCopy", () => {
 
   it("keeps the existing English 404 strings", () => {
     const copy = notFoundCopy("en");
-    expect(copy.body).toBe("Page not found");
+    expect(copy.body).toBe("Page not found.");
     expect(copy.home).toBe("Go home");
     expect(copy.documentTitle).toBe("Page not found | AI;DR");
     expect(copy.documentTitle).not.toBe(SITE_TITLE);

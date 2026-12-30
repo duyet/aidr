@@ -1,7 +1,18 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { useLang } from "../lib/lang-context";
+import { isLanguageNeutralSsrPath } from "../lib/locale-routing";
 import { notFoundCopy } from "../lib/not-found";
 import { notFoundHelp } from "../lib/not-found-suggestions";
+import type { Lang } from "../lib/types";
+
+/** Files, API and one-language pages take no lang; the rest keep the reader's. */
+function pageHref(path: string, lang: Lang): string {
+  return path.includes(".") ||
+    path.startsWith("/api/") ||
+    isLanguageNeutralSsrPath(path)
+    ? path
+    : `${path}?lang=${lang}`;
+}
 
 export function NotFoundPage() {
   const lang = useLang();
@@ -19,6 +30,18 @@ export function NotFoundPage() {
         {help.likely ? (
           <p className="mt-2 text-[14px] text-foreground">{help.likely}</p>
         ) : null}
+        {help.meant ? (
+          <p className="mt-2 text-[14px] text-foreground">
+            {copy.didYouMean}{" "}
+            <a
+              href={pageHref(help.meant.path, lang)}
+              className="font-medium underline underline-offset-2"
+            >
+              {help.meant.path}
+            </a>
+            ?
+          </p>
+        ) : null}
         <Link to="/" search={{ lang }} className="btn-soft mt-6 max-sm:h-11">
           {copy.home}
         </Link>
@@ -30,11 +53,7 @@ export function NotFoundPage() {
             {help.pages.map((page) => (
               <li key={page.path} className="flex justify-between gap-4 py-1.5">
                 <a
-                  href={
-                    page.path.includes(".") || page.path.startsWith("/api/")
-                      ? page.path
-                      : `${page.path}?lang=${lang}`
-                  }
+                  href={pageHref(page.path, lang)}
                   className="font-medium text-foreground hover:underline"
                 >
                   {page.path}

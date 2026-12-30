@@ -21,8 +21,8 @@ export const KNOWN_PAGES: readonly PageSuggestion[] = [
   },
   {
     path: "/mcp",
-    en: "MCP server, no auth",
-    vi: "MCP server, không cần token",
+    en: "MCP setup, no API key",
+    vi: "Cài MCP, không cần API key",
   },
   {
     path: "/openapi.json",
@@ -40,8 +40,8 @@ export const KNOWN_PAGES: readonly PageSuggestion[] = [
   { path: "/papers", en: "Papers of the day", vi: "Bài báo trong ngày" },
   {
     path: "/about",
-    en: "What AI;DR is; it is free",
-    vi: "AI;DR là gì; miễn phí",
+    en: "What AI;DR is (free to read)",
+    vi: "Giới thiệu AI;DR, miễn phí",
   },
   {
     path: "/subscribe",
@@ -72,7 +72,7 @@ interface Guess {
 const GUESSES: readonly Guess[] = [
   {
     words: ["pricing", "price", "prices", "plans", "plan", "billing", "free"],
-    paths: ["/about", "/llms.txt"],
+    paths: ["/about", "/subscribe", "/llms.txt"],
     en: "AI;DR has no paid plans. Reading is free, with no account and no API key.",
     vi: "AI;DR không có gói trả phí. Đọc tin miễn phí, không cần tài khoản hay API key.",
   },
@@ -151,30 +151,61 @@ function closeness(requested: string[], page: PageSuggestion): number {
 export interface NotFoundHelp {
   /** One sentence on what the reader probably wanted, when it is clear. */
   likely: string | null;
+  /** The one page a typo clearly meant, for a "Did you mean" link. */
+  meant: PageSuggestion | null;
   /** Up to `limit` real pages, closest first. */
   pages: PageSuggestion[];
 }
 
-/** The likely target and the closest real pages for a path that does not exist. */
+/** A word this close to a page's own word counts as a typo of it. */
+const TYPO_DISTANCE = 2;
+
+/** Shown when nothing is close: what it is, how to get it, the agent guide. */
+const FALLBACK_PATHS = ["/about", "/subscribe", "/llms.txt"];
+
+function pagesAt(paths: readonly string[]): PageSuggestion[] {
+  return paths.flatMap((want) =>
+    KNOWN_PAGES.filter((page) => page.path === want)
+  );
+}
+
+/**
+ * The likely target and the closest real pages for a path that does not
+ * exist. The home page is left out: the 404 page already links it.
+ */
 export function notFoundHelp(
   path: string,
   lang: Lang,
-  limit = 10
+  limit = 6
 ): NotFoundHelp {
   const requested = words(path);
   const guess = GUESSES.find((g) =>
     requested.some((word) => g.words.includes(word))
   );
-  const first = (guess?.paths ?? []).flatMap((want) =>
-    KNOWN_PAGES.filter((page) => page.path === want)
-  );
-  const rest = KNOWN_PAGES.filter((page) => !first.includes(page))
+  const first = pagesAt(guess?.paths ?? []);
+  const scored = KNOWN_PAGES.filter(
+    (page) => page.path !== "/" && !first.includes(page)
+  )
     .map((page, index) => ({ page, index, score: closeness(requested, page) }))
-    .sort((a, b) => a.score - b.score || a.index - b.index)
-    .map(({ page }) => page);
+    .filter(({ score }) => score <= TYPO_DISTANCE)
+    .sort((a, b) => a.score - b.score || a.index - b.index);
+  const [best, runnerUp] = scored;
+  const meant =
+    !guess && best && (!runnerUp || best.score < runnerUp.score)
+      ? best.page
+      : null;
+  const pages: PageSuggestion[] = [];
+  for (const page of [
+    ...first,
+    ...scored.map(({ page }) => page),
+    ...pagesAt(FALLBACK_PATHS),
+  ]) {
+    if (!pages.includes(page)) pages.push(page);
+  }
   return {
     likely: guess ? guess[lang] : null,
-    pages: [...first, ...rest].slice(0, limit),
+    meant,
+    pages: pages.slice(0, limit),
   };
 }
 
@@ -192,7 +223,7 @@ export function apiRouteNotFoundPayload(path: string) {
     error: "route_not_found",
     message: `No API route at ${path}.`,
     message_vi: `Không có API ở ${path}.`,
-    next: "Read GET /openapi.json for every route, or start with GET /api/public?lang=en (ranked stories, no auth). MCP: POST /api/mcp.",
+    next: "Read GET /openapi.json for every route, or start with GET /api/public?lang=en (ranked stories, no API key). MCP: POST /api/mcp.",
     see: [
       absolutePageUrl("/openapi.json"),
       absolutePageUrl("/api/public?lang=en"),

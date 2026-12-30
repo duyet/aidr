@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
-import {
-  apiRouteNotFoundPayload,
-  KNOWN_PAGES,
-  notFoundHelp,
-} from "./not-found-suggestions";
+import { apiRouteNotFoundPayload, notFoundHelp } from "./not-found-suggestions";
 
 describe("notFoundHelp", () => {
   it("tells an agent guessing /pricing that reading is free", () => {
     const help = notFoundHelp("/pricing", "en");
     expect(help.likely).toMatch(/free/i);
-    expect(help.pages[0]?.path).toBe("/about");
+    expect(help.meant).toBeNull();
+    expect(help.pages.slice(0, 3).map((p) => p.path)).toEqual([
+      "/about",
+      "/subscribe",
+      "/llms.txt",
+    ]);
   });
 
   it("sends a docs guess to the agent guide and the MCP page first", () => {
@@ -20,9 +21,11 @@ describe("notFoundHelp", () => {
     ]);
   });
 
-  it("ranks a near-miss spelling to the real page", () => {
-    expect(notFoundHelp("/modles", "en").pages[0]?.path).toBe("/models");
-    expect(notFoundHelp("/paper", "en").pages[0]?.path).toBe("/papers");
+  it("names the page a typo meant", () => {
+    const modles = notFoundHelp("/modles", "en");
+    expect(modles.meant?.path).toBe("/models");
+    expect(modles.pages[0]?.path).toBe("/models");
+    expect(notFoundHelp("/paper", "en").meant?.path).toBe("/papers");
   });
 
   it("keeps the two languages apart", () => {
@@ -31,12 +34,20 @@ describe("notFoundHelp", () => {
     expect(vi.likely).not.toMatch(/free/i);
   });
 
-  it("returns at most ten real pages and no guess for noise", () => {
+  it("gives noise a short fixed list, never the home page the 404 already links", () => {
     const help = notFoundHelp("/xyzzy", "en");
     expect(help.likely).toBeNull();
-    expect(help.pages).toHaveLength(10);
-    const known = new Set(KNOWN_PAGES.map((p) => p.path));
-    for (const page of help.pages) expect(known.has(page.path)).toBe(true);
+    expect(help.meant).toBeNull();
+    expect(help.pages.map((p) => p.path)).toEqual([
+      "/about",
+      "/subscribe",
+      "/llms.txt",
+    ]);
+    for (const path of ["/pricing", "/modles", "/docs"]) {
+      const pages = notFoundHelp(path, "en").pages;
+      expect(pages.length).toBeLessThanOrEqual(6);
+      expect(pages.some((p) => p.path === "/")).toBe(false);
+    }
   });
 });
 
