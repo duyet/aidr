@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { HomeFaq } from "../components/HomeFaq";
 import { HomeBrief } from "../components/brief/HomeBrief";
 import { HomeHead } from "../components/brief/HomeHead";
 import { HomeWeekly } from "../components/brief/HomeWeekly";
@@ -456,6 +457,7 @@ function IndexPage() {
         </div>
       )}
       {q ? null : <TopicsPrompt />}
+      {q ? null : <HomeFaq lang={lang} />}
       {keysOpen && (
         <ShortcutSheet
           lang={lang}

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import {
   BookOpenText,
+  Bot,
   Code,
   Database,
   FileText,
@@ -335,6 +336,10 @@ export function NewsFooter() {
               <Plug aria-hidden />
               MCP server
             </Link>
+            <a href="/llms.txt" className={LINK_CLASS}>
+              <Bot aria-hidden />
+              llms.txt
+            </a>
           </Column>
           <Column vi="Thêm" en="More">
             <Link
