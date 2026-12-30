@@ -8,8 +8,8 @@ import {
   resolveApiRequestLocale,
 } from "../../lib/locale-response";
 import { absoluteSiteUrl, localeCacheControl } from "../../lib/locale-url";
-import { storyPath } from "../../lib/slug";
 import { STORY_NOT_FOUND_NEXT } from "../../lib/not-found-suggestions";
+import { storyPath } from "../../lib/slug";
 import { getStory } from "../../lib/story-queries";
 
 const STORY_CACHE_CONTROL =

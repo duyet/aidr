@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ABOUT_FAQ } from "./about-faq";
+import { MARKDOWN_MAX_BYTES, utf8Bytes } from "./html-to-markdown";
 import {
   PAGE_MARKDOWN_PATHS,
   pageMarkdown,
@@ -8,7 +9,6 @@ import {
   renderedPageMarkdownResponse,
   renderedTwinHtmlPath,
 } from "./page-markdown";
-import { MARKDOWN_MAX_BYTES, utf8Bytes } from "./html-to-markdown";
 import { SITE_URL } from "./site";
 
 describe("page markdown", () => {

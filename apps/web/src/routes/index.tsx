@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { HomeFaq } from "../components/HomeFaq";
 import { HomeBrief } from "../components/brief/HomeBrief";
 import { HomeHead } from "../components/brief/HomeHead";
 import { HomeWeekly } from "../components/brief/HomeWeekly";
@@ -9,6 +8,7 @@ import { DayHeader, dayBefore } from "../components/DayHeader";
 import { FeedDays } from "../components/FeedDays";
 import { FeedSkeleton } from "../components/FeedSkeleton";
 import { GridFeed } from "../components/grid/GridFeed";
+import { HomeFaq } from "../components/HomeFaq";
 import { HomeRail } from "../components/HomeRail";
 import { PaperOfDayCard } from "../components/paper/lazy";
 import {
