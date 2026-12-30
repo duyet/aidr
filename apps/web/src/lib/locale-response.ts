@@ -131,7 +131,14 @@ export const API_CONTENT_LANGUAGE = "en, vi";
 
 export function apiErrorResponse(
   status: number,
-  payload: { error: string; message: string; message_vi?: string }
+  payload: {
+    error: string;
+    message: string;
+    message_vi?: string;
+    /** What to call instead, for an agent reading the raw response. */
+    next?: string;
+    see?: string[];
+  }
 ): Response {
   return Response.json(payload, {
     status,

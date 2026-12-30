@@ -40,10 +40,35 @@ describe("negotiableMarkdownPath", () => {
     expect(negotiableMarkdownPath("/week/2026-W41")).toBe("/week/2026-W41.md");
   });
 
+  it("maps every other public page to its rendered twin", () => {
+    for (const page of [
+      "/about",
+      "/subscribe",
+      "/data",
+      "/brand",
+      "/release",
+      "/privacy",
+      "/terms",
+      "/mcp",
+      "/contribute",
+      "/calendar",
+      "/changelog",
+      "/ios",
+      "/models",
+      "/papers",
+      "/weeks",
+    ]) {
+      expect(negotiableMarkdownPath(page), page).toBe(`${page}.md`);
+    }
+    expect(negotiableMarkdownPath("/release/v0.1.23")).toBe(
+      "/release/v0.1.23.md"
+    );
+  });
+
   it("leaves every other path alone, so its cache never splits on Accept", () => {
     for (const path of [
-      "/about",
-      "/weeks",
+      "/release/latest",
+      "/sign-in",
       "/date/x",
       "/api/public",
       "/0031",

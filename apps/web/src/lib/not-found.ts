@@ -5,6 +5,7 @@ export interface NotFoundCopy {
   body: string;
   home: string;
   documentTitle: string;
+  suggestions: string;
 }
 
 export function notFoundCopy(lang: Lang): NotFoundCopy {
@@ -14,6 +15,7 @@ export function notFoundCopy(lang: Lang): NotFoundCopy {
       body: "Không tìm thấy trang.",
       home: "Về trang chính",
       documentTitle: "Không tìm thấy trang | AI;DR",
+      suggestions: "Có thể bạn đang tìm",
     };
   }
   return {
@@ -21,5 +23,6 @@ export function notFoundCopy(lang: Lang): NotFoundCopy {
     body: "Page not found",
     home: "Go home",
     documentTitle: "Page not found | AI;DR",
+    suggestions: "You might be looking for",
   };
 }

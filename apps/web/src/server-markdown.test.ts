@@ -154,8 +154,80 @@ describe("Accept: text/markdown on page URLs", () => {
   });
 
   it("does not split the cache of a page without a Markdown twin", async () => {
-    const response = await fetchPath("/about?lang=en", BROWSER_ACCEPT);
+    const response = await fetchPath("/submit?lang=en", BROWSER_ACCEPT);
     expect(varyNames(response)).not.toContain("accept");
+  });
+});
+
+const MCP_HTML = `<html><head><title>MCP | AI;DR</title></head><body><nav>Menu</nav><main><h1>MCP Server</h1><p>Read ranked news. <a href="/api/mcp">Endpoint</a></p></main></body></html>`;
+
+describe("rendered Markdown twins of the other pages", () => {
+  beforeEach(() => {
+    vi.mocked(handler.fetch).mockImplementation(async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      return path === "/mcp" || path === "/release/v0.1.23"
+        ? new Response(MCP_HTML, {
+            status: 200,
+            headers: { "content-type": "text/html; charset=utf-8" },
+          })
+        : new Response("missing", { status: 404 });
+    });
+  });
+
+  it("/mcp.md renders the HTML page as Markdown with the key facts", async () => {
+    const response = await fetchPath("/mcp.md?lang=en", "*/*");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe(
+      "text/markdown; charset=utf-8"
+    );
+    expect(response.headers.get("link")).toBe(
+      '<https://aidr.today/mcp?lang=en>; rel="canonical"'
+    );
+    const body = await response.text();
+    expect(body.startsWith("# MCP Server\n\n- **What:**")).toBe(true);
+    expect(body).toContain(
+      "Read ranked news. [Endpoint](https://aidr.today/api/mcp)"
+    );
+    expect(body).not.toContain("Menu");
+    const rendered = vi.mocked(handler.fetch).mock.calls[0]?.[0] as Request;
+    expect(rendered.url).toBe("https://aidr.today/mcp?lang=en");
+    expect(rendered.headers.get("accept")).toBe("text/html");
+  });
+
+  it("serves /release/vX.Y.Z.md and answers Accept: text/markdown on the page", async () => {
+    const twin = await fetchPath("/release/v0.1.23.md?lang=en", "*/*");
+    expect(twin.status).toBe(200);
+    expect(await twin.text()).toContain("# MCP Server");
+    const negotiated = await fetchPath(
+      "/mcp?lang=en",
+      "text/markdown, text/html;q=0.9"
+    );
+    expect(negotiated.headers.get("content-type")).toContain("text/markdown");
+    expect(varyNames(negotiated)).toContain("accept");
+    expect(await negotiated.text()).toContain("Read ranked news.");
+  });
+
+  it("advertises the twin on the HTML page", async () => {
+    const response = await fetchPath("/mcp?lang=en", BROWSER_ACCEPT);
+    expect(response.headers.get("content-type")).toContain("text/html");
+    expect(varyNames(response)).toContain("accept");
+    expect(response.headers.get("link")).toContain(
+      '<https://aidr.today/mcp.md?lang=en>; rel="alternate"; type="text/markdown"'
+    );
+  });
+
+  it("falls through to the normal 404 when the page does not render", async () => {
+    const response = await fetchPath("/models.md?lang=en", "*/*");
+    expect(response.headers.get("content-type") ?? "").not.toContain(
+      "text/markdown"
+    );
+    expect(response.status).toBe(404);
+  });
+
+  it("keeps the hand-made /about.md", async () => {
+    const response = await fetchPath("/about.md", "*/*");
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("### ");
   });
 });
 
@@ -239,7 +311,10 @@ describe("every llms.txt link reaches a real route", () => {
     expect(links.length).toBeGreaterThan(30);
     for (const url of links) {
       vi.mocked(handler.fetch).mockClear();
-      await fetchPath(`${url.pathname}${url.search}`, "*/*");
+      const served = await fetchPath(`${url.pathname}${url.search}`, "*/*");
+      if (served.headers.get("content-type")?.includes("text/markdown")) {
+        continue;
+      }
       if (!vi.mocked(handler.fetch).mock.calls.length) continue;
       const path = url.pathname;
       const isStory = /^\/[0-9a-f]{8}$/.test(path);
