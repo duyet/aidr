@@ -1,4 +1,7 @@
-import { AGENT_DISCOVERY_VERSION } from "./agent-discovery";
+import {
+  AGENT_DISCOVERY_VERSION,
+  MCP_PROTOCOL_VERSION,
+} from "./agent-discovery";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "./site";
 import { WEBMCP_FORM_ANNOTATIONS, WEBMCP_TOOLS } from "./webmcp";
 
@@ -19,7 +22,7 @@ export function aiCatalogDocument(): unknown {
       registration: "client-side, after hydration",
       mcp: {
         url: `${SITE_URL}/api/mcp`,
-        protocolVersion: "2025-06-18",
+        protocolVersion: MCP_PROTOCOL_VERSION,
         anonymousTools: WEBMCP_TOOLS.map((tool) => tool.name),
         operatorToolsRequireAdminAuth: true,
       },
