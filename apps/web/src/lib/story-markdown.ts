@@ -1153,7 +1153,7 @@ export async function handleStoryMarkdownRequest(
       : errorResponse(
           404,
           "Story not found",
-          "No published story matched the requested Markdown id.",
+          "No published story matched the requested Markdown id. List current ids with GET /api/public?lang=en, or search titles with GET /api/feed?q=<words>&lang=en.",
           method
         );
   }
@@ -1195,7 +1195,7 @@ export async function handleStoryMarkdownRequest(
     return errorResponse(
       404,
       "Story not found",
-      "No published story matched the requested Markdown id.",
+      "No published story matched the requested Markdown id. List current ids with GET /api/public?lang=en, or search titles with GET /api/feed?q=<words>&lang=en.",
       method,
       locale.lang
     );

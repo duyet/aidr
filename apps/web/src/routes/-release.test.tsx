@@ -21,6 +21,10 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
       children?: ReactNode;
       className?: string;
     }) => createElement("a", { className }, children),
+    useLocation: <T,>(opts?: { select?: (l: { pathname: string }) => T }) => {
+      const location = { pathname: "/release/v0.0.1" };
+      return opts?.select ? opts.select(location) : location;
+    },
   };
 });
 

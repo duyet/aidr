@@ -16,6 +16,9 @@ const API_URL = `${SITE_URL}/api/public`;
 const MCP_URL = `${SITE_URL}/api/mcp`;
 const LLMS_URL = `${SITE_URL}/llms.txt`;
 
+/** The homepage shows the first this many questions of each block; /about shows all. */
+export const HOME_FAQ_COUNT = 5;
+
 /**
  * The questions on /about, in its JSON-LD and in /about.md. /about has one URL
  * for both languages, so it carries both blocks, each complete in its own.
@@ -29,6 +32,25 @@ export const ABOUT_FAQ: readonly FaqBlock[] = [
         question: "What is AI;DR?",
         answer:
           "AI;DR (aidr.today) reads the day's AI news and publishes one ranked edition in English and Vietnamese. Every story links to the original post.",
+      },
+      {
+        question: "Is AI;DR free?",
+        answer:
+          "Yes. Reading is free, with no account and no API key: the site, the email digest, Telegram, RSS, the JSON API and the MCP read tools. You sign in only to vote, submit a story or suggest an edit.",
+      },
+      {
+        question: "What does AI;DR include?",
+        answer:
+          "Each day: a short TL;DR, one ranked list of stories with summaries and source links, a daily video and a paper of the day. There are archives by day and by week, AI model rankings and a papers page. It comes by email, Telegram, RSS, a Chrome new-tab extension and an iPhone app, plus a JSON API and an MCP server.",
+      },
+      {
+        question: "How is AI;DR different from a news feed?",
+        answer:
+          "It ranks instead of listing everything. Stories about the same news from different sources are merged into one, a model scores each one, and a public formula sets the order. You read one short list instead of many feeds, and every story still links to the original.",
+      },
+      {
+        question: "How do I start?",
+        answer: `Read today's edition at ${SITE_URL}, or get it by email or Telegram from ${SITE_URL}/subscribe. Agents can fetch ${SITE_URL}/index.md?lang=en or connect to ${MCP_URL}.`,
       },
       {
         question: "How does AI;DR rank stories?",
@@ -59,6 +81,25 @@ export const ABOUT_FAQ: readonly FaqBlock[] = [
         question: "AI;DR là gì?",
         answer:
           "AI;DR (aidr.today) đọc tin AI trong ngày và xuất bản một bản tin đã xếp hạng, bằng tiếng Anh và tiếng Việt. Mỗi tin đều dẫn link đến bài gốc.",
+      },
+      {
+        question: "AI;DR có miễn phí không?",
+        answer:
+          "Có. Đọc tin miễn phí, không cần tài khoản hay API key: trang web, email, Telegram, RSS, JSON API và các công cụ đọc của MCP. Bạn chỉ cần đăng nhập để bình chọn, gửi tin hoặc đề xuất sửa.",
+      },
+      {
+        question: "AI;DR có những gì?",
+        answer:
+          "Mỗi ngày: một bản TL;DR ngắn, một danh sách tin đã xếp hạng kèm tóm tắt và link nguồn, một video và một bài báo trong ngày. Có kho lưu trữ theo ngày và theo tuần, bảng xếp hạng mô hình AI và trang bài báo. Bạn nhận tin qua email, Telegram, RSS, tiện ích tab mới cho Chrome và ứng dụng iPhone, cùng JSON API và MCP server.",
+      },
+      {
+        question: "AI;DR khác gì một trang tổng hợp tin?",
+        answer:
+          "AI;DR xếp hạng chứ không liệt kê tất cả. Các tin cùng một sự kiện từ nhiều nguồn được gộp làm một, một mô hình chấm điểm từng tin, và một công thức công khai quyết định thứ tự. Bạn đọc một danh sách ngắn thay vì nhiều nguồn tin, và mỗi tin vẫn dẫn link đến bài gốc.",
+      },
+      {
+        question: "Bắt đầu thế nào?",
+        answer: `Đọc bản tin hôm nay tại ${SITE_URL}, hoặc nhận qua email hay Telegram ở ${SITE_URL}/subscribe. Agent có thể tải ${SITE_URL}/index.md?lang=vi hoặc kết nối ${MCP_URL}.`,
       },
       {
         question: "AI;DR xếp hạng tin như thế nào?",

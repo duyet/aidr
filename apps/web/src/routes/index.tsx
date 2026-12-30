@@ -8,6 +8,7 @@ import { DayHeader, dayBefore } from "../components/DayHeader";
 import { FeedDays } from "../components/FeedDays";
 import { FeedSkeleton } from "../components/FeedSkeleton";
 import { GridFeed } from "../components/grid/GridFeed";
+import { HomeFaq } from "../components/HomeFaq";
 import { HomeRail } from "../components/HomeRail";
 import { PaperOfDayCard } from "../components/paper/lazy";
 import {
@@ -456,6 +457,7 @@ function IndexPage() {
         </div>
       )}
       {q ? null : <TopicsPrompt />}
+      {q ? null : <HomeFaq lang={lang} />}
       {keysOpen && (
         <ShortcutSheet
           lang={lang}

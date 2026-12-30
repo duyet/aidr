@@ -15,6 +15,7 @@ import { handleSubscribeCors } from "../worker/subscribe/cors";
 import type { Env } from "../worker/types";
 import { NewsIngestWorkflow } from "../worker/workflow";
 import {
+  agentGuessRedirect,
   handleAgentDiscovery,
   withHomepageHeaders,
 } from "./lib/agent-discovery";
@@ -85,6 +86,13 @@ import {
   safeNewsSitemapResponse,
 } from "./lib/news-sitemap";
 import { applyNotFoundHttpStatus } from "./lib/not-found-status";
+import { apiRouteNotFoundPayload } from "./lib/not-found-suggestions";
+import {
+  pageMarkdownResponse,
+  type RenderHtml,
+  renderedPageMarkdownResponse,
+  renderedTwinHtmlPath,
+} from "./lib/page-markdown";
 import { withRequestTiming, withServerTiming } from "./lib/request-timing";
 import {
   withPrivateSetCookie,
@@ -160,6 +168,9 @@ const STRINGIFIED_NULL_PATHS = new Set(["/null", "/undefined"]);
 const LEGACY_PAGE_REDIRECTS: Record<string, string | undefined> = {
   "/extension": "/subscribe",
   "/chrome": "/subscribe",
+  "/docs": "/mcp",
+  "/docs/quickstart": "/mcp",
+  "/quickstart": "/mcp",
 };
 
 /** Extra query on a legacy redirect. `/chrome` is the short share link for the Chrome tab. */
@@ -244,8 +255,15 @@ function atPath(request: Request, pathname: string): Request {
 async function serveMarkdown(
   request: Request,
   path: string,
-  env: Env
+  env: Env,
+  render?: RenderHtml
 ): Promise<Response | null> {
+  if (render && renderedTwinHtmlPath(path)) {
+    return renderedPageMarkdownResponse(request, render);
+  }
+  if (path === "/about.md" && request.method === "GET") {
+    return pageMarkdownResponse(path);
+  }
   if (isStoryMarkdownPath(path)) {
     return handleStoryMarkdownRequest(request, env?.DB);
   }
@@ -283,6 +301,26 @@ function isHtmlRequest(request: Request): boolean {
   );
 }
 
+/** An /api/* path that no route serves gets JSON with the next step, never the HTML 404 page. */
+async function apiNotFoundAsJson(
+  request: Request,
+  response: Response
+): Promise<Response> {
+  const path = new URL(request.url).pathname;
+  if (
+    response.status !== 404 ||
+    !(path === "/api" || path.startsWith("/api/"))
+  ) {
+    return response;
+  }
+  if (!(response.headers.get("Content-Type") ?? "").includes("text/html")) {
+    return response;
+  }
+  return handlePublicCors(request, () =>
+    apiErrorResponse(404, apiRouteNotFoundPayload(path))
+  );
+}
+
 const worker = {
   async fetch(
     request: Request,
@@ -298,10 +336,23 @@ const worker = {
         headers: { "Cache-Control": "no-store", "Content-Type": "text/plain" },
       });
     }
+    const guessed = agentGuessRedirect(request);
+    if (guessed) return guessed;
     const publicFile = await handlePublicAsset(request, env);
     if (publicFile) return publicFile;
     const path = new URL(request.url).pathname;
-    const direct = await serveMarkdown(request, path, env);
+    const renderHtml: RenderHtml = (htmlUrl) => {
+      const headers = new Headers(request.headers);
+      headers.set("Accept", "text/html");
+      const htmlRequest = new Request(htmlUrl, { headers });
+      return worker.fetch(
+        htmlRequest,
+        env,
+        ctx,
+        editionState(htmlRequest, env)
+      );
+    };
+    const direct = await serveMarkdown(request, path, env, renderHtml);
     if (direct) return direct;
     const storyAlias = storyMarkdownAliasPath(path);
     if (storyAlias) {
@@ -312,7 +363,8 @@ const worker = {
       const negotiated = await serveMarkdown(
         atPath(request, markdownTwin),
         markdownTwin,
-        env
+        env,
+        renderHtml
       );
       if (negotiated) return withAcceptVary(negotiated);
     }
@@ -651,7 +703,10 @@ export default {
     return withRequestTiming(async () => {
       const edition = editionState(request, env);
       const served = withPrivateSetCookie(
-        await worker.fetch(request, env, ctx, edition)
+        await apiNotFoundAsJson(
+          request,
+          await worker.fetch(request, env, ctx, edition)
+        )
       );
       const response = edition
         ? withEditionEdgePolicy(served, await edition)

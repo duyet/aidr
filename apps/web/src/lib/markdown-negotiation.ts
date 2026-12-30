@@ -8,6 +8,27 @@ const STORY_MARKDOWN_ALIAS_RE = /^\/([0-9a-f]{8,64})\.md$/;
 const DAY_PAGE_RE = /^\/date\/(\d{4}-\d{2}-\d{2})$/;
 const WEEK_PAGE_RE = /^\/week\/(\d{4}-W\d{2})$/;
 
+const RELEASE_PAGE_RE = /^\/release\/(v\d+\.\d+\.\d+)$/;
+
+/** Pages whose Markdown twin is the page itself with `.md` added. */
+const PAGE_TWIN_PATHS = new Set([
+  "/about",
+  "/subscribe",
+  "/data",
+  "/brand",
+  "/release",
+  "/privacy",
+  "/terms",
+  "/mcp",
+  "/contribute",
+  "/calendar",
+  "/changelog",
+  "/ios",
+  "/models",
+  "/papers",
+  "/weeks",
+]);
+
 export function negotiableMarkdownPath(pathname: string): string | null {
   if (pathname === "/") return HOME_MARKDOWN_PATH;
   const story = STORY_PAGE_RE.exec(pathname);
@@ -16,6 +37,9 @@ export function negotiableMarkdownPath(pathname: string): string | null {
   if (day) return `/date/${day[1]}.md`;
   const week = WEEK_PAGE_RE.exec(pathname);
   if (week) return `/week/${week[1]}.md`;
+  if (PAGE_TWIN_PATHS.has(pathname)) return `${pathname}.md`;
+  const release = RELEASE_PAGE_RE.exec(pathname);
+  if (release) return `/release/${release[1]}.md`;
   return null;
 }
 

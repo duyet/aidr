@@ -46,7 +46,7 @@ describe("free-plan hourly ingest", () => {
 
   it("keeps run_worker_first for homepage, favicons, public logos, sitemap, robots, llms, RSS, news sitemap, APIs, Clerk proxy, the server-function transport, and aidr.zip", () => {
     expect(wrangler).toContain(
-      'run_worker_first = ["/", "/favicon.ico", "/logo-sm.png", "/logo.png", "/logo-icon.png", "/logo.svg", "/og.jpg", "/favicon.svg", "/favicon-120x120.png", "/apple-touch-icon.png", "/sitemap.xml", "/sitemaps/*", "/news.xml", "/feed.xml", "/rss.xml", "/feed.json", "/changelog.xml", "/robots.txt", "/llms.txt", "/auth.md", "/about.md", "/subscribe.md", "/data.md", "/brand.md", "/release.md", "/privacy.md", "/terms.md", "/mcp.md", "/contribute.md", "/openapi.json", "/.well-known/*", "/api/*", "/__clerk/*", "/_serverFn", "/_serverFn/*", "/aidr.zip"]'
+      'run_worker_first = ["/", "/favicon.ico", "/logo-sm.png", "/logo.png", "/logo-icon.png", "/logo.svg", "/og.jpg", "/favicon.svg", "/favicon-120x120.png", "/apple-touch-icon.png", "/sitemap.xml", "/sitemaps/*", "/news.xml", "/feed.xml", "/rss.xml", "/feed.json", "/changelog.xml", "/robots.txt", "/llms.txt", "/auth.md", "/about.md", "/subscribe.md", "/data.md", "/brand.md", "/release.md", "/privacy.md", "/terms.md", "/mcp.md", "/contribute.md", "/calendar.md", "/changelog.md", "/ios.md", "/models.md", "/papers.md", "/weeks.md", "/release/*.md", "/llm.txt", "/docs", "/docs/*", "/quickstart", "/openapi.json", "/.well-known/*", "/api/*", "/__clerk/*", "/_serverFn", "/_serverFn/*", "/aidr.zip"]'
     );
     expect(wrangler).toMatch(/binding\s*=\s*"ASSETS"/);
   });

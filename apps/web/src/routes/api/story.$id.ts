@@ -8,6 +8,7 @@ import {
   resolveApiRequestLocale,
 } from "../../lib/locale-response";
 import { absoluteSiteUrl, localeCacheControl } from "../../lib/locale-url";
+import { STORY_NOT_FOUND_NEXT } from "../../lib/not-found-suggestions";
 import { storyPath } from "../../lib/slug";
 import { getStory } from "../../lib/story-queries";
 
@@ -62,6 +63,7 @@ export const Route = createFileRoute("/api/story/$id")({
               error: "not_found",
               message: "Story not found.",
               message_vi: "Không tìm thấy bài viết.",
+              next: STORY_NOT_FOUND_NEXT,
             });
           }
           const ranking =

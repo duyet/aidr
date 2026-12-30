@@ -120,6 +120,28 @@ agent_auth:
 \`\`\`
 `;
 
+/** URLs agents guess from other products, sent to the file they wanted. */
+const AGENT_GUESS_REDIRECTS: Record<string, string | undefined> = {
+  "/api": "/openapi.json",
+  "/api/": "/openapi.json",
+  "/llm.txt": "/llms.txt",
+  "/.well-known/mcp": "/.well-known/mcp/server-card.json",
+  "/.well-known/mcp.json": "/.well-known/mcp/server-card.json",
+};
+
+/** A permanent redirect for a guessed agent URL, or null for any other path. */
+export function agentGuessRedirect(request: Request): Response | null {
+  const target = AGENT_GUESS_REDIRECTS[new URL(request.url).pathname];
+  if (!target) return null;
+  return new Response(null, {
+    status: 301,
+    headers: {
+      "Cache-Control": "public, max-age=86400",
+      Location: new URL(target, request.url).toString(),
+    },
+  });
+}
+
 export function homepageLinkHeader(): string {
   return [
     `<${SITE_URL}/.well-known/api-catalog>; rel="api-catalog"`,
