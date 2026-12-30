@@ -232,7 +232,9 @@ describe("Worker locale redirects", () => {
       expect(second.status).toBe(200);
       expect(second.headers.get("Location")).toBeNull();
       expect(second.headers.get("Cache-Control")).toContain("s-maxage=86400");
-      expect(second.headers.get("Vary")).toBe("Cookie, Accept-Language");
+      expect(second.headers.get("Vary")).toBe(
+        "Cookie, Accept-Language, Accept"
+      );
     }
   });
 
@@ -339,7 +341,9 @@ describe("Worker locale redirects", () => {
       expect(response.status).toBe(200);
       expect(response.headers.get("Location")).toBeNull();
       expect(response.headers.get("Content-Language")).toBe("en");
-      expect(response.headers.get("Vary")).toBe("Cookie, Accept-Language");
+      expect(response.headers.get("Vary")).toBe(
+        "Cookie, Accept-Language, Accept"
+      );
       expect(response.headers.get("Cache-Control")).toContain("s-maxage=86400");
     }
   });
@@ -479,7 +483,7 @@ describe("Worker locale redirects", () => {
       "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400"
     );
     expect(neutralWithoutSelectionHeaders.headers.get("Vary")).toBe(
-      "Cookie, Accept-Language"
+      "Cookie, Accept-Language, Accept"
     );
   });
 });

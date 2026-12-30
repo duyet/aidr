@@ -15,6 +15,7 @@ import { handleSubscribeCors } from "../worker/subscribe/cors";
 import type { Env } from "../worker/types";
 import { NewsIngestWorkflow } from "../worker/workflow";
 import {
+  agentGuessRedirect,
   handleAgentDiscovery,
   withHomepageHeaders,
 } from "./lib/agent-discovery";
@@ -170,15 +171,6 @@ const LEGACY_PAGE_REDIRECTS: Record<string, string | undefined> = {
   "/docs": "/mcp",
   "/docs/quickstart": "/mcp",
   "/quickstart": "/mcp",
-};
-
-/** URLs agents guess from other products, sent to the file they wanted. */
-const AGENT_GUESS_REDIRECTS: Record<string, string | undefined> = {
-  "/api": "/openapi.json",
-  "/api/": "/openapi.json",
-  "/llm.txt": "/llms.txt",
-  "/.well-known/mcp": "/.well-known/mcp/server-card.json",
-  "/.well-known/mcp.json": "/.well-known/mcp/server-card.json",
 };
 
 /** Extra query on a legacy redirect. `/chrome` is the short share link for the Chrome tab. */
@@ -344,16 +336,8 @@ const worker = {
         headers: { "Cache-Control": "no-store", "Content-Type": "text/plain" },
       });
     }
-    const guessed = AGENT_GUESS_REDIRECTS[new URL(request.url).pathname];
-    if (guessed) {
-      return new Response(null, {
-        status: 301,
-        headers: {
-          "Cache-Control": "public, max-age=86400",
-          Location: new URL(guessed, request.url).toString(),
-        },
-      });
-    }
+    const guessed = agentGuessRedirect(request);
+    if (guessed) return guessed;
     const publicFile = await handlePublicAsset(request, env);
     if (publicFile) return publicFile;
     const path = new URL(request.url).pathname;
