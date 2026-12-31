@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.1.33](https://github.com/duyet/aidr/compare/web-v0.1.32...web-v0.1.33) (2026-12-31)
+
+
+### ✨ Features
+
+* **web:** sitemaps for papers, models and benchmarks ([fc6339e](https://github.com/duyet/aidr/commit/fc6339e6f13752d2d391527f52c8459d0de8d79e))
+
+
+### 🐛 Bug Fixes
+
+* **web:** give internal links their language so they do not redirect ([ff190c1](https://github.com/duyet/aidr/commit/ff190c161671cea904cff2c0005879327255d9b1))
+* **web:** keep a paper's page after it drops off the board ([e4918bf](https://github.com/duyet/aidr/commit/e4918bf5fe679a8fe610145dd510a73105dccccf))
+* **web:** let search engines index model and benchmark pages ([6f1c1f5](https://github.com/duyet/aidr/commit/6f1c1f53c3b9a0a683223bc2b42591c9fe3f2027))
+* **web:** point the terms page Privacy link at the English page ([67db873](https://github.com/duyet/aidr/commit/67db87376ff61923e3c8ef057d1f94bc44635114))
+* **web:** point the terms page Privacy link at the English page ([c6d6256](https://github.com/duyet/aidr/commit/c6d6256e485f5ec6e3b4ed9306df46a1db20b69b))
+* **web:** search indexing for models, papers and internal links ([5288526](https://github.com/duyet/aidr/commit/5288526d3d717bc72c576563ca1f5e7fa37c684a))
+* **web:** send no robots header on public redirects ([71ce91d](https://github.com/duyet/aidr/commit/71ce91d21ba1249ac8dc9e9e52a8e5ea749cccb4))
+* **web:** send no robots header on public redirects ([e567606](https://github.com/duyet/aidr/commit/e5676062bb6defeeb07aac4447e4c7f9e42308e5))
+* **web:** stop two internal links redirecting and mark sign-in nofollow ([a119887](https://github.com/duyet/aidr/commit/a119887c77cedea9b29ab0e79ddca31a48c4522a))
+* **web:** stop two internal links redirecting and mark sign-in nofollow ([3964556](https://github.com/duyet/aidr/commit/396455640c39261e6c2b576ad23110ff01339785))
+
 ## [0.1.32](https://github.com/duyet/aidr/compare/web-v0.1.31...web-v0.1.32) (2026-12-31)
 
 
