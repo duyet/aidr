@@ -37,6 +37,7 @@ export function HeaderAuth({
         to="/sign-in/$"
         params={{ _splat: "" }}
         search={search}
+        rel="nofollow"
         onClick={onClick}
         onPointerEnter={preloadClerk}
         onFocus={preloadClerk}
@@ -49,6 +50,7 @@ export function HeaderAuth({
       to="/sign-in/$"
       params={{ _splat: "" }}
       search={search}
+      rel="nofollow"
       onClick={onClick}
       onPointerEnter={preloadClerk}
       onFocus={preloadClerk}

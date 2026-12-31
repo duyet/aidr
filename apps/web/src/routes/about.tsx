@@ -9,6 +9,7 @@ import { PAGE_LINK, PageSection } from "../components/ContentPage";
 import { ABOUT_FAQ } from "../lib/about-faq";
 import { headRouteInput } from "../lib/head-route";
 import type { RootSearch } from "../lib/locale-routing";
+import { withLang } from "../lib/locale-url";
 import { pageHead } from "../lib/seo";
 import {
   ANYROUTER_URL,
@@ -116,9 +117,10 @@ function AboutPage() {
       <div className="typeset typeset-page mt-6">
         <p className="text-muted-foreground">
           AI;DR also has an{" "}
-          <Link to="/ios" search={{ lang: "en" }} className={PAGE_LINK}>
+          {/* A plain href: this page strips lang, and the router drops it from this link too. */}
+          <a href={withLang("/ios", "en")} className={PAGE_LINK}>
             iPhone app
-          </Link>{" "}
+          </a>{" "}
           and a Chrome new-tab extension.
         </p>
       </div>
