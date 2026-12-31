@@ -48,6 +48,9 @@ describe("routeIndexability", () => {
       "/date/2026-10-02",
       "/papers/2026-12-14",
       "/papers/p/2612.11844",
+      "/models/hf/qwen/qwen4-35b-a3b",
+      "/models/openrouter/openai/gpt-6.3-astra",
+      "/models/benchmarks/gpqa_diamond",
       "/about",
       "/data",
       "/subscribe",
@@ -301,6 +304,21 @@ describe("routeIndexability", () => {
       kind: "private",
       cacheControl: PRIVATE_CACHE_CONTROL,
     });
+  });
+
+  it("keeps the model compare view and faceted boards out of the index", () => {
+    expect(routeIndexability({ pathname: "/models/compare" }).robots).toBe(
+      NOINDEX_FOLLOW_ROBOTS
+    );
+    expect(
+      routeIndexability({
+        pathname: "/models/benchmarks/gpqa_diamond",
+        search: { lang: "en", source: "epoch" },
+      }).robots
+    ).toBe(NOINDEX_FOLLOW_ROBOTS);
+    expect(
+      routeIndexability({ pathname: "/models/hf/qwen", status: 404 }).robots
+    ).toBe(NOINDEX_FOLLOW_ROBOTS);
   });
 
   it("keeps unknown HTML routes noindex and uncached", () => {
