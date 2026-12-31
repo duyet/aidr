@@ -11,6 +11,7 @@ import fixture from "../../src/components/papers/__fixtures__/decks.json";
 import {
   loadPaperBoard,
   loadPaperDay,
+  loadPaperPageIds,
   loadRankedPaper,
 } from "../../src/lib/paper-board-queries.js";
 import { listPapers } from "../../src/lib/paper-queries.js";
@@ -258,6 +259,27 @@ describe("loadPaperBoard", () => {
     expect(
       await loadRankedPaper(db as never, "2612.99999", "en", NOW)
     ).toBeNull();
+  });
+
+  it("keeps the page of a paper that dropped off the board, never one that was not shown", async () => {
+    await paper("2612.00004", "2026-12-10", 30);
+    await paper("2612.00005", "2026-12-10", 20);
+    await trend("2612.00004", "2026-12-12", 2);
+    await trend("2612.00005", "2026-12-12", 40);
+    await trend("2612.00003", "2026-12-14", 1);
+    const gone = await loadRankedPaper(db as never, "2612.00004", "en", NOW);
+    expect(gone?.paper_id).toBe("2612.00004");
+    expect(gone?.rank).toBeNull();
+    expect(
+      await loadRankedPaper(db as never, "2612.00005", "en", NOW)
+    ).toBeNull();
+    await trend("2612.11844", "2026-12-12", 1);
+    expect(
+      await loadRankedPaper(db as never, "2612.11844", "en", NOW)
+    ).toBeNull();
+    expect(
+      (await loadPaperPageIds(db as never)).map((r) => r.paper_id)
+    ).toEqual(["2612.00003", "2612.00004"]);
   });
 
   it("reads the dossier facts the figures draw", async () => {

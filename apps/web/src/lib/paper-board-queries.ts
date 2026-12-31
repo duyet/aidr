@@ -396,7 +396,9 @@ export async function loadRankedPaper(
 ): Promise<PaperCard | null> {
   const [pick] = await listPapers(db, 1);
   const ranked = await rankedRows(db, nowMs, pick?.paper_id ?? null);
-  const row = ranked.rows.find((r) => r.paper_id === paperId);
+  const row =
+    ranked.rows.find((r) => r.paper_id === paperId) ??
+    (await formerBoardRow(db, paperId));
   if (!row) return null;
   const [card] = await loadPaperCards(
     db,
@@ -406,6 +408,44 @@ export async function loadRankedPaper(
     ranked.latestDay
   );
   return card ?? null;
+}
+
+/**
+ * A paper that an earlier board linked to keeps its page once it drops off
+ * the board, so a URL that was shared or indexed never turns into a 404. The
+ * board holds BOARD_CARDS papers after the pick, so ranks up to one past it
+ * were shown. A paper of the day reads on its day page instead.
+ */
+const FORMER_BOARD_SQL = `SELECT ${PAPER_COLUMNS} FROM papers
+  WHERE paper_id = ?1
+    AND EXISTS (SELECT 1 FROM paper_trend_days t WHERE t.paper_id = ?1 AND t.rank <= ?2)
+    AND NOT EXISTS (SELECT 1 FROM paper_of_day d WHERE d.paper_id = ?1)`;
+
+async function formerBoardRow(
+  db: DbReader,
+  paperId: string
+): Promise<PaperRow | null> {
+  return db
+    .prepare(FORMER_BOARD_SQL)
+    .bind(paperId, BOARD_CARDS + 1)
+    .first<PaperRow>();
+}
+
+/** The ids of every paper that has its own page: FORMER_BOARD_SQL's rule. */
+const PAPER_PAGE_IDS_SQL = `SELECT t.paper_id AS paper_id, MAX(t.day) AS day
+  FROM paper_trend_days t JOIN papers p ON p.paper_id = t.paper_id
+  WHERE t.rank <= ?1
+    AND NOT EXISTS (SELECT 1 FROM paper_of_day d WHERE d.paper_id = t.paper_id)
+  GROUP BY t.paper_id ORDER BY day DESC, t.paper_id`;
+
+export async function loadPaperPageIds(
+  db: DbReader
+): Promise<{ paper_id: string; day: string }[]> {
+  const { results } = await db
+    .prepare(PAPER_PAGE_IDS_SQL)
+    .bind(BOARD_CARDS + 1)
+    .all<{ paper_id: string; day: string }>();
+  return results ?? [];
 }
 
 /** One day's pick with its card, for /papers/{date}. */
