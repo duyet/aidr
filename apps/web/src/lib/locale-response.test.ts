@@ -113,6 +113,18 @@ describe("normalizeLocaleRequest", () => {
     expect(response?.headers.get("Cache-Control")).toBe(
       LOCALE_PRIVATE_CACHE_CONTROL
     );
+    expect(response?.headers.get("X-Robots-Tag")).toBeNull();
+  });
+
+  it("keeps a legacy locale redirect on a private or API path noindex", () => {
+    for (const path of ["/account", "/api/feed"]) {
+      const response = normalizeLocaleRequest(
+        new Request(`https://aidr.today${path}?locale=en`),
+        { format: path.startsWith("/api") ? "json" : "html" }
+      );
+      expect(response?.status).toBe(307);
+      expect(response?.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+    }
   });
 
   it("rejects repeated, conflicting, and invalid values", () => {
@@ -283,8 +295,27 @@ describe("withSsrLocaleResponse", () => {
     );
     expect(redirect.headers.get("Content-Language")).toBe("vi");
     expect(redirect.headers.get("Vary")).toBe("Cookie, Accept-Language");
-    expect(redirect.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+    expect(redirect.headers.get("X-Robots-Tag")).toBeNull();
     expect(redirect.headers.get("Referrer-Policy")).toBe("no-referrer");
+  });
+
+  it("keeps a private redirect noindex while a public one sends no robots header", () => {
+    const redirectTo = (location: string) =>
+      new Response(null, {
+        status: 307,
+        headers: { Location: location, "X-Robots-Tag": "index, follow" },
+      });
+    const signIn = withSsrLocaleResponse(
+      new Request("https://aidr.today/sign-in"),
+      redirectTo("https://aidr.today/sign-in?lang=vi")
+    );
+    expect(signIn.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+
+    const home = withSsrLocaleResponse(
+      new Request("https://aidr.today/"),
+      redirectTo("https://aidr.today/?lang=vi")
+    );
+    expect(home.headers.get("X-Robots-Tag")).toBeNull();
   });
 });
 

@@ -12,6 +12,8 @@ describe("edgeLangRedirect", () => {
     expect(response?.headers.get("Location")).toBe(
       "https://aidr.today/?lang=en"
     );
+    // Search Console would list the homepage as excluded by noindex.
+    expect(response?.headers.get("X-Robots-Tag")).toBeNull();
   });
 
   it("follows the language cookie", () => {

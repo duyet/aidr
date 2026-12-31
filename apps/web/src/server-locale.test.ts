@@ -102,7 +102,7 @@ describe("Worker locale redirects", () => {
     );
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(response.headers.get("Vary")).toBe("Cookie, Accept-Language");
-    expect(response.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+    expect(response.headers.get("X-Robots-Tag")).toBeNull();
     expect(response.headers.get("Referrer-Policy")).toBe("no-referrer");
   });
 
@@ -465,7 +465,7 @@ describe("Worker locale redirects", () => {
       expect(bare.headers.get("Location")).toBe(
         `https://aidr.today${path === "/" ? "/" : path}?lang=en`
       );
-      expect(bare.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+      expect(bare.headers.get("X-Robots-Tag")).toBeNull();
       expect(bare.headers.get("Cache-Control")).toBe("private, no-store");
     }
 
