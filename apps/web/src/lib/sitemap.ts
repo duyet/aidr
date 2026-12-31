@@ -247,6 +247,10 @@ export const SITEMAP_CHILD_DIR = "/sitemaps";
 export const SITEMAP_STATIC_CHILD_PATH = `${SITEMAP_CHILD_DIR}/static.xml`;
 export const SITEMAP_DAYS_CHILD_PATH = `${SITEMAP_CHILD_DIR}/days.xml`;
 export const SITEMAP_WEEKS_CHILD_PATH = `${SITEMAP_CHILD_DIR}/weeks.xml`;
+/** Each Paper of the day's page and each paper page a board linked to. */
+export const SITEMAP_PAPERS_CHILD_PATH = `${SITEMAP_CHILD_DIR}/papers.xml`;
+/** Each model's page and each benchmark's page. */
+export const SITEMAP_MODELS_CHILD_PATH = `${SITEMAP_CHILD_DIR}/models.xml`;
 const SHARD_MONTH_RE = /^(\d{4}-\d{2})(?:-(\d+))?$/;
 
 export interface SitemapIndexEntry {
@@ -325,10 +329,16 @@ export function sitemapIndexEntries(
     loc: `${SITE_URL}${SITEMAP_DAYS_CHILD_PATH}`,
     ...(generated ? { lastmod: generated } : {}),
   });
-  entries.push({
-    loc: `${SITE_URL}${SITEMAP_WEEKS_CHILD_PATH}`,
-    ...(generated ? { lastmod: generated } : {}),
-  });
+  for (const path of [
+    SITEMAP_WEEKS_CHILD_PATH,
+    SITEMAP_PAPERS_CHILD_PATH,
+    SITEMAP_MODELS_CHILD_PATH,
+  ]) {
+    entries.push({
+      loc: `${SITE_URL}${path}`,
+      ...(generated ? { lastmod: generated } : {}),
+    });
+  }
   entries.push({
     loc: `${SITE_URL}${NEWS_SITEMAP_PATH}`,
     ...(generated ? { lastmod: generated } : {}),
