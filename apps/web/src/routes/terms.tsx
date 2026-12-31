@@ -6,6 +6,7 @@ import {
 import { ContentPage, PageSection } from "../components/ContentPage";
 import { headRouteInput } from "../lib/head-route";
 import type { RootSearch } from "../lib/locale-routing";
+import { withLang } from "../lib/locale-url";
 import { pageHead } from "../lib/seo";
 import { SITE_URL } from "../lib/site";
 
@@ -72,7 +73,7 @@ function TermsPage() {
         </PageSection>
       ))}
       <p>
-        <Link to="/privacy">Privacy</Link>
+        <a href={withLang("/privacy", "en")}>Privacy</a>
         {" · "}
         <Link to="/about">About</Link>
       </p>
