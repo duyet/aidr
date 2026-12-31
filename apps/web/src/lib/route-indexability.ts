@@ -1,5 +1,6 @@
 import { isPinnedClerkAsset } from "./clerk-proxy-config";
 import { parseDataTab } from "./data-tab";
+import { MODEL_SSR_PATH } from "./edge-cache-routes";
 import { isLang } from "./lang";
 import { isServerFnRequest } from "./server-fn-request";
 import { SITEMAP_STATIC_PAGE_PATHS } from "./sitemap";
@@ -268,6 +269,14 @@ function isPaperRoutePath(pathname: string): boolean {
   );
 }
 
+/** A model's page or a benchmark's page; the compare view stays out. */
+function isModelCatalogRoutePath(pathname: string): boolean {
+  return (
+    MODEL_SSR_PATH.test(pathname) ||
+    /^\/models\/benchmarks\/[a-z0-9][a-z0-9_-]*$/.test(pathname)
+  );
+}
+
 function isExplicitPublicApiPath(pathname: string): boolean {
   const lower = pathname.toLowerCase();
   return (
@@ -378,7 +387,8 @@ function classifyRoute({
     isStoryPath(decodedPath) ||
     isDayArchiveRoutePath(pathname) ||
     isWeekRoutePath(pathname) ||
-    isPaperRoutePath(pathname)
+    isPaperRoutePath(pathname) ||
+    isModelCatalogRoutePath(pathname)
   ) {
     return applyQueryPolicy(PUBLIC_POLICY, search);
   }

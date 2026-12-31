@@ -21,6 +21,10 @@ import {
 } from "./lib/agent-discovery";
 import { alternatePortRedirect } from "./lib/canonical-port";
 import {
+  loadModelSitemapUrls,
+  loadPaperSitemapUrls,
+} from "./lib/catalog-sitemap";
+import {
   CHANGELOG_FEED_CACHE_CONTROL,
   CHANGELOG_FEED_PATH,
 } from "./lib/changelog/feed-path";
@@ -127,6 +131,8 @@ import {
   parseSitemapShardPath,
   robotsResponse,
   SITEMAP_DAYS_CHILD_PATH,
+  SITEMAP_MODELS_CHILD_PATH,
+  SITEMAP_PAPERS_CHILD_PATH,
   SITEMAP_STATIC_CHILD_PATH,
   SITEMAP_WEEKS_CHILD_PATH,
   safeSitemapIndexResponse,
@@ -440,6 +446,18 @@ const worker = {
       return safeSitemapResponse(async () => {
         const db = await resolveDb(env);
         return db ? loadWeekSitemapUrls(readSession(db)) : [];
+      });
+    }
+    if (path === SITEMAP_PAPERS_CHILD_PATH) {
+      return safeSitemapResponse(async () => {
+        const db = await resolveDb(env);
+        return db ? loadPaperSitemapUrls(readSession(db)) : [];
+      });
+    }
+    if (path === SITEMAP_MODELS_CHILD_PATH) {
+      return safeSitemapResponse(async () => {
+        const db = await resolveDb(env);
+        return db ? loadModelSitemapUrls(readSession(db)) : [];
       });
     }
     const shard = parseSitemapShardPath(path);

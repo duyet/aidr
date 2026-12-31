@@ -175,6 +175,8 @@ describe("sitemap index", () => {
       `${SITE_URL}/sitemaps/static.xml`,
       `${SITE_URL}/sitemaps/days.xml`,
       `${SITE_URL}/sitemaps/weeks.xml`,
+      `${SITE_URL}/sitemaps/papers.xml`,
+      `${SITE_URL}/sitemaps/models.xml`,
       `${SITE_URL}/news.xml`,
     ]);
     expect(lastmods).toHaveLength(locs.length);
