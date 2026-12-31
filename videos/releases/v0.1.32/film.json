@@ -1,0 +1,72 @@
+{
+  "$comment": "Copy, voice and framing for the v0.1.32 film, cut as a TV spot (aidr-video \"Script and voice\"): one idea (AI;DR keeps up with the AI day for you), two shots of AI;DR's own drawings and a close. Shots are the phone view of aidr.today at 402x874, 3x (1206x2622, the shot size build.mjs lays out); capture.mjs takes them. Camera points `from` and `to` are [x, y, zoom] on the shot, null for the whole screen; `to9` overrides `to` in 9:16; `camOn` names the word of the line on which the camera moves (otherwise 0.2 s after the cut). A line may set its own voice `speed` and a `tempo`.",
+  "version": "0.1.32",
+  "voice": {
+    "speed": 1.06,
+    "settings": {
+      "stability": 0.35,
+      "style": 0.35
+    }
+  },
+  "scenes": [
+    {
+      "id": "paper",
+      "shot": "paper",
+      "ground": "yellow",
+      "line": "One picture.",
+      "mark": "picture",
+      "voice": "Every new paper, in one picture.",
+      "from": [0.5, 0.12, 1.7],
+      "to": null,
+      "camOn": "in"
+    },
+    {
+      "id": "models",
+      "shot": "models",
+      "ground": "ink",
+      "line": "Side by side.",
+      "mark": "side by side",
+      "voice": "Every new model, side by side.",
+      "from": null,
+      "to": [0.45, 0.66, 1.3],
+      "camOn": "side"
+    }
+  ],
+  "close": {
+    "kicker": "AI news, papers and models",
+    "url": "aidr.today",
+    "meta": "What's new, Dec 14 to 31, 2026",
+    "voice": "Read it free at AI DR dot today."
+  },
+  "cover": {
+    "hook": "Every paper, one picture",
+    "mark": "one picture"
+  },
+  "captionReplace": [["AI DR dot today", "aidr.today"]],
+  "vi": {
+    "scenes": [
+      {
+        "line": "Một hình là hiểu.",
+        "mark": "Một hình",
+        "voice": "Mỗi bài báo mới, gọn trong một hình.",
+        "camOn": "gọn"
+      },
+      {
+        "line": "Đặt cạnh nhau.",
+        "mark": "cạnh nhau",
+        "voice": "Mỗi model mới, đặt cạnh nhau.",
+        "camOn": "đặt"
+      }
+    ],
+    "close": {
+      "kicker": "Tin AI, bài báo và model",
+      "meta": "Có gì mới, 14 đến 31/12/2026",
+      "voice": "Đọc miễn phí tại AI DR chấm today."
+    },
+    "cover": {
+      "hook": "Mỗi bài báo, một hình",
+      "mark": "một hình"
+    },
+    "captionReplace": [["AI DR chấm today", "aidr.today"]]
+  }
+}
