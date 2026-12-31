@@ -30,6 +30,20 @@ export const LOCALE_VARY = "Cookie, Accept-Language";
 const LOCALE_REDIRECT_STATUS = 307;
 export const PERMANENT_LOCALE_REDIRECT_STATUS = 308;
 
+/**
+ * A redirect on a public page carries no robots header: Search Console reads
+ * one as "excluded by noindex" for the source URL, the homepage included, and
+ * the target has its own policy. Private and API redirects stay noindex.
+ */
+function setRedirectRobots(headers: Headers, url: URL): void {
+  const api = url.pathname === "/api" || url.pathname.startsWith("/api/");
+  if (api || isPrivateSsrPath(url.pathname, url.search)) {
+    headers.set("X-Robots-Tag", NOINDEX_NOFOLLOW_ROBOTS);
+  } else {
+    headers.delete("X-Robots-Tag");
+  }
+}
+
 function appendVary(headers: Headers, value: string): void {
   const current = headers.get("Vary");
   if (!current) {
@@ -100,8 +114,8 @@ function localeRedirect(
     Location: location.toString(),
     Vary: LOCALE_VARY,
     "Referrer-Policy": "no-referrer",
-    "X-Robots-Tag": NOINDEX_NOFOLLOW_ROBOTS,
   });
+  setRedirectRobots(headers, new URL(request.url));
   return new Response(null, { status, headers });
 }
 
@@ -284,11 +298,11 @@ export function withSsrLocaleResponse(
   const contentLanguage = neutral ? "en" : lang;
   const headers = new Headers(response.headers);
 
-  if (response.status >= 300) {
+  if (response.status >= 300 && response.status < 400) {
     headers.set("Cache-Control", LOCALE_PRIVATE_CACHE_CONTROL);
     headers.set("Content-Language", contentLanguage);
     headers.set("Referrer-Policy", "no-referrer");
-    headers.set("X-Robots-Tag", NOINDEX_NOFOLLOW_ROBOTS);
+    setRedirectRobots(headers, url);
     appendVary(headers, LOCALE_VARY);
   } else if (response.status >= 400) {
     headers.set("Cache-Control", LOCALE_PRIVATE_CACHE_CONTROL);

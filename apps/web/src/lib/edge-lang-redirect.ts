@@ -7,7 +7,6 @@ import {
   sameOriginRedirectUrl,
   withLang,
 } from "./locale-url";
-import { NOINDEX_NOFOLLOW_ROBOTS } from "./route-indexability";
 import { isServerFnRequest } from "./server-fn-request";
 import { legacyStoryRedirectPath } from "./slug";
 
@@ -25,7 +24,8 @@ function pinsLanguage(pathname: string): boolean {
  * A bare localized URL varies by cookie and Accept-Language, so the CDN will
  * not store it. Sending the reader to `?lang=` makes the document one shared
  * cache entry. The redirect itself is never stored: a cached one ignores the
- * language cookie, also after the reader switches language.
+ * language cookie, also after the reader switches language. It carries no
+ * robots header, so Search Console does not list the bare URL as noindexed.
  */
 export function edgeLangRedirect(request: Request): Response | null {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
@@ -53,7 +53,6 @@ export function edgeLangRedirect(request: Request): Response | null {
     Location: location.toString(),
     "Content-Language": resolution.lang,
     "Referrer-Policy": "no-referrer",
-    "X-Robots-Tag": NOINDEX_NOFOLLOW_ROBOTS,
   });
   return new Response(null, { status: REDIRECT_STATUS, headers });
 }
