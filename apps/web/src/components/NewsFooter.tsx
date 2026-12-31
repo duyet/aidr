@@ -27,6 +27,7 @@ import {
 } from "../lib/feed-cache";
 import { timeAgo } from "../lib/lang";
 import { useLang } from "../lib/lang-context";
+import { withLang } from "../lib/locale-url";
 import {
   classifyRunHealth,
   type LatestRunSummary,
@@ -237,9 +238,9 @@ export function NewsFooter() {
               <BookOpenText aria-hidden />
               <Bi vi="Bản tin tuần" en="Weekly edition" inline />
             </Link>
-            <Link
-              to="/privacy"
-              search={{ lang }}
+            {/* A plain href: on language-neutral pages the router drops lang from this link. */}
+            <a
+              href={withLang("/privacy", lang)}
               onClick={() =>
                 track("nav_click", { to: "/privacy", placement: "footer" })
               }
@@ -247,7 +248,7 @@ export function NewsFooter() {
             >
               <ShieldCheck aria-hidden />
               <Bi vi="Quyền riêng tư" en="Privacy" inline />
-            </Link>
+            </a>
             <Link
               to="/terms"
               onClick={() =>
