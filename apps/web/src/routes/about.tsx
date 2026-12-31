@@ -116,7 +116,7 @@ function AboutPage() {
       <div className="typeset typeset-page mt-6">
         <p className="text-muted-foreground">
           AI;DR also has an{" "}
-          <Link to="/ios" className={PAGE_LINK}>
+          <Link to="/ios" search={{ lang: "en" }} className={PAGE_LINK}>
             iPhone app
           </Link>{" "}
           and a Chrome new-tab extension.

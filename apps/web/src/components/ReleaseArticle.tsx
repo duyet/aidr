@@ -2,6 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { type ReactElement, useState } from "react";
 import { youtubeEmbedUrl, youtubeThumbnailUrl } from "../lib/day-video";
+import { isLanguageNeutralSsrPath } from "../lib/locale-routing";
+import { withLang } from "../lib/locale-url";
 import { EYEBROW, PAGE_TITLE, SECTION_TITLE } from "../lib/page-style";
 import {
   CHANGE_KIND_LABEL,
@@ -149,6 +151,14 @@ export function PlayGlyph({ className }: { className: string }): ReactElement {
   );
 }
 
+/** A link to a localized page carries the page's language, so it does not redirect. */
+function localizedHref(href: string, lang: Lang): string {
+  if (!href.startsWith("/") || href.startsWith("//")) return href;
+  const path = href.split(/[?#]/)[0];
+  if (/\.[a-z0-9]+$/i.test(path) || isLanguageNeutralSsrPath(path)) return href;
+  return withLang(href, lang);
+}
+
 function Highlight({
   item,
   lang,
@@ -167,7 +177,7 @@ function Highlight({
           <>
             {" "}
             <a
-              href={item.href}
+              href={localizedHref(item.href, lang)}
               className={`${EXTERNAL} inline-flex items-center gap-0.5 whitespace-nowrap text-sm`}
             >
               {lang === "vi" ? "Thử ngay" : "Try it"}

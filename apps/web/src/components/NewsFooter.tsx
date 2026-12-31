@@ -239,6 +239,7 @@ export function NewsFooter() {
             </Link>
             <Link
               to="/privacy"
+              search={{ lang }}
               onClick={() =>
                 track("nav_click", { to: "/privacy", placement: "footer" })
               }
