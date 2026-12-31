@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.32](https://github.com/duyet/aidr/compare/web-v0.1.31...web-v0.1.32) (2026-12-31)
+
+
+### ✨ Features
+
+* **web:** agent-experience fixes (Markdown twins, helpful 404s, llms.txt facts, homepage FAQ) ([85ddcd0](https://github.com/duyet/aidr/commit/85ddcd08153c3684bdabb36319ed7476cd2a7cf6))
+* **web:** common questions on the homepage and llms.txt in the footer ([0985159](https://github.com/duyet/aidr/commit/098515921985142963d1339801afa054864998a8))
+* **web:** key facts and a one-call start in llms.txt ([72ab5c6](https://github.com/duyet/aidr/commit/72ab5c6d18c6611ea31890ccf236ab290c188fdc))
+* **web:** Markdown twins for every page and helpful 404s for agents ([5ad2b89](https://github.com/duyet/aidr/commit/5ad2b89a009b2a6b9df0f7edb7931ea974717b1c))
+
+
+### 🐛 Bug Fixes
+
+* **web:** give the privacy page an address per language ([8d8361e](https://github.com/duyet/aidr/commit/8d8361e60b550a312bd54dc652260a253ffaaeec))
+* **web:** give the privacy page an address per language ([3fbd03b](https://github.com/duyet/aidr/commit/3fbd03bc561ebdbaf61a878aae0a81d8034b7666))
+* **web:** keep agent redirects in agent-discovery and update tests ([f5c2fde](https://github.com/duyet/aidr/commit/f5c2fde030e9c2c236524200b45653829d7ff5dd))
+* **web:** shorter 404 list with "did you mean", linked homepage FAQ ([6a619b8](https://github.com/duyet/aidr/commit/6a619b8d3c0df9166503bd2049d0041ded270578))
+
 ## [0.1.31](https://github.com/duyet/aidr/compare/web-v0.1.30...web-v0.1.31) (2026-12-28)
 
 
