@@ -93,6 +93,10 @@ targets:
           PROVISIONING_PROFILE_SPECIFIER: $(AIDR_PROFILE)
           # The screenshot fixture and its video clip are for the Debug test runs only.
           EXCLUDED_SOURCE_FILE_NAMES: appstore.json gallery-clip.mp4
+          # Release only. Names in the reflection tables are for the debugger, and the
+          # asset catalog prefers a smaller Assets.car over a faster compile.
+          SWIFT_REFLECTION_METADATA_LEVEL: none
+          ASSETCATALOG_COMPILER_OPTIMIZATION: space
   AIDRShare:
     type: app-extension
     platform: iOS
@@ -134,6 +138,7 @@ targets:
           CODE_SIGN_STYLE: Manual
           CODE_SIGN_IDENTITY: Apple Distribution
           PROVISIONING_PROFILE_SPECIFIER: $(AIDR_SHARE_PROFILE)
+          SWIFT_REFLECTION_METADATA_LEVEL: none
   AIDRAction:
     type: app-extension
     platform: iOS
@@ -174,6 +179,7 @@ targets:
           CODE_SIGN_STYLE: Manual
           CODE_SIGN_IDENTITY: Apple Distribution
           PROVISIONING_PROFILE_SPECIFIER: $(AIDR_ACTION_PROFILE)
+          SWIFT_REFLECTION_METADATA_LEVEL: none
   AIDRWidget:
     type: app-extension
     platform: iOS
@@ -208,6 +214,7 @@ targets:
           CODE_SIGN_STYLE: Manual
           CODE_SIGN_IDENTITY: Apple Distribution
           PROVISIONING_PROFILE_SPECIFIER: $(AIDR_WIDGET_PROFILE)
+          SWIFT_REFLECTION_METADATA_LEVEL: none
   AIDRKitTests:
     type: bundle.unit-test
     platform: iOS
