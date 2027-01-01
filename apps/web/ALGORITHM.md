@@ -3977,7 +3977,7 @@ chunk-by-chunk PNG validation.
   every hour (`PAPER_RETRY_MS`): a rate-limited chain clears in minutes, and a
   6h wait left a whole day's paper without copy. A check that refuses the
   answer is tried at most twice per UTC day (`PAPER_COPY_TRIES_PER_DAY`,
-  table `paper_copy_tries`, 0123); a provider outage is not counted, so that
+  table `paper_copy_tries`, 0124); a provider outage is not counted, so that
   paper still retries every hour. At most one LLM call per run.
 - **Candidates.** Published stories in the window whose canonical or any
   merged row is a paper: source `hf-papers` or `arxiv-research`, or a link

@@ -48,7 +48,7 @@ const MIGRATIONS = [
   "0048_items_read_indexes.sql",
   "0049_item_votes.sql",
   "0089_paper_of_day.sql",
-  "0123_paper_copy_tries.sql",
+  "0124_paper_copy_tries.sql",
 ];
 
 function statements(sql: string): string[] {

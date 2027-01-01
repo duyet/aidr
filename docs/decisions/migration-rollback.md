@@ -1346,3 +1346,13 @@ access; nothing here runs from CI.
 - Rollback: deploy the earlier Worker and leave the tables. Drop them only
   when the public counts may be lost: they are not stored anywhere else.
   `DROP TABLE item_opens;` and `DROP TABLE page_views;`
+
+## 0124_paper_copy_tries.sql
+
+- Change: creates one empty table, `paper_copy_tries`: how many times our check
+  refused a day's paper explanation, and why.
+- Risk: none for the Worker before it, which does not read the table. The
+  Worker after it joins the table when it builds the Paper of the day, so the
+  migration must be applied first. The deploy does that.
+- Rollback: deploy the earlier Worker and leave the table. `DROP TABLE
+  paper_copy_tries;` loses only the count of tries.
