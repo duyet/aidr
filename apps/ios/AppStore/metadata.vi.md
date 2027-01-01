@@ -41,11 +41,11 @@ aidr,tldr,tuc,cong,nghe,tri,tue,nhan,tao,hoc,may,ban,LLM,ngon,ngu,hinh,nhanh
 
 ## What's New
 
-Gửi cho AI;DR có hai chỗ trong menu Chia sẻ.
-Một icon ở hàng trên, và một dòng trong danh sách hành động.
-Bật một trong hai chỗ là đủ.
-Đường dẫn từ ứng dụng khác được gửi cho AI;DR.
-Nếu tin đã có, ứng dụng báo cho bạn.
+Trên iPad, trang Hôm nay giờ là lưới thẻ tin: hai cột khi dọc, ba cột khi ngang.
+Khi chia đôi màn hình mà chỗ hẹp, trang tự về một cột.
+Thích dạng danh sách hơn? Chạm nút bố cục ở trên cùng, hoặc vào Cài đặt.
+Mỗi tin giờ có số lượt xem, gộp từ web, Chrome và ứng dụng.
+Ứng dụng đếm mỗi tin một lần mỗi ngày và không cho biết bạn là ai. Tắt được trong Cài đặt > Quyền riêng tư.
 
 ## Support URL
 
