@@ -27,8 +27,12 @@ struct AIDRApp: App {
 
   var body: some Scene {
     WindowGroup {
+      #if DEBUG
+      SplitPane { RootHost().environment(Clerk.shared) }
+      #else
       RootHost()
         .environment(Clerk.shared)
+      #endif
     }
     .backgroundTask(.appRefresh(RefreshJob.taskID)) {
       await BackgroundRefresh.handle()

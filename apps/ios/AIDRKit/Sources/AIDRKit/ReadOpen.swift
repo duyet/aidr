@@ -46,18 +46,19 @@ extension AnalyticsClient {
   /// Nothing is sent from a build that does not send, while the switch is off, or offline.
   public func storyOpened(_ id: String, now: Date = .now, calendar: Calendar = .current) {
     guard let request = readRequest(id: id, now: now, calendar: calendar) else { return }
-    let session = api.session
-    let defaults = defaults
-    Task.detached(priority: .utility) {
-      let response = try? await session.data(for: request).1 as? HTTPURLResponse
-      guard response?.statusCode != 204 else { return }
-      readGate.withLock { _ in
-        let next = ReadLog.forgetting(id, recorded: defaults.string(forKey: AnalyticsClient.readKey))
-        if let next {
-          defaults.set(next, forKey: AnalyticsClient.readKey)
-        } else {
-          defaults.removeObject(forKey: AnalyticsClient.readKey)
-        }
+    Task.detached(priority: .utility) { [self] in
+      let response = try? await api.session.data(for: request).1 as? HTTPURLResponse
+      if response?.statusCode != 204 { forgetOpen(id) }
+    }
+  }
+
+  private func forgetOpen(_ id: String) {
+    readGate.withLock {
+      let next = ReadLog.forgetting(id, recorded: defaults.string(forKey: Self.readKey))
+      if let next {
+        defaults.set(next, forKey: Self.readKey)
+      } else {
+        defaults.removeObject(forKey: Self.readKey)
       }
     }
   }
