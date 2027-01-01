@@ -2744,9 +2744,9 @@ opens = story opens (never outbound clicks) today and yesterday UTC,
         merged count for its canonical, inside that canonical's cap
 ```
 
-The most any story gets is ×1.03 (200 counted opens). Nothing else sees
-reads. Every row keeps its stored `rank_score`, and without `readOrder`
-`getFeed` does not join `item_reads` at all, so the per-source cap
+The most any story gets is ×1.03 (200 counted opens). That ranking count
+never ships. Every row keeps its stored `rank_score`, and without `readOrder`
+`getFeed` does not read `item_reads` at all, so the per-source cap
 (`capSourceShare`), the homepage TL;DR fallback, `/api/feed` membership and
 its `rank_score` field, plain `/api/feed` order (the extension, webmcp),
 RSS, the news sitemap, MCP `search_news`, the day archive and its Telegram
@@ -2761,9 +2761,23 @@ Collection:
 
 - The browser counts a story once per tab, kind and UTC day with a key in
   `sessionStorage`. That is client-side only; the server cannot enforce it.
-- The server drops bot user agents, `Sec-Fetch-Site: cross-site`, unknown
-  or unpublished ids and malformed bodies. User agent and fetch-site are
-  spoofable, so they only stop honest crawlers and other sites' pages.
+- The server drops bot user agents, unknown or unpublished ids and malformed
+  bodies. It also drops `Sec-Fetch-Site: cross-site`, except a beacon whose
+  channel is `extension` and whose `Origin` is `chrome-extension://` plus the
+  32-character extension id. The extension's page is a different site from
+  aidr.today, so a host permission does not make the request same-site. The
+  answer is 204 with no CORS header: the body is `text/plain` and the caller
+  does not read it. User agent, fetch-site and origin are spoofable, so they
+  only stop honest crawlers and other sites' pages. Channel `extension` had
+  no rows: the extension never called `POST /api/read` (a story click opens
+  an in-extension dialog), and a `chrome-extension://` beacon was dropped as
+  cross-site. A visit that lands on the website with `ref=extension` is
+  same-origin and already counts as `extension`.
+- Channel `ios` is the iPhone and iPad app. Its user agent
+  (`AIDR-iOS/<version> (build <build>; iOS <os>)`) does not match the bot
+  filter. The app sends the beacon only while Settings, Privacy, Share
+  anonymous usage is on. Opens from the app and the extension use this same
+  two-day cap and factor. They are not a separate ranking rule.
 - `READ_LIMITER` (`[[ratelimits]]`, limit 1, period 60) counts one beacon
   per (IP, story, kind) a minute. aidr stores nothing; Cloudflare keeps the
   counter at that location, eventually consistent, so a parallel burst
@@ -2787,6 +2801,53 @@ Collection:
 - Bound: reads never lift a story past one whose stored rank is 1.03× its
   own. All other factors equal, that is an importance ratio of 1.02 (a 7.0
   never passes a 7.2).
+
+The public count is a different number: opens by a person only. `item_opens`
+(migration 0123) holds one row per story with two totals, `opens` (a person)
+and `unsure`. A website open counts when the beacon says the person acted
+(`signal` `act`), or when a later `upgrade` moves one `unsure` open after the
+page had already loaded. An open from the app or the extension counts as a
+person, because a tap starts it. A website open with no signal is `unsure`
+and is not `views`. A bot user agent, an empty agent, `navigator.webdriver`,
+or `cf.botManagement.verifiedBot === true` stores nothing at all.
+`verifiedBot` is read only when the object is present. Bot Management is not
+on every plan, and a missing `cf` is not a bot. The score is not read.
+
+There is no backfill. Opens already in `item_reads` were never checked, so
+the public number starts the day this ships. The ranking row and the public
+row are written in one D1 batch. `READ_ROW_CAP` stops only the ranking row,
+so a popular story keeps counting people. An upgrade does not write
+`item_reads`, and is one UPDATE that moves the open, so it stays in one
+class. An upgrade that arrives before its load finds nothing to move, and
+that open stays `unsure`.
+
+Every way into the story dialog counts as an open: a row, the brief, search,
+and the previous and next arrows. Before migration 0123 only a row did, so
+the brief's stories had fewer ranking reads than they earned.
+
+During a deploy the previous Worker still only upserts `item_reads`. Those
+opens are not in the public number, same as the older rows. A story's `views`
+is its own `opens` plus the `opens` of stories whose `status` is `merged`
+and whose `duplicate_of` points at it. The number stays on the story that
+was opened. It is left out of the JSON when it is 0. It is not part of an
+edge cache key, a `Vary` header or the cache version.
+
+Ranking still reads `item_reads`, so an `unsure` page load still lifts a
+story for today and yesterday. A human-only rank would ignore that load
+until the person acts, and would ignore bot opens, which already never
+reach `item_reads`. That change is not made here.
+
+Page views are a second table, `page_views`: one row per UTC day and page
+type, with a total for each class. The type comes from `pageType` (home,
+story, day, and the rest), never the address. The page reports itself, because the HTML is cached and
+the Worker does not see the request. The first view in a tab is `unsure`.
+The first trusted tap, key or scroll sends `upgrade` and moves that one
+view to `human`. A later navigation in the same tab sends `act` once, with
+no load in front of it, so it is not counted twice. A cross-site request is
+dropped. `PAGE_LIMITER` allows 120 page reports a minute per IP, so a person
+who reads many pages, or an office behind one address, is still counted.
+Each total stops at 100,000 (`PAGE_ROW_CAP`). `GET /api/system/audience`
+returns the last 28 days and the totals. A bot that runs no script never calls this and is not in the table.
 
 Known gaps: the constants are not replay-tuned with `rank-replay`. Below
 the cap the order cannot tell a one-IP drip from genuine readers (an hour
@@ -3914,7 +3975,10 @@ chunk-by-chunk PNG validation.
 - **Gate (cheap).** One `SELECT` of the two dates' flags. A row with both
   explainers → skip. A row with an explainer still NULL → retry at most
   every hour (`PAPER_RETRY_MS`): a rate-limited chain clears in minutes, and a
-  6h wait left a whole day's paper without copy. At most one LLM call per run.
+  6h wait left a whole day's paper without copy. A check that refuses the
+  answer is tried at most twice per UTC day (`PAPER_COPY_TRIES_PER_DAY`,
+  table `paper_copy_tries`, 0124); a provider outage is not counted, so that
+  paper still retries every hour. At most one LLM call per run.
 - **Candidates.** Published stories in the window whose canonical or any
   merged row is a paper: source `hf-papers` or `arxiv-research`, or a link
   to `arxiv.org/abs|pdf|html/<id>` or `huggingface.co/papers/<id>`
@@ -3942,9 +4006,14 @@ chunk-by-chunk PNG validation.
   when a field is missing or too long, when it holds a number whose digits
   the title and abstract never state (`unsourcedNumbers`, digits compared
   without separators so `3,5` matches `3.5`), or when the Vietnamese has
-  no Vietnamese diacritics, or when it leaves "abstract" in English. A rejected English answer is a model miss and
-  the chain moves on; a rejected Vietnamese one is stored as NULL and
-  retried. An abstract under 300 characters gets no call.
+  no Vietnamese diacritics, or when it leaves "abstract" in English outside a
+  quote of the paper's title. Before that rejection, "abstract" used as the
+  summary word is rewritten to "tóm tắt". "model", "benchmark", "dataset" and
+  "token" stay. The call is logged as task `paper`, not `tldr`. A check that
+  refuses an answer tells the next model the reason. A rejected English
+  answer is a model miss and the chain moves on; a rejected Vietnamese one
+  is stored as NULL and retried. An abstract under 300 characters gets no
+  call.
 - **Figure.** Each language's explainer may carry `figure`, one diagram as
   typed data (`src/lib/paper-figure.ts`), never markup: `flow` (2 to 5
   stages of 1 to 3 boxes, at most 8, every arrow from one stage to the next)
@@ -3954,8 +4023,9 @@ chunk-by-chunk PNG validation.
   run log. Rows written before figures, and a dropped figure, are never
   re-asked. The answer cap is 4096 tokens so two figures fit.
 - **Languages never fall back.** A NULL explainer means that language is not
-  written. The page says so and shows the title and links, never the
-  other language.
+  written. The page shows the language that was written, plus the title, the
+  authors, the abstract and the links, and no diagram until that language's
+  explainer exists. It never shows the other language.
 - **Surfaces.** `/papers` (newest pick in full, then earlier picks),
   `/papers/YYYY-MM-DD` (404 for a date with no pick), JSON
   `GET /api/papers?limit=N` and `GET /api/papers/YYYY-MM-DD`, both
@@ -3973,7 +4043,8 @@ chunk-by-chunk PNG validation.
   `idx_items_merged_members` (pinned with `INDEXED BY`; unpinned, the
   planner walked every merged row by `status`). Once a day: one HF request
   and one LLM call of about 2K tokens in and 1K out; a failed explainer
-  retries every 6h. No email, Telegram or Facebook delivery yet.
+  retries every hour, and a check refusal at most twice per UTC day. No
+  email, Telegram or Facebook delivery yet.
 
 #### Paper catalog
 

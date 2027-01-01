@@ -39,6 +39,7 @@ export interface Env {
   AGENT_WEB_DAILY?: string;
   ANYROUTER_AGENT_MODEL?: string;
   READ_LIMITER?: RateLimit;
+  PAGE_LIMITER?: RateLimit;
   EVENTS_LIMITER?: RateLimit;
   PUSH_LIMITER?: RateLimit;
   VOTE_LIMITER?: RateLimit;

@@ -258,6 +258,14 @@ export function sanitizeError(value: unknown): SafeError | null {
   ) {
     code = "auth_error";
     message = "Provider authentication failed";
+  } else if (/^check refused:\s*\S/i.test(raw.trim())) {
+    const reason = raw
+      .trim()
+      .replace(/^check refused:\s*/i, "")
+      .replace(/\s+/g, " ")
+      .slice(0, 160);
+    code = "invalid_response";
+    message = `Refused by our check: ${reason}`;
   } else if (/\bbad output\b/.test(lower)) {
     code = "bad_output";
     message = "Provider output was not usable";

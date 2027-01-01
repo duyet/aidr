@@ -11,6 +11,7 @@ import {
   applyReaderTheme,
   DEFAULT_PREFS,
   FEED_DAYS,
+  type FeedView,
   type Highlight,
   type Layout,
   NEWS_COLS,
@@ -39,6 +40,7 @@ type Option<V> = Text & { value: V; color?: string };
 
 type EnumPref =
   | "layout"
+  | "feedView"
   | "accent"
   | "highlight"
   | "headFont"
@@ -54,6 +56,11 @@ const LAYOUTS: Option<Layout>[] = [
   { value: "compact", vi: "Gọn", en: "Compact" },
   { value: "comfortable", vi: "Thường", en: "Normal" },
   { value: "newspaper", vi: "Báo giấy", en: "Newspaper" },
+];
+const FEED_VIEWS: Option<FeedView>[] = [
+  { value: "mix", vi: "Trộn", en: "Mix" },
+  { value: "list", vi: "Danh sách", en: "List" },
+  { value: "grid", vi: "Lưới", en: "Grid" },
 ];
 const MODES: Option<Mode>[] = [
   { value: "auto", vi: "Tự động", en: "Auto" },
@@ -398,6 +405,12 @@ export function Customize({
         pref="layout"
         label={{ vi: "Bố cục", en: "Layout" }}
         options={LAYOUTS}
+      />
+
+      <PrefChoice
+        pref="feedView"
+        label={{ vi: "Cách xem", en: "Feed" }}
+        options={FEED_VIEWS}
       />
 
       <Button

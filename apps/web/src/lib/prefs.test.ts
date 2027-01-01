@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_PREFS,
+  FEED_VIEW_BOOT_SCRIPT,
   loadPrefs,
   readerCssVars,
   readerDataAttrs,
@@ -178,6 +179,7 @@ describe("prefs", () => {
       tldrCount: 12,
       bilingualDialog: true,
       layout: "compact",
+      feedView: "mix",
       accent: "yellow",
       highlight: "topic",
       bilingualFirst: "vi",
@@ -201,6 +203,7 @@ describe("prefs", () => {
   it("keeps each valid new pref and drops values outside its set", () => {
     const valid = {
       layout: "newspaper",
+      feedView: "grid",
       accent: "violet",
       highlight: "none",
       headFont: "serif",
@@ -223,6 +226,7 @@ describe("prefs", () => {
       "news_prefs",
       JSON.stringify({
         layout: "magazine",
+        feedView: "mosaic",
         accent: "purple",
         highlight: "all",
         headFont: "mono",
@@ -241,6 +245,7 @@ describe("prefs", () => {
     );
     expect(loadPrefs()).toMatchObject({
       layout: "compact",
+      feedView: "mix",
       accent: "yellow",
       highlight: "topic",
       headFont: "sans",
@@ -289,6 +294,7 @@ describe("prefs", () => {
     ).toEqual({
       "data-reader-bg": "black",
       "data-layout": "newspaper",
+      "data-feed-view": "mix",
       "data-accent": "rose",
       "data-highlight": "one",
       "data-tldr-cols": "3",
@@ -304,5 +310,43 @@ describe("prefs", () => {
     vi.unstubAllGlobals();
     expect(loadPrefs()).toEqual(DEFAULT_PREFS);
     expect(() => savePrefs(DEFAULT_PREFS)).not.toThrow();
+  });
+});
+
+describe("the feed view boot script", () => {
+  function run(read: () => string | null): Record<string, string> {
+    const dataset: Record<string, string> = {};
+    new Function("localStorage", "document", FEED_VIEW_BOOT_SCRIPT)(
+      { getItem: read },
+      { documentElement: { dataset } }
+    );
+    return dataset;
+  }
+
+  it("sets list or grid before paint", () => {
+    expect(run(() => JSON.stringify({ feedView: "list" }))).toEqual({
+      feedView: "list",
+      feedPending: "",
+    });
+    expect(run(() => JSON.stringify({ feedView: "grid" }))).toEqual({
+      feedView: "grid",
+      feedPending: "",
+    });
+  });
+
+  it("writes nothing for mix, an unknown view, or a missing blob", () => {
+    expect(run(() => JSON.stringify({ feedView: "mix" }))).toEqual({});
+    expect(run(() => JSON.stringify({ feedView: "mosaic" }))).toEqual({});
+    expect(run(() => JSON.stringify({ layout: "compact" }))).toEqual({});
+    expect(run(() => null)).toEqual({});
+    expect(run(() => "not json")).toEqual({});
+  });
+
+  it("does not throw when storage is blocked", () => {
+    expect(() =>
+      run(() => {
+        throw new Error("blocked");
+      })
+    ).not.toThrow();
   });
 });

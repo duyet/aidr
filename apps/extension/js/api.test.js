@@ -113,6 +113,37 @@ test("normalizeDigest maps public payload and image aliases", () => {
   assert.equal(digest.updatedAt, 50);
 });
 
+test("views survive normalizing and the local cache, and zero is dropped", async () => {
+  const digest = normalizeDigest({
+    stories: [
+      { id: "1", url: "https://a", title: "A", views: 1234 },
+      { id: "2", url: "https://b", title: "B", views: 0 },
+      { id: "3", url: "https://c", title: "C", views: 1.5 },
+    ],
+  });
+  assert.equal(digest.stories[0].views, 1234);
+  assert.equal("views" in digest.stories[1], false);
+  assert.equal("views" in digest.stories[2], false);
+  assert.equal(normalizeDigest(digest).stories[0].views, 1234);
+
+  const fromFeed = normalizeDigest({
+    days: [
+      {
+        date: "2026-09-05",
+        items: [{ id: "x", url: "https://x", title: "X", views: 8 }],
+      },
+    ],
+  });
+  assert.equal(fromFeed.stories[0].views, 8);
+  assert.equal(fromFeed.days[0].items[0].views, 8);
+
+  await writeCachedDigest(digest, "https://aidr.today", "en");
+  assert.equal(
+    (await readCachedDigest("https://aidr.today", "en")).stories[0].views,
+    1234
+  );
+});
+
 test("normalizeDigest keeps /api/feed days and flattens stories", () => {
   const digest = normalizeDigest({
     tldr: null,

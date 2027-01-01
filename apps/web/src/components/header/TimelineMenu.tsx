@@ -73,10 +73,8 @@ export function TimelineMenu() {
           lang={lang}
           className="truncate text-[15px] font-semibold tracking-[-0.01em] max-[699px]:max-w-[7.5rem]"
         >
-          <span className="min-[700px]:hidden">
-            {entry.short[lang] || entry[lang]}
-          </span>
-          <span className="max-[699px]:hidden">{entry[lang]}</span>
+          <span className="lg:hidden">{entry.short[lang] || entry[lang]}</span>
+          <span className="max-lg:hidden">{entry[lang]}</span>
         </span>
         <ChevronDown
           aria-hidden

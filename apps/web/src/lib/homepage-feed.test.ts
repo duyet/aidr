@@ -134,6 +134,26 @@ describe("shapeHomepageFeed", () => {
     ]);
     expect(out.tldrItems?.[0]).not.toHaveProperty("summary");
   });
+
+  it("keeps a view count on a brief row and leaves it off when there is none", () => {
+    const older = day("2026-10-10", 1);
+    older.items[0] = item("seen", { views: 12 });
+    older.items.push(item("quiet"));
+    const out = shapeHomepageFeed(
+      feed([day("2026-10-11", 1), older], {
+        tldr: {
+          date: "2026-10-11",
+          bullets_en: [{ text: "a", item_ids: ["seen", "quiet"] }],
+          bullets_vi: [],
+        },
+      })
+    );
+    const brief = Object.fromEntries(
+      (out.tldrItems ?? []).map((row) => [row.id, row])
+    );
+    expect(brief.seen?.views).toBe(12);
+    expect(brief.quiet).not.toHaveProperty("views");
+  });
 });
 
 describe("grid summaries", () => {

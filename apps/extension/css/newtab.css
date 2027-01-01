@@ -2128,6 +2128,24 @@ html[data-theme="dark"]
   font-variant-numeric: tabular-nums;
 }
 
+.story-views {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.story-views svg {
+  width: 0.9em;
+  height: 0.9em;
+  flex: none;
+}
+
 .story-sources {
   display: flex;
   flex-direction: column;
@@ -4316,6 +4334,26 @@ html[data-theme="dark"] .story-topic-colored {
 @media (min-width: 960px) {
   .card-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* List stays at 1080px. Grid uses a wide window: the feed was stuck in
+   that column even on a large monitor, so the cards stayed narrow. */
+@media (min-width: 1280px) {
+  .app-shell[data-view="grid"]
+    :is(.page, .topbar-inner, .site-footer-inner, .day-strip) {
+    max-width: 1280px;
+  }
+}
+
+@media (min-width: 1600px) {
+  .app-shell[data-view="grid"]
+    :is(.page, .topbar-inner, .site-footer-inner, .day-strip) {
+    max-width: 1520px;
+  }
+
+  .app-shell[data-view="grid"][data-rail="off"] .card-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 

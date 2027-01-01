@@ -27,10 +27,10 @@ const BUDGET: Record<
   // Home, the day page and Weeks share the brief rows and the lead picture, so
   // the bundler splits them into small files of their own. The bytes stay put.
   // The design tests (src/lib/ab.ts) and the weekly sign-up are shared the same
-  // way.
-  home: { route: "/", js: 393_000, files: 83, css: 29_100 },
-  story: { route: "/$slug", js: 380_500, files: 76, css: 29_100 },
-  ios: { route: "/ios", js: 349_500, files: 63, css: 29_100 },
+  // way. CSS went up 300 bytes on 2027-01-01 for the feed views (grid, list, mix).
+  home: { route: "/", js: 393_000, files: 83, css: 29_400 },
+  story: { route: "/$slug", js: 380_500, files: 76, css: 29_400 },
+  ios: { route: "/ios", js: 349_500, files: 63, css: 29_400 },
 };
 
 const i = process.argv.indexOf("--dist");

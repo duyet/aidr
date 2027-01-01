@@ -27,6 +27,10 @@ const MIGRATION = readFileSync(
   new URL("../../migrations/0065_item_reads.sql", import.meta.url),
   "utf8"
 );
+const OPENS = readFileSync(
+  new URL("../../migrations/0123_item_opens.sql", import.meta.url),
+  "utf8"
+);
 
 function d1(db: DatabaseSync): D1Database {
   return {
@@ -52,6 +56,11 @@ function d1(db: DatabaseSync): D1Database {
       };
       return stmt;
     },
+    async batch(statements: Array<{ run: () => Promise<unknown> }>) {
+      const results: unknown[] = [];
+      for (const statement of statements) results.push(await statement.run());
+      return results;
+    },
   } as unknown as D1Database;
 }
 
@@ -64,6 +73,7 @@ function seed() {
     "CREATE INDEX idx_items_merged_members ON items (duplicate_of) WHERE status = 'merged'"
   );
   raw.exec(MIGRATION);
+  raw.exec(OPENS);
   raw.prepare("INSERT INTO items VALUES (?, 'published', NULL)").run(ITEM);
   raw.prepare("INSERT INTO items VALUES (?, 'merged', NULL)").run(MERGED);
   return { raw, db: d1(raw) };
@@ -135,7 +145,71 @@ describe("POST /api/read decision", () => {
   it("a beacon fired from another site writes no row (defect: any page can inflate a story)", async () => {
     const { raw, db } = seed();
     expect(await decide(db, { fetchSite: "cross-site" })).toBe(204);
+    expect(
+      await decide(db, {
+        fetchSite: "cross-site",
+        origin: "https://evil.example",
+        body: beacon({ channel: "extension" }),
+      })
+    ).toBe(204);
     expect(readRows(raw)).toEqual([]);
+  });
+
+  it("counts an open from the Chrome extension page (defect: cross-site dropped every extension beacon)", async () => {
+    const { raw, db } = seed();
+    const origin = `chrome-extension://${"abcdefghijklmnop".repeat(2)}`;
+    expect(
+      await decide(db, {
+        fetchSite: "cross-site",
+        origin,
+        body: beacon({ channel: "extension" }),
+      })
+    ).toBe(204);
+    expect(readRows(raw)).toEqual([
+      {
+        item_id: ITEM,
+        day: DAY,
+        channel: "extension",
+        kind: "open",
+        count: 1,
+      },
+    ]);
+  });
+
+  it("does not count a non-extension beacon just because the origin is an extension", async () => {
+    const { raw, db } = seed();
+    const origin = `chrome-extension://${"abcdefghijklmnop".repeat(2)}`;
+    expect(
+      await decide(db, {
+        fetchSite: "cross-site",
+        origin,
+        body: beacon({ channel: "web" }),
+      })
+    ).toBe(204);
+    expect(
+      await decide(db, {
+        fetchSite: "cross-site",
+        origin: "chrome-extension://not-an-extension-id",
+        body: beacon({ channel: "extension" }),
+      })
+    ).toBe(204);
+    expect(readRows(raw)).toEqual([]);
+  });
+
+  it("counts an open from the iPhone app and does not treat its user agent as a bot", async () => {
+    const { raw, db } = seed();
+    const ua = "AIDR-iOS/0.1.0 (build 12; iOS 26.5)";
+    expect(isBotUserAgent(ua)).toBe(false);
+    expect(
+      await decide(db, {
+        ua,
+        fetchSite: null,
+        body: beacon({ channel: "ios" }),
+      })
+    ).toBe(204);
+    expect(readRows(raw)).toEqual([
+      { item_id: ITEM, day: DAY, channel: "ios", kind: "open", count: 1 },
+    ]);
   });
 
   it("a body that is not JSON or not a beacon is a 400 and writes nothing", async () => {
@@ -234,12 +308,31 @@ describe("parseReadBeacon", () => {
   it("accepts a story id, a known kind and a known channel", () => {
     expect(
       parseReadBeacon({ item_id: ITEM, kind: "outbound", channel: "email" })
-    ).toEqual({ itemId: ITEM, kind: "outbound", channel: "email" });
+    ).toEqual({
+      itemId: ITEM,
+      kind: "outbound",
+      channel: "email",
+      signal: null,
+      webdriver: false,
+    });
+    expect(
+      parseReadBeacon({ item_id: ITEM, kind: "open", channel: "ios" })
+    ).toEqual({
+      itemId: ITEM,
+      kind: "open",
+      channel: "ios",
+      signal: null,
+      webdriver: false,
+    });
   });
 
   it.each([
     ["a bad kind", { item_id: ITEM, kind: "hover", channel: "web" }],
     ["a bad channel", { item_id: ITEM, kind: "open", channel: "twitter" }],
+    [
+      "a bad signal",
+      { item_id: ITEM, kind: "open", channel: "web", signal: "human" },
+    ],
     ["a non-hex id", { item_id: "not-a-story", kind: "open", channel: "web" }],
     ["a numeric id", { item_id: 123, kind: "open", channel: "web" }],
     ["null", null],

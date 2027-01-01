@@ -8,6 +8,8 @@ import {
   paperWindow,
   parsePaperExplainer,
   readableAbstract,
+  repairLeftoverEnglish,
+  repairPaperVietnamese,
   unsourcedNumbers,
 } from "./paper";
 
@@ -135,6 +137,63 @@ describe("explainer gate", () => {
       SOURCE
     );
     expect(out).toEqual({ ok: false, reason: "English word left: abstract" });
+  });
+
+  it("keeps abstract when it is the paper title being quoted", () => {
+    const title = "Abstract Reasoning with a Tiny Model";
+    const out = parsePaperExplainer(
+      {
+        ...VI,
+        limits: `Bài "${title}" không nêu chi phí huấn luyện.`,
+      },
+      "vi",
+      `${title}\n${SOURCE}`,
+      title
+    );
+    expect(out.ok).toBe(true);
+  });
+
+  it("still rejects abstract outside that quoted title", () => {
+    const title = "Abstract Reasoning with a Tiny Model";
+    const out = parsePaperExplainer(
+      {
+        ...VI,
+        limits: `Bài "${title}" dùng abstract làm đầu vào.`,
+      },
+      "vi",
+      `${title}\n${SOURCE}`,
+      title
+    );
+    expect(out).toEqual({ ok: false, reason: "English word left: abstract" });
+  });
+
+  it("keeps English jargon Vietnamese tech writing already uses", () => {
+    const out = parsePaperExplainer(
+      {
+        ...VI,
+        idea: "Dùng một model nhỏ và một benchmark có sẵn, không cần dataset mới.",
+      },
+      "vi",
+      SOURCE
+    );
+    expect(out.ok).toBe(true);
+  });
+
+  it("repairs the summary word and leaves a quoted title alone", () => {
+    const title = "Abstract Reasoning with a Tiny Model";
+    const limits = `Bài "${title}" dùng abstract làm đầu vào.`;
+    expect(repairLeftoverEnglish(limits, title)).toBe(
+      `Bài "${title}" dùng tóm tắt làm đầu vào.`
+    );
+    const raw = { en: EN, vi: { ...VI, limits } };
+    const repaired = repairPaperVietnamese(raw, title) as {
+      en: typeof EN;
+      vi: typeof VI;
+    };
+    expect(repaired.en.limits).toBe(EN.limits);
+    expect(
+      parsePaperExplainer(repaired.vi, "vi", `${title}\n${SOURCE}`, title).ok
+    ).toBe(true);
   });
 
   it("keeps abstract in English copy", () => {

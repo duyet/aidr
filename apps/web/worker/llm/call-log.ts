@@ -42,6 +42,11 @@ export function sanitizeProviderError(error: unknown): string {
   if (/chain exhausted/i.test(message)) return "anyrouter chain exhausted";
   const safe = sanitizeError(message);
   if (safe?.code === "bad_output") return "anyrouter bad output";
+  const refused = /^check refused:\s*(.+)$/i.exec(message.trim());
+  if (refused) {
+    const reason = refused[1].replace(/\s+/g, " ").slice(0, 160);
+    return `check refused: ${reason}`;
+  }
   if (safe?.code === "invalid_response") return "anyrouter invalid response";
   if (safe?.code === "not_configured") return "anyrouter model not configured";
   return "anyrouter provider error";

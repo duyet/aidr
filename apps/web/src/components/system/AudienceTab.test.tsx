@@ -52,6 +52,7 @@ function statsWith(
       new28d: 0,
       ...subs,
     },
+    pageViews: { days: [], human: 0, bot: 0, unsure: 0 },
   };
 }
 

@@ -69,6 +69,10 @@ class PublicFakeD1 {
       throw new Error("D1 unavailable");
     }
 
+    if (sql.startsWith("SELECT i.id, COALESCE((SELECT o.opens")) {
+      return { results: [] };
+    }
+
     if (sql.startsWith("SELECT COUNT(*) as count FROM subscribe_attempts")) {
       const [key, since] = args as [string, number];
       return {

@@ -71,7 +71,7 @@ describe("lookups by story id", () => {
 
 describe("vote net on a public read", () => {
   it("looks up one story's votes by primary key (defect: grouping item_votes scanned every vote on each homepage and story read)", async () => {
-    const home = `${itemSelectSql({ reads: true, detail: false })} AND i.published_at >= ? AND i.published_at < ? ORDER BY i.published_at DESC LIMIT 500`;
+    const home = `${itemSelectSql({ reads: true, detail: false, views: true })} AND i.published_at >= ? AND i.published_at < ? ORDER BY i.published_at DESC LIMIT 500`;
     expectVoteLookup(plan(home, [0, 1]));
     expectVoteLookup(plan(await itemsByIdsSql(), ["[]"]));
 

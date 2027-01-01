@@ -123,6 +123,16 @@ namespace_id = "8220"
   limit = 1
   period = 60
 
+# POST /api/read with a page path: 120 page reports a minute per IP. A person
+# reads many pages a minute, and an office shares one address.
+[[ratelimits]]
+name = "PAGE_LIMITER"
+namespace_id = "8226"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60
+
 # POST /api/e (worker/ios-events.ts): 6 batches a minute per IP. The app
 # flushes every 30 s, so a phone stays under it.
 [[ratelimits]]
@@ -442,7 +452,11 @@ ANYROUTER_TRANSLATE_MODEL = "google/gemma-latest,openai/gpt-5.6-luna,subquadrati
 # 2026-12-23: the lunas answer again, so they take the first two slots back.
 # minimax-m3.1-flash leaves: no success since at least 2026-12-20. Savant is
 # the non-OpenAI tail, so an OpenAI-wide limit cannot empty the chain.
-ANYROUTER_TLDR_MODEL = "openai/gpt-6-luna,openai/gpt-5.6-luna,subquadratic/subq-savant-1.4"
+# 2027-01-01: Savant failed 7 of 8 calls that day (502 upstream_exhausted, and
+# HTTP 403, free tier). google/gemma-latest on this task was 21 ok and 5
+# failed, in 5 to 11s, and it writes most of the Vietnamese (translate: 1140
+# ok, 19 failed since logging began). It is the tail.
+ANYROUTER_TLDR_MODEL = "openai/gpt-6-luna,openai/gpt-5.6-luna,google/gemma-latest"
 # Paper decks (worker/papers/deck.ts), its own chain since 2026-12-14. Owner:
 # free and cheap models. Free first, cheap paid behind it; a deck the free
 # model writes but parseDeck rejects is retried on the next model. Local key,

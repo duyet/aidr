@@ -1,4 +1,5 @@
 import { fetchStory } from "./api.js";
+import { countStoryOpen } from "./read.js";
 import { withExtRef } from "./ref.js";
 import { safeHttpUrl } from "./settings.js";
 import {
@@ -7,6 +8,7 @@ import {
 } from "./shared/summary-length.js";
 import { NEWS_SITE, siteUrl, storyPermalink } from "./site-url.js";
 import { topicColor } from "./topic-color.js";
+import { viewsNode } from "./views-ui.js";
 
 const THUMB_MARK = new URL("../icons/thumb-mark.svg", import.meta.url).href;
 
@@ -160,6 +162,7 @@ export function openStoryDialog({
 }) {
   closeStoryDialog();
   const lang = language === "en" ? "en" : "vi";
+  void countStoryOpen({ itemId, apiBase });
   const copy = copyFor(lang);
   const canonicalPermalink = permalink || siteUrl("/", lang);
   const hasVi = (story) => Boolean(story?.title_vi || story?.summary_vi);
@@ -555,9 +558,19 @@ const VOTE_COPY = {
 function paintMeta(aside, story, lang) {
   const when = story.published_at ? fmtTime(story.published_at, lang) : "";
   const host = publisherHost(story.url);
-  const text = [when, host].filter(Boolean).join(" · ");
-  if (!text) return;
-  aside.append(el("div", { className: "story-dialog-meta" }, [text]));
+  const views = viewsNode(story.views, lang);
+  if (!when && !host && !views) return;
+  const row = el("div", { className: "story-dialog-meta" });
+  const bits = [when, host].filter(Boolean);
+  bits.forEach((bit, index) => {
+    if (index) row.append(document.createTextNode(" · "));
+    row.append(document.createTextNode(bit));
+  });
+  if (views) {
+    if (bits.length) row.append(document.createTextNode(" · "));
+    row.append(views);
+  }
+  aside.append(row);
 }
 
 function paintBilingualColumn(titleEn, titleVi, parasEn, parasVi, vi) {

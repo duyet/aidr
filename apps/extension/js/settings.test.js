@@ -9,6 +9,7 @@ import {
   isDarkAppearance,
   normalizeApiBase,
   normalizeSettings,
+  resolveFeedView,
   safeHttpUrl,
 } from "./settings.js";
 
@@ -124,6 +125,20 @@ test("DEFAULT_SETTINGS matches website PrefsPanel shape", () => {
   assert.equal(DEFAULT_SETTINGS.votes, false);
   assert.equal(DEFAULT_SETTINGS.rail, true);
   assert.equal(DEFAULT_SETTINGS.feedDays, 1);
+});
+
+test("a list or grid choice is kept, and until then newspaper stays a list", () => {
+  assert.equal("feedView" in normalizeSettings({}), false);
+  assert.equal("feedView" in normalizeSettings({ layout: "newspaper" }), false);
+  assert.equal("feedView" in normalizeSettings({ feedView: "cards" }), false);
+  assert.equal(normalizeSettings({ feedView: "list" }).feedView, "list");
+  assert.equal(
+    normalizeSettings({ layout: "newspaper", feedView: "grid" }).feedView,
+    "grid"
+  );
+  assert.equal(resolveFeedView(undefined, "compact"), "grid");
+  assert.equal(resolveFeedView(undefined, "newspaper"), "list");
+  assert.equal(resolveFeedView("list", "compact"), "list");
 });
 
 test("normalizeSettings keeps every density step, including pre-0.1.21 values", () => {
