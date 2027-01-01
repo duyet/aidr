@@ -133,6 +133,21 @@ struct TodayModelTests {
     #expect(TodayDigest.rows(feed, lang: .en).count == 16)
   }
 
+  @Test func aBulletThatRepeatsItsHeadlineGivesWayToTheSummary() throws {
+    let feed = try Fixtures.feed()
+    let items = feed.itemsById
+    var row = try #require(TodayDigest.rows(feed, lang: .en).first { $0.itemId.flatMap { items[$0] } != nil })
+    var item = try #require(row.itemId.flatMap { items[$0] })
+    item.title = "Grok 5 scores 60, joins the top 3"
+    item.summary = "It ranks third.\n\nMore text."
+    row.text = "A sentence of its own."
+    #expect(TodayDigest.detail(row, item: item, lang: .en)?.text == "A sentence of its own.")
+    row.text = "Grok 5 scores 60, joins the top 3."
+    #expect(TodayDigest.detail(row, item: item, lang: .en)?.text == "It ranks third.")
+    item.summary = nil
+    #expect(TodayDigest.detail(row, item: item, lang: .en) == nil, "the headline never shows twice")
+  }
+
   @Test func aStoryShowsOnceInTheDigest() throws {
     let feed = try Fixtures.feed()
     let rows = TodayDigest.rows(feed, lang: .en)
