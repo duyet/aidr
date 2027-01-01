@@ -20,6 +20,7 @@ import { createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSy
 import { tmpdir } from "node:os";
 import { basename, extname, join, resolve } from "node:path";
 import { Readable } from "node:stream";
+import { probeYoutubeSignIn, signInFailure } from "./yt-signin.mjs";
 
 const BIN = import.meta.dirname;
 const API = "https://www.googleapis.com/youtube/v3";
@@ -82,11 +83,7 @@ if (kind === "short" && !/#shorts/i.test(`${title}\n${desc}`)) title = `${title}
 if ([...title].length > 100) fail("metadata", `title is ${[...title].length} chars, max 100`);
 if (Buffer.byteLength(desc) > 5000) fail("metadata", "description over 5000 bytes");
 
-// The broker (POST /api/internal/youtube-token on the Worker) holds the credentials. The direct
-// refresh below is only for the transition: delete it once the broker vars are set everywhere.
-const broker = process.env.YOUTUBE_BROKER_URL && process.env.YOUTUBE_BROKER_SECRET;
-const missing = broker ? [] : ["YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN"].filter((k) => !process.env[k]);
-if (missing.length) fail("env", `missing ${missing.join(", ")} (or YOUTUBE_BROKER_URL and YOUTUBE_BROKER_SECRET)`);
+// Sign-in is probeYoutubeSignIn: the broker when it is configured, otherwise the refresh token.
 
 async function jsonOrText(res) {
   const t = await res.text();
@@ -106,30 +103,10 @@ async function call(step, url, init = {}) {
   return body;
 }
 
-log(broker ? "access token (broker)" : "refresh token");
-if (broker) {
-  const res = await fetch(process.env.YOUTUBE_BROKER_URL, {
-    method: "POST",
-    headers: { authorization: `Bearer ${process.env.YOUTUBE_BROKER_SECRET}` },
-  });
-  const body = await jsonOrText(res);
-  // Only the code: a broker body must never reach the log.
-  if (!res.ok || !body.access_token) fail("token", `broker HTTP ${res.status}: ${typeof body?.error === "string" ? body.error.slice(0, 40) : "no access_token"}`);
-  token = body.access_token;
-} else {
-  const res = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    body: new URLSearchParams({
-      client_id: process.env.YOUTUBE_CLIENT_ID,
-      client_secret: process.env.YOUTUBE_CLIENT_SECRET,
-      refresh_token: process.env.YOUTUBE_REFRESH_TOKEN,
-      grant_type: "refresh_token",
-    }),
-  });
-  const body = await jsonOrText(res);
-  if (!res.ok || !body.access_token) fail("token", `HTTP ${res.status}: ${errText(body)}`);
-  token = body.access_token;
-}
+const sign = await probeYoutubeSignIn(process.env);
+log(sign.mode === "broker" ? "access token (broker)" : sign.mode === "direct" ? "refresh token" : "no credentials");
+if (sign.outcome !== "ok") fail("token", signInFailure(sign));
+token = sign.accessToken;
 
 // The token belongs to whichever channel was picked on the consent screen; a personal channel
 // there would publish AI;DR videos in the wrong place.

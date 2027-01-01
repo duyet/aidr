@@ -63,6 +63,13 @@ jobs:
         with:
           node-version: 26
 
+      # Live runs only. One token request, before install, ffmpeg, render, or voice.
+      # A dead sign-in fails here, still red, with one line saying what to do.
+      - name: YouTube sign-in
+        if: ${{ !inputs.dry_run }}
+        working-directory: .
+        run: node .agents/skills/aidr-youtube-upload/bin/yt-signin.mjs
+
       - uses: pnpm/action-setup@v6
 
       - name: Install dependencies

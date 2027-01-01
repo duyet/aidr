@@ -13,6 +13,10 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import {
+  ownerLine,
+  probeYoutubeSignIn,
+} from "../../../.agents/skills/aidr-youtube-upload/bin/yt-signin.mjs";
 import { vnToday } from "./auto-script.mjs";
 import { downloadImages, UA } from "./media.mjs";
 import { dayPageIds } from "./status.mjs";
@@ -272,6 +276,14 @@ async function main() {
   const today = vnToday();
   if (only && only >= today)
     throw new Error(`--date ${only}: today and later belong to the daily run`);
+  // Before any day-page read, render, or voice. A dead sign-in must not spend those.
+  if (live) {
+    const sign = await probeYoutubeSignIn(process.env);
+    if (sign.outcome !== "ok") {
+      console.error(ownerLine(sign));
+      process.exit(1);
+    }
+  }
   const budget = uploadBudget({
     limit: num("--limit", DEFAULT_LIMIT),
     reserve: num("--reserve", DAILY_RUN_UPLOADS),
@@ -300,16 +312,6 @@ async function main() {
     );
     return;
   }
-  const hasBroker =
-    process.env.YOUTUBE_BROKER_URL && process.env.YOUTUBE_BROKER_SECRET;
-  const hasOauth =
-    process.env.YOUTUBE_CLIENT_ID &&
-    process.env.YOUTUBE_CLIENT_SECRET &&
-    process.env.YOUTUBE_REFRESH_TOKEN;
-  if (!hasBroker && !hasOauth)
-    throw new Error(
-      "no YOUTUBE_BROKER_URL/SECRET and no YOUTUBE_CLIENT_ID/SECRET/REFRESH_TOKEN: nothing to upload with"
-    );
   const failed = [];
   let stop = null;
   for (const p of plan) {
