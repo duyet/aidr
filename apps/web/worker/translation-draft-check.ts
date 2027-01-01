@@ -516,7 +516,7 @@ function decimalPointIssues(sourceText: string, viText: string): string[] {
 
 const EN_THOUSANDS_MONEY_RE = /\$\s?(\d+(?:\.\d+)?)\s?K(?![\p{L}\p{N}])/giu;
 
-function viThousands(value: number): string {
+export function viThousands(value: number): string {
   return String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 

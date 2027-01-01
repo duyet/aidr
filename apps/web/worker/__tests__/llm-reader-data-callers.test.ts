@@ -62,6 +62,10 @@ const CALL_SITES: Record<string, { readerData: boolean; why: string }> = {
     readerData: true,
     why: "reader suggestion text",
   },
+  "story-cards/step.ts#callModel": {
+    readerData: false,
+    why: "published stories' titles, source text, quotes and brief sentences",
+  },
   "summary-lengths/step.ts#callModel": {
     readerData: false,
     why: "a published story's title, summary and source text",

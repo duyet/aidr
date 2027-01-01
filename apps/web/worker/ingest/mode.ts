@@ -19,6 +19,8 @@ export const PIPELINE_STEPS = [
   "freshness",
   "semantic-index",
   "tldr",
+  "story-cards",
+  "story-cards-preview",
   "explain",
   "related",
   "weekly",

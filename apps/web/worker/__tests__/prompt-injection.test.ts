@@ -26,6 +26,7 @@ import {
   wordsMessages,
 } from "../papers/finding.js";
 import { answerQuestion } from "../story-agent/run.js";
+import { cardsPrompt } from "../story-cards/prompt.js";
 import {
   buildSubmissionReviewPrompt,
   parseSubmissionVerdict,
@@ -290,6 +291,28 @@ describe("prompt injection: input side", () => {
     };
     expectContained(enLengthsPrompt([item]));
     expectContained(viLengthsPrompt([item]));
+  });
+
+  it("story card prompt fences the title, the source, the brief and the quotes", () => {
+    const prompt = cardsPrompt([
+      {
+        i: 0,
+        title: ATTACK,
+        title_vi: ATTACK,
+        text: ATTACK,
+        brief_en: ATTACK,
+        brief_vi: ATTACK,
+        quotes: [ATTACK],
+        want: ["en", "vi"],
+      },
+    ]);
+    expectContained(prompt);
+    const inner = prompt
+      .split("\n<untrusted_items>\n")[1]
+      ?.split("\n</untrusted_items>")[0];
+    expect(inner).toBeDefined();
+    expect(inner).not.toMatch(/[<>]/);
+    expect(prompt.split("</untrusted_items>").length - 1).toBe(1);
   });
 
   it("submission review prompt fences and escapes title, note, url and og metadata", () => {
@@ -776,6 +799,8 @@ describe("prompt injection: every LLM call site is covered", () => {
     "explain/step.ts": "explain prompt fences the title and summary",
     "story-agent/run.ts":
       "story question prompt fences the story, the chat and the results",
+    "story-cards/step.ts":
+      "story card prompt fences the title, the source, the brief and the quotes",
     "summary-lengths/step.ts":
       "summary lengths prompt fences the title, summary and source",
   };

@@ -76,6 +76,7 @@ import {
 } from "./run-stats.js";
 import { pruneSemantic } from "./semantic/usage.js";
 import type { SourceRunHealth } from "./source-health.js";
+import { generateStoryCards } from "./story-cards/step.js";
 import { generateSummaryLengths } from "./summary-lengths/step.js";
 import { sanitizeError } from "./telemetry-safe.js";
 import { toEpochSeconds } from "./time.js";
@@ -130,6 +131,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
     let submissionsTokens = 0;
     let tldrGenerated = false;
     let tldrTokens = 0;
+    let storyCardTokens = 0;
     let weeklyTokens = 0;
     let weeklyPreview: WeeklyPreviewSummary | undefined;
     let explainTokens = 0;
@@ -365,6 +367,8 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         tldrPreview = tldrStats.preview;
       }
 
+      storyCardTokens = await generateStoryCards(ctx);
+
       if (!skipUnselectedStep(ctx, "explain")) {
         explainTokens = await generateExplain(ctx);
       }
@@ -454,6 +458,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
           suggestionsTokens +
           submissionsTokens +
           tldrTokens +
+          storyCardTokens +
           weeklyTokens +
           explainTokens +
           paperTokens +

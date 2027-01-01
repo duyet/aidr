@@ -168,7 +168,7 @@ inside the Workflow. The mode travels as `create({ id, params })` and
 `worker/ingest/mode.ts` owns the step names:
 `fetch, dedupe, score, translate, write, backfill-content,
 backfill-translate, backfill-en-summary, backfill-score, qa-translations, inbound-email,
-review-suggestions, review-submissions, freshness, semantic-index, tldr, explain, related, weekly, papers, paper-dossier, paper, day-card, email, notify, push, paper-deck`. In a dry run
+review-suggestions, review-submissions, freshness, semantic-index, tldr, story-cards, explain, related, weekly, papers, paper-dossier, paper, day-card, email, notify, push, paper-deck`. In a dry run
 `inbound-email` only classifies the pending batch (no rows written, no
 acknowledgements sent).
 
@@ -3803,6 +3803,46 @@ Every run (30 minutes).
   model EN digest `fallback = 1`, and stored a rebuild of an earlier
   day's snapshot under today's date.
 - UI shows 8 by default (user preference 8/12/16).
+
+### 10a. Story cards (LLM, `worker/story-cards/`)
+
+Runs right after `tldr`, as the `story-cards` step. It writes what the brief
+shows for each of its stories: a short headline, a summary that adds to it,
+optional extra detail (`more`) and up to four key facts (`value`, `label`), one
+row per story and language in `story_cards` (migration 0125).
+
+- **Targets.** The lead story (`item_ids[0]`) of each bullet of the newest
+  `tldr_snapshots` row, both languages, at most 16.
+- **Written once.** A row with a headline is never written again, not when the
+  source, the translation or the brief changes. A rejected answer is stored
+  with `headline = NULL` and its reason, and is asked for again after 55
+  minutes, at most 3 times in all.
+- **Calls.** One call writes both languages for a batch of 4 stories, so at
+  most 4 calls a run, within 120 s. It asks only for the languages still
+  missing. It uses `ANYROUTER_TRANSLATE_MODEL` and the Vietnamese house style;
+  `llm_calls.task` is `story-card`. The input is the two titles, the stripped
+  source clipped at 1,200 characters, the brief's own sentence in each language
+  and up to 4 source quotes of 240 characters, all fenced as untrusted data. A
+  retry sends the stored reject reason as a `fix`, and the English card when
+  only Vietnamese is missing. When no model answers, no try is used up.
+- **Limits.** `headline` at most 70 characters in English and 80 in Vietnamese;
+  `summary` one or two sentences, at most 200; `more` one or two sentences, at
+  most 260, or null; `value` at most 16, with a digit in it; `label` at most 40.
+- **Checks, one language at a time** (`parse.ts`): the limits (a long summary
+  is first cut back to the sentences that fit), a finished sentence, the
+  summary is not the headline again, no teaser, question, page chrome or hype
+  word, the right language, every number stated in the input (`unsourcedNumbers`,
+  the check of §9c; Vietnamese also accepts "4.800" for "$4.8K" and "tháng 5"
+  for "May"), and the Vietnamese draft checks. One language never rejects the
+  other. A fact that fails is dropped and the card stays.
+- **Dry run.** `pnpm --filter @aidr/web agent run --steps story-cards-preview --wait`
+  writes nothing; the step line lists `<id>/<lang>=<verdict>`.
+- **API.** `GET /api/feed` and the homepage carry `briefCards`, keyed by the
+  lead story's id: `text` by language (only the one in `lang`, both with no
+  `lang`) and `sources` (`kind`, `author`, `url`), oldest first, at most 20. A
+  lead with no card has an empty `text`, never the other language. It rides in
+  the feed's own D1 batch and reads only the brief's stories. A search,
+  `history=1` and `before` carry no cards.
 
 ### 10b. Weekly edition (LLM)
 

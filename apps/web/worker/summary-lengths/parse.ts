@@ -52,7 +52,7 @@ export interface LengthCheckInput {
   rules?: KnowledgeRule[];
 }
 
-const NUMBER_CHECKS: readonly DraftCheck[] = [
+export const NUMBER_CHECKS: readonly DraftCheck[] = [
   "magnitude",
   "version",
   "decimal",
@@ -116,7 +116,7 @@ export type LengthAnswers = Map<
   Partial<Record<GeneratedLength, string>>
 >;
 
-function resultRows(raw: unknown): unknown[] {
+export function resultRows(raw: unknown): unknown[] {
   if (Array.isArray(raw)) return raw;
   if (!raw || typeof raw !== "object") return [];
   const obj = raw as Record<string, unknown>;
