@@ -21,7 +21,11 @@ function db() {
   return raw;
 }
 
-function plan(raw: DatabaseSync, sql: string, args: readonly number[] = []) {
+function plan(
+  raw: DatabaseSync,
+  sql: string,
+  args: readonly (string | number)[] = []
+) {
   return (
     raw.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...args) as {
       detail: string;
