@@ -275,11 +275,10 @@ private struct DigestStoryRow: View {
 
   private var cardBody: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
-      if let url = row.thumbnail {
-        StoryPicture(
-          url: url, boxAspect: 16.0 / 9.0, glyph: TopicGlyph.symbol(forCategory: row.category), maxPixel: 600,
-          radius: Radius.picture)
-      }
+      // No picture still draws the topic tile, so a card next to one with a picture has no empty half.
+      StoryPicture(
+        url: row.thumbnail, boxAspect: 16.0 / 9.0, glyph: TopicGlyph.symbol(forCategory: row.category), maxPixel: 600,
+        radius: Radius.picture, topic: row.topicColor)
       Text(String(format: "%02d", row.rank))
         .font(.mono(12, weight: .medium))
         .foregroundStyle(Palette.mutedForeground)

@@ -84,9 +84,8 @@ struct StoryRow: View {
 
   private var storyCard: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
-      if showsThumb {
-        StoryPicture(url: thumbURL, boxAspect: 16.0 / 9.0, glyph: glyph, maxPixel: 600, radius: Radius.picture)
-      }
+      StoryPicture(
+        url: thumbURL, boxAspect: 16.0 / 9.0, glyph: glyph, maxPixel: 600, radius: Radius.picture, topic: topic)
       if let rank {
         Text("\(rank)")
           .font(.mono(12, weight: .medium))

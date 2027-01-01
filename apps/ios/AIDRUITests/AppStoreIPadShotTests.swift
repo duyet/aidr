@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Today on the 13 inch iPad, portrait then landscape, one pair per language.
@@ -19,15 +20,15 @@ final class AppStoreIPadShotTests: XCTestCase {
     Thread.sleep(forTimeInterval: 1)
     app.swipeUp()
     Thread.sleep(forTimeInterval: 2)
-    attachShot(app, "review-landscape-scrolled")
+    attachUpright(app, "review-landscape-scrolled")
     XCUIDevice.shared.orientation = .portrait
     Thread.sleep(forTimeInterval: 1)
-    attachShot(app, "review-portrait-scrolled")
+    attachUpright(app, "review-portrait-scrolled")
     app.terminate()
     XCUIDevice.shared.orientation = .landscapeLeft
     for pane in ["375", "678", "981"] {
       let split = open(language: "en", locale: "en_US", extra: ["-aidr.ui.pane", pane])
-      attachShot(split, "review-split-\(pane)")
+      attachUpright(split, "review-split-\(pane)")
       split.terminate()
     }
     XCUIDevice.shared.orientation = .portrait
@@ -37,10 +38,10 @@ final class AppStoreIPadShotTests: XCTestCase {
   private func shoot(language: String, locale: String) {
     let app = open(language: language, locale: locale)
     XCUIDevice.shared.orientation = .portrait
-    attachShot(app, "\(language)-01-today")
+    attachUpright(app, "\(language)-01-today")
     XCUIDevice.shared.orientation = .landscapeLeft
     Thread.sleep(forTimeInterval: 1)
-    attachShot(app, "\(language)-02-today-landscape")
+    attachUpright(app, "\(language)-02-today-landscape")
     XCUIDevice.shared.orientation = .portrait
   }
 
@@ -60,5 +61,29 @@ final class AppStoreIPadShotTests: XCTestCase {
     }
     Thread.sleep(forTimeInterval: 3)
     return app
+  }
+
+  /// `app.screenshot()` cuts a landscape iPad down to the portrait frame and leaves it lying on
+  /// its side. This takes the whole screen and turns it upright.
+  @MainActor
+  private func attachUpright(_ app: XCUIApplication, _ name: String) {
+    let image = XCUIScreen.main.screenshot().image
+    let landscape = app.frame.width > app.frame.height
+    let turn = landscape && image.size.width < image.size.height
+    let size = turn ? CGSize(width: image.size.height, height: image.size.width) : image.size
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = image.scale
+    format.opaque = true
+    let upright = UIGraphicsImageRenderer(size: size, format: format).pngData { context in
+      if turn {
+        context.cgContext.translateBy(x: 0, y: size.height)
+        context.cgContext.rotate(by: -.pi / 2)
+      }
+      image.draw(at: .zero)
+    }
+    let shot = XCTAttachment(data: upright, uniformTypeIdentifier: "public.png")
+    shot.name = name
+    shot.lifetime = .keepAlways
+    add(shot)
   }
 }
