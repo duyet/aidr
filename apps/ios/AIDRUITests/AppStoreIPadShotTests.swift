@@ -41,6 +41,44 @@ final class AppStoreIPadShotTests: XCTestCase {
     XCUIDevice.shared.orientation = .portrait
   }
 
+  /// Not for the store: every other screen on the 13 inch iPad, in both orientations.
+  @MainActor
+  func testReviewScreens() {
+    for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+      XCUIDevice.shared.orientation = orientation
+      let side = orientation == .portrait ? "portrait" : "landscape"
+      for tab in ["feed", "weeks", "calendar", "search"] {
+        let app = Driver.app(tab: tab)
+        app.launchArguments += ["-AIDR_FIXTURE", "live"]
+        app.launch()
+        Thread.sleep(forTimeInterval: 10)
+        attachUpright(app, "review-\(tab)-\(side)")
+        app.terminate()
+      }
+      let app = open(language: "en", locale: "en_US")
+      Driver.row(app, 1).tap()
+      XCTAssertTrue(Driver.element(app, "story-headline").firstMatch.waitForExistence(timeout: 20), "the story did not open")
+      Thread.sleep(forTimeInterval: 3)
+      attachUpright(app, "review-story-\(side)")
+      app.swipeUp()
+      Thread.sleep(forTimeInterval: 2)
+      attachUpright(app, "review-story-end-\(side)")
+      app.terminate()
+      // The choice is saved, so the last one puts Today back on the news.
+      let today = open(language: "en", locale: "en_US")
+      for timeline in ["models", "papers", "news"] {
+        Driver.element(today, "timeline-menu").firstMatch.tap()
+        let choice = Driver.element(today, "timeline-\(timeline)").firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 10), "no \(timeline) in the timeline menu")
+        choice.tap()
+        Thread.sleep(forTimeInterval: 6)
+        if timeline != "news" { attachUpright(today, "review-\(timeline)-\(side)") }
+      }
+      today.terminate()
+    }
+    XCUIDevice.shared.orientation = .portrait
+  }
+
   @MainActor
   private func shoot(language: String, locale: String) {
     let app = open(language: language, locale: locale)
