@@ -166,6 +166,10 @@ describe("PageViewTracker landing events at hydrate", () => {
     const { PageViewTracker } = await import(
       "../../components/PageViewTracker"
     );
+    Object.defineProperty(navigator, "sendBeacon", {
+      value: () => true,
+      configurable: true,
+    });
     render(<PageViewTracker />);
 
     expect(document.querySelectorAll("script")).toHaveLength(0);

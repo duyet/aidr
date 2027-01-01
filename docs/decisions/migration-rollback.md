@@ -1334,3 +1334,15 @@ access; nothing here runs from CI.
 - Note: the runtime seed upserts from `worker/sources/catalog.ts`. Deleting a
   row that is still in the catalog only lasts until the next ingest. Remove it
   from the catalog in the same change.
+
+## 0123_item_opens.sql
+
+- Change: creates two empty tables, `item_opens` (opens of a story by a
+  person, and opens not sure yet) and `page_views` (daily page totals by
+  type: person, bot, not sure). Nothing is copied from `item_reads`.
+- Risk: none for the Worker before it, which reads neither table. The Worker
+  after it reads `item_opens` in the feed, day, story and public queries, so
+  the migration must be applied first. The deploy does that.
+- Rollback: deploy the earlier Worker and leave the tables. Drop them only
+  when the public counts may be lost: they are not stored anywhere else.
+  `DROP TABLE item_opens;` and `DROP TABLE page_views;`

@@ -8,10 +8,12 @@ import {
   DENSITIES,
   ensureHostPermission,
   FEED_DAYS,
+  FEED_VIEWS,
   HIGHLIGHTS,
   isDarkAppearance,
   LAYOUTS,
   NEWS_COLS,
+  resolveFeedView,
   SUMMARY_LENGTHS,
   saveSettings,
   TLDR_COLS,
@@ -48,6 +50,10 @@ const HIGHLIGHT_OPTIONS = HIGHLIGHTS.map((value) => ({
 const LEAD_OPTIONS = BILINGUAL_FIRSTS.map((value) => ({
   value,
   labelKey: value === "vi" ? "leadVi" : "leadEn",
+}));
+const FEED_VIEW_OPTIONS = FEED_VIEWS.map((value) => ({
+  value,
+  labelKey: value === "list" ? "feedViewList" : "feedViewGrid",
 }));
 const SUMMARY_LENGTH_OPTIONS = SUMMARY_LENGTHS.map((value) => ({
   value,
@@ -352,6 +358,18 @@ export function mountSettingsPanel(root, settings, onSaved) {
           state.layout = value;
           await persist();
         }),
+      ]),
+      el("div", { className: "prefs-field" }, [
+        el("span", { className: "prefs-label" }, [t(state, "feedView")]),
+        choiceRow(
+          FEED_VIEW_OPTIONS,
+          resolveFeedView(state.feedView, state.layout),
+          async (value) => {
+            state.feedView = value;
+            await persist();
+          },
+          "prefs-grid-2"
+        ),
       ]),
       el("div", { className: "prefs-field" }, [
         el("span", { className: "prefs-label" }, [t(state, "newsCols")]),

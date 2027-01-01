@@ -32,6 +32,7 @@ import { splitParagraphs } from "../story/lib";
 import { StoryVotes } from "../story/StoryVotes";
 import { summaryField, summaryParts, titleParts } from "../story/story-text";
 import { TagLogo } from "../TagLogo";
+import { ViewCount } from "../ViewCount";
 import { CopySheet } from "./CopySheet";
 import { shortDayLabel, storyByline, storyClock, storyOutlets } from "./lib";
 import { ReadNext } from "./ReadNext";
@@ -125,7 +126,7 @@ export function StoryPage({
       <article
         ref={rootRef}
         style={topicStyle(item.category)}
-        className="relative mx-auto grid max-w-[1040px] grid-cols-1 gap-x-10 px-1 pt-7 pb-10 min-[900px]:grid-cols-[minmax(0,680px)_300px] min-[900px]:grid-rows-[auto_1fr_auto] min-[900px]:justify-center max-[699px]:pt-4"
+        className="relative mx-auto grid max-w-[1040px] grid-cols-1 gap-x-10 px-1 pt-7 pb-10 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(220px,300px)] min-[900px]:grid-rows-[auto_1fr_auto] min-[900px]:justify-center max-[699px]:pt-4"
         data-testid="story-page"
       >
         {selectionButton && (
@@ -187,6 +188,17 @@ export function StoryPage({
             {fallbackFromEnglish && (
               <span title={TITLE_FALLBACK[lang]}>EN</span>
             )}
+            <ViewCount
+              n={item.views}
+              lang={lang}
+              separator={Boolean(
+                item.category ||
+                  archiveDate ||
+                  outlets > 0 ||
+                  fallbackFromEnglish
+              )}
+              className="normal-case font-medium tracking-normal"
+            />
           </ARTICLE_DATE_TAG>
 
           <ARTICLE_TITLE_TAG

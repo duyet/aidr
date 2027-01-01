@@ -94,24 +94,38 @@ function PrivacyPage() {
             the tab closes. AI;DR never stores your IP address. To stop one
             client inflating a count, Cloudflare's rate limiter keeps a
             one-minute counter for your IP address, the story, and the action at
-            the nearest Cloudflare location. These counts change one thing: the
-            order of stories within a day on the homepage. Opens only multiply a
-            story's score by at most 1.03, which can move it a few places and so
-            in or out of the first 30 shown. They never add or remove a story
-            from a day, a feed, the daily edition, or a post. The site also
-            compares two versions of a small design detail. Your browser picks
-            one at random and keeps the choice in <code>localStorage</code>.
-            After you tap, type, or scroll, it adds one to a daily count for
-            that version, and one more if you then open a story, pick a topic,
-            or sign up. The count holds no visitor ID, cookie, or IP address,
-            and the same one-minute limiter applies. The extension loads no
-            analytics. When you open its new tab, switch language, change a
-            section, or click a follow link on it, it sends one anonymous
-            request to aidr.today, and we add one to a per-day count for that
-            event (and the channel or language, for a click or a switch). The
-            count holds no install ID, cookie, or IP address, and Cloudflare's
-            rate limiter keeps a one-minute counter for your IP address, as
-            above.
+            the nearest Cloudflare location. Opening a story on the website, in
+            the Chrome extension or in the iPhone app adds one to a public count
+            for that story. Nothing about the reader is stored with it. The app
+            adds one only while Settings, Privacy, Share anonymous usage is on.
+            Only an open by a person is in that count: a tap that opens the
+            story, or a story page where somebody then taps, types, or scrolls.
+            A load with no action is kept aside and is not shown. A bot is not
+            counted. Each page also adds one to a daily total for its type (the
+            home page, a story, a day, and so on, never the full address) in
+            exactly one class: a person, a bot, or not sure. If you then tap,
+            type, or scroll, that same view moves from not sure to a person and
+            is not counted twice. A bot user agent, an automated browser, or a
+            bot Cloudflare has verified is the bot class. These totals store
+            nothing about the reader, and a second one-minute counter for your
+            IP address limits them. A bot that runs no script is not in them.
+            The same opens also change the order of stories within a day on the
+            homepage. Opens only multiply a story's score by at most 1.03, which
+            can move it a few places and so in or out of the first 30 shown.
+            They never add or remove a story from a day, a feed, the daily
+            edition, or a post. The site also compares two versions of a small
+            design detail. Your browser picks one at random and keeps the choice
+            in <code>localStorage</code>. After you tap, type, or scroll, it
+            adds one to a daily count for that version, and one more if you then
+            open a story, pick a topic, or sign up. The count holds no visitor
+            ID, cookie, or IP address, and the same one-minute limiter applies.
+            The extension loads no analytics. When you open its new tab, switch
+            language, change a section, or click a follow link on it, it sends
+            one anonymous request to aidr.today, and we add one to a per-day
+            count for that event (and the channel or language, for a click or a
+            switch). The count holds no install ID, cookie, or IP address, and
+            Cloudflare's rate limiter keeps a one-minute counter for your IP
+            address, as above.
           </li>
           <li>
             <strong className="text-foreground">
@@ -352,13 +366,17 @@ function PrivacyPage() {
             deleted when you turn the switch off. The app sends them to
             aidr.today, which forwards them to PostHog without your IP address
             or location. The website uses the same PostHog project, and the
-            events from the app are marked as coming from iOS. The app also
-            compares two versions of a small design detail. It picks one at
-            random, keeps the choice on your iPhone, and while the switch is on
-            adds one to a count on aidr.today when you see that detail, and one
-            more if you then open a story. That count holds no ID and is not
-            sent to PostHog. A Cloudflare rate limiter keeps a one-minute
-            counter for your IP address, which we never store.
+            events from the app are marked as coming from iOS. While that switch
+            is on, opening a story also adds one to its public count on
+            aidr.today, as a person, because a tap started it. That count stores
+            nothing about the reader. While the switch is off, an open in the
+            app does not add to it. The app also compares two versions of a
+            small design detail. It picks one at random, keeps the choice on
+            your iPhone, and while the switch is on adds one to a count on
+            aidr.today when you see that detail, and one more if you then open a
+            story. That count holds no ID and is not sent to PostHog. A
+            Cloudflare rate limiter keeps a one-minute counter for your IP
+            address, which we never store.
           </li>
         </ul>
       </PageSection>

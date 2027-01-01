@@ -8,6 +8,7 @@ import {
   parseMediaManifest,
   primaryThumbnailUrl,
 } from "../../worker/media.js";
+import { publicViews, STORY_VIEWS_SQL } from "../../worker/reads.js";
 import { pickDiverse } from "../../worker/source-diversity.js";
 import type { DbReader } from "./db";
 import {
@@ -62,6 +63,8 @@ export interface PublicStory {
   image_url: string | null;
   media_manifest?: MediaManifest;
   published_at: number;
+  /** Opens by a person. Absent when 0. */
+  views?: number;
 }
 
 export interface PublicDigest {
@@ -165,6 +168,26 @@ function topStories(rows: StoryRow[] | undefined): PublicStory[] {
   return pickDiverse(rows ?? [], { limit: PUBLIC_STORY_LIMIT }).map(
     toPublicStory
   );
+}
+
+const VIEWS_BY_ID_SQL = `SELECT i.id, ${STORY_VIEWS_SQL} AS views
+FROM items i WHERE i.id IN (SELECT value FROM json_each(?))`;
+
+/** Asked for the stories shown, not for every candidate the sort reads. */
+async function withViews(
+  db: DbReader,
+  stories: PublicStory[]
+): Promise<PublicStory[]> {
+  if (stories.length === 0) return stories;
+  const { results } = await db
+    .prepare(VIEWS_BY_ID_SQL)
+    .bind(JSON.stringify(stories.map((story) => story.id)))
+    .all<{ id: string; views: number }>();
+  const byId = new Map((results ?? []).map((row) => [row.id, row.views]));
+  return stories.map((story) => {
+    const views = publicViews(byId.get(story.id));
+    return views === undefined ? story : { ...story, views };
+  });
 }
 
 async function loadTopStories(
@@ -322,7 +345,7 @@ export async function getPublicDigest(db: DbReader): Promise<PublicDigest> {
 
   return boundPublicDigest({
     tldr: withTldrImages(tldr, images),
-    stories: allStories,
+    stories: await withViews(db, allStories),
     updatedAt: Date.now(),
   });
 }

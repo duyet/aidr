@@ -6,6 +6,7 @@ import {
   ga4Audience,
   parseGa4Snapshot,
 } from "../../worker/ga4/snapshot.js";
+import { PAGE_VIEWS_SQL } from "../../worker/pageview.js";
 import type { DbReader } from "./db";
 import type { DayCount, NamedCount } from "./system-queries";
 import type { UsageHistory } from "./usage-history";
@@ -40,9 +41,24 @@ export interface SubscriberAudience {
   new28d: number;
 }
 
+export interface PageViewDay {
+  date: string;
+  human: number;
+  bot: number;
+  unsure: number;
+}
+
+export interface PageViewAudience {
+  days: PageViewDay[];
+  human: number;
+  bot: number;
+  unsure: number;
+}
+
 export interface AudienceStats {
   ga4: Ga4AudienceView;
   subscribers: SubscriberAudience;
+  pageViews: PageViewAudience;
   usage?: UsageHistory;
 }
 
@@ -219,16 +235,32 @@ async function loadSubscribers(
   };
 }
 
+export function pageViewsFrom(days: PageViewDay[]): PageViewAudience {
+  const totals = { human: 0, bot: 0, unsure: 0 };
+  for (const day of days) {
+    totals.human += day.human;
+    totals.bot += day.bot;
+    totals.unsure += day.unsure;
+  }
+  return { days, ...totals };
+}
+
+async function loadPageViews(db: DbReader): Promise<PageViewAudience> {
+  const res = await db.prepare(PAGE_VIEWS_SQL).all<PageViewDay>();
+  return pageViewsFrom(res.results ?? []);
+}
+
 export async function loadAudienceStats(
   db: DbReader,
   opts: { now?: number } = {}
 ): Promise<AudienceStats> {
   const nowSec = Math.floor((opts.now ?? Date.now()) / 1000);
-  const [ga4, subscribers] = await Promise.all([
+  const [ga4, subscribers, pageViews] = await Promise.all([
     loadGa4Audience(db, nowSec),
     hasDigestSize(db).then((withDigestSize) =>
       loadSubscribers(db, withDigestSize)
     ),
+    loadPageViews(db),
   ]);
-  return { ga4, subscribers };
+  return { ga4, subscribers, pageViews };
 }

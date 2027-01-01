@@ -1,6 +1,7 @@
 import { imageCredit } from "../../worker/image-credit.js";
 import { canonicalizeMediaUrl, publicStoryMedia } from "../../worker/media.js";
 import { VOTE_NET_LOOKUP_I } from "../../worker/ranking.js";
+import { publicViews, STORY_VIEWS_SQL } from "../../worker/reads.js";
 import type { DbReader } from "./db";
 import {
   EN_SUMMARY_SQL,
@@ -111,6 +112,8 @@ export function mapStoryRow(
             : null,
       };
     });
+  const views = publicViews(row.views);
+  if (views !== undefined) item.views = views;
   item.image_credit = imageCredit({
     picture: item.image_url,
     article: item.url,
@@ -268,7 +271,8 @@ async function queryStories(
               ${VI_SUMMARY_SQL} AS summary_vi, i.category, i.published_at,
               i.points, i.comments, i.rank_score, i.source_id, i.source_lang, i.tags,
               COALESCE(i.llm_tokens, 0) AS llm_tokens, i.image_url,
-              i.media_manifest, ${VOTE_NET_LOOKUP_I}
+              i.media_manifest, ${VOTE_NET_LOOKUP_I},
+              ${STORY_VIEWS_SQL} AS views
        FROM items i
        LEFT JOIN translations t ON t.item_id = i.id AND t.lang = 'vi'
        ${EN_TRANSLATION_JOIN}

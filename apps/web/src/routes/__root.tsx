@@ -40,6 +40,7 @@ import {
 } from "../lib/locale-url";
 import { loadRequestLocale } from "../lib/not-found-fn";
 import {
+  applyFeedView,
   DEFAULT_PREFS,
   loadPrefs,
   type Prefs,
@@ -230,7 +231,9 @@ function RootComponent() {
   }, []);
 
   useEffect(() => {
-    setPrefsState(loadPrefs());
+    const loaded = loadPrefs();
+    setPrefsState(loaded);
+    applyFeedView(loaded.feedView);
     prefsLoadedRef.current = true;
   }, []);
 
@@ -239,8 +242,15 @@ function RootComponent() {
     savePrefs(prefs);
   }, [prefs]);
 
-  const setPrefs = (update: Partial<Prefs>) =>
+  useEffect(() => {
+    const html = document.documentElement.dataset;
+    if (prefs.feedView === html.feedView) delete html.feedPending;
+  }, [prefs.feedView]);
+
+  const setPrefs = (update: Partial<Prefs>) => {
+    if (update.feedView) applyFeedView(update.feedView);
     setPrefsState((p) => ({ ...p, ...update }));
+  };
 
   const readerVars = resolveReaderVars(prefs, urlFontSize);
 

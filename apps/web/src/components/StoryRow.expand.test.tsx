@@ -168,7 +168,7 @@ describe("read beacons", () => {
   it("count an open on expand, never on collapse (defect: closing a row counts as a read)", () => {
     render(<StoryRow item={item} index={1} lang="en" />);
     fireEvent.click(row());
-    expect(recordRead).toHaveBeenCalledExactlyOnceWith(item.id, "open");
+    expect(recordRead).toHaveBeenCalledExactlyOnceWith(item.id, "open", "act");
     fireEvent.click(row());
     expect(recordRead).toHaveBeenCalledTimes(1);
   });

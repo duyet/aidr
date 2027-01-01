@@ -1,6 +1,7 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { landingFromUrl, pageType } from "../lib/analytics/landing";
+import { reportPageView } from "../lib/analytics/pageview";
 import { track } from "../lib/analytics/track";
 
 export function PageViewTracker() {
@@ -16,6 +17,10 @@ export function PageViewTracker() {
     }
     track("page_view", { page_path: pathname, page_type: pageType(pathname) });
   }, [pathname, search]);
+
+  useEffect(() => {
+    reportPageView(pathname);
+  }, [pathname]);
 
   return null;
 }

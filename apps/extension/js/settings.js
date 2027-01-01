@@ -32,6 +32,12 @@ export const TLDR_COLS = [1, 2, 3];
 export { TLDR_VIEWS };
 export const NEWS_COLS = [2, 3];
 export const FEED_DAYS = [1, 3, 7];
+export const FEED_VIEWS = ["list", "grid"];
+
+export function resolveFeedView(feedView, layout) {
+  if (FEED_VIEWS.includes(feedView)) return feedView;
+  return layout === "newspaper" ? "list" : "grid";
+}
 export const SKINS = ["aidr", "newspaper"];
 export { SUMMARY_LENGTHS };
 
@@ -139,7 +145,7 @@ export function normalizeSettings(raw) {
   const input = raw && typeof raw === "object" ? raw : {};
   const sections =
     input.sections && typeof input.sections === "object" ? input.sections : {};
-  return {
+  const settings = {
     theme: pick(THEMES, input.theme, DEFAULT_SETTINGS.theme),
     skin: pick(SKINS, input.skin, DEFAULT_SETTINGS.skin),
     font: normalizeFont(input.font),
@@ -189,6 +195,8 @@ export function normalizeSettings(raw) {
     feedDays: pick(FEED_DAYS, input.feedDays, DEFAULT_SETTINGS.feedDays),
     newsCols: pick(NEWS_COLS, input.newsCols, DEFAULT_SETTINGS.newsCols),
   };
+  if (FEED_VIEWS.includes(input.feedView)) settings.feedView = input.feedView;
+  return settings;
 }
 
 export function allowCustomApiBase(manifest) {

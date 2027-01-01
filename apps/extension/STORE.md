@@ -66,7 +66,7 @@ New in 0.1.21
 
 What you get
 • Today's AI;DR digest, opened on that day's date
-• Ranked story rows grouped by day, with category, source and votes
+• Ranked story rows grouped by day, with category, source, votes and a public view count
 • Day card as an image or as text
 • Light, dark or system theme, five background tones, sans or serif, text size and density
 • English or Vietnamese
@@ -74,7 +74,7 @@ What you get
 • A short local cache of the last digest, so the tab still paints offline
 
 How it works
-The extension reads public JSON from https://aidr.today (GET /api/public and /api/feed) and paints it in the new tab. Settings stay in chrome.storage on your device.
+The extension reads public JSON from https://aidr.today (GET /api/public and GET /api/feed) and paints it in the new tab. Opening a story in the new tab sends one anonymous POST /api/read, which adds one to that story's public view count. Nothing about the reader is stored. Settings stay in chrome.storage on your device.
 
 Links
 Website: https://aidr.today
@@ -102,7 +102,7 @@ Mới trong 0.1.21
 
 Bạn nhận được
 • Bản tin AI;DR hôm nay, mở đầu bằng ngày của bản tin
-• Tin xếp hạng chia theo ngày, kèm chuyên mục, nguồn và số phiếu
+• Tin xếp hạng chia theo ngày, kèm chuyên mục, nguồn, số phiếu và lượt xem công khai
 • Thẻ ngày dạng ảnh hoặc dạng chữ
 • Giao diện sáng, tối hoặc theo hệ thống, năm màu nền, chữ không chân hoặc có chân, cỡ chữ và mật độ
 • Tiếng Việt hoặc tiếng Anh
@@ -110,7 +110,7 @@ Bạn nhận được
 • Bộ nhớ đệm ngắn của bản tin gần nhất, để thẻ vẫn hiện khi offline
 
 Cách hoạt động
-Tiện ích đọc JSON công khai từ https://aidr.today (GET /api/public và /api/feed) rồi hiển thị trên thẻ mới. Cài đặt lưu trong chrome.storage trên máy bạn.
+Tiện ích đọc JSON công khai từ https://aidr.today (GET /api/public và GET /api/feed) rồi hiển thị trên thẻ mới. Mở một tin trên thẻ mới gửi một POST /api/read ẩn danh, cộng một vào lượt xem công khai của tin đó. Không lưu gì về người đọc. Cài đặt lưu trong chrome.storage trên máy bạn.
 
 Liên kết
 Website: https://aidr.today
@@ -177,7 +177,7 @@ Refresh the saved digest every 30 minutes in the background (only when the saved
 ### Host permission `https://aidr.today/*`
 
 ```
-Fetch GET /api/public and GET /api/feed to paint the new-tab digest. No other origins.
+Fetch GET /api/public and GET /api/feed to paint the new-tab digest, and POST /api/read (story id and channel only) when a story is opened in the new tab. No other origins.
 ```
 
 (CWS zip has **no** localhost optional hosts — do not justify them.)
@@ -194,14 +194,14 @@ Certify honestly; must match https://aidr.today/privacy.
 | Remote code                       | **No** — all JS ships in the package                                                                                                                                                                 |
 | Single purpose                    | New-tab AI;DR digest from aidr.today only                                                                                                                                                            |
 | User data collected               | **Website content** (public story titles, URLs, summaries, tags, thumbs) used only to paint the new tab                                                                                              |
-| Not collected                     | Personally identifiable info, health, financial, authentication, personal communications, location, web history, user activity beyond the public feed fetch, website content unrelated to the digest |
+| Not collected                     | Personally identifiable info, health, financial, authentication, personal communications, location, web history, and any identifier of the reader. The story view count is a public total, not a profile |
 | Sold to third parties             | **No**                                                                                                                                                                                               |
 | Used for creditworthiness         | **No**                                                                                                                                                                                               |
 | Used for ads / ad personalization | **No**                                                                                                                                                                                               |
 | Transferred for unrelated purpose | **No**                                                                                                                                                                                               |
 | Limited Use certification         | **Yes** — collection only for the single purpose                                                                                                                                                     |
 
-Data handling note for reviewers: settings + digest cache stay in `chrome.storage` on-device. The digest is fetched from `https://aidr.today` over HTTPS. Opening the intro video loads a YouTube embed from `https://www.youtube-nocookie.com` only after the reader presses play.
+Data handling note for reviewers: settings + digest cache stay in `chrome.storage` on-device. The digest is fetched from `https://aidr.today` over HTTPS. Opening a story in the extension's own dialog sends one anonymous `POST /api/read` (`item_id`, `kind: open`, `channel: extension`) and adds one to that story's public view count, once per story per day on this device. Nothing about the reader is stored: no reader id, install id, cookie, IP, or user agent. The ids of today's opened stories stay in `chrome.storage` on-device for that. Opening the same story's page on aidr.today is a separate open, counted by the website. Opening the intro video loads a YouTube embed from `https://www.youtube-nocookie.com` only after the reader presses play.
 
 ---
 
