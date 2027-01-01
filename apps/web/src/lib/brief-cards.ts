@@ -1,4 +1,5 @@
 import { canonicalizeMediaUrl } from "../../worker/media.js";
+import { cardFacts } from "./card-facts";
 import type { BriefCard, ItemSource, Lang, StoryCardText } from "./types";
 
 const SOURCE_URL_MAX_LENGTH = 1024;
@@ -57,7 +58,7 @@ export function parseBriefCards(
           text: Object.fromEntries(
             cards.map(({ lang, facts, ...card }) => [
               lang,
-              { ...card, facts: JSON.parse(facts) },
+              { ...card, facts: cardFacts(JSON.parse(facts), lang) },
             ])
           ),
           sources: sources.map((source) => ({
