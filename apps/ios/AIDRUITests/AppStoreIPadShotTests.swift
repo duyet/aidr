@@ -1,7 +1,7 @@
 import XCTest
 
-/// One Today shot per language on the 13 inch iPad. App Review requires that
-/// size once the app runs on iPad, and the iPhone listing shots are the wrong size.
+/// Today on the 13 inch iPad, portrait then landscape, one pair per language.
+/// App Review requires that size once the app runs on iPad. The iPhone shots are the wrong size.
 final class AppStoreIPadShotTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
 
@@ -26,6 +26,11 @@ final class AppStoreIPadShotTests: XCTestCase {
       failWithScreen(app, "ipad-\(language)", "the live digest never appeared")
     }
     Thread.sleep(forTimeInterval: 3)
+    XCUIDevice.shared.orientation = .portrait
     attachShot(app, "\(language)-01-today")
+    XCUIDevice.shared.orientation = .landscapeLeft
+    Thread.sleep(forTimeInterval: 1)
+    attachShot(app, "\(language)-02-today-landscape")
+    XCUIDevice.shared.orientation = .portrait
   }
 }
