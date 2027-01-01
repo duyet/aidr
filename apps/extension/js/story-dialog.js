@@ -162,9 +162,7 @@ export function openStoryDialog({
 }) {
   closeStoryDialog();
   const lang = language === "en" ? "en" : "vi";
-  // The dialog is local HTML. A permalink that loads aidr.today is counted
-  // there (ref=extension), so this POST is only for the dialog itself.
-  void countStoryOpen({ itemId, apiBase, surface: "dialog" });
+  void countStoryOpen({ itemId, apiBase });
   const copy = copyFor(lang);
   const canonicalPermalink = permalink || siteUrl("/", lang);
   const hasVi = (story) => Boolean(story?.title_vi || story?.summary_vi);

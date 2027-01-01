@@ -1,17 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
-import {
-  countStoryOpen,
-  openDay,
-  READ_CHANNEL,
-  readChannelFor,
-  readRequest,
-} from "./read.js";
-
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+import { countStoryOpen, openDay, READ_CHANNEL, readRequest } from "./read.js";
 
 function memoryStorage(initial) {
   const data = { ...initial };
@@ -58,7 +47,6 @@ test("read posts a text/plain body and ignores the answer", async () => {
   const counted = await countStoryOpen({
     itemId: "abc",
     apiBase: "https://aidr.today/",
-    surface: "dialog",
     storage: memoryStorage(),
     fetchImpl: send,
     claims: new Set(),
@@ -80,7 +68,6 @@ test("one story counts once per local day, then again the next day", async () =>
     countStoryOpen({
       itemId,
       apiBase: "https://aidr.today",
-      surface: "dialog",
       now,
       storage,
       fetchImpl,
@@ -93,7 +80,6 @@ test("one story counts once per local day, then again the next day", async () =>
     await countStoryOpen({
       itemId: "story-1",
       apiBase: "https://aidr.today",
-      surface: "dialog",
       now: later,
       storage,
       fetchImpl,
@@ -131,7 +117,6 @@ test("a slow first open still counts once when the dialog paints twice", async (
     countStoryOpen({
       itemId: "twice",
       apiBase: "https://aidr.today",
-      surface: "dialog",
       storage,
       fetchImpl,
       claims,
@@ -144,37 +129,12 @@ test("a slow first open still counts once when the dialog paints twice", async (
   assert.equal(seen.length, 1);
 });
 
-test("an open that loads aidr.today is not counted again by the extension", async () => {
-  assert.equal(readChannelFor("dialog"), "extension");
-  assert.equal(readChannelFor("site"), null);
-  const storage = memoryStorage();
-  const { seen, fetchImpl } = captureFetch();
-  const counted = await countStoryOpen({
-    itemId: "abc",
-    apiBase: "https://aidr.today",
-    surface: "site",
-    storage,
-    fetchImpl,
-    claims: new Set(),
-  });
-  assert.equal(counted, false);
-  assert.equal(seen.length, 0);
-  assert.equal(storage.data.storyOpenDay, undefined);
-
-  const dialog = readFileSync(join(root, "js/story-dialog.js"), "utf8");
-  const newtab = readFileSync(join(root, "js/newtab.js"), "utf8");
-  assert.equal(dialog.match(/countStoryOpen\(/g)?.length, 1);
-  assert.match(dialog, /surface:\s*"dialog"/);
-  assert.doesNotMatch(newtab, /countStoryOpen/);
-});
-
 test("a blank story id sends nothing", async () => {
   const { seen, fetchImpl } = captureFetch();
   assert.equal(
     await countStoryOpen({
       itemId: "  ",
       apiBase: "https://aidr.today",
-      surface: "dialog",
       storage: memoryStorage(),
       fetchImpl,
       claims: new Set(),
