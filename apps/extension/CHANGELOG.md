@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.1.32](https://github.com/duyet/aidr/compare/aidr-v0.1.31...aidr-v0.1.32) (2027-01-01)
+
+
+### ✨ Features
+
+* **extension:** show story views and count dialog opens ([3288733](https://github.com/duyet/aidr/commit/328873319342fd1c191664b4717fa8c140786ed8))
+* **web:** show story views everywhere, split people from bots, and add feed views ([0d6e6ed](https://github.com/duyet/aidr/commit/0d6e6ed8000c1ea9b433712d174399e6c6b7e12d))
+
+
+### 🐛 Bug Fixes
+
+* **web:** count every dialog open and make the feed views hold up ([d534f30](https://github.com/duyet/aidr/commit/d534f30283aac83561a58fb3ca673ab41ec4b17c))
+* **web:** stop treating a refused paper explanation as a dead model chain ([20a1718](https://github.com/duyet/aidr/commit/20a17187e43c4ce719aeb44ad1105b66d46f2b2d))
+
+
+### ♻️ Refactoring
+
+* **extension:** count only the dialog's own opens ([dc32c07](https://github.com/duyet/aidr/commit/dc32c07dc36e66aa7cbe7168f5e7bf49c1a6ce33))
+
 ## [0.1.31](https://github.com/duyet/aidr/compare/aidr-v0.1.30...aidr-v0.1.31) (2026-12-14)
 
 
