@@ -115,13 +115,16 @@ struct BriefStoryPage: View {
     }
     .padding(.horizontal, Spacing.xl)
     .padding(.bottom, insets.bottom + Spacing.lg)
+    .aidrReadingColumn(fills: true)
+    .padding(.leading, insets.leading)
+    .padding(.trailing, insets.trailing)
+    // After the column: the colour fills the page, and only the text keeps the column.
     .background {
       ZStack(alignment: .top) {
         BriefAmbientBackground(url: story.backdropURL(base: ThumbSource.base) ?? story.imageURL)
         if onPhoto, let picture { photoLayer(picture) }
       }
     }
-    .aidrReadingColumn(fills: true)
     .environment(\.colorScheme, kind == .photo ? .dark : scheme)
     .task(id: story.imageURL) { await load() }
     .onGeometryChange(for: CGSize.self, of: { $0.size }, action: { pageSize = $0 })

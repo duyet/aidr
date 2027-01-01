@@ -53,6 +53,11 @@ final class AppStoreIPadShotTests: XCTestCase {
         app.launch()
         Thread.sleep(forTimeInterval: 10)
         attachUpright(app, "review-\(tab)-\(side)")
+        if tab == "feed" {
+          app.swipeUp()
+          Thread.sleep(forTimeInterval: 4)
+          attachUpright(app, "review-feed-story-\(side)")
+        }
         app.terminate()
       }
       let app = open(language: "en", locale: "en_US")
