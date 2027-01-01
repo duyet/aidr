@@ -83,6 +83,7 @@ export type BriefItem = Pick<
       | "title"
       | "title_vi"
       | "source_lang"
+      | "source_id"
       | "url"
       | "hn_url"
       | "published_at"
@@ -95,6 +96,24 @@ export interface TldrBullet {
   item_ids?: string[];
   image_url?: string | null;
   image_item_id?: string;
+}
+
+/** The brief's own words for one story, written once per story and language. */
+export interface StoryCardText {
+  headline: string;
+  /** One or two sentences that add to the headline and never repeat it. */
+  summary: string;
+  /** What is left to say once the story is open, or null. */
+  more: string | null;
+  /** At most four, the strongest first. */
+  facts: { value: string; label: string }[];
+}
+
+/** What the brief shows for a story beyond its feed row, by the lead item's id. */
+export interface BriefCard {
+  /** A language with no card yet is absent. It never holds the other one. */
+  text: Partial<Record<Lang, StoryCardText>>;
+  sources: Pick<ItemSource, "kind" | "author" | "url">[];
 }
 
 export interface DayGroup {
@@ -127,4 +146,5 @@ export interface FeedResponse {
   lastFetchedAt: number | null;
   hasMore: boolean;
   tldrItems?: BriefItem[];
+  briefCards?: Record<string, BriefCard>;
 }
