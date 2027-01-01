@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.35](https://github.com/duyet/aidr/compare/web-v0.1.34...web-v0.1.35) (2027-01-01)
+
+
+### ✨ Features
+
+* **ios:** fit every screen to an iPad ([#1675](https://github.com/duyet/aidr/issues/1675)) ([0171160](https://github.com/duyet/aidr/commit/0171160a76842549c26656aaacfd932b19bee664))
+* **web:** end every model chain on Workers AI ([#1677](https://github.com/duyet/aidr/issues/1677)) ([6327981](https://github.com/duyet/aidr/commit/6327981d0c16eb23180ff101b4e3d9d71cc0a7bc))
+
 ## [0.1.34](https://github.com/duyet/aidr/compare/web-v0.1.33...web-v0.1.34) (2027-01-01)
 
 
