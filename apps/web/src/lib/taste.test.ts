@@ -4,6 +4,7 @@ import type { InterestId } from "./interests";
 import {
   applyInterview,
   applySignal,
+  arrangeBrief,
   arrangeDay,
   EMPTY_TASTE,
   type InterviewCard,
@@ -110,6 +111,80 @@ describe("arrangeDay", () => {
       placed.map((p) => [p.item.id, label(p.reason)])
     );
     expect(reasons).toMatchObject(c.reasons);
+  });
+});
+
+describe("arrangeBrief", () => {
+  const DAY = 100;
+  const none = { interests: [], onlyMyTopics: false };
+  const brief = Array.from({ length: 16 }, (_, n) => {
+    const id = `${n + 1}`;
+    return {
+      id,
+      item: item({
+        id,
+        ...(id === "2" || id === "15" ? { category: "Agents" } : {}),
+        ...(id === "12" ? { tags: ["OpenAI"] } : {}),
+      }),
+    };
+  });
+  const ids = (placed: { story: { id: string } }[]) =>
+    placed.map(({ story }) => story.id);
+  const today = brief.map(({ id }) => id);
+
+  it("keeps today's order for a reader with no topics and no history", () => {
+    const placed = arrangeBrief(brief, none, EMPTY_TASTE, DAY);
+    expect(ids(placed)).toEqual(today);
+    expect(placed.some(({ raised }) => raised)).toBe(false);
+  });
+
+  it("brings a match ranked 15th into the first 8, behind the same top three", () => {
+    const placed = arrangeBrief(
+      brief,
+      { interests: ["agents"], onlyMyTopics: true },
+      EMPTY_TASTE,
+      DAY
+    );
+    expect(ids(placed).slice(0, 8).join()).toBe("1,2,3,15,4,5,6,7");
+    expect(placed).toHaveLength(brief.length);
+    expect(placed[3]).toMatchObject({
+      reason: { kind: "picked", topic: "agents" },
+      raised: true,
+    });
+    // Story 2 matches too, but everyone sees it there.
+    expect(placed[1].raised).toBe(false);
+  });
+
+  it("raises what the reader opens, and says what it learned from", () => {
+    let profile = EMPTY_TASTE;
+    for (let n = 0; n < 6; n++) {
+      profile = applySignal(
+        profile,
+        item({ id: `read-${n}`, tags: ["openai"] }),
+        "open",
+        DAY
+      );
+    }
+    const placed = arrangeBrief(brief, none, profile, DAY);
+    expect(placed[3]).toMatchObject({
+      story: { id: "12" },
+      reason: { kind: "learned", key: "g:openai", tier: "more" },
+      raised: true,
+    });
+  });
+
+  it("drops hidden stories, from the top three too", () => {
+    const profile = { ...EMPTY_TASTE, hidden: ["1", "5"] };
+    const placed = arrangeBrief(brief, none, profile, DAY);
+    expect(ids(placed)).toEqual(today.filter((id) => id !== "1" && id !== "5"));
+    expect(placed.some(({ raised }) => raised)).toBe(false);
+  });
+
+  it("keeps a story it knows nothing about in its place", () => {
+    const unknown = [...brief.slice(0, 4), { id: null, item: null }];
+    const placed = arrangeBrief(unknown, none, EMPTY_TASTE, DAY);
+    expect(placed.map(({ story }) => story.id).at(-1)).toBeNull();
+    expect(placed).toHaveLength(5);
   });
 });
 

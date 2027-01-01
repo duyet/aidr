@@ -1,14 +1,14 @@
-import { createContext, useSyncExternalStore } from "react";
+import { createContext, useMemo, useRef, useSyncExternalStore } from "react";
 import {
   applySignal,
   EMPTY_TASTE,
   parseTaste,
   type Reason,
+  type TasteItem,
   type TasteProfile,
   type TasteSignal,
   tasteDay,
 } from "./taste";
-import type { FeedItem } from "./types";
 
 export const TASTE_STORAGE_KEY = "news_taste";
 
@@ -43,13 +43,7 @@ export function resetTaste(): void {
   setTaste(EMPTY_TASTE);
 }
 
-export function noteSignal(
-  item: Pick<
-    FeedItem,
-    "id" | "title" | "category" | "tags" | "url" | "source_id"
-  >,
-  signal: TasteSignal
-): void {
+export function noteSignal(item: TasteItem, signal: TasteSignal): void {
   setTaste(applySignal(getTaste(), item, signal, tasteDay(Date.now())));
 }
 
@@ -69,6 +63,23 @@ function subscribe(listener: () => void): () => void {
 
 export function useTaste(): TasteProfile {
   return useSyncExternalStore(subscribe, getTaste, () => EMPTY_TASTE);
+}
+
+/** What was learned before this page opened, so the stories keep their places
+ *  while they are read. Hiding a story and the reset still count at once. */
+export function useSettledTaste(): TasteProfile {
+  const { hidden } = useTaste();
+  const first = useRef<TasteProfile | null>(null);
+  const settled = useSyncExternalStore(
+    subscribe,
+    () => {
+      const now = getTaste();
+      if (now === EMPTY_TASTE || !first.current) first.current = now;
+      return first.current;
+    },
+    () => EMPTY_TASTE
+  );
+  return useMemo(() => ({ ...settled, hidden }), [settled, hidden]);
 }
 
 export const TasteReasons = createContext<ReadonlyMap<string, Reason>>(

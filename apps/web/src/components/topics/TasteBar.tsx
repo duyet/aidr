@@ -2,18 +2,23 @@ import { Button } from "@ui-sdk/react/button";
 import { useContext, useState } from "react";
 import { INTEREST_TITLES, type InterestId } from "../../lib/interests";
 import { usePrefs } from "../../lib/prefs";
-import { type Reason, tasteDay, tierOf } from "../../lib/taste";
+import { type Reason, type TasteItem, tasteDay, tierOf } from "../../lib/taste";
 import { noteSignal, TasteReasons, useTaste } from "../../lib/taste-store";
-import type { FeedItem, Lang } from "../../lib/types";
+import type { Lang } from "../../lib/types";
 
-function keyName(key: string, lang: Lang): string {
+/** A tag key is lower case; the story's own tags give the name back its capitals. */
+function keyName(key: string, lang: Lang, tags: readonly string[]): string {
   const name = key.slice(2);
   return key.startsWith("t:")
     ? (INTEREST_TITLES[name as InterestId]?.[lang] ?? name)
-    : name;
+    : (tags.find((tag) => tag.toLowerCase() === name) ?? name);
 }
 
-export function reasonText(reason: Reason, lang: Lang): string {
+export function reasonText(
+  reason: Reason,
+  lang: Lang,
+  tags: readonly string[] = []
+): string {
   const vi = lang === "vi";
   switch (reason.kind) {
     case "top":
@@ -25,7 +30,7 @@ export function reasonText(reason: Reason, lang: Lang): string {
       return vi ? `Bạn theo dõi ${topic}.` : `You follow ${topic}.`;
     }
     case "learned": {
-      const name = keyName(reason.key, lang);
+      const name = keyName(reason.key, lang, tags);
       if (reason.tier === "more") {
         return vi
           ? `Bạn hay mở tin về ${name}.`
@@ -46,7 +51,7 @@ export function reasonText(reason: Reason, lang: Lang): string {
 
 type Said = "less" | "hidden" | null;
 
-export function TasteBar({ item, lang }: { item: FeedItem; lang: Lang }) {
+export function TasteBar({ item, lang }: { item: TasteItem; lang: Lang }) {
   const taste = useTaste();
   const { prefs } = usePrefs();
   const placed = useContext(TasteReasons).get(item.id);
@@ -66,7 +71,7 @@ export function TasteBar({ item, lang }: { item: FeedItem; lang: Lang }) {
             )
           : said === "hidden"
             ? t("Hidden from your feed.", "Đã ẩn khỏi bảng tin của bạn.")
-            : reason && reasonText(reason, lang)}
+            : reason && reasonText(reason, lang, item.tags)}
       </p>
       {said === "hidden" ? (
         <Button
