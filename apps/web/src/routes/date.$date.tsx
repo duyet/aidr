@@ -5,6 +5,8 @@ import { BriefRows } from "../components/brief/BriefRows";
 import { DayShare } from "../components/brief/DayShare";
 import { DaySection } from "../components/DaySection";
 import { DayVideo } from "../components/DayVideo";
+import { FeedViewControl } from "../components/FeedViewControl";
+import { StoryCard } from "../components/grid/StoryCard";
 import { LoadErrorPage } from "../components/LoadErrorPage";
 import { NotFoundPage } from "../components/NotFoundPage";
 import { briefStories } from "../lib/brief";
@@ -187,7 +189,7 @@ function DayContent({ archive, lang }: { archive: DayArchive; lang: Lang }) {
   return (
     <div>
       <DayNav archive={archive} lang={lang} />
-      <div className="flex items-center gap-2 py-3">
+      <div className="flex flex-wrap items-center gap-2 py-3">
         {brief.length > 0 && archive.day && (
           <>
             <button
@@ -208,11 +210,12 @@ function DayContent({ archive, lang }: { archive: DayArchive; lang: Lang }) {
             </button>
           </>
         )}
-        {items.length > 0 && (
-          <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-2">
+          <FeedViewControl />
+          {items.length > 0 && (
             <DayShare date={archive.date} items={items} lang={lang} />
-          </div>
-        )}
+          )}
+        </div>
       </div>
       {brief.length > 0 && (
         <div hidden={all}>
@@ -221,7 +224,22 @@ function DayContent({ archive, lang }: { archive: DayArchive; lang: Lang }) {
       )}
       {archive.day ? (
         <div hidden={!all}>
-          <DaySection day={archive.day} lang={lang} underDayTitle />
+          {prefs.feedView === "grid" ? (
+            <div className="feed-cards">
+              <div className="feed-card-grid">
+                {items.map((item, i) => (
+                  <StoryCard
+                    key={item.id}
+                    item={item}
+                    lang={lang}
+                    priority={i < 3}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : (
+            <DaySection day={archive.day} lang={lang} underDayTitle />
+          )}
         </div>
       ) : (
         <p className="py-16 text-center text-muted-foreground">

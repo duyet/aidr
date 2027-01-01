@@ -964,6 +964,89 @@
   }
 }
 
+/* Feed view. The head script sets html[data-feed-view] before paint, so a
+   saved list or grid does not flash the mix lead and cards. Mix writes
+   nothing. Columns follow the feed's own width, not the viewport. */
+html[data-feed-view="list"] .feed-lead,
+html[data-feed-view="list"] .feed-cards,
+html[data-feed-view="grid"] .feed-lead,
+html[data-feed-view="grid"] .feed-rows {
+  display: none;
+}
+
+.feed-cards {
+  container: feed / inline-size;
+}
+
+.feed-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  column-gap: 2rem;
+  row-gap: 0.25rem;
+}
+
+.story-card-summary {
+  display: none;
+}
+
+@container feed (min-width: 32rem) {
+  .feed-card-grid {
+    row-gap: 2.5rem;
+  }
+
+  .story-card {
+    flex-direction: column;
+    gap: 0.625rem;
+    padding-block: 0;
+  }
+
+  .story-card-body {
+    flex: none;
+  }
+
+  .story-card-meta {
+    order: -1;
+  }
+
+  .story-card-title {
+    font-size: 16.5px;
+  }
+
+  .story-card-summary {
+    display: -webkit-box;
+  }
+
+  .story-card-image {
+    order: -1;
+    aspect-ratio: 16 / 10;
+    height: auto;
+    width: 100%;
+    border-radius: 10px;
+  }
+}
+
+.feed-rows {
+  container: rows / inline-size;
+}
+
+.feed-row-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  column-gap: 2.5rem;
+}
+
+@container rows (min-width: 680px) {
+  .feed-row-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (hover: none) {
+  .story-row-chevron {
+    opacity: 1;
+  }
+}
+
 @layer components {
   /* Key names in a title or summary: plain colored text, no underline and no
      background. "topic" uses the topic ink (the same 70% foreground mix as
@@ -1177,11 +1260,11 @@
   /* 32px buttons and chips get a 44px tap box on touch screens (DESIGN.md
      "Every touch target is at least 44px on phones"). */
   @media (pointer: coarse) {
-    :is(.btn-primary, .btn-soft, .btn-link, .chip) {
+    :is(.btn-primary, .btn-soft, .btn-link, .chip, .feed-view-btn) {
       position: relative;
     }
 
-    :is(.btn-primary, .btn-soft, .btn-link, .chip)::after {
+    :is(.btn-primary, .btn-soft, .btn-link, .chip, .feed-view-btn)::after {
       content: "";
       position: absolute;
       inset: 50% auto auto 50%;

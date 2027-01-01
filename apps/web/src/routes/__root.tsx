@@ -40,7 +40,9 @@ import {
 } from "../lib/locale-url";
 import { loadRequestLocale } from "../lib/not-found-fn";
 import {
+  applyFeedView,
   DEFAULT_PREFS,
+  FEED_VIEW_BOOT_SCRIPT,
   loadPrefs,
   type Prefs,
   PrefsContext,
@@ -230,7 +232,9 @@ function RootComponent() {
   }, []);
 
   useEffect(() => {
-    setPrefsState(loadPrefs());
+    const loaded = loadPrefs();
+    setPrefsState(loaded);
+    applyFeedView(loaded.feedView);
     prefsLoadedRef.current = true;
   }, []);
 
@@ -239,14 +243,17 @@ function RootComponent() {
     savePrefs(prefs);
   }, [prefs]);
 
-  const setPrefs = (update: Partial<Prefs>) =>
+  const setPrefs = (update: Partial<Prefs>) => {
+    if (update.feedView) applyFeedView(update.feedView);
     setPrefsState((p) => ({ ...p, ...update }));
+  };
 
   const readerVars = resolveReaderVars(prefs, urlFontSize);
 
   return (
     <html lang={lang} suppressHydrationWarning>
       <head>
+        <script>{FEED_VIEW_BOOT_SCRIPT}</script>
         <HeadContent />
       </head>
       <body>

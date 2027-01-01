@@ -38,6 +38,7 @@ interface FeedItemBase {
   tags: string[];
   llm_tokens: number;
   image_url: string | null;
+  views?: number;
   /** Blog or post the picture belongs to. Never a CDN host. */
   image_credit?: string | null;
   media_manifest?: MediaManifest;

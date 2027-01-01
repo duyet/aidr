@@ -15,7 +15,7 @@ export function GetAIDRMenu() {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className="btn-primary gap-[7px] pl-2.5">
         <LogoMark size="sm" />
-        AI;DR
+        <span className="max-lg:sr-only">AI;DR</span>
       </PopoverTrigger>
       <PopoverContent
         side="bottom"

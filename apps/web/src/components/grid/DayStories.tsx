@@ -2,6 +2,7 @@ import { ChevronDown } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { dayArchivePath } from "../../lib/day-archive";
 import { GRID_CARD_COUNT } from "../../lib/homepage-feed";
+import { usePrefs } from "../../lib/prefs";
 import type { DayGroup, Lang } from "../../lib/types";
 import { Bi } from "../Bi";
 import { useDayMarks } from "../DaySection";
@@ -11,6 +12,8 @@ import { StoryCard } from "./StoryCard";
 
 /** Rows shown before "Show more". */
 const ROWS_SHOWN = 20;
+/** Cards shown before "Show more". Fills 2, 3 and 4 columns. */
+const CARDS_SHOWN = 12;
 
 export const LIST_LABEL =
   "text-[12.5px] font-bold uppercase leading-tight tracking-[0.07em] text-foreground";
@@ -31,38 +34,66 @@ export function DayStories({
   /** Stories the page already shows above; the day is then only a list. */
   brief?: ReadonlySet<string>;
 }) {
+  const { prefs } = usePrefs();
+  const view = prefs.feedView;
   const marks = useDayMarks(
     day.date,
     day.rankedIds ?? day.items.map((item) => item.id)
   );
   const [open, setOpen] = useState(false);
   const showVotes = anyVotes(day.items);
-  const lead = withLead && !brief ? day.items[0] : undefined;
-  const cardStart = lead ? 1 : 0;
-  const cards = brief
-    ? []
-    : day.items.slice(cardStart, cardStart + GRID_CARD_COUNT);
-  const rest = brief
+  const pool = brief
     ? day.items.filter((item) => !brief.has(item.id))
-    : day.items.slice(cardStart + cards.length);
-  const shown = open || selectedTag ? rest : rest.slice(0, ROWS_SHOWN);
-  const firstRank = 1 + (brief ? brief.size : cardStart + cards.length);
+    : day.items;
+  const lead = view === "mix" && withLead && !brief ? pool[0] : undefined;
+  const afterLead = lead ? pool.slice(1) : pool;
+  const cards =
+    view === "list"
+      ? []
+      : view === "grid"
+        ? afterLead
+        : afterLead.slice(0, GRID_CARD_COUNT);
+  const rest =
+    view === "grid"
+      ? []
+      : view === "list"
+        ? afterLead
+        : afterLead.slice(cards.length);
+  const shownCards = open || selectedTag ? cards : cards.slice(0, CARDS_SHOWN);
+  const shownRows = open || selectedTag ? rest : rest.slice(0, ROWS_SHOWN);
+  const hidden =
+    (view === "grid" ? cards.length : rest.length) -
+    (view === "grid" ? shownCards.length : shownRows.length);
+  const firstRank =
+    1 +
+    (brief ? brief.size : (lead ? 1 : 0) + (view === "mix" ? cards.length : 0));
 
   return (
     <div className="flex flex-col gap-(--home-section-gap)">
-      {lead && <GridLead item={lead} lang={lang} />}
-      {cards.length > 0 && (
-        <div className="grid grid-cols-1 gap-x-8 gap-y-1 min-[700px]:grid-cols-2 min-[700px]:gap-y-10 min-[960px]:grid-cols-3">
-          {cards.map((item, i) => (
-            <StoryCard key={item.id} item={item} lang={lang} priority={i < 3} />
-          ))}
+      {lead && (
+        <div className="feed-lead">
+          <GridLead item={lead} lang={lang} />
         </div>
       )}
-      {rest.length > 0 && (
-        <section className="-mx-3 px-3 [content-visibility:auto] [contain-intrinsic-size:auto_600px]">
+      {shownCards.length > 0 && (
+        <div className="feed-cards">
+          <div className="feed-card-grid">
+            {shownCards.map((item, i) => (
+              <StoryCard
+                key={item.id}
+                item={item}
+                lang={lang}
+                priority={i < 3}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+      {shownRows.length > 0 && (
+        <section className="feed-rows -mx-3 px-3 [content-visibility:auto] [contain-intrinsic-size:auto_600px]">
           <h3 className={`${LIST_LABEL} pb-1.5`}>{listLabel}</h3>
-          <div className="grid grid-cols-1 gap-x-10 min-[900px]:grid-cols-2">
-            {shown.map((item, i) => (
+          <div className="feed-row-grid">
+            {shownRows.map((item, i) => (
               <StoryRow
                 key={item.id}
                 item={item}
@@ -75,24 +106,20 @@ export function DayStories({
               />
             ))}
           </div>
-          {shown.length < rest.length && (
-            <a
-              href={dayArchivePath(day.date, lang)}
-              onClick={(e) => {
-                e.preventDefault();
-                setOpen(true);
-              }}
-              className="btn-link tap mt-2 tabular-nums"
-            >
-              <ChevronDown aria-hidden />
-              <Bi
-                vi={`Xem thêm ${rest.length - shown.length} tin`}
-                en={`Show ${rest.length - shown.length} more`}
-                inline
-              />
-            </a>
-          )}
         </section>
+      )}
+      {hidden > 0 && (
+        <a
+          href={dayArchivePath(day.date, lang)}
+          onClick={(e) => {
+            e.preventDefault();
+            setOpen(true);
+          }}
+          className="btn-link tap mt-2 tabular-nums"
+        >
+          <ChevronDown aria-hidden />
+          <Bi vi={`Xem thêm ${hidden} tin`} en={`Show ${hidden} more`} inline />
+        </a>
       )}
     </div>
   );
