@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2027-01-01",
     text: {
+      en: "Every step that writes now has a backup that does not go through AnyRouter. When all its usual models fail, it asks @cf/google/gemma-4-26b-a4b-it and then @cf/zai-org/glm-4.7-flash, which run on Cloudflare Workers AI, with the same checks on the answer. Half of each call's time is kept for them. The TL;DR, paper explanations, story explanations and the weekly now try openai/gpt-6-luna, google/gemma-latest, then openai/gpt-5.6-luna. Translations and card summaries try google/gemma-latest, openai/gpt-5.6-luna, then openai/gpt-6-luna. Paper slides try openai/gpt-6-luna, then google/gemma-latest. subquadratic/subq-savant-1.4 leaves every chain, because most of its calls failed.",
+      vi: "Mọi bước viết nội dung giờ có phương án dự phòng không đi qua AnyRouter. Khi tất cả model thường dùng đều lỗi, bước đó hỏi @cf/google/gemma-4-26b-a4b-it rồi @cf/zai-org/glm-4.7-flash, chạy trên Cloudflare Workers AI, và câu trả lời vẫn qua đúng các bước kiểm tra cũ. Một nửa thời gian của mỗi lần gọi được giữ lại cho hai model này. TL;DR, phần giải thích bài báo, phần giải thích tin và bản tin tuần giờ thử openai/gpt-6-luna, google/gemma-latest, rồi openai/gpt-5.6-luna. Bản dịch và bản tóm tắt trên thẻ tin thử google/gemma-latest, openai/gpt-5.6-luna, rồi openai/gpt-6-luna. Slide bài báo thử openai/gpt-6-luna, rồi google/gemma-latest. subquadratic/subq-savant-1.4 rời mọi chuỗi, vì phần lớn lần gọi đều lỗi.",
+    },
+  },
+  {
+    date: "2027-01-01",
+    text: {
       en: "The TL;DR chain now ends with google/gemma-latest instead of subquadratic/subq-savant-1.4. On 2027-01-01 Savant failed 7 of 8 calls (502, and HTTP 403 free tier), while gemma on that task finished 21 of 26 in 5 to 11 seconds. A paper explanation our check refuses is reported as a refusal, with the reason, and is tried at most twice that day. The Vietnamese word for the summary is repaired instead of thrown away.",
       vi: "Chuỗi TL;DR giờ kết thúc bằng google/gemma-latest thay cho subquadratic/subq-savant-1.4. Ngày 2027-01-01 Savant lỗi 7 trên 8 lần gọi (502, và HTTP 403 gói miễn phí), còn gemma trên tác vụ đó xong 21 trên 26 lần trong 5 đến 11 giây. Phần giải thích bài báo bị kiểm tra từ chối được báo là từ chối, kèm lý do, và mỗi ngày được thử nhiều nhất hai lần. Từ tiếng Việt cho phần tóm tắt được sửa thay vì bỏ cả bài.",
     },

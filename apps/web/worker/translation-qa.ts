@@ -11,6 +11,7 @@ import { FALSY } from "./jev-panel/config.js";
 import { callAnyrouter } from "./llm/call.js";
 import { parseModels } from "./llm/transport.js";
 import { VI_STYLE } from "./llm/vi-style.js";
+import { capChain } from "./llm/workers-ai.js";
 import {
   buildGlossaryBlock,
   type KnowledgeRule,
@@ -171,7 +172,7 @@ export function buildEnglishCandidateQuery(limit = QA_CAP): string {
 }
 
 function isConcreteModelId(model: string): boolean {
-  return /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/.test(model);
+  return /^(?:@cf\/)?[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/.test(model);
 }
 
 interface ReviewerChainResolution {
@@ -233,11 +234,12 @@ export function resolveEnglishGeneratorChain(
 ): string | null {
   const chain = [
     ...new Set(
-      parseModels(env.ANYROUTER_ENGLISH_TRANSLATE_MODEL)
-        .filter(
+      capChain(
+        parseModels(env.ANYROUTER_ENGLISH_TRANSLATE_MODEL).filter(
           (model) => model !== "anyrouter/auto" && isConcreteModelId(model)
-        )
-        .slice(0, QA_MAX_MODEL_ATTEMPTS)
+        ),
+        QA_MAX_MODEL_ATTEMPTS
+      )
     ),
   ];
   return chain.length > 0 ? chain.join(",") : null;
@@ -1284,8 +1286,8 @@ export async function ratePendingTranslations(
 
     const generator = [
       ...new Set(
-        parseModels(env.ANYROUTER_TRANSLATE_MODEL || env.ANYROUTER_MODEL).slice(
-          0,
+        capChain(
+          parseModels(env.ANYROUTER_TRANSLATE_MODEL || env.ANYROUTER_MODEL),
           QA_MAX_MODEL_ATTEMPTS
         )
       ),

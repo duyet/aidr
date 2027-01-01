@@ -6,6 +6,7 @@ const SAFE_ERROR_CODES = new Set([
   "invalid_response",
   "bad_output",
   "not_configured",
+  "daily_cap",
   "provider_error",
   "unknown_error",
 ]);
@@ -240,7 +241,14 @@ export function sanitizeError(value: unknown): SafeError | null {
   const status = statusFromError(raw);
   let code: string;
   let message: string;
-  if (/\b(?:timeout|timed out|deadline)\b/.test(lower)) {
+  const workersAi =
+    /^workers ai (?:daily neuron cap reached|out of capacity|request failed: (?:\d{4}|no code))$/.exec(
+      lower.trim()
+    );
+  if (workersAi) {
+    code = lower.includes("cap reached") ? "daily_cap" : "provider_error";
+    message = workersAi[0].replace("workers ai", "Workers AI");
+  } else if (/\b(?:timeout|timed out|deadline)\b/.test(lower)) {
     code = "timeout";
     message = "Provider request timed out";
   } else if (

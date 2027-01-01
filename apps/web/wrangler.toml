@@ -82,9 +82,10 @@ namespace_id = "8225"
   limit = 10
   period = 60
 
-# Workers AI, for embeddings only (worker/semantic/, ALGORITHM.md "Semantic
-# matching"). Needs no resource. Nothing calls it while the SEMANTIC_* vars
-# below are "off". No local simulator: vite.config.ts turns remote bindings off.
+# Workers AI: the last two ids of every writing chain (`@cf/…`, worker/llm/workers-ai.ts)
+# and embeddings (worker/semantic/, ALGORITHM.md "Semantic matching"; off while
+# the SEMANTIC_* vars below are "off"). Both share the account's 10,000 free
+# neurons a day. Needs no resource. No local simulator: vite.config.ts turns remote bindings off.
 [ai]
 binding = "AI"
 
@@ -284,6 +285,18 @@ ANYROUTER_BASE_URL = "https://anyrouter.dev/api/v1"
 #                            (anthropic BYOK key validated); bench translate
 #                            14 of 14 (p50 14s, p95 22s), summarize 10 of 10.
 #                            Last translate fallback only.
+#   @cf/google/gemma-4-26b-a4b-it 2027-01-01, Workers AI binding, thinking off,
+#                            production code and checks: 15 real stories to
+#                            Vietnamese, 10 of 10 calls (1.4-8.5s, about 46
+#                            neurons each), natural and with the right numbers; an
+#                            18-story TL;DR, 16 bullets in each language, 47s, 172
+#                            neurons; a paper explainer, 21s, 61 neurons. Fences
+#                            its JSON, which parseJson reads.
+#   @cf/zai-org/glm-4.7-flash 2027-01-01, same test: 9 of 11 translate calls
+#                            (1.3-12.6s, about 32 neurons each), stiffer
+#                            Vietnamese with a few wrong words; TL;DR 16 bullets in
+#                            22s, 160 neurons; the explainer passed on its second
+#                            try. Last resort only.
 #   Not usable on this key 2026-10-10 (404 BYOK-only): gemini-flash-latest
 #   (→ gemini-3.8-flash), gemini-pro-latest (→ gemini-3.1-pro),
 #   qwen-flash-latest, claude-haiku-latest. claude-sonnet-latest was too,
@@ -350,7 +363,10 @@ ANYROUTER_BASE_URL = "https://anyrouter.dev/api/v1"
 # is out of credit. luna served 16 of 24 cluster calls today from the second
 # slot. It goes first. google/gemma-latest (cluster gold F1 1.0 on 10-10, 243 of
 # 334 calls on the other tasks today) takes the fallback slot.
-ANYROUTER_MODEL = "openai/gpt-5.6-luna,google/gemma-latest"
+# 2027-01-01 (owner): every chain that writes ends on Workers AI, which needs no
+# AnyRouter key. It is tried when all ids before it fail or sit in a 429
+# cooldown, and keeps half of each call's time (up to 90s).
+ANYROUTER_MODEL = "openai/gpt-5.6-luna,google/gemma-latest,@cf/google/gemma-4-26b-a4b-it,@cf/zai-org/glm-4.7-flash"
 # Translate tries Gemma first, then Laguna (2026-11-07). User directive for
 # better Vietnamese translation. Each extra id still reserves a 20s fallback
 # slice (2026-10-02). Laguna stays second as the proven fallback: it served
@@ -415,7 +431,9 @@ ANYROUTER_MODEL = "openai/gpt-5.6-luna,google/gemma-latest"
 # about 1 in 4 (timeouts, or output cut at max_tokens). The lunas answer again
 # through AnyRouter, so openai/gpt-5.6-luna takes DeepSeek's slot. It has not
 # been measured on translations since it came back. Gemma stays first (owner).
-ANYROUTER_TRANSLATE_MODEL = "google/gemma-latest,openai/gpt-5.6-luna,subquadratic/subq-savant-1.4"
+# 2027-01-01 (owner): Savant leaves (1 of 8 translate calls in 2 days, 502 and
+# timeouts); openai/gpt-6-luna is third, then Workers AI.
+ANYROUTER_TRANSLATE_MODEL = "google/gemma-latest,openai/gpt-5.6-luna,openai/gpt-6-luna,@cf/google/gemma-4-26b-a4b-it,@cf/zai-org/glm-4.7-flash"
 # TL;DR used to keep one or two ids: every extra id reserves a 20s fallback
 # slice out of the first hop's budget, and Laguna needed 102-119s on the 26K VI
 # prompt.
@@ -456,7 +474,9 @@ ANYROUTER_TRANSLATE_MODEL = "google/gemma-latest,openai/gpt-5.6-luna,subquadrati
 # HTTP 403, free tier). google/gemma-latest on this task was 21 ok and 5
 # failed, in 5 to 11s, and it writes most of the Vietnamese (translate: 1140
 # ok, 19 failed since logging began). It is the tail.
-ANYROUTER_TLDR_MODEL = "openai/gpt-6-luna,openai/gpt-5.6-luna,google/gemma-latest"
+# 2027-01-01, later (owner): gemma moves ahead of gpt-5.6-luna, which answered 10
+# of 25 tldr calls in 2 days against gemma's 9 of 12. Workers AI is the tail.
+ANYROUTER_TLDR_MODEL = "openai/gpt-6-luna,google/gemma-latest,openai/gpt-5.6-luna,@cf/google/gemma-4-26b-a4b-it,@cf/zai-org/glm-4.7-flash"
 # Paper decks (worker/papers/deck.ts), its own chain since 2026-12-14. Owner:
 # free and cheap models. Free first, cheap paid behind it; a deck the free
 # model writes but parseDeck rejects is retried on the next model. Local key,
@@ -470,13 +490,15 @@ ANYROUTER_TLDR_MODEL = "openai/gpt-6-luna,openai/gpt-5.6-luna,google/gemma-lates
 # 2026-12-21: both lunas route only through Llamport, out of credit since 12-19.
 # 2026-12-23 (prod llm_calls, 12-22 and 12-23): Savant 6 of 20 decks at 151-171s
 # a try, gpt-6-luna 22 of 26 at 21-24s. luna answers again and goes first.
-ANYROUTER_PAPER_DECK_MODEL = "openai/gpt-6-luna,subquadratic/subq-savant-1.4"
+# 2027-01-01 (owner): google/gemma-latest takes Savant's slot, then Workers AI.
+# Gemma has not been measured on decks; parseDeck still checks every one.
+ANYROUTER_PAPER_DECK_MODEL = "openai/gpt-6-luna,google/gemma-latest,@cf/google/gemma-4-26b-a4b-it,@cf/zai-org/glm-4.7-flash"
 # Explicit generator for the real VI→EN candidate path; source language is
 # persisted as metadata and never inferred by the reviewer. Concrete ids only
 # (router aliases and presets are filtered out of this chain). Same order
 # as ANYROUTER_TRANSLATE_MODEL (2026-11-07: Gemma first, Laguna fallback).
-# resolveEnglishGeneratorChain keeps the first 2 ids, so a third id (such
-# as Claude Sonnet) would be dropped without a warning.
+# resolveEnglishGeneratorChain keeps the first 2 AnyRouter ids and every @cf/
+# id, so a third AnyRouter id would be dropped without a warning.
 # 2026-11-17 (local model bench): laguna 404 on all 3 vi→en attempts; it leaves
 # this chain too. gemma-latest was only 1/3 valid here (502s) — probe a stronger
 # vi→en generator later (z-ai/glm-latest scored 0.903, 3/3 in the same bench).
@@ -484,7 +506,7 @@ ANYROUTER_PAPER_DECK_MODEL = "openai/gpt-6-luna,subquadratic/subq-savant-1.4"
 # the fallback (VI→EN bench 4 of 4, quality 0.816 against gemma's 0.821).
 # 2026-12-23: openai/gpt-5.6-luna replaces DeepSeek here too (0 successes since
 # 2026-12-21, see ANYROUTER_TRANSLATE_MODEL).
-ANYROUTER_ENGLISH_TRANSLATE_MODEL = "google/gemma-latest,openai/gpt-5.6-luna"
+ANYROUTER_ENGLISH_TRANSLATE_MODEL = "google/gemma-latest,openai/gpt-5.6-luna,@cf/google/gemma-4-26b-a4b-it,@cf/zai-org/glm-4.7-flash"
 # Translation semantic review: explicit concrete ids, disjoint from every
 # generator id; missing/overlapping config fails closed. Max 2 ids.
 # Review probe on 3 prod pairs with provider.require_parameters (first

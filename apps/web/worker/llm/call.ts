@@ -6,16 +6,17 @@ import {
   isTrippedForRun,
   isUnavailable,
   markUnavailable,
+  markWorkersAiCapped,
   recordRunOutcome,
 } from "./breaker.js";
 import { logLlmCall, newLlmCallId, sanitizeProviderError } from "./call-log.js";
 import { parseJson } from "./json.js";
 import {
   FIRST_TOKEN_MAX_MS,
-  firstTokenWaitMs,
   MODEL_SLICE_MAX_MS,
   modelAttemptTimeoutMs,
   raceTimeout,
+  workersAiReserveMs,
 } from "./timeouts.js";
 import {
   buildRoute,
@@ -32,6 +33,12 @@ import type {
   ChatMessage,
   LlmTask,
 } from "./types.js";
+import {
+  isWorkersAiModel,
+  runWorkersAi,
+  WorkersAiBusyError,
+  WorkersAiCapError,
+} from "./workers-ai.js";
 
 const REFUSAL_MARK = "\n\nYour previous answer was refused: ";
 
@@ -74,7 +81,6 @@ export async function callAnyrouter(
   const configured = parseModels(opts.modelSpec || env.ANYROUTER_MODEL);
   if (configured.length === 0)
     throw new Error("anyrouter model is not configured");
-  const keys = parseApiKeys(env.ANYROUTER_API_KEY, "ANYROUTER_API_KEY");
   const callId = newLlmCallId();
   const live = configured.filter(
     (model) => !isUnavailable(task, model) && !isTrippedForRun(task, model)
@@ -89,6 +95,9 @@ export async function callAnyrouter(
 
   const budget = opts.timeoutMs ?? REQUEST_TIMEOUT_MS;
   const deadline = Date.now() + budget;
+  const reserveMs = models.some(isWorkersAiModel)
+    ? workersAiReserveMs(budget)
+    : 0;
   const failures: string[] = [];
   let liveMessages = messages;
   const maxTokens = opts.maxTokens ?? MAX_TOKENS;
@@ -100,11 +109,21 @@ export async function callAnyrouter(
 
   for (let i = 0; i < models.length; i++) {
     const model = models[i];
-    const timeoutMs = modelAttemptTimeoutMs(
-      deadline - Date.now(),
-      models.length - i,
-      opts.maxSliceMs ?? MODEL_SLICE_MAX_MS
-    );
+    const onWorkersAi = isWorkersAiModel(model);
+    const maxSliceMs = opts.maxSliceMs ?? MODEL_SLICE_MAX_MS;
+    const timeoutMs =
+      onWorkersAi || reserveMs === 0
+        ? modelAttemptTimeoutMs(
+            deadline - Date.now(),
+            models.length - i,
+            maxSliceMs
+          )
+        : modelAttemptTimeoutMs(
+            deadline - Date.now() - reserveMs,
+            models.slice(i).filter((m) => !isWorkersAiModel(m)).length,
+            maxSliceMs,
+            1
+          );
     if (timeoutMs <= 0) {
       failures.push(`${model}: leftover budget too small`);
       continue;
@@ -118,12 +137,20 @@ export async function callAnyrouter(
     const trace: LlmRouteTrace = {
       resolved: null,
       upstream: null,
-      provider: null,
+      provider: onWorkersAi ? "workers-ai" : null,
     };
     try {
       const result = await raceTimeout(
-        (onToken) =>
-          withApiKeys("anyrouter", keys, (apiKey) =>
+        async (onToken) => {
+          if (onWorkersAi)
+            return runWorkersAi(env, model, liveMessages, {
+              signal: abort.signal,
+              maxTokens: opts.maxTokens,
+              maxOutputChars: opts.maxOutputChars,
+            });
+          // Read per hop: a malformed key fails the AnyRouter ids, not the call.
+          const keys = parseApiKeys(env.ANYROUTER_API_KEY, "ANYROUTER_API_KEY");
+          return withApiKeys("anyrouter", keys, (apiKey) =>
             streamCompletion(env, model, liveMessages, {
               apiKey,
               json: opts.json,
@@ -135,11 +162,12 @@ export async function callAnyrouter(
               onToken,
               trace,
             })
-          ),
+          );
+        },
         timeoutMs,
         `anyrouter model ${model}`,
         abort,
-        firstTokenWaitMs(model, opts.firstTokenMs ?? FIRST_TOKEN_MAX_MS)
+        onWorkersAi ? undefined : (opts.firstTokenMs ?? FIRST_TOKEN_MAX_MS)
       );
       const verdict = opts.accept?.(result.content);
       if (opts.accept && verdict !== true) {
@@ -205,7 +233,7 @@ export async function callAnyrouter(
         failures.push(`${model}: anyrouter bad output`);
         continue;
       }
-      console.log(`anyrouter completion served by ${model}`);
+      console.log(`llm completion served by ${model}`);
       return { ...result, model };
     } catch (error) {
       const status =
@@ -213,10 +241,13 @@ export async function callAnyrouter(
           ? /^anyrouter request failed: (\d{3})\b/.exec(error.message)?.[1]
           : undefined;
       if (status) markUnavailable(task, model, Number(status));
+      if (error instanceof WorkersAiBusyError)
+        markUnavailable(task, model, 429);
+      if (error instanceof WorkersAiCapError) markWorkersAiCapped();
       const msg = sanitizeProviderError(error);
       recordRunOutcome(task, model, msg === "anyrouter request timed out");
       failures.push(`${model}: ${msg}`);
-      console.warn(`anyrouter model ${model} failed: ${msg}`);
+      console.warn(`llm model ${model} failed: ${msg}`);
       logLlmCall({
         ts: attemptStartedAt,
         task,
