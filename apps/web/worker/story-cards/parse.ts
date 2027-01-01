@@ -1,3 +1,4 @@
+import { cardFacts, englishDecimals } from "../../src/lib/card-facts.js";
 import { unsourcedNumbers } from "../../src/lib/paper.js";
 import type { Lang, StoryCardText } from "../../src/lib/types.js";
 import { TEASER_PATTERNS } from "../en-summary.js";
@@ -117,7 +118,7 @@ function soundFacts(
     }
     out.push({ value, label });
   }
-  return out.slice(0, CARD_LIMITS.facts);
+  return cardFacts(out, lang).slice(0, CARD_LIMITS.facts);
 }
 
 /** One language's card, judged without looking at the other language. */
@@ -128,9 +129,11 @@ export function cardVerdict(input: CardCheckInput): CardVerdict {
     reason,
   });
   const raw = (input.answer ?? {}) as Record<string, unknown>;
+  const text = (value: unknown) =>
+    lang === "en" ? englishDecimals(clean(value)) : clean(value);
   // The last dot of "U.S." is part of the name.
-  const headline = clean(raw.headline).replace(/(?<!\.|\.\p{Lu})\.$/u, "");
-  const answered = clean(raw.summary);
+  const headline = text(raw.headline).replace(/(?<!\.|\.\p{Lu})\.$/u, "");
+  const answered = text(raw.summary);
   if (!headline || !answered) return reject("missing");
   if (headline.length > CARD_LIMITS.headline[lang]) return reject("length");
 
@@ -138,7 +141,7 @@ export function cardVerdict(input: CardCheckInput): CardVerdict {
   if (!added) return reject("repeat");
   const summary = shortenToCap(added, CARD_LIMITS.summary);
   if (!summary) return reject("length");
-  const next = shortenToCap(clean(raw.more), CARD_LIMITS.more);
+  const next = shortenToCap(text(raw.more), CARD_LIMITS.more);
   const more = next && !repeatsHeadline(summary, next) ? next : null;
 
   const fields = more ? [headline, summary, more] : [headline, summary];

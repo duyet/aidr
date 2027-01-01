@@ -3835,6 +3835,10 @@ row per story and language in `story_cards` (migration 0125).
   the check of §9c; Vietnamese also accepts "4.800" for "$4.8K" and "tháng 5"
   for "May"), and the Vietnamese draft checks. One language never rejects the
   other. A fact that fails is dropped and the card stays.
+- **Figures only** (`src/lib/card-facts.ts`, run when a card is written and
+  again when it is served): a fact's value is a number, an amount, a date or a
+  change, so a name ("Opus 5.6") and a year alone are dropped, and English text
+  gets a decimal point ("1,8" becomes "1.8").
 - **Dry run.** `pnpm --filter @aidr/web agent run --steps story-cards-preview --wait`
   writes nothing; the step line lists `<id>/<lang>=<verdict>`.
 - **API.** `GET /api/feed` and the homepage carry `briefCards`, keyed by the
