@@ -82,6 +82,7 @@ export function displayStory(story, settings) {
     image_url: story.image_url,
     vote_net: story.vote_net,
     rank_score: story.rank_score,
+    views: story.views,
     lang: primaryLang(settings),
     title: titles[0] || { lang: "en", text: story.title, fallback: false },
     secondTitle: titles[1] || null,
