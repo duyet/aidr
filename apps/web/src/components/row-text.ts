@@ -14,7 +14,7 @@ type View = Pick<Prefs, "bilingual" | "bilingualFirst"> & {
   summaryLength?: SummaryLength;
 };
 
-function languages(lang: Lang, view: View): Lang[] {
+export function languages(lang: Lang, view: View): Lang[] {
   if (!view.bilingual) return [lang];
   return view.bilingualFirst === "vi" ? ["vi", "en"] : ["en", "vi"];
 }

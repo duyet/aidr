@@ -9,7 +9,11 @@ import { FeedViewControl } from "../components/FeedViewControl";
 import { StoryCard } from "../components/grid/StoryCard";
 import { LoadErrorPage } from "../components/LoadErrorPage";
 import { NotFoundPage } from "../components/NotFoundPage";
-import { briefStories } from "../lib/brief";
+import {
+  StoryDialog,
+  usePreloadStoryDialog,
+} from "../components/story-dialog/lazy";
+import { type BriefStory, briefStories } from "../lib/brief";
 import {
   dayArchiveMarkdownPath,
   dayArchiveOgPath,
@@ -175,6 +179,8 @@ function DayContent({ archive, lang }: { archive: DayArchive; lang: Lang }) {
   const vi = lang === "vi";
   const { prefs } = usePrefs();
   const [showAll, setShowAll] = useState(false);
+  const [reading, setReading] = useState<BriefStory | null>(null);
+  usePreloadStoryDialog();
   const items = archive.day?.items ?? [];
   const brief = briefStories(
     displayTldrBullets(archive.tldr, lang),
@@ -219,7 +225,24 @@ function DayContent({ archive, lang }: { archive: DayArchive; lang: Lang }) {
       </div>
       {brief.length > 0 && (
         <div hidden={all}>
-          <BriefRows stories={brief} lang={lang} />
+          <BriefRows
+            // A past day keeps its own order for everyone.
+            stories={brief.map((story) => ({
+              story,
+              reason: { kind: "rank" },
+              raised: false,
+            }))}
+            lang={lang}
+            onRead={setReading}
+          />
+          {reading?.id && (
+            <StoryDialog
+              idPrefix={reading.id}
+              relatedIds={reading.relatedIds}
+              lang={lang}
+              onClose={() => setReading(null)}
+            />
+          )}
         </div>
       )}
       {archive.day ? (

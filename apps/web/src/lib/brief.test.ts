@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { briefStories } from "./brief";
-import type { BriefItem } from "./types";
+import { briefStories, cardFace } from "./brief";
+import type { BriefCard, BriefItem } from "./types";
 
 const view = { bilingual: false, bilingualFirst: "vi" } as const;
 const item: BriefItem = {
@@ -48,5 +48,38 @@ describe("briefStories", () => {
     const [story] = briefStories([bullet], [], new Map(), "en", view);
     expect(story.title.text).toBe("One sentence.");
     expect(story.item).toBeNull();
+  });
+});
+
+describe("cardFace", () => {
+  const [story] = briefStories([bullet], [], items, "en", view);
+  const card: BriefCard = {
+    text: {
+      vi: { headline: "Tiêu đề ngắn", summary: "Ý.", more: null, facts: [] },
+    },
+    sources: [],
+  };
+
+  it("never prints one language's card in the other", () => {
+    expect(cardFace(story, card, "en", view)).toMatchObject({
+      headline: { lang: "en", text: "The headline" },
+      summary: { lang: "en", text: "One sentence." },
+      facts: [],
+    });
+  });
+
+  it("prints the card in its own language", () => {
+    expect(cardFace(story, card, "vi", view).headline).toEqual({
+      lang: "vi",
+      text: "Tiêu đề ngắn",
+    });
+  });
+
+  it("puts the other language's headline second in bilingual mode", () => {
+    const both = { bilingual: true, bilingualFirst: "vi" } as const;
+    expect(cardFace(story, card, "en", both).second).toMatchObject({
+      lang: "en",
+      text: "The headline",
+    });
   });
 });

@@ -173,9 +173,9 @@ describe("home composition", () => {
     expect(screen.getAllByText("Second model story")).toHaveLength(1);
   });
 
-  it("counts the brief and links one day back", () => {
+  it("counts the day and links one day back", () => {
     renderHome();
-    expect(screen.getByText("3 stories in the brief")).toBeTruthy();
+    expect(screen.getByText("stories").textContent).toBe("3 stories");
     expect(
       screen.getByRole("link", { name: "Previous day" }).getAttribute("href")
     ).toBe("/date/2026-11-14?lang=en");
@@ -183,7 +183,7 @@ describe("home composition", () => {
 
   it("prints the brief's sentence under the headline, or as the headline of a bullet with no story", () => {
     renderHome();
-    expect(screen.getByText("Digest about models").tagName).toBe("P");
+    expect(screen.getByText("Digest about models").closest("h3")).toBeNull();
     expect(
       screen.getByRole("heading", { name: "Digest with no story" })
     ).toBeTruthy();
@@ -198,8 +198,6 @@ describe("home composition", () => {
   it("filters the brief and the list together when a topic chip is chosen", () => {
     renderHome({ feedDays: 1 });
     expect(screen.getByText("Digest about chips")).toBeTruthy();
-    expect(screen.queryByRole("navigation", { name: "Topics" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "All topics" }));
     fireEvent.click(screen.getByRole("button", { name: "Chips 1" }));
     expect(
       screen.getByRole("heading", { name: "Chip supply story" })
@@ -239,6 +237,11 @@ describe("home composition", () => {
     expect(
       screen
         .getByRole("button", { name: "Nvidia 4" })
+        .getAttribute("aria-pressed")
+    ).toBe("true");
+    expect(
+      screen
+        .getByRole("button", { name: "Nvidia" })
         .getAttribute("aria-pressed")
     ).toBe("true");
   });
