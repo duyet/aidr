@@ -120,11 +120,25 @@ public struct BriefDeck: Equatable, Sendable {
     let flat = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !flat.isEmpty else { return nil }
     var sentence = flat
-    if let stop = flat.range(of: ". ") { sentence = String(flat[..<stop.lowerBound]) }
+    if let stop = sentenceEnd(flat) { sentence = String(flat[..<stop]) }
     guard sentence.count > maxLength else { return sentence }
     let cut = sentence.prefix(maxLength)
     let words = cut.lastIndex(of: " ").map { String(cut[..<$0]) } ?? String(cut)
     return words + "…"
+  }
+
+  /// The first ". " that ends a sentence, so "Jan. 1", "U.S. rules" and "Inc. said" stay whole.
+  private static func sentenceEnd(_ text: String) -> String.Index? {
+    var from = text.startIndex
+    while let stop = text.range(of: ". ", range: from..<text.endIndex) {
+      let word = text[..<stop.lowerBound].split(separator: " ").last ?? ""
+      let next = text[stop.upperBound...].first
+      let goesOn = next.map { $0.isNumber || $0.isLowercase } ?? false
+      let initials = word.count <= 5 && word.contains(".") && !word.contains(where: \.isNumber)
+      if !goesOn && !initials { return stop.lowerBound }
+      from = stop.upperBound
+    }
+    return nil
   }
 
   public static func shareURL(date: String, lang: Lang) -> URL? {
