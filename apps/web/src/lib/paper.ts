@@ -211,12 +211,88 @@ export function unsourcedNumbers(source: string, text: string): string[] {
   return [...new Set(digitRuns(text).filter((n) => !known.has(n)))];
 }
 
-const ENGLISH_LEFT_RE = /\babstract\b/i;
+/**
+ * "abstract" as the paper's summary is a real leftover: Vietnamese says
+ * "tóm tắt". The same letters inside the paper's title are not: a title is
+ * quoted as written. Model, benchmark, dataset, token and the other jargon
+ * Vietnamese tech writing keeps in English are not on this list.
+ */
+const TITLE_QUOTE_MIN = 12;
+
+export function titleQuoteSpans(
+  text: string,
+  title: string
+): Array<[number, number]> {
+  const needle = title.replace(/\s+/g, " ").trim();
+  if (needle.length < TITLE_QUOTE_MIN) return [];
+  const hay = text.toLowerCase();
+  const wanted = needle.toLowerCase();
+  const spans: Array<[number, number]> = [];
+  let from = 0;
+  while (from <= hay.length - wanted.length) {
+    const at = hay.indexOf(wanted, from);
+    if (at < 0) break;
+    spans.push([at, at + needle.length]);
+    from = at + wanted.length;
+  }
+  return spans;
+}
+
+function inTitleQuote(at: number, spans: Array<[number, number]>): boolean {
+  return spans.some(([start, end]) => at >= start && at < end);
+}
+
+export function leftoverEnglishWord(
+  text: string,
+  title: string
+): string | null {
+  const spans = titleQuoteSpans(text, title);
+  for (const match of text.matchAll(/\babstract\b/gi)) {
+    if (!inTitleQuote(match.index ?? 0, spans)) return "abstract";
+  }
+  return null;
+}
+
+export function repairLeftoverEnglish(text: string, title: string): string {
+  const spans = titleQuoteSpans(text, title);
+  return text.replace(/\babstract\b/gi, (word, offset: number) => {
+    if (inTitleQuote(offset, spans)) return word;
+    const titled =
+      word[0] === word[0].toUpperCase() &&
+      (word.length < 2 || word[1] !== word[1].toUpperCase());
+    return titled ? "Tóm tắt" : "tóm tắt";
+  });
+}
+
+function mapStrings(value: unknown, fn: (text: string) => string): unknown {
+  if (typeof value === "string") return fn(value);
+  if (Array.isArray(value)) return value.map((item) => mapStrings(item, fn));
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) {
+      out[key] = mapStrings(item, fn);
+    }
+    return out;
+  }
+  return value;
+}
+
+/** Repair only the Vietnamese half. English keeps the word "abstract". */
+export function repairPaperVietnamese(raw: unknown, title: string): unknown {
+  if (!raw || typeof raw !== "object") return raw;
+  const record = raw as Record<string, unknown>;
+  if (!("vi" in record)) return raw;
+  return {
+    ...record,
+    vi: mapStrings(record.vi, (text) => repairLeftoverEnglish(text, title)),
+  };
+}
 
 export function parsePaperExplainer(
   raw: unknown,
   lang: Lang,
-  source: string
+  source: string,
+  title = ""
 ):
   | { ok: true; explainer: PaperExplainer; figureRejected?: string }
   | { ok: false; reason: string } {
@@ -267,9 +343,9 @@ export function parsePaperExplainer(
   if (lang === "vi" && !looksVietnamese(all)) {
     return { ok: false, reason: "not Vietnamese" };
   }
-  const left = lang === "vi" ? ENGLISH_LEFT_RE.exec(all)?.[0] : undefined;
+  const left = lang === "vi" ? leftoverEnglishWord(all, title) : null;
   if (left) {
-    return { ok: false, reason: `English word left: ${left.toLowerCase()}` };
+    return { ok: false, reason: `English word left: ${left}` };
   }
   const figure = checkFigure(r.figure, lang, source);
   if (!figure.ok) return { ok: true, explainer, figureRejected: figure.reason };

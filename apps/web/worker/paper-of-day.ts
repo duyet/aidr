@@ -9,6 +9,7 @@ import {
   paperListDate,
   paperWindow,
   parsePaperExplainer,
+  repairPaperVietnamese,
   shiftPaperDate,
 } from "../src/lib/paper.js";
 import { stripTitleMarker } from "../src/lib/plain-text.js";
@@ -33,6 +34,13 @@ import { viSystemPrompt } from "./translation-knowledge.js";
 import type { Env } from "./types.js";
 
 export const PAPER_RETRY_MS = 60 * 60 * 1000;
+/**
+ * Check-refusals per UTC day. 2 is the first write plus one repair that
+ * sees the reason. On 2027-01-01 one paper was sent again about every hour
+ * (6 model calls a run). A provider outage does not count, so it still
+ * retries every hour.
+ */
+export const PAPER_COPY_TRIES_PER_DAY = 2;
 const PAPER_BACKFILL_DAYS = 2;
 export const PAPER_FALLBACK_DAYS = 4;
 export const PAPER_MIN_ABSTRACT = 300;
@@ -265,8 +273,12 @@ export async function fetchHfDailyPapers(
   return out;
 }
 
-export function paperPrompt(title: string, abstract: string): string {
-  return `Explain this research paper to a curious engineer who has not read it, once in English ("en") and once in Vietnamese ("vi"). Use only what the title and abstract below say.
+export function paperPrompt(
+  title: string,
+  abstract: string,
+  refusal?: string | null
+): string {
+  const prompt = `Explain this research paper to a curious engineer who has not read it, once in English ("en") and once in Vietnamese ("vi"). Use only what the title and abstract below say.
 
 Fields, in each language:
 - "tldr": one sentence on what the paper shows (English at most 200 characters).
@@ -286,10 +298,14 @@ Rules:
 - Third person: "the authors"; in Vietnamese "nhóm tác giả". No hype words.
 - The two figures have the same kind, ids and edges; only the words differ.
 - The Vietnamese text says the same facts the way a Vietnamese tech journalist would write them, following the house style above, never word by word. Vietnamese may run a quarter longer.
+- In Vietnamese, the paper's summary is "tóm tắt", never the English word "abstract", unless that word is inside the title and you quote the title as written. Terms Vietnamese tech writing already uses in English (model, benchmark, dataset, token) stay in English.
 
 ${fenceUntrusted("paper", { title, abstract })}
 
 Respond with strict JSON only: {"en":{"tldr":"...","problem":"...","idea":"...","steps":["..."],"result":"...","limits":"...","figure":{...}},"vi":{...}}`;
+  const reason = refusal?.replace(/\s+/g, " ").trim().slice(0, 160);
+  if (!reason) return prompt;
+  return `${prompt}\n\nYour previous answer was refused: ${reason}\nFix only that and answer again.`;
 }
 
 export interface PaperCopy {
@@ -298,11 +314,15 @@ export interface PaperCopy {
   rejected: string[];
 }
 
-export function readPaperCopy(raw: unknown, source: string): PaperCopy {
+function parsePaperCopy(
+  raw: unknown,
+  source: string,
+  title: string
+): PaperCopy {
   const r =
     raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  const en = parsePaperExplainer(r.en, "en", source);
-  const vi = parsePaperExplainer(r.vi, "vi", source);
+  const en = parsePaperExplainer(r.en, "en", source, title);
+  const vi = parsePaperExplainer(r.vi, "vi", source, title);
   return {
     en: en.ok ? en.explainer : null,
     vi: vi.ok ? vi.explainer : null,
@@ -315,10 +335,88 @@ export function readPaperCopy(raw: unknown, source: string): PaperCopy {
   };
 }
 
+export function readPaperCopy(
+  raw: unknown,
+  source: string,
+  title = ""
+): PaperCopy {
+  const first = parsePaperCopy(raw, source, title);
+  if (!first.rejected.some((r) => r.startsWith("vi: English word left")))
+    return first;
+  const second = parsePaperCopy(
+    repairPaperVietnamese(raw, title),
+    source,
+    title
+  );
+  if (!second.vi) return first;
+  const enFrom = second.en ? second : first;
+  return {
+    en: second.en ?? first.en,
+    vi: second.vi,
+    rejected: [
+      ...enFrom.rejected.filter((r) => r.startsWith("en:")),
+      ...second.rejected.filter((r) => r.startsWith("vi:")),
+    ],
+  };
+}
+
+function reasonFromChain(error: string | undefined): string | null {
+  if (!error) return null;
+  const match = /check refused:\s*([^|]+)/i.exec(error);
+  const reason = match?.[1]?.replace(/\s+/g, " ").trim();
+  return reason ? reason.slice(0, 160) : null;
+}
+
+function refusalReason(copy: PaperCopy | null): string | null {
+  const reason = copy?.rejected
+    .filter((item) => item.startsWith("en:") || item.startsWith("vi:"))
+    .join("; ");
+  return reason ? reason.slice(0, 160) : null;
+}
+
+/** Every hop answered and our check refused it. A timeout or HTTP status is not. */
+export function chainRefusedByCheck(error: unknown): boolean {
+  const text = error instanceof Error ? error.message : String(error);
+  const mark = "chain exhausted:";
+  const at = text.indexOf(mark);
+  if (at < 0) return false;
+  const hops = text
+    .slice(at + mark.length)
+    .split(" | ")
+    .map((hop) => hop.trim())
+    .filter(Boolean);
+  return (
+    hops.length > 0 &&
+    hops.every((hop) => /check refused:|failed accept check/.test(hop))
+  );
+}
+
+export function paperTriesToday(
+  triesAtMs: number | null | undefined,
+  tries: number | null | undefined,
+  nowMs: number
+): number {
+  if (!tries || tries < 0 || !triesAtMs) return 0;
+  const day = new Date(triesAtMs).toISOString().slice(0, 10);
+  const today = new Date(nowMs).toISOString().slice(0, 10);
+  return day === today ? tries : 0;
+}
+
+/** A finished pair does not count. A provider outage with no copy does not either. */
+export function shouldCountPaperAttempt(result: {
+  copy: PaperCopy | null;
+  providerFailure?: boolean;
+}): boolean {
+  if (result.copy?.en && result.copy.vi) return false;
+  if (!result.copy && result.providerFailure) return false;
+  return true;
+}
+
 export async function generatePaperCopy(
   env: Env,
   title: string,
-  abstract: string
+  abstract: string,
+  refusal?: string | null
 ): Promise<{
   copy: PaperCopy | null;
   tokens: number;
@@ -328,37 +426,67 @@ export async function generatePaperCopy(
   const source = `${title}\n${abstract}`;
   const deadline = Date.now() + PAPER_TIMEOUT_MS;
   let lastError: unknown = null;
+  const held: { copy: PaperCopy | null } = { copy: null };
+  let feedback = refusal ?? null;
+  let tokens = 0;
+  const keep = (copy: PaperCopy) => {
+    const previous = held.copy;
+    if (!previous) {
+      held.copy = copy;
+      return;
+    }
+    const en = copy.en ?? previous.en;
+    const vi = copy.vi ?? previous.vi;
+    const from = (lang: "en" | "vi", kept: PaperExplainer | null) => {
+      const sourceCopy = kept && copy[lang] ? copy : previous;
+      const rows = sourceCopy.rejected.filter((r) => r.startsWith(`${lang}:`));
+      return kept ? rows : rows.slice(0, 1);
+    };
+    held.copy = { en, vi, rejected: [...from("en", en), ...from("vi", vi)] };
+  };
   try {
     const system = await viSystemPrompt(env, VI_STYLE, source);
     for (let pass = 1; pass <= PAPER_PASSES; pass++) {
       const remaining = deadline - Date.now();
       if (pass > 1 && remaining < PAPER_PASS_MIN_MS) break;
+      if (held.copy?.en && held.copy.vi) break;
       try {
-        const { content, tokens } = await callAnyrouter(
+        const { content, tokens: used } = await callAnyrouter(
           env,
           [
             { role: "system", content: system },
-            { role: "user", content: paperPrompt(title, abstract) },
+            { role: "user", content: paperPrompt(title, abstract, feedback) },
           ],
           {
             json: true,
             modelSpec: env.ANYROUTER_TLDR_MODEL,
-            task: "tldr",
+            task: "paper",
             sensitive: true,
             timeoutMs: remaining,
             maxSliceMs: TLDR_SLICE_MAX_MS,
             firstTokenMs: TRANSLATE_FIRST_TOKEN_MS,
             maxTokens: PAPER_MAX_TOKENS,
             accept: (raw) => {
+              let copy: PaperCopy;
               try {
-                return readPaperCopy(parseJson(raw), source).en !== null;
+                copy = readPaperCopy(parseJson(raw), source, title);
               } catch {
-                return false;
+                return "not JSON";
               }
+              keep(copy);
+              if (copy.en && copy.vi) return true;
+              const reason = refusalReason(copy) ?? "unusable";
+              feedback = reason;
+              return reason;
             },
           }
         );
-        return { copy: readPaperCopy(parseJson(content), source), tokens };
+        tokens += used;
+        const copy = readPaperCopy(parseJson(content), source, title);
+        keep(copy);
+        if (copy.en && copy.vi) {
+          return { copy, tokens, providerFailure: false };
+        }
       } catch (error) {
         lastError = error;
         if (!isProviderFailure(error)) break;
@@ -367,17 +495,22 @@ export async function generatePaperCopy(
   } catch (error) {
     lastError = error;
   }
-  const providerFailure = isProviderFailure(lastError);
-  (providerFailure ? console.warn : console.error)(
-    "paper of the day LLM failed:",
-    lastError
-  );
-  return {
-    copy: null,
-    tokens: 0,
-    error: lastError instanceof Error ? lastError.message : String(lastError),
-    providerFailure,
-  };
+  const refused = chainRefusedByCheck(lastError);
+  const providerFailure =
+    !held.copy && isProviderFailure(lastError) && !refused;
+  if (lastError && !held.copy) {
+    (providerFailure ? console.warn : console.error)(
+      "paper of the day LLM failed:",
+      lastError
+    );
+  }
+  const error =
+    lastError instanceof Error
+      ? lastError.message
+      : lastError
+        ? String(lastError)
+        : undefined;
+  return { copy: held.copy, tokens, error, providerFailure };
 }
 
 interface GateRow {
@@ -385,14 +518,23 @@ interface GateRow {
   has_en: number;
   has_vi: number;
   updated_at: number;
+  copy_tries: number | null;
+  tries_at: number | null;
+  copy_note: string | null;
 }
 
 export function paperGateReason(
-  row: Pick<GateRow, "has_en" | "has_vi" | "updated_at"> | null,
+  row: Pick<
+    GateRow,
+    "has_en" | "has_vi" | "updated_at" | "copy_tries" | "tries_at"
+  > | null,
   nowMs: number
 ): string | null {
   if (!row) return null;
   if (row.has_en && row.has_vi) return "already written";
+  const tries = paperTriesToday(row.tries_at, row.copy_tries, nowMs);
+  if (tries >= PAPER_COPY_TRIES_PER_DAY)
+    return "explanation still missing; no more tries today";
   if (nowMs - row.updated_at < PAPER_RETRY_MS)
     return "incomplete, retried recently";
   return null;
@@ -421,11 +563,22 @@ export interface PaperBuild {
   explainer_vi: PaperExplainer | null;
 }
 
+interface PaperAttempt {
+  copy: PaperCopy | null;
+  providerFailure?: boolean;
+  error?: string;
+}
+
 async function buildPaper(
   env: Env,
   date: string,
   picked: { itemIds: ReadonlySet<string>; paperIds: ReadonlySet<string> }
-): Promise<{ build: PaperBuild | null; tokens: number; reason: string }> {
+): Promise<{
+  build: PaperBuild | null;
+  tokens: number;
+  reason: string;
+  attempt: PaperAttempt | null;
+}> {
   let found: {
     pick: PaperPick;
     listed: Map<string, HfListedPaper>;
@@ -449,6 +602,7 @@ async function buildPaper(
       reason: sawCandidates
         ? "every paper in reach was already picked"
         : "no paper stories in the window or the days before it",
+      attempt: null,
     };
   }
   const { pick, listed } = found;
@@ -475,6 +629,7 @@ async function buildPaper(
       build: base,
       tokens: 0,
       reason: "picked; abstract too short to explain",
+      attempt: null,
     };
   }
   const result = await generatePaperCopy(env, candidate.title, abstract);
@@ -486,6 +641,7 @@ async function buildPaper(
     },
     tokens: result.tokens,
     reason: copyReason(result),
+    attempt: result,
   };
 }
 
@@ -528,8 +684,12 @@ export async function ensurePaperOfDay(
     };
   }
   const { results } = await env.DB.prepare(
-    `SELECT date, explainer_en IS NOT NULL AS has_en, explainer_vi IS NOT NULL AS has_vi,
-       updated_at FROM paper_of_day WHERE date >= ?`
+    `SELECT p.date, p.explainer_en IS NOT NULL AS has_en,
+       p.explainer_vi IS NOT NULL AS has_vi, p.updated_at,
+       t.tries AS copy_tries, t.updated_at AS tries_at, t.note AS copy_note
+     FROM paper_of_day p
+     LEFT JOIN paper_copy_tries t ON t.date = p.date
+     WHERE p.date >= ?`
   )
     .bind(dates[0])
     .all<GateRow>();
@@ -542,13 +702,16 @@ export async function ensurePaperOfDay(
       lastReason = gate;
       continue;
     }
-    if (existing) return retryPaperCopy(env, date, nowMs);
+    if (existing) return retryPaperCopy(env, existing, nowMs);
     const built = await buildPaper(env, date, await loadPicked(env));
     if (!built.build) {
       lastReason = built.reason;
       continue;
     }
     await writePaper(env, built.build, nowMs);
+    if (built.attempt) {
+      await recordPaperAttempt(env, date, built.attempt, emptyTries(), nowMs);
+    }
     return {
       generated: true,
       tokens: built.tokens,
@@ -572,11 +735,48 @@ async function loadPicked(env: Env) {
   };
 }
 
-async function retryPaperCopy(
+function emptyTries(): Pick<GateRow, "copy_tries" | "tries_at" | "copy_note"> {
+  return { copy_tries: 0, tries_at: null, copy_note: null };
+}
+
+async function recordPaperAttempt(
   env: Env,
   date: string,
+  result: PaperAttempt,
+  previous: Pick<GateRow, "copy_tries" | "tries_at" | "copy_note">,
+  nowMs: number
+): Promise<void> {
+  if (result.copy?.en && result.copy.vi) {
+    await env.DB.prepare("DELETE FROM paper_copy_tries WHERE date = ?")
+      .bind(date)
+      .run();
+    return;
+  }
+  if (!shouldCountPaperAttempt(result)) return;
+  const tries =
+    paperTriesToday(previous.tries_at, previous.copy_tries, nowMs) + 1;
+  const note =
+    refusalReason(result.copy) ??
+    reasonFromChain(result.error) ??
+    previous.copy_note;
+  await env.DB.prepare(
+    `INSERT INTO paper_copy_tries (date, tries, note, updated_at)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(date) DO UPDATE SET
+       tries = excluded.tries,
+       note = excluded.note,
+       updated_at = excluded.updated_at`
+  )
+    .bind(date, tries, note, nowMs)
+    .run();
+}
+
+async function retryPaperCopy(
+  env: Env,
+  existing: GateRow,
   nowMs: number
 ): Promise<PaperRunStats> {
+  const date = existing.date;
   const row = await env.DB.prepare(
     "SELECT title, abstract FROM paper_of_day WHERE date = ?"
   )
@@ -591,7 +791,12 @@ async function retryPaperCopy(
       date,
     };
   }
-  const result = await generatePaperCopy(env, row.title, row.abstract);
+  const result = await generatePaperCopy(
+    env,
+    row.title,
+    row.abstract,
+    existing.copy_note
+  );
   await env.DB.prepare(
     `UPDATE paper_of_day SET
        explainer_en = COALESCE(explainer_en, ?),
@@ -606,6 +811,7 @@ async function retryPaperCopy(
       date
     )
     .run();
+  await recordPaperAttempt(env, date, result, existing, nowMs);
   return {
     generated: Boolean(result.copy?.en || result.copy?.vi),
     tokens: result.tokens,
