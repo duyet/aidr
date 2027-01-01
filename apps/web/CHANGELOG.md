@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.36](https://github.com/duyet/aidr/compare/web-v0.1.35...web-v0.1.36) (2027-01-01)
+
+
+### ✨ Features
+
+* **ios:** open Feed on a grid of cards on iPad ([#1685](https://github.com/duyet/aidr/issues/1685)) ([e71e0f8](https://github.com/duyet/aidr/commit/e71e0f854f96a3dc528f9008826117b47cefe096))
+* **web:** home card with short headlines, key facts and stories that open in place ([#1687](https://github.com/duyet/aidr/issues/1687)) ([8b5e75f](https://github.com/duyet/aidr/commit/8b5e75f95742990c7ee4a0c3ecc07e8a7d462f86))
+
+
+### 🐛 Bug Fixes
+
+* **pipeline:** show only real figures as a story's key facts ([#1689](https://github.com/duyet/aidr/issues/1689)) ([5732d29](https://github.com/duyet/aidr/commit/5732d29e526bf8e38cdf75a82b2aa6d6421de6d7))
+
 ## [0.1.35](https://github.com/duyet/aidr/compare/web-v0.1.34...web-v0.1.35) (2027-01-01)
 
 
