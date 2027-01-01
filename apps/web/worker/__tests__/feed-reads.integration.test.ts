@@ -563,3 +563,85 @@ describe("a TL;DR bullet keeps its picture when its story is outside the listed 
     expect(archive.tldr?.bullets_en[0]?.image_item_id).toBe(older);
   });
 });
+
+describe("the brief's cards in the feed", () => {
+  const [carded, bare] = [storyId(0), storyId(1)];
+
+  beforeEach(() => {
+    addStory(carded, "hn", 5);
+    addStory(bare, "techcrunch-ai", 4);
+    const bullets = JSON.stringify([
+      { text: "One", item_ids: [carded, "ffffffff"] },
+      { text: "Hai là một tin", item_ids: [bare] },
+      "a bare string bullet",
+    ]);
+    sqlite
+      .prepare(
+        "INSERT INTO tldr_snapshots (date, bullets_en, bullets_vi, created_at) VALUES ('2027-01-02', ?, ?, 1)"
+      )
+      .run(bullets, bullets);
+    const card = sqlite.prepare(
+      `INSERT INTO story_cards (item_id, lang, headline, summary, more, facts, prompt_version, created_at)
+       VALUES (?, ?, ?, 'S.', NULL, ?, 1, 1)`
+    );
+    card.run(carded, "en", "English", '[{"value":"60","label":"points"}]');
+    card.run(carded, "vi", "Tiếng Việt", "[]");
+    card.run(bare, "en", null, null);
+    const source = sqlite.prepare(
+      "INSERT INTO item_sources (item_id, position, kind, author, posted_at, url) VALUES (?, ?, 'x', ?, ?, ?)"
+    );
+    source.run(bare, 0, "late", 200, "https://news.test/late");
+    source.run(bare, 1, "early", 100, "javascript:alert(1)");
+    for (let i = 2; i < 25; i++) source.run(bare, i, null, null, null);
+  });
+
+  const en = {
+    headline: "English",
+    summary: "S.",
+    more: null,
+    facts: [{ value: "60", label: "points" }],
+  };
+  const vi = { ...en, headline: "Tiếng Việt", facts: [] };
+
+  it("sends the asked language only, and both when none is asked", async () => {
+    const text = async (url: string) =>
+      (await getApiFeed(url)).briefCards?.[carded]?.text;
+    expect(await text("/api/feed?lang=en")).toEqual({ en });
+    expect(await text("/api/feed?lang=vi")).toEqual({ vi });
+    expect(await text("/api/feed")).toEqual({ en, vi });
+  });
+
+  it("sends the sources of a lead with no card, oldest first, 20 at most", async () => {
+    const { briefCards } = await getApiFeed("/api/feed?lang=en");
+    expect(Object.keys(briefCards ?? {}).sort()).toEqual([carded, bare].sort());
+    expect(briefCards?.[bare].text).toEqual({});
+    expect(briefCards?.[bare].sources).toHaveLength(20);
+    expect(briefCards?.[bare].sources.slice(0, 2)).toEqual([
+      { kind: "x", author: "early", url: null },
+      { kind: "x", author: "late", url: "https://news.test/late" },
+    ]);
+  });
+
+  it("leaves them out of a search, a history read, an older day and a feed that did not ask", async () => {
+    for (const url of [
+      "/api/feed?lang=en&q=Story",
+      "/api/feed?lang=en&history=1",
+      `/api/feed?lang=en&before=${archiveDateOfSec(publishedAt + 86_400)}`,
+    ]) {
+      expect(await getApiFeed(url), url).not.toHaveProperty("briefCards");
+    }
+    expect(await getFeed(db)).not.toHaveProperty("briefCards");
+  });
+
+  it("changes nothing else in the feed, sources included", async () => {
+    for (const detail of [true, false]) {
+      const plain = await getFeed(db, { detail });
+      const { briefCards, ...rest } = await getFeed(db, {
+        detail,
+        briefCards: "en",
+      });
+      expect(briefCards).toBeDefined();
+      expect(rest).toEqual({ ...plain, updatedAt: expect.any(Number) });
+    }
+  });
+});

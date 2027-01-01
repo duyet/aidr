@@ -15,6 +15,12 @@ import {
   readableLearnedKeywords,
   topicDailyCountsStmt,
 } from "../../worker/topic-learning.js";
+import {
+  BRIEF_CARDS_SQL,
+  type BriefCardRow,
+  parseBriefCards,
+  publicSourceUrl,
+} from "./brief-cards";
 import { archiveDateOfSec, dayBoundsSec } from "./day-archive";
 import { DAY_VIDEO_TITLE_MAX, type DayVideo, isYoutubeId } from "./day-video";
 import type { DbReader } from "./db";
@@ -47,7 +53,6 @@ const FEED_SUMMARY_MAX = 4_000;
 const FEED_TAG_MAX = 32;
 const FEED_SOURCE_MAX = 8;
 const FEED_SOURCE_TEXT_MAX = 512;
-const FEED_SOURCE_URL_MAX_LENGTH = 1024;
 const FEED_URL_MAX_LENGTH = 1024;
 
 interface ItemRow {
@@ -246,7 +251,6 @@ function attachSourcesAndTopics(
   const byId = new Map(items.map((i) => [i.id, i]));
   for (const row of (batched[FEED_BATCH.sources]?.results ??
     []) as SourceRow[]) {
-    const sourceUrl = canonicalizeMediaUrl(row.url);
     const target = byId.get(row.item_id);
     // Only full rows carry sources; collapsed rows never get a sources query.
     if (!target || target.lazyDetail !== undefined) continue;
@@ -255,10 +259,7 @@ function attachSourcesAndTopics(
       author: row.author,
       posted_at: row.posted_at,
       quote: row.quote,
-      url:
-        sourceUrl && sourceUrl.length <= FEED_SOURCE_URL_MAX_LENGTH
-          ? sourceUrl
-          : null,
+      url: publicSourceUrl(row.url),
     });
   }
   const learnedKeywords = readableLearnedKeywords(
@@ -409,6 +410,7 @@ export function boundFeedResponse(feed: FeedResponse): FeedResponse {
   const minimal = {
     ...bounded,
     tldr: null,
+    briefCards: undefined,
     days: [],
     categories: bounded.categories.slice(0, 100),
     trending: bounded.trending.slice(0, 100),
@@ -514,6 +516,9 @@ export async function getFeed(
     /** Stories close in meaning to `q` (worker/semantic/search.ts), added to
      *  the word matches under the same window and category. */
     semanticIds?: readonly string[];
+    /** Adds the brief's cards: one language's, or both. Off for a search, a
+     *  history read and an older day, which show no brief. */
+    briefCards?: Lang | "both";
   } = {}
 ): Promise<FeedResponse> {
   const detail = opts.detail ?? true;
@@ -599,9 +604,21 @@ export async function getFeed(
       db.prepare(sourcesSql(`SELECT id FROM (${sql})`)).bind(...binds)
     );
   }
+  const withCards = opts.briefCards && !history && !queryText && !opts.before;
+  if (withCards) {
+    stmts.push(
+      db
+        .prepare(BRIEF_CARDS_SQL)
+        .bind(opts.briefCards === "both" ? null : opts.briefCards)
+    );
+  }
   const batchStartedAt = Date.now();
   const batched = await db.batch(stmts);
   markStage("d1");
+  // Last in the batch and taken off it, so FEED_BATCH holds with or without it.
+  const cardRows = withCards
+    ? ((batched.pop()?.results ?? []) as unknown as BriefCardRow[])
+    : [];
   const itemsRes = batched[FEED_BATCH.items];
   logFeedBatch(itemsRes, {
     batchMs: Date.now() - batchStartedAt,
@@ -684,6 +701,7 @@ export async function getFeed(
       displayTldr,
       await tldrImageMap(db, displayTldr, items)
     ),
+    ...(cardRows.length > 0 ? { briefCards: parseBriefCards(cardRows) } : {}),
     days: groupByDay(items, readCounts).map((day) => ({
       ...day,
       published: published?.get(day.date),

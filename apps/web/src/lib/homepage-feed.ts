@@ -29,6 +29,7 @@ function cutTldrItems(
         title: item.title,
         title_vi: item.title_vi,
         source_lang: item.source_lang,
+        source_id: item.source_id,
         url: item.url,
         hn_url: item.hn_url,
         published_at: item.published_at,

@@ -266,6 +266,28 @@ it("walks the stories once for a search and keeps each story's sources", async (
   expect(count).toBeLessThan(STORIES * 3.5);
 });
 
+it("reads only the brief's own stories for its cards", async () => {
+  const leads = Array.from({ length: 16 }, (_, i) =>
+    i.toString(16).padStart(64, "0")
+  );
+  const bullets = JSON.stringify(
+    leads.map((id) => ({ text: "Tin mới", item_ids: [id] }))
+  );
+  await db
+    .prepare(
+      "INSERT INTO tldr_snapshots (date, bullets_en, bullets_vi, created_at) VALUES ('2027-01-02', ?1, ?1, 1)"
+    )
+    .bind(bullets)
+    .run();
+  const feed = (briefCards?: "both") =>
+    metered((metered) => getFeed(metered, { detail: false, briefCards }));
+  const plain = await feed();
+  const carded = await feed("both");
+  expect(Object.keys(carded.result.briefCards ?? {}).sort()).toEqual(leads);
+  // 115 when written: each lead, its cards and its sources.
+  expect(carded.read - plain.read).toBeLessThan(150);
+});
+
 it("reads one month for a sitemap shard", async () => {
   const month = new Date((NOW - 20 * DAY) * 1000).toISOString().slice(0, 7);
   const { result, read: count } = await metered((metered) =>
