@@ -18,9 +18,9 @@
       "!**/.output",
       "!**/routeTree.gen.ts",
       "!**/public",
-      "!**/src/components/dither-kit/**",
-      "!**/scripts/how-it-works/kit/**",
-      "!**/machine/kit/**",
+      "!**/src/components/dither-kit",
+      "!**/scripts/how-it-works/kit",
+      "!**/machine/kit",
       "!videos/daily-news/template/gsap.min.js",
       "!apps/ios/AIDRKitTests/Fixtures",
       "!docs/analytics-events.md"
