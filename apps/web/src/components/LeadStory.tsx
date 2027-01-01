@@ -12,6 +12,7 @@ import { CategoryLabel } from "./CategoryLabel";
 import { KeywordText } from "./KeywordText";
 import { storySummaries, storyTitles } from "./row-text";
 import { StoryThumb } from "./StoryThumb";
+import { ViewCount } from "./ViewCount";
 
 export function LeadStory({ item, lang }: { item: FeedItem; lang: Lang }) {
   const { prefs } = usePrefs();
@@ -37,9 +38,17 @@ export function LeadStory({ item, lang }: { item: FeedItem; lang: Lang }) {
           {time && (
             <>
               <span aria-hidden="true">·</span>
-              <span suppressHydrationWarning>{time}</span>
+              <span className="shrink-0" suppressHydrationWarning>
+                {time}
+              </span>
             </>
           )}
+          <ViewCount
+            n={item.views}
+            lang={lang}
+            separator={Boolean(item.category || time)}
+            className="normal-case font-medium tracking-normal"
+          />
         </p>
         <h3 className="mt-2.5 line-clamp-3 break-words text-balance text-[length:var(--lead-title-size)] font-semibold leading-[1.14] tracking-[-0.015em] text-foreground in-data-[layout=newspaper]:font-heading in-data-[layout=newspaper]:leading-[1.08]">
           <a

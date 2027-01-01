@@ -5,6 +5,7 @@ import { categoryLabel, formatDayTitle } from "../../lib/lang";
 import { PAGE_TITLE } from "../../lib/page-style";
 import { PAPERS_TOPIC } from "../../lib/paper";
 import type { Lang } from "../../lib/types";
+import { FeedViewControl } from "../FeedViewControl";
 
 /** The home page's one header row: the day, its count, and the topic filters. */
 export function HomeHead({
@@ -43,7 +44,9 @@ export function HomeHead({
   return (
     <header className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
-        <h2 className={`${PAGE_TITLE} max-[699px]:text-[17px]`}>
+        <h2
+          className={`${PAGE_TITLE} min-w-0 truncate max-[699px]:text-[17px]`}
+        >
           <a
             href={dayArchivePath(date, lang)}
             className="rounded-[6px] hover:text-accent"
@@ -56,6 +59,7 @@ export function HomeHead({
           {inBrief && (vi ? " trong bản tóm tắt" : " in the brief")}
         </p>
         <div className="ml-auto flex shrink-0 items-center gap-2">
+          <FeedViewControl />
           {prevDate && (
             <a
               href={dayArchivePath(prevDate, lang)}

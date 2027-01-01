@@ -6,9 +6,16 @@ import type { BriefItem, FeedItem, Lang } from "../../lib/types";
 import { CategoryLabel } from "../CategoryLabel";
 import { KeywordText } from "../KeywordText";
 import { storySummaries, storyTitles } from "../row-text";
+import { ViewCount } from "../ViewCount";
 import { CardImage } from "./CardImage";
 
-export function CardMeta({ item, lang }: { item: BriefItem; lang: Lang }) {
+export function CardMeta({
+  item,
+  lang,
+}: {
+  item: BriefItem & { views?: number };
+  lang: Lang;
+}) {
   const host = item.url ? publisherHost(item.url) : null;
   const hn = hnDiscussionUrl(item.hn_url);
   const time =
@@ -50,11 +57,18 @@ export function CardMeta({ item, lang }: { item: BriefItem; lang: Lang }) {
       {time && (
         <>
           <span aria-hidden="true">·</span>
-          <span className="min-w-0 truncate" suppressHydrationWarning>
+          <span className="shrink-0" suppressHydrationWarning>
             {time}
           </span>
         </>
       )}
+      <ViewCount
+        n={item.views}
+        lang={lang}
+        tight
+        shrink
+        separator={Boolean(item.category || host || hn || time)}
+      />
     </p>
   );
 }
@@ -74,13 +88,13 @@ export function StoryCard({
   return (
     <article
       data-keynav=""
-      className="group relative flex min-w-0 gap-4 rounded-[14px] py-3 min-[700px]:flex-col min-[700px]:gap-2.5 min-[700px]:py-0"
+      className="story-card group relative flex min-w-0 gap-4 rounded-[14px] py-3"
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-2 min-[700px]:flex-none">
-        <div className="order-last min-[700px]:order-first">
+      <div className="story-card-body flex min-w-0 flex-1 flex-col gap-2">
+        <div className="story-card-meta order-last">
           <CardMeta item={item} lang={lang} />
         </div>
-        <h3 className="line-clamp-3 break-words text-[15.5px] font-semibold leading-[1.35] tracking-[-0.01em] text-foreground min-[700px]:text-[16.5px]">
+        <h3 className="story-card-title line-clamp-3 break-words text-[15.5px] font-semibold leading-[1.35] tracking-[-0.01em] text-foreground">
           <a
             href={storyPath(item, lang)}
             lang={
@@ -108,7 +122,7 @@ export function StoryCard({
         {summary && (
           <p
             lang={summary.lang}
-            className="line-clamp-2 text-[13.5px] leading-[1.5] text-body max-[699px]:hidden"
+            className="story-card-summary line-clamp-2 text-[13.5px] leading-[1.5] text-body"
           >
             {summary.text}
           </p>
@@ -118,7 +132,7 @@ export function StoryCard({
         src={item.image_url}
         category={item.category}
         priority={priority}
-        className="h-[78px] w-[104px] shrink-0 rounded-md min-[700px]:order-first min-[700px]:aspect-[16/10] min-[700px]:h-auto min-[700px]:w-full min-[700px]:rounded-[10px]"
+        className="story-card-image h-[78px] w-[104px] shrink-0 rounded-md"
       />
     </article>
   );

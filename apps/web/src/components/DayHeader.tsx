@@ -4,6 +4,7 @@ import { dayArchivePath } from "../lib/day-archive";
 import { formatDayHeading, timeAgo } from "../lib/lang";
 import type { Lang } from "../lib/types";
 import { Bi } from "./Bi";
+import { FeedViewControl } from "./FeedViewControl";
 
 const ARROW =
   "inline-flex size-9 items-center justify-center rounded-full bg-muted text-foreground hover:bg-border disabled:pointer-events-none disabled:opacity-50";
@@ -78,7 +79,8 @@ export function DayHeader({
         <span className="text-[12.5px] text-muted-foreground">
           <Bi vi={summary("vi")} en={summary("en")} inline />
         </span>
-        <span className="ml-auto flex gap-1.5">
+        <span className="ml-auto flex items-center gap-1.5">
+          <FeedViewControl />
           <DayArrow
             href={prevDate ? dayArchivePath(prevDate, lang) : null}
             label={lang === "vi" ? "Ngày trước" : "Previous day"}

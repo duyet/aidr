@@ -22,6 +22,7 @@ import { topicStyle } from "../../lib/topic";
 import type { FeedItem, Lang } from "../../lib/types";
 import { Bi } from "../Bi";
 import { titleParts } from "../story/story-text";
+import { ViewCount } from "../ViewCount";
 import { STORY_DIALOG_CLOSE_BUTTON_CLASS } from "./layout";
 
 function permalink(item: Pick<FeedItem, "id">, lang: Lang): string {
@@ -182,9 +183,17 @@ export function DialogHeader({
                 <span aria-hidden>·</span>
               </>
             )}
-            <span suppressHydrationWarning>
+            <span className="shrink-0" suppressHydrationWarning>
               {timeAgo(item.published_at, Date.now(), lang)}
             </span>
+            <ViewCount
+              n={item.views}
+              lang={lang}
+              tight
+              shrink
+              separator
+              className="normal-case font-medium tracking-normal"
+            />
           </p>
           <a
             href={pageUrl}

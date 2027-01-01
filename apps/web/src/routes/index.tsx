@@ -7,6 +7,7 @@ import { CategoryNav } from "../components/CategoryNav";
 import { DayHeader, dayBefore } from "../components/DayHeader";
 import { FeedDays } from "../components/FeedDays";
 import { FeedSkeleton } from "../components/FeedSkeleton";
+import { FeedViewControl } from "../components/FeedViewControl";
 import { GridFeed } from "../components/grid/GridFeed";
 import { HomeFaq } from "../components/HomeFaq";
 import { HomeRail } from "../components/HomeRail";
@@ -255,7 +256,10 @@ function IndexPage() {
   const date = firstDay?.date ?? feed.tldr?.date;
   const dayTotal = dayStoryCount(feed);
   const showList = Boolean(q) || prefs.sections.days;
-  const grid = browseChrome && showList && prefs.layout !== "newspaper";
+  const grid =
+    browseChrome &&
+    showList &&
+    (prefs.layout !== "newspaper" || prefs.feedView === "grid");
 
   const secondBullets = prefs.bilingual
     ? chosen(displayTldrBullets(feed.tldr, lang === "vi" ? "en" : "vi"))
@@ -265,7 +269,7 @@ function IndexPage() {
       type="button"
       onClick={() => setKeysOpen((v) => !v)}
       aria-expanded={keysOpen}
-      className="hidden items-center gap-1.5 rounded-[6px] hover:text-foreground sm:inline-flex [@media(hover:none)]:hidden"
+      className="hidden items-center gap-1.5 rounded-[6px] hover:text-foreground sm:inline-flex [@media(hover:none)_and_(max-width:699px)]:hidden"
     >
       <kbd className={KBD_CLASS}>?</kbd>
       {lang === "vi" ? "Phím tắt" : "Shortcuts"}
@@ -339,12 +343,15 @@ function IndexPage() {
             <span className="font-semibold text-foreground">“{q}”</span> —{" "}
             {feed.totalStories}
           </span>
-          {feed.lastFetchedAt && (
-            <span className="text-xs">
-              {lang === "vi" ? "Cập nhật" : "Updated"}{" "}
-              {timeAgo(feed.lastFetchedAt, feed.updatedAt, lang)}
-            </span>
-          )}
+          <span className="ml-auto flex items-center gap-3">
+            <FeedViewControl />
+            {feed.lastFetchedAt && (
+              <span className="text-xs">
+                {lang === "vi" ? "Cập nhật" : "Updated"}{" "}
+                {timeAgo(feed.lastFetchedAt, feed.updatedAt, lang)}
+              </span>
+            )}
+          </span>
         </p>
       ) : null}
       {browseChrome && (date || topics) && (

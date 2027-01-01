@@ -24,6 +24,7 @@ import { StoryDetail } from "./StoryDetail";
 import { StoryThumb } from "./StoryThumb";
 import { StoryVotes } from "./story/StoryVotes";
 import { StoryDialog, usePreloadStoryDialog } from "./story-dialog/lazy";
+import { ViewCount } from "./ViewCount";
 
 function shortTimeAgo(epochSec: number, lang: Lang): string {
   return timeAgo(epochSec, Date.now(), lang).replace(/ (trước|ago)$/, "");
@@ -259,7 +260,7 @@ export function StoryRow({
               data-testid="story-row-chevron"
               data-expanded={expanded ? "true" : "false"}
               aria-hidden="true"
-              className={`h-3.5 w-3.5 shrink-0 self-center text-quiet-foreground opacity-0 transition-[opacity,transform] group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none ${
+              className={`story-row-chevron h-3.5 w-3.5 shrink-0 self-center text-quiet-foreground opacity-0 transition-[opacity,transform] group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none ${
                 expanded ? "rotate-180 opacity-100" : ""
               }`}
             />
@@ -398,11 +399,20 @@ export function StoryRow({
             {time && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="tabular-nums" suppressHydrationWarning>
+                <span
+                  className="shrink-0 tabular-nums"
+                  suppressHydrationWarning
+                >
                   {time}
                 </span>
               </>
             )}
+            <ViewCount
+              n={item.views}
+              lang={lang}
+              tight
+              separator={Boolean(item.category || host || hn || time)}
+            />
           </span>
         </span>
         {prefs.thumbs && !newspaper && item.image_url && (
