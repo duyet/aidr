@@ -1,5 +1,26 @@
 [
   {
+    "id": "ios-0.1.80",
+    "date": "2027-01-01",
+    "product": "ios",
+    "version": "0.1.80",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "improved",
+        "en": "On iPad, a story opens with its whole picture in a card, clear of the top bar."
+      },
+      {
+        "stage": "improved",
+        "en": "On iPad, Feed lists every story of the brief on its first page, and Archive shows three weeks across."
+      },
+      {
+        "stage": "fixed",
+        "en": "The top story no longer shows its headline twice."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.79",
     "date": "2027-01-01",
     "product": "ios",
