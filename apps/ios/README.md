@@ -8,6 +8,8 @@ The showcase pictures in `apps/web/public/media/ios/` are live-edition captures 
 
 `project.yml` is the XcodeGen spec and no `.xcodeproj` is committed. Each target globs its folder, so new files need no spec change. There is no Mac here: `.github/workflows/ios.yml` builds, tests, archives and uploads, and the `verify-aidr-ios` skill drives it (`drive`, `perf`, `shots`, `appstore`, `feedback`). A newer push cancels the older run, and a dispatch is never cancelled by a push. On a Mac: `brew install xcodegen`, then `xcodegen generate` in `apps/ios`, and set your team under Signing & Capabilities. Never commit the generated project.
 
+AIDRKit is one dynamic framework, embedded in the app only. The share extension, the action extension, the widget and the unit tests link it and load that copy (`@executable_path/../../Frameworks`). Do not embed a second copy in an extension: the unsigned IPA counts every copy, and four static copies were what put it over the size budget.
+
 ## Logo
 
 The logo is the ";" of the site's wordmark. `scripts/make-app-icon.py` cuts it from `apps/web/public/favicon.svg` and writes the three app icons (light, dark, tinted), the launch image and `AIDRKit/Sources/AIDRKit/BrandGlyph.swift`, the shape `BrandMark` draws everywhere in the app. Never edit those by hand: change the script and run it (needs Pillow and a Chrome, `CHROME_BIN`). The launch screen shows the mark on the page color. `BrandLoadingView` draws the same mark in the same place while a first edition loads.
