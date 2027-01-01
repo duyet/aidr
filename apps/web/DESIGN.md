@@ -218,8 +218,9 @@ set to off keep the older list (`FeedDays`) with the AI;DR card.
 - **Head of the card** (`BriefHead`, the Mix view): the day as the page title,
   a button one day back, the feed view control (in Aa on phones), then two
   switches: photos, text or titles, and 8, 12 or 16 stories. Under them, the
-  topic chips with their counts, and one short line with the day's story count
-  and two trending names. A chip filters the brief and the page under it.
+  topic chips with their counts, and up to two trending names. Only names we
+  know show there, never a piece of a headline. A chip filters the brief and
+  the page under it.
 - **One header row** (`HomeHead`) in the List and Grid views, and with no
   brief: the day, "8 stories in the brief" (read out but not drawn on phones),
   a button one day back, and "All topics", which opens the topic chips. With a
