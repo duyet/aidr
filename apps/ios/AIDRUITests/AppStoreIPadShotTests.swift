@@ -17,9 +17,16 @@ final class AppStoreIPadShotTests: XCTestCase {
   func testReviewLayouts() {
     let app = open(language: "en", locale: "en_US")
     XCUIDevice.shared.orientation = .landscapeLeft
-    Thread.sleep(forTimeInterval: 1)
-    app.swipeUp()
     Thread.sleep(forTimeInterval: 2)
+    // A swipe during the turn does nothing, and the shot would then show the top again.
+    let more = app.descendants(matching: .any)["more-header"]
+    let low = app.frame.height * 0.6
+    for _ in 0..<5 where !more.exists || more.frame.minY > low {
+      app.swipeUp()
+      Thread.sleep(forTimeInterval: 1)
+    }
+    XCTAssertTrue(more.exists && more.frame.minY <= low, "Today did not scroll to More today")
+    Thread.sleep(forTimeInterval: 3)
     attachUpright(app, "review-landscape-scrolled")
     XCUIDevice.shared.orientation = .portrait
     Thread.sleep(forTimeInterval: 1)
