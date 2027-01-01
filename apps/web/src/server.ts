@@ -67,6 +67,7 @@ import {
   resolveRequestLocale,
   resolveServerFnLocaleRequest,
   SSR_LOCALIZED_CACHE_CONTROL,
+  SSR_LOCALIZED_HOUR_CACHE_CONTROL,
   temporaryLocaleRedirect,
   withSsrLocaleResponse,
 } from "./lib/locale-response";
@@ -687,7 +688,9 @@ const worker = {
             request,
             ctx,
             bareLocale,
-            SSR_LOCALIZED_CACHE_CONTROL,
+            isEditionDocumentPath(path)
+              ? SSR_LOCALIZED_CACHE_CONTROL
+              : SSR_LOCALIZED_HOUR_CACHE_CONTROL,
             renderSsr,
             globalCache,
             contentVersion

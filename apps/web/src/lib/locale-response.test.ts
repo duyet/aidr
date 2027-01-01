@@ -3,6 +3,7 @@ import {
   LOCALE_PRIVATE_CACHE_CONTROL,
   normalizeLocaleRequest,
   SSR_LOCALIZED_CACHE_CONTROL,
+  SSR_LOCALIZED_HOUR_CACHE_CONTROL,
   SSR_NEUTRAL_CACHE_CONTROL,
   withSsrLocaleResponse,
 } from "./locale-response";
@@ -151,7 +152,7 @@ describe("normalizeLocaleRequest", () => {
 
 describe("withSsrLocaleResponse", () => {
   it.each(["/mcp", "/subscribe", "/release", "/contribute/new"])(
-    "applies the explicit-locale cache policy to %s",
+    "keeps an untagged explicit-locale page for one hour: %s",
     (path) => {
       const response = withSsrLocaleResponse(
         new Request(`https://aidr.today${path}?lang=vi`),
@@ -159,11 +160,47 @@ describe("withSsrLocaleResponse", () => {
       );
       expect(response.headers.get("Content-Language")).toBe("vi");
       expect(response.headers.get("Cache-Control")).toBe(
-        SSR_LOCALIZED_CACHE_CONTROL
+        SSR_LOCALIZED_HOUR_CACHE_CONTROL
       );
       expect(response.headers.get("Vary")).toBeNull();
     }
   );
+
+  it("keeps six hours on the homepage and on a page that already carries a cache tag", () => {
+    const home = withSsrLocaleResponse(
+      new Request("https://aidr.today/?lang=en"),
+      html()
+    );
+    expect(home.headers.get("Cache-Control")).toBe(SSR_LOCALIZED_CACHE_CONTROL);
+    expect(home.headers.get("Vary")).toBeNull();
+
+    const tagged = withSsrLocaleResponse(
+      new Request("https://aidr.today/abcdef12?lang=en"),
+      new Response("<html></html>", {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Tag": "edition",
+        },
+      })
+    );
+    expect(tagged.headers.get("Cache-Control")).toBe(
+      SSR_LOCALIZED_CACHE_CONTROL
+    );
+    expect(tagged.headers.get("Cache-Tag")).toBe("edition");
+    expect(tagged.headers.get("Vary")).toBeNull();
+  });
+
+  it("does not make a private route public because it carries a cache tag", () => {
+    const response = withSsrLocaleResponse(
+      new Request("https://aidr.today/mail?lang=en"),
+      new Response("x", { headers: { "Cache-Tag": "edition" } })
+    );
+    expect(response.headers.get("Cache-Control")).toBe(
+      LOCALE_PRIVATE_CACHE_CONTROL
+    );
+    expect(response.headers.get("Vary")).toContain("Cookie");
+  });
 
   it("keeps bare localized pages private and varied without a robots verdict", () => {
     const response = withSsrLocaleResponse(
@@ -253,7 +290,9 @@ describe("withSsrLocaleResponse", () => {
     );
     expect(response.headers.get("Content-Language")).toBe("en");
     expect(response.headers.get("Cache-Control")).toBe(
-      SSR_LOCALIZED_CACHE_CONTROL
+      path === "/"
+        ? SSR_LOCALIZED_CACHE_CONTROL
+        : SSR_LOCALIZED_HOUR_CACHE_CONTROL
     );
     expect(response.headers.get("Vary")).toBeNull();
   });
@@ -369,7 +408,7 @@ describe("SSR indexability contract", () => {
     const explicit = await documentResponse("/contribute/new?lang=en");
     expect(explicit.response.headers.get("Content-Language")).toBe("en");
     expect(explicit.response.headers.get("Cache-Control")).toBe(
-      SSR_LOCALIZED_CACHE_CONTROL
+      SSR_LOCALIZED_HOUR_CACHE_CONTROL
     );
     expect(explicit.response.headers.get("Vary")).toBeNull();
     expect(explicit.response.headers.get("X-Robots-Tag")).toBe(
@@ -392,7 +431,9 @@ describe("SSR indexability contract", () => {
       const { request, response } = await documentResponse(path);
       expect(response.headers.get("X-Robots-Tag")).toBe(INDEXABLE_ROBOTS);
       expect(response.headers.get("Cache-Control")).toBe(
-        SSR_LOCALIZED_CACHE_CONTROL
+        path.startsWith("/?")
+          ? SSR_LOCALIZED_CACHE_CONTROL
+          : SSR_LOCALIZED_HOUR_CACHE_CONTROL
       );
       expect(response.headers.get("Vary")).toBeNull();
       expect(metaRobots(request)).toBe(response.headers.get("X-Robots-Tag"));

@@ -432,8 +432,20 @@ describe("Worker locale redirects", () => {
     );
     expect(explicit.status).toBe(200);
     expect(explicit.headers.get("Content-Language")).toBe("en");
-    expect(explicit.headers.get("Cache-Control")).toContain("s-maxage=21600");
+    expect(explicit.headers.get("Cache-Control")).toBe(
+      "public, max-age=60, s-maxage=3600"
+    );
+    expect(explicit.headers.get("Cache-Tag")).toBeNull();
     expect(explicit.headers.get("X-Robots-Tag")).toBe("index, follow");
+
+    const home = await fetchLocale(new Request("https://aidr.today/?lang=en"));
+    expect(home.status).toBe(200);
+    expect(home.headers.get("Cache-Control")).toBe(
+      "public, max-age=60, s-maxage=21600, stale-while-revalidate=3600"
+    );
+    expect(home.headers.get("Cache-Tag")).toBe("edition");
+    expect(home.headers.get("Vary") ?? "").not.toContain("Cookie");
+    expect(home.headers.get("Vary") ?? "").not.toContain("Accept-Language");
 
     const submit = await fetchLocale(
       new Request("https://aidr.today/contribute/new?lang=en")
@@ -441,7 +453,7 @@ describe("Worker locale redirects", () => {
     expect(submit.status).toBe(200);
     expect(submit.headers.get("Content-Language")).toBe("en");
     expect(submit.headers.get("Cache-Control")).toBe(
-      "public, max-age=60, s-maxage=21600, stale-while-revalidate=3600"
+      "public, max-age=60, s-maxage=3600"
     );
     expect(submit.headers.get("Vary")).toBeNull();
     const bareSubmit = await fetchLocale(

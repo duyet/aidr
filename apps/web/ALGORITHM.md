@@ -679,7 +679,7 @@ normal path (Workers Free, 10 ms CPU):
 - Edition routes (`/`, `/api/feed`, `/feed.json`, `/api/public`,
   `/api/feed/freshness`, `/feed.xml`, `/rss.xml`) carry `Cache-Tag: edition`.
   While the purge for the current version is on record they also carry
-  `Cloudflare-CDN-Cache-Control: max-age=900, stale-while-revalidate=300`;
+  `Cloudflare-CDN-Cache-Control: max-age=21600, stale-while-revalidate=3600`;
   otherwise the edge keeps the route's own `s-maxage`. Browsers always get
   the route's own Cache-Control.
 - The Worker cache keys `/` and the RSS feeds by the version (`__c`), so a
@@ -792,10 +792,18 @@ than showing a history with its oldest days missing.
 The Worker's own cache (`edge-cache.ts`) keeps an SSR entry fresh for the
 page's `s-maxage`, then serves it stale for up to `EDGE_CACHE_STALE_S` (1h)
 while one background render per key per isolate refreshes it, so a colo
-re-renders off the request path instead of on it. For the homepage policy
-(`s-maxage=300, stale-while-revalidate=600`) a reader without a browser copy
-sees a render at most 80 minutes old: 5m fresh + 1h stale in the Worker, then
-5m + 10m at the CDN. `Server-Timing: aidr-cache`
+re-renders off the request path instead of on it. `withSsrLocaleResponse`
+replaces the route's own Cache-Control on an explicit-lang page. The homepage
+stays on `s-maxage=21600, stale-while-revalidate=3600`
+(`SSR_LOCALIZED_CACHE_CONTROL`, also `HOMEPAGE_CACHE_CONTROL`) because it is
+an edition document: it carries `Cache-Tag: edition` and a purge drops the
+outer copy. A failed purge can leave that copy up for 7 hours (six hours
+fresh plus one hour stale-while-revalidate). Any other explicit-lang page
+that already carries `Cache-Tag` keeps the same six-hour policy. Every other
+explicit-lang page uses `s-maxage=3600` and no `stale-while-revalidate`
+(`SSR_LOCALIZED_HOUR_CACHE_CONTROL`). The stale directive is left off on
+purpose: an hour of it would let the outer cache serve the old body after
+`s-maxage` as well. `Server-Timing: aidr-cache`
 reports `HIT`, `STALE`, `R2` or `MISS`; web-vitals splits by the same value.
 The same header carries the request's stages (`request-timing.ts`): `cache`
 (the Worker cache lookup), `d1` (through the end of the feed batch), `ssr` (the rest of the render, left out when it waited on no I/O, as on a homepage miss where `d1` already holds the wait), then
@@ -826,13 +834,22 @@ after the build that rendered it was replaced, and
 `html-cache.test.ts` holds every layer's sum inside that. A colo keeps a
 shared key at most `EDGE_CACHE_FRESH_MAX_S` (1h) before it asks R2 again, and
 offers Workers Cache only the part of that hour that is left (a stale copy
-goes out with the page's own `s-maxage`), so
-an admin reject, restore or re-rate and an unmerge apply drop the story's R2
-copies (`purgeStoryHtml`, free deletes) and every colo shows the change
-within about an hour. A settled story's R2 copy is also dropped when the
-story has an `item_content_log` row newer than the copy (one indexed D1 read
-per R2 hit), so title and summary edits show within the hour too; changes that
-log no row (a backfilled image, tags) show within the 7 days. Day pages that
+goes out with the page's own `s-maxage`). That never lowers an `s-maxage`
+that is already an hour, so an untagged story is not "within about an hour".
+An admin reject, restore or re-rate and an unmerge apply drop the story's R2
+copies (`purgeStoryHtml`, free deletes) but do not purge the outer copy,
+which has no `Cache-Tag`. The outer cache holds the old HTML for `s-maxage`
+(1h). The revalidation then is often a colo HIT of the same body, because the
+colo's fresh window is also 1h, and that hit is stored for another hour. The
+next revalidation falls in the colo's stale hour (`EDGE_CACHE_STALE_S`) and
+is stored for a third hour while one background render catches up. The old
+page can stay up for about three hours. A warm untagged URL is rendered about
+every two hours, not every seven (the old six-hour `s-maxage` plus one hour
+of `stale-while-revalidate`, after which the colo copy had already expired).
+A settled story's R2 copy is also dropped when the story has an
+`item_content_log` row newer than the copy (one indexed D1 read per R2 hit);
+the same three-hour outer path applies. Changes that log no row (a backfilled
+image, tags) still show within the 7 days on R2. Day pages that
 list a rejected story keep it up to their 36h settled window. Bump `EDGE_CACHE_VERSION`
 to drop every copy at once. A story's key (`edgeCacheVersion`) also names the
 story page code that rendered it: `__v` is `3.<render>`, with `<render>` the
