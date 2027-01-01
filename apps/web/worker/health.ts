@@ -115,6 +115,8 @@ export interface LlmTaskCount {
   ok: number;
   rateLimited: number;
   models: ModelStat[];
+  /** Distinct messages when every failure was our check, not the provider. */
+  refusals?: string[];
 }
 
 interface StuckSend {
@@ -219,6 +221,18 @@ export function evaluateHealth(input: HealthInput): HealthIssue[] {
   for (const t of input.llm.tasks) {
     const attempts = t.total - t.rateLimited;
     if (t.ok > 0 || attempts < LLM_TASK_FAILING_MIN_ATTEMPTS) continue;
+    if (onlyCheckRefusals(t.models)) {
+      const why = (t.refusals ?? []).filter(Boolean);
+      const reason = why.length > 0 ? `: ${why.join("; ")}` : "";
+      issues.push({
+        key: `check-refused:${t.task}`,
+        severity: "error",
+        title: `LLM ${t.task} refused by our check`,
+        detail: `All ${attempts} ${t.task} attempts were refused by our check${reason}. The models answered; this is not a provider outage.`,
+        models: t.models,
+      });
+      continue;
+    }
     issues.push({
       key: llmTaskFailingKey(t.task),
       severity: "error",
@@ -359,12 +373,37 @@ async function readSendingRows(env: Env): Promise<StuckSend[]> {
   }
 }
 
+const CHECK_REFUSAL = new Set(["invalid_response", "check_refused"]);
+
+function onlyCheckRefusals(models: ModelStat[]): boolean {
+  const statuses = models.flatMap((model) =>
+    Object.keys(model.statuses).filter((status) => status !== "429")
+  );
+  return (
+    statuses.length > 0 && statuses.every((status) => CHECK_REFUSAL.has(status))
+  );
+}
+
+function refusalMessages(rows: ModelStatRow[]): string[] {
+  const seen: string[] = [];
+  for (const row of rows) {
+    if (row.ok) continue;
+    if (row.status) continue;
+    if (!row.code || !CHECK_REFUSAL.has(row.code)) continue;
+    const message = row.error?.replace(/\s+/g, " ").trim();
+    if (!message || seen.includes(message)) continue;
+    seen.push(message);
+  }
+  return seen;
+}
+
 interface ModelStatRow {
   model: string;
   ok: number;
   status: number | null;
   code: string | null;
   n: number;
+  error?: string | null;
 }
 
 function foldModelStats(rows: ModelStatRow[]): ModelStat[] {
@@ -394,8 +433,8 @@ export async function readLlmCounts(
   await flushLlmCallWrites();
   const { results } = await env.DB.prepare(
     `SELECT task, model, ok, error_status AS status, error_code AS code,
-     COUNT(*) AS n FROM llm_calls WHERE run_id = ?
-     GROUP BY task, model, ok, error_status, error_code`
+     error, COUNT(*) AS n FROM llm_calls WHERE run_id = ?
+     GROUP BY task, model, ok, error_status, error_code, error`
   )
     .bind(runId)
     .all<ModelStatRow & { task: string }>();
@@ -421,6 +460,7 @@ export async function readLlmCounts(
       ok: total - models.reduce((n, m) => n + m.failed, 0),
       rateLimited: models.reduce((n, m) => n + (m.statuses["429"] ?? 0), 0),
       models,
+      refusals: refusalMessages(rows),
     };
   });
   const sum = (pick: (t: LlmTaskCount) => number) =>

@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2027-01-01",
+    text: {
+      en: "The TL;DR chain now ends with google/gemma-latest instead of subquadratic/subq-savant-1.4. On 2027-01-01 Savant failed 7 of 8 calls (502, and HTTP 403 free tier), while gemma on that task finished 21 of 26 in 5 to 11 seconds. A paper explanation our check refuses is reported as a refusal, with the reason, and is tried at most twice that day. The Vietnamese word for the summary is repaired instead of thrown away.",
+      vi: "Chuỗi TL;DR giờ kết thúc bằng google/gemma-latest thay cho subquadratic/subq-savant-1.4. Ngày 2027-01-01 Savant lỗi 7 trên 8 lần gọi (502, và HTTP 403 gói miễn phí), còn gemma trên tác vụ đó xong 21 trên 26 lần trong 5 đến 11 giây. Phần giải thích bài báo bị kiểm tra từ chối được báo là từ chối, kèm lý do, và mỗi ngày được thử nhiều nhất hai lần. Từ tiếng Việt cho phần tóm tắt được sửa thay vì bỏ cả bài.",
+    },
+  },
+  {
     date: "2026-12-24",
     text: {
       en: "The Paper of the day now gets its slides and its picture first, before the papers that are trending. Until now only the top 8 trending papers got them, so many daily picks had neither. We also fixed a slow database read that stopped this step in most runs on 2026-12-23.",

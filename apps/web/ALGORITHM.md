@@ -3914,7 +3914,10 @@ chunk-by-chunk PNG validation.
 - **Gate (cheap).** One `SELECT` of the two dates' flags. A row with both
   explainers → skip. A row with an explainer still NULL → retry at most
   every hour (`PAPER_RETRY_MS`): a rate-limited chain clears in minutes, and a
-  6h wait left a whole day's paper without copy. At most one LLM call per run.
+  6h wait left a whole day's paper without copy. A check that refuses the
+  answer is tried at most twice per UTC day (`PAPER_COPY_TRIES_PER_DAY`,
+  table `paper_copy_tries`, 0123); a provider outage is not counted, so that
+  paper still retries every hour. At most one LLM call per run.
 - **Candidates.** Published stories in the window whose canonical or any
   merged row is a paper: source `hf-papers` or `arxiv-research`, or a link
   to `arxiv.org/abs|pdf|html/<id>` or `huggingface.co/papers/<id>`
@@ -3942,9 +3945,14 @@ chunk-by-chunk PNG validation.
   when a field is missing or too long, when it holds a number whose digits
   the title and abstract never state (`unsourcedNumbers`, digits compared
   without separators so `3,5` matches `3.5`), or when the Vietnamese has
-  no Vietnamese diacritics, or when it leaves "abstract" in English. A rejected English answer is a model miss and
-  the chain moves on; a rejected Vietnamese one is stored as NULL and
-  retried. An abstract under 300 characters gets no call.
+  no Vietnamese diacritics, or when it leaves "abstract" in English outside a
+  quote of the paper's title. Before that rejection, "abstract" used as the
+  summary word is rewritten to "tóm tắt". "model", "benchmark", "dataset" and
+  "token" stay. The call is logged as task `paper`, not `tldr`. A check that
+  refuses an answer tells the next model the reason. A rejected English
+  answer is a model miss and the chain moves on; a rejected Vietnamese one
+  is stored as NULL and retried. An abstract under 300 characters gets no
+  call.
 - **Figure.** Each language's explainer may carry `figure`, one diagram as
   typed data (`src/lib/paper-figure.ts`), never markup: `flow` (2 to 5
   stages of 1 to 3 boxes, at most 8, every arrow from one stage to the next)
@@ -3954,8 +3962,9 @@ chunk-by-chunk PNG validation.
   run log. Rows written before figures, and a dropped figure, are never
   re-asked. The answer cap is 4096 tokens so two figures fit.
 - **Languages never fall back.** A NULL explainer means that language is not
-  written. The page says so and shows the title and links, never the
-  other language.
+  written. The page shows the language that was written, plus the title, the
+  authors, the abstract and the links, and no diagram until that language's
+  explainer exists. It never shows the other language.
 - **Surfaces.** `/papers` (newest pick in full, then earlier picks),
   `/papers/YYYY-MM-DD` (404 for a date with no pick), JSON
   `GET /api/papers?limit=N` and `GET /api/papers/YYYY-MM-DD`, both
@@ -3973,7 +3982,8 @@ chunk-by-chunk PNG validation.
   `idx_items_merged_members` (pinned with `INDEXED BY`; unpinned, the
   planner walked every merged row by `status`). Once a day: one HF request
   and one LLM call of about 2K tokens in and 1K out; a failed explainer
-  retries every 6h. No email, Telegram or Facebook delivery yet.
+  retries every hour, and a check refusal at most twice per UTC day. No
+  email, Telegram or Facebook delivery yet.
 
 #### Paper catalog
 

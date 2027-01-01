@@ -33,6 +33,23 @@ import type {
   LlmTask,
 } from "./types.js";
 
+const REFUSAL_MARK = "\n\nYour previous answer was refused: ";
+
+export function cleanRefusal(reason: string): string {
+  return reason.replace(/\s+/g, " ").trim().slice(0, 160);
+}
+
+function withRefusal(messages: ChatMessage[], reason: string): ChatMessage[] {
+  const note = `${REFUSAL_MARK}${reason}\nFix only that and answer again.`;
+  return messages.map((message, index) => {
+    if (index !== messages.length - 1 || message.role !== "user")
+      return message;
+    if (message.content.includes(reason)) return message;
+    const base = message.content.split(REFUSAL_MARK)[0] ?? message.content;
+    return { ...message, content: base + note };
+  });
+}
+
 export async function callAnyrouter(
   env: Env,
   messages: ChatMessage[],
@@ -44,7 +61,9 @@ export async function callAnyrouter(
     maxTokens?: number;
     maxSliceMs?: number;
     firstTokenMs?: number;
-    accept?: (content: string) => boolean;
+    /** True accepts. False rejects with no reason. A string rejects and is
+     *  the reason the next model in this chain is asked to fix. */
+    accept?: (content: string) => boolean | string;
     sensitive?: boolean;
     strictOutput?: boolean;
     maxOutputChars?: number;
@@ -71,7 +90,7 @@ export async function callAnyrouter(
   const budget = opts.timeoutMs ?? REQUEST_TIMEOUT_MS;
   const deadline = Date.now() + budget;
   const failures: string[] = [];
-  const promptChars = messages.reduce((sum, m) => sum + m.content.length, 0);
+  let liveMessages = messages;
   const maxTokens = opts.maxTokens ?? MAX_TOKENS;
   const outputSnippet = (result: AnyrouterCompletion) =>
     modelOutputSnippet(result.content, {
@@ -91,6 +110,10 @@ export async function callAnyrouter(
       continue;
     }
     const attemptStartedAt = Date.now();
+    const promptChars = liveMessages.reduce(
+      (sum, m) => sum + m.content.length,
+      0
+    );
     const abort = new AbortController();
     const trace: LlmRouteTrace = {
       resolved: null,
@@ -101,7 +124,7 @@ export async function callAnyrouter(
       const result = await raceTimeout(
         (onToken) =>
           withApiKeys("anyrouter", keys, (apiKey) =>
-            streamCompletion(env, model, messages, {
+            streamCompletion(env, model, liveMessages, {
               apiKey,
               json: opts.json,
               timeoutMs,
@@ -118,7 +141,13 @@ export async function callAnyrouter(
         abort,
         firstTokenWaitMs(model, opts.firstTokenMs ?? FIRST_TOKEN_MAX_MS)
       );
-      if (opts.accept && !opts.accept(result.content)) {
+      const verdict = opts.accept?.(result.content);
+      if (opts.accept && verdict !== true) {
+        const reason =
+          typeof verdict === "string" ? cleanRefusal(verdict) : null;
+        const error = reason
+          ? `check refused: ${reason}`
+          : "anyrouter response failed accept check";
         logLlmCall({
           ts: attemptStartedAt,
           task,
@@ -129,7 +158,7 @@ export async function callAnyrouter(
           completionTokens: result.completionTokens,
           cachedTokens: result.cachedTokens,
           durationMs: Date.now() - attemptStartedAt,
-          error: "anyrouter response failed accept check",
+          error,
           promptChars,
           responseSnippet: outputSnippet(result),
           sensitive: opts.sensitive,
@@ -139,7 +168,8 @@ export async function callAnyrouter(
           costUsd: result.costUsd,
           requestId: trace.requestId ?? null,
         });
-        failures.push(`${model}: anyrouter response failed accept check`);
+        failures.push(`${model}: ${error}`);
+        if (reason) liveMessages = withRefusal(messages, reason);
         continue;
       }
       recordRunOutcome(task, model, false);

@@ -20,10 +20,10 @@ vi.mock("../llm/call.js", () => ({
     async (
       _env: unknown,
       _messages: unknown,
-      opts: { accept?: (raw: string) => boolean }
+      opts: { accept?: (raw: string) => boolean | string }
     ) => {
       llm.calls++;
-      if (opts.accept && !opts.accept(llm.content))
+      if (opts.accept && opts.accept(llm.content) !== true)
         throw new Error("bad_output");
       return { content: llm.content, tokens: 900 };
     }
@@ -48,6 +48,7 @@ const MIGRATIONS = [
   "0048_items_read_indexes.sql",
   "0049_item_votes.sql",
   "0089_paper_of_day.sql",
+  "0123_paper_copy_tries.sql",
 ];
 
 function statements(sql: string): string[] {
@@ -248,7 +249,7 @@ describe("paper of the day", () => {
       importance: 6.7,
     });
     expect(row?.explainer_en).toBeNull();
-    expect(row?.explainer_vi).toBeNull();
+    expect(JSON.parse(row?.explainer_vi ?? "null")).toEqual(EXPLAINER_VI);
   });
 
   it("waits 6 hours before asking the model again", async () => {
