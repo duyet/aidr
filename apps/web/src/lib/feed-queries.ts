@@ -1,6 +1,11 @@
 import { canonicalizeMediaUrl, publicStoryMedia } from "../../worker/media.js";
 import { VOTE_NET_LOOKUP_I } from "../../worker/ranking.js";
-import { READ_COUNT_COLUMN, readFactor } from "../../worker/reads.js";
+import {
+  publicViews,
+  READ_COUNT_COLUMN,
+  readFactor,
+  STORY_VIEWS_SQL,
+} from "../../worker/reads.js";
 import { sourceFamily } from "../../worker/source-diversity.js";
 import {
   collectTrendingCandidates,
@@ -68,6 +73,7 @@ interface ItemRow {
   summary_very_short_vi?: string | null;
   summary_lengths_v?: number | null;
   read_count?: number;
+  views?: number | bigint | null;
   has_detail?: 0 | 1;
   source_count?: number;
   hn_url?: string | null;
@@ -83,7 +89,7 @@ const ITEM_SELECT_BASE = `
            ORDER BY s.position LIMIT 1) AS hn_url,
          i.source_lang, i.tags,
          COALESCE(i.llm_tokens, 0) AS llm_tokens, i.image_url, i.media_manifest,
-         ${VOTE_NET_LOOKUP_I}{reads}{detail}{lengths}
+         ${VOTE_NET_LOOKUP_I}{reads}{views}{detail}{lengths}
   FROM items i
   LEFT JOIN translations t ON t.item_id = i.id AND t.lang = 'vi'
   ${EN_TRANSLATION_JOIN}{lengthJoins}
@@ -117,12 +123,15 @@ interface ItemSelectFlags {
   reads: boolean;
   detail: boolean;
   lengths?: boolean;
+  /** Public all-time opens. Off unless the caller shows stories to people. */
+  views?: boolean;
 }
 
 export function itemSelectSql({
   reads,
   detail,
   lengths = false,
+  views = false,
 }: ItemSelectFlags): string {
   return ITEM_SELECT_BASE.replace(
     "{summary}",
@@ -130,6 +139,7 @@ export function itemSelectSql({
   )
     .replace("{detail}", detail ? "" : DETAIL_COLUMNS)
     .replace("{reads}", reads ? `, ${READ_COUNT_COLUMN}` : "")
+    .replace("{views}", views ? `, ${STORY_VIEWS_SQL} AS views` : "")
     .replace(
       "{lengths}",
       lengths ? (detail ? LENGTH_COLUMNS : LENGTH_COLLAPSED) : ""
@@ -148,6 +158,7 @@ function toFeedItem(row: ItemRow, detail = true): FeedItem {
   const {
     media_manifest: rawManifest,
     read_count: _reads,
+    views: rawViews,
     has_detail: hasDetail = 0,
     source_count: _sourceCount,
     hn_url: rawHn,
@@ -169,6 +180,8 @@ function toFeedItem(row: ItemRow, detail = true): FeedItem {
     vote_net: typeof row.vote_net === "number" ? row.vote_net : 0,
     ...(hn ? { hn_url: hn } : {}),
   };
+  const views = publicViews(rawViews);
+  if (views !== undefined) full.views = views;
   if (detail) return full;
   return {
     ...full,
@@ -520,6 +533,7 @@ export async function getFeed(
     reads: hasReads,
     detail,
     lengths: opts.summaryLengths === true,
+    views: true,
   });
 
   let sql = itemSelect;
@@ -696,7 +710,7 @@ export async function getItemsByIds(
   if (ids.length === 0) return [];
   const { results } = await db
     .prepare(
-      `${itemSelectSql({ reads: false, detail: true }).replace("WHERE i.status", "WHERE +i.status")} AND i.id IN (SELECT value FROM json_each(?))`
+      `${itemSelectSql({ reads: false, detail: true, views: true }).replace("WHERE i.status", "WHERE +i.status")} AND i.id IN (SELECT value FROM json_each(?))`
     )
     .bind(JSON.stringify(ids))
     .all<ItemRow>();
@@ -757,7 +771,7 @@ export async function getDayArchive(
   date: string
 ): Promise<DayArchive> {
   const { start, end } = dayBoundsSec(date);
-  const itemSelect = itemSelectSql({ reads: false, detail: true });
+  const itemSelect = itemSelectSql({ reads: false, detail: true, views: true });
 
   const batch = await db.batch([
     db

@@ -546,12 +546,16 @@ describe("top stories window", () => {
     const sqlite = new DatabaseSync(":memory:");
     sqlite.exec(`CREATE TABLE items (id TEXT, url TEXT, title TEXT,
         category TEXT, image_url TEXT, media_manifest TEXT,
-        published_at INTEGER, status TEXT, rank_score REAL, source_id TEXT);
+        published_at INTEGER, status TEXT, rank_score REAL, source_id TEXT,
+        duplicate_of TEXT);
+      CREATE INDEX idx_items_merged_members ON items (duplicate_of)
+        WHERE status = 'merged';
+      CREATE TABLE item_opens (item_id TEXT PRIMARY KEY, opens INTEGER NOT NULL);
       CREATE TABLE translations (item_id TEXT, lang TEXT, title TEXT);
       CREATE TABLE tldr_snapshots (date TEXT, bullets_en TEXT, bullets_vi TEXT);`);
     const now = Math.floor(Date.now() / 1000);
     const add = sqlite.prepare(
-      "INSERT INTO items VALUES (?, 'https://x.test', ?, NULL, NULL, NULL, ?, 'published', ?, 'hn')"
+      "INSERT INTO items VALUES (?, 'https://x.test', ?, NULL, NULL, NULL, ?, 'published', ?, 'hn', NULL)"
     );
     add.run("old", "Three weeks old", now - 21 * 86400, 99);
     add.run("fresh", "Today", now - 3600, 10);

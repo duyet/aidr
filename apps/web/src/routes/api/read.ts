@@ -21,6 +21,7 @@ export const Route = createFileRoute("/api/read")({
           const status = await decideRead({
             ua: request.headers.get("User-Agent"),
             fetchSite: request.headers.get("Sec-Fetch-Site"),
+            origin: request.headers.get("Origin"),
             ip: request.headers.get("CF-Connecting-IP"),
             limiter: env.READ_LIMITER,
             body: await request.text(),

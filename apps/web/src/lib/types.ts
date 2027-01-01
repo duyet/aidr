@@ -50,6 +50,8 @@ interface FeedItemBase {
   summary_medium_vi?: string | null;
   summary_lengths_v?: number | null;
   vote_net?: number;
+  /** All-time opens on the website, in the extension and in the app. Absent when 0. */
+  views?: number;
   og_card_urls?: Partial<Record<Lang, string>>;
 }
 
@@ -78,7 +80,13 @@ export type BriefItem = Pick<
   Partial<
     Pick<
       FeedItem,
-      "title" | "title_vi" | "source_lang" | "url" | "hn_url" | "published_at"
+      | "title"
+      | "title_vi"
+      | "source_lang"
+      | "url"
+      | "hn_url"
+      | "published_at"
+      | "views"
     >
   >;
 

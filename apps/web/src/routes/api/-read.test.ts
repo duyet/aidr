@@ -84,6 +84,102 @@ describe("POST /api/read", () => {
     });
   });
 
+  function localDb() {
+    const raw = new DatabaseSync(":memory:");
+    raw.exec("CREATE TABLE items (id TEXT PRIMARY KEY, status TEXT)");
+    raw.exec(
+      readFileSync(
+        new URL("../../../migrations/0065_item_reads.sql", import.meta.url),
+        "utf8"
+      )
+    );
+    raw
+      .prepare("INSERT INTO items VALUES (?, 'published')")
+      .run("a".repeat(64));
+    const DB = {
+      prepare: (sql: string) => ({
+        bind: (...args: never[]) => ({
+          first: async () => raw.prepare(sql).get(...args) ?? null,
+          run: async () => ({
+            meta: { changes: Number(raw.prepare(sql).run(...args).changes) },
+          }),
+        }),
+      }),
+    };
+    return { raw, DB };
+  }
+
+  function postBeacon(
+    DB: unknown,
+    headers: Record<string, string>,
+    body: Record<string, unknown>
+  ) {
+    return post({
+      request: new Request("https://aidr.today/api/read", {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+      }),
+      context: { env: { DB } },
+    });
+  }
+
+  it("counts a chrome-extension open and adds no CORS header", async () => {
+    const { raw, DB } = localDb();
+    const res = await postBeacon(
+      DB,
+      {
+        "User-Agent": BROWSER,
+        "Content-Type": "text/plain",
+        Origin: `chrome-extension://${"abcdefghijklmnop".repeat(2)}`,
+        "Sec-Fetch-Site": "cross-site",
+      },
+      { item_id: "a".repeat(64), kind: "open", channel: "extension" }
+    );
+    expect(res.status).toBe(204);
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    expect(raw.prepare("SELECT channel, count FROM item_reads").all()).toEqual([
+      { channel: "extension", count: 1 },
+    ]);
+  });
+
+  it("still drops a cross-site beacon from a website, including one that claims the extension channel", async () => {
+    const { raw, DB } = localDb();
+    const res = await postBeacon(
+      DB,
+      {
+        "User-Agent": BROWSER,
+        Origin: "https://evil.example",
+        "Sec-Fetch-Site": "cross-site",
+      },
+      { item_id: "a".repeat(64), kind: "open", channel: "extension" }
+    );
+    expect(res.status).toBe(204);
+    expect(raw.prepare("SELECT COUNT(*) AS n FROM item_reads").get()).toEqual({
+      n: 0,
+    });
+  });
+
+  it("counts an ios open from the app user agent and drops a bot that sends the same channel", async () => {
+    const { raw, DB } = localDb();
+    const body = { item_id: "a".repeat(64), kind: "open", channel: "ios" };
+    const counted = await postBeacon(
+      DB,
+      { "User-Agent": "AIDR-iOS/0.1.0 (build 12; iOS 26.5)" },
+      body
+    );
+    const bot = await postBeacon(
+      DB,
+      { "User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1)" },
+      body
+    );
+    expect(counted.status).toBe(204);
+    expect(bot.status).toBe(204);
+    expect(raw.prepare("SELECT channel, count FROM item_reads").all()).toEqual([
+      { channel: "ios", count: 1 },
+    ]);
+  });
+
   it("answers a bad body with 400 invalid_read", async () => {
     const res = await post({
       request: new Request("https://aidr.today/api/read", {

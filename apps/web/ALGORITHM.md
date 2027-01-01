@@ -2744,9 +2744,9 @@ opens = story opens (never outbound clicks) today and yesterday UTC,
         merged count for its canonical, inside that canonical's cap
 ```
 
-The most any story gets is ×1.03 (200 counted opens). Nothing else sees
-reads. Every row keeps its stored `rank_score`, and without `readOrder`
-`getFeed` does not join `item_reads` at all, so the per-source cap
+The most any story gets is ×1.03 (200 counted opens). That ranking count
+never ships. Every row keeps its stored `rank_score`, and without `readOrder`
+`getFeed` does not read `item_reads` at all, so the per-source cap
 (`capSourceShare`), the homepage TL;DR fallback, `/api/feed` membership and
 its `rank_score` field, plain `/api/feed` order (the extension, webmcp),
 RSS, the news sitemap, MCP `search_news`, the day archive and its Telegram
@@ -2761,9 +2761,23 @@ Collection:
 
 - The browser counts a story once per tab, kind and UTC day with a key in
   `sessionStorage`. That is client-side only; the server cannot enforce it.
-- The server drops bot user agents, `Sec-Fetch-Site: cross-site`, unknown
-  or unpublished ids and malformed bodies. User agent and fetch-site are
-  spoofable, so they only stop honest crawlers and other sites' pages.
+- The server drops bot user agents, unknown or unpublished ids and malformed
+  bodies. It also drops `Sec-Fetch-Site: cross-site`, except a beacon whose
+  channel is `extension` and whose `Origin` is `chrome-extension://` plus the
+  32-character extension id. The extension's page is a different site from
+  aidr.today, so a host permission does not make the request same-site. The
+  answer is 204 with no CORS header: the body is `text/plain` and the caller
+  does not read it. User agent, fetch-site and origin are spoofable, so they
+  only stop honest crawlers and other sites' pages. Channel `extension` had
+  no rows: the extension never called `POST /api/read` (a story click opens
+  an in-extension dialog), and a `chrome-extension://` beacon was dropped as
+  cross-site. A visit that lands on the website with `ref=extension` is
+  same-origin and already counts as `extension`.
+- Channel `ios` is the iPhone and iPad app. Its user agent
+  (`AIDR-iOS/<version> (build <build>; iOS <os>)`) does not match the bot
+  filter. The app sends the beacon only while Settings, Privacy, Share
+  anonymous usage is on. Opens from the app and the extension use this same
+  two-day cap and factor. They are not a separate ranking rule.
 - `READ_LIMITER` (`[[ratelimits]]`, limit 1, period 60) counts one beacon
   per (IP, story, kind) a minute. aidr stores nothing; Cloudflare keeps the
   counter at that location, eventually consistent, so a parallel burst
@@ -2787,6 +2801,21 @@ Collection:
 - Bound: reads never lift a story past one whose stored rank is 1.03× its
   own. All other factors equal, that is an importance ratio of 1.02 (a 7.0
   never passes a 7.2).
+
+The public count is a different number. `item_opens` (migration 0123) holds
+one row per opened story, the all-time total of kind `open` across every
+channel. Triggers on `item_reads` add the delta, and only when that upsert
+changes a row, so a capped write does not add one. During a deploy the
+previous Worker still only upserts `item_reads`; the triggers keep
+`item_opens` in step, so those opens are in the public number. It does not
+send `views` until the new Worker is serving. A story's `views` is its own
+row plus the rows of stories whose `status` is `merged` and whose
+`duplicate_of` points at it (the same member index ranking uses). The number
+stays on the story that was opened, so a later unmerge does not have to
+split a total that was moved. It is left out of the JSON when it is 0. It
+is not part of an edge cache key, a `Vary` header or the cache version.
+Ranking does not read it: an open older than yesterday still shows in
+`views` and does not move the homepage.
 
 Known gaps: the constants are not replay-tuned with `rank-replay`. Below
 the cap the order cannot tell a one-IP drip from genuine readers (an hour

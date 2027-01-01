@@ -8,6 +8,7 @@ import {
   parseMediaManifest,
   primaryThumbnailUrl,
 } from "../../worker/media.js";
+import { publicViews, STORY_VIEWS_SQL } from "../../worker/reads.js";
 import { pickDiverse } from "../../worker/source-diversity.js";
 import type { DbReader } from "./db";
 import {
@@ -62,6 +63,8 @@ export interface PublicStory {
   image_url: string | null;
   media_manifest?: MediaManifest;
   published_at: number;
+  /** All-time opens. Absent when 0. */
+  views?: number;
 }
 
 export interface PublicDigest {
@@ -84,10 +87,12 @@ interface StoryRow {
   image_url?: string | null;
   media_manifest?: string | null;
   published_at: number;
+  views?: number | bigint | null;
 }
 
 const STORIES_SQL = `SELECT i.id, i.source_id, i.url, i.title, tr.title AS title_vi, i.category,
-       i.image_url, i.media_manifest, i.published_at
+       i.image_url, i.media_manifest, i.published_at,
+       ${STORY_VIEWS_SQL} AS views
 FROM items i
 LEFT JOIN translations tr ON tr.item_id = i.id AND tr.lang = 'vi'
 WHERE i.status = 'published' AND i.published_at >= ?
@@ -142,6 +147,7 @@ function toPublicStory(row: StoryRow): PublicStory {
     row.url
   );
   const exposedManifest = boundedPublicManifest(manifest);
+  const views = publicViews(row.views);
   return {
     id: clip(row.id, 128),
     url: boundedPublicUrl(row.url, PUBLIC_STORY_URL_MAX_LENGTH) ?? "",
@@ -154,6 +160,7 @@ function toPublicStory(row: StoryRow): PublicStory {
     ),
     ...(exposedManifest ? { media_manifest: exposedManifest } : {}),
     published_at: row.published_at,
+    ...(views === undefined ? {} : { views }),
   };
 }
 
