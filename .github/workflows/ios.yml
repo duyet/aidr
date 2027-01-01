@@ -401,7 +401,7 @@ jobs:
           app=build/AIDR.xcarchive/Products/Applications/AIDR.app
           if [ -n "$(find "$app" -name appstore.json)" ]; then echo "Release app still bundles appstore.json"; exit 1; fi
           for s in AIDR_FIXTURE aidr.ui. aidr.read.reset AIDR_OFFLINE AIDR_BRIEF_ AIDR_SHARE_CARD_DUMP; do
-            if grep -aq -- "$s" "$app/AIDR"; then echo "Release binary still contains $s"; exit 1; fi
+            if grep -raq -- "$s" "$app"; then echo "Release app still contains $s"; exit 1; fi
           done
 
       - uses: actions/upload-artifact@v7
@@ -605,7 +605,7 @@ jobs:
           test -d "$app"
           if [ -n "$(find "$app" -name appstore.json)" ]; then echo "Release app still bundles appstore.json"; exit 1; fi
           for s in AIDR_FIXTURE aidr.ui. aidr.read.reset AIDR_OFFLINE AIDR_BRIEF_ AIDR_SHARE_CARD_DUMP; do
-            if grep -aq -- "$s" "$app/AIDR"; then echo "Release binary still contains $s"; exit 1; fi
+            if grep -raq -- "$s" "$app"; then echo "Release app still contains $s"; exit 1; fi
           done
 
       - name: Export screenshots
