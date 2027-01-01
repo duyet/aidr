@@ -14,7 +14,7 @@ Apple names device classes, not inches. Its iPhone line: "At least one screensho
 
 Rules from the same page: 1 to 10 screenshots per size, `.jpeg`, `.jpg` or `.png`, "Images can't include alpha channels or transparencies." Localize them for each language of the listing (English and Vietnamese).
 
-- iPad: the app runs on iPad (`TARGETED_DEVICE_FAMILY: "1,2"`). A 13 inch screenshot set is required before the next App Store submission. TestFlight does not need it.
+- iPad: the app runs on iPad (`TARGETED_DEVICE_FAMILY: "1,2"`). A 13 inch screenshot set is required before the next App Store submission. TestFlight does not need it. `AIDRUITests/AppStoreIPadShotTests` (workflow input `set=ipad`) takes Today portrait (`<lang>-01-today`, 2064×2752 or 2048×2732) and landscape (`<lang>-02-today-landscape`, 2752×2064 or 2732×2048). `scripts/check-ipad-shots.py` rejects a set that is missing either. The iPhone table above is unchanged.
 - iPhone Duo (foldable class): only for builds made with the iOS 27.1 SDK or later, from April 2027. Not 0.1.x.
 
 ## Regenerate
