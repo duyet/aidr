@@ -99,6 +99,11 @@ const OFFICIAL_URL_PATTERNS = Object.values(LAB_POST_HOSTS)
   .flat()
   .flatMap((host) => [`https://${host}/%`, `https://%.${host}/%`]);
 
+/** Hosts are a fixed list of DNS names, so the pattern is safe to inline. */
+function likeLiteral(pattern: string): string {
+  return `'${pattern.replaceAll("'", "''")}'`;
+}
+
 const DAY = 86400;
 /** A post comes out around the release: a day before to two weeks after. */
 const POST_EARLY_SEC = DAY;
@@ -112,11 +117,16 @@ export const UNRESOLVED_ANNOUNCEMENTS_SQL = `SELECT key, name, family, org, rele
 FROM model_releases
 WHERE announcement_url IS NULL`;
 
-/** Items on an official host, not rejected, as the fallback reads them. */
+/**
+ * Items on an official host, not rejected, as the fallback reads them.
+ * The patterns are inlined: a correlated `json_each` tested every pattern
+ * against every item in the window, and D1 counted each of those rows
+ * (about 2M a run).
+ */
 export const OFFICIAL_ITEMS_SQL = `SELECT url, title, published_at
 FROM items
 WHERE status IN ('published', 'merged') AND published_at >= ?
-  AND EXISTS (SELECT 1 FROM json_each(?) p WHERE items.url LIKE p.value)
+  AND (${OFFICIAL_URL_PATTERNS.map((pattern) => `url LIKE ${likeLiteral(pattern)}`).join(" OR ")})
 ORDER BY published_at, id
 LIMIT ?`;
 
@@ -172,7 +182,7 @@ export async function resolveAnnouncements(
       (
         await db
           .prepare(OFFICIAL_ITEMS_SQL)
-          .bind(since, JSON.stringify(OFFICIAL_URL_PATTERNS), ITEM_LIMIT)
+          .bind(since, ITEM_LIMIT)
           .all<OfficialItem>()
       ).results ?? [];
     for (const model of recent) {
