@@ -67,9 +67,13 @@ struct ArchiveModelsTests {
   private func slowMonthSetup() throws -> (model: ArchiveMonthModel, gate: DispatchSemaphore) {
     let current = ArchiveCalendar.month(of: ArchiveCalendar.today())
     let past = try #require(ArchiveCalendar.shiftMonth(current, -1))
+    // Saved once the month had settled. A copy saved in the first days of the next month is fetched again,
+    // and that request would wait on the gate.
+    let lastDay = try #require(ArchiveCalendar.monthDates(past).last)
+    let settled = try #require(ArchiveCalendar.settleInstant(day: lastDay))
     let cache = ContentCache(directory: dir)
     try cache.write(
-      Data(#"{"month":"\#(past)","days":[]}"#.utf8), meta: ContentMeta(fetchedAt: Date()), for: .month(past))
+      Data(#"{"month":"\#(past)","days":[]}"#.utf8), meta: ContentMeta(fetchedAt: settled), for: .month(past))
     let body = Data(#"{"month":"\#(current)","days":[]}"#.utf8)
     let gate = DispatchSemaphore(value: 0)
     let server = StubServer { _ in
