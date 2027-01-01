@@ -56,6 +56,10 @@ export const TLDR_COUNTS = [8, 12, 16] as const satisfies readonly TldrCount[];
 export const LAYOUTS = ["compact", "comfortable", "newspaper"] as const;
 export type Layout = (typeof LAYOUTS)[number];
 
+/** How the day's stories are arranged. Mix is the front page as it is today. */
+export const FEED_VIEWS = ["mix", "list", "grid"] as const;
+export type FeedView = (typeof FEED_VIEWS)[number];
+
 export const ACCENTS = ["yellow", "blue", "green", "rose", "violet"] as const;
 export type Accent = (typeof ACCENTS)[number];
 
@@ -97,6 +101,7 @@ export interface Prefs {
   tldrCount: TldrCount;
   bilingualDialog: boolean;
   layout: Layout;
+  feedView: FeedView;
   accent: Accent;
   highlight: Highlight;
   bilingualFirst: BilingualFirst;
@@ -135,6 +140,7 @@ export const DEFAULT_PREFS: Prefs = {
   bilingualDialog: false,
   headFont: "sans",
   layout: "compact",
+  feedView: "mix",
   accent: "yellow",
   highlight: "topic",
   bilingualFirst: "vi",
@@ -166,6 +172,7 @@ const PREF_CHOICES = {
   density: READER_DENSITIES,
   tldrCount: TLDR_COUNTS,
   layout: LAYOUTS,
+  feedView: FEED_VIEWS,
   accent: ACCENTS,
   highlight: HIGHLIGHTS,
   bilingualFirst: BILINGUAL_FIRSTS,
@@ -243,6 +250,7 @@ export function parsePrefs(raw: string | null): Prefs {
     bilingualDialog: flag(s, "bilingualDialog"),
     bilingual: flag(s, "bilingual"),
     layout: choice(s, "layout"),
+    feedView: choice(s, "feedView"),
     accent: choice(s, "accent"),
     highlight: choice(s, "highlight"),
     bilingualFirst: choice(s, "bilingualFirst"),
@@ -279,6 +287,22 @@ export function applySkin(id: ThemeId): void {
   if (id === DEFAULT_THEME) delete document.documentElement.dataset.skin;
   else document.documentElement.dataset.skin = id;
 }
+
+/** Mix is the absence of the attribute, same as the default skin. */
+export function applyFeedView(view: FeedView): void {
+  if (typeof document === "undefined") return;
+  if (view === "mix") delete document.documentElement.dataset.feedView;
+  else document.documentElement.dataset.feedView = view;
+}
+
+/**
+ * Added before <head> by ssr-head.ts, outside React, so it runs before the
+ * body paints and hydration never sees it. Reads the saved feed view and sets
+ * `html[data-feed-view]`. The server always sends mix, so `data-feed-pending`
+ * hides the stories until the page has drawn the saved view.
+ * The default writes nothing. It never throws when storage is blocked.
+ */
+export const FEED_VIEW_BOOT_SCRIPT = `try{var p=JSON.parse(localStorage.getItem("${STORAGE_KEY}")||"null");var v=p&&p.feedView;if(v==="list"||v==="grid"){var d=document.documentElement.dataset;d.feedView=v;d.feedPending=""}}catch(e){}`;
 
 export function savePrefs(prefs: Prefs): void {
   if (typeof window === "undefined") return;
@@ -331,6 +355,7 @@ export function readerDataAttrs(
   return {
     "data-reader-bg": prefs.bg,
     "data-layout": prefs.layout,
+    "data-feed-view": prefs.feedView,
     "data-accent": prefs.accent,
     "data-highlight": prefs.highlight,
     "data-tldr-cols": String(prefs.tldrCols),

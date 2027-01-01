@@ -4,6 +4,7 @@ import {
   dayBefore,
   dayOgDateParts,
   formatDayHeading,
+  formatViews,
   shortTimeAgo,
   timeAgo,
 } from "./format.js";
@@ -30,6 +31,37 @@ test("a story stamped in the future reads as just now, not a negative age", (t) 
 test("an epoch in milliseconds gives the same age as one in seconds", (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: NOW });
   assert.equal(timeAgo(ago(7200) * 1000, "en"), timeAgo(ago(7200), "en"));
+});
+
+test("view counts use the full phrase, then a short form from 10,000", () => {
+  assert.equal(formatViews(0, "en"), null);
+  assert.equal(formatViews(undefined, "vi"), null);
+  assert.equal(formatViews(1.5, "en"), null);
+  assert.deepEqual(formatViews(1, "en"), { shown: "1 view", label: "1 view" });
+  assert.deepEqual(formatViews(1234, "en"), {
+    shown: "1,234 views",
+    label: "1,234 views",
+  });
+  assert.deepEqual(formatViews(1234, "vi"), {
+    shown: "1.234 lượt xem",
+    label: "1.234 lượt xem",
+  });
+  assert.deepEqual(formatViews(12345, "en"), {
+    shown: "12.3K",
+    label: "12,345 views",
+  });
+  assert.deepEqual(formatViews(12345, "vi"), {
+    shown: "12,3 N",
+    label: "12.345 lượt xem",
+  });
+  assert.equal(formatViews(10000, "en").shown, "10K");
+  assert.equal(formatViews(10050, "en").shown, "10.1K");
+  assert.deepEqual(formatViews(1_500_000, "en"), {
+    shown: "1.5M",
+    label: "1,500,000 views",
+  });
+  assert.equal(formatViews(1_500_000, "vi").shown, "1,5 Tr");
+  assert.equal(formatViews(999_950, "en").shown, "1M");
 });
 
 test("the short form drops the ago suffix in both languages", (t) => {

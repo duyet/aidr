@@ -32,6 +32,7 @@ import { tagSiteLinks, withExtRef } from "./ref.js";
 import {
   applyAppearance,
   loadSettings,
+  resolveFeedView,
   safeHttpUrl,
   saveSettings,
   updateSettings,
@@ -47,6 +48,7 @@ import {
   isChromeWebStoreInstall,
   isNewerVersion,
 } from "./update.js";
+import { viewsNode } from "./views-ui.js";
 import { lastClosedEdition } from "./week.js";
 
 const HOME_COPY = {
@@ -343,6 +345,10 @@ let filterCategories = new Set();
 let pushSettings = async () => {};
 
 function applyChrome(settings) {
+  const shell = document.querySelector(".app-shell");
+  if (shell) {
+    shell.dataset.view = isGridView(settings) ? "grid" : "list";
+  }
   const lang = uiLang(settings);
   const tagline = $("brand-tagline");
   if (tagline) tagline.textContent = t(settings, "lede");
@@ -1094,6 +1100,11 @@ function renderStoryRow(settings, story, index, hot, showVotes, mark) {
       el("span", "story-when", shortTimeAgo(story.published_at, lang))
     );
   }
+  const views = viewsNode(story.views, lang);
+  if (views) {
+    if (meta.childNodes.length) meta.append(el("span", "story-sep", "·"));
+    meta.append(views);
+  }
   for (const sep of meta.querySelectorAll(".story-sep")) {
     sep.setAttribute("aria-hidden", "true");
   }
@@ -1263,6 +1274,15 @@ function renderLeadStory(settings, story) {
       "aria-hidden",
       "true"
     );
+  }
+  const leadViews = viewsNode(story.views, lang);
+  if (leadViews) {
+    if (kicker.childNodes.length) {
+      const sep = el("span", "", "·");
+      sep.setAttribute("aria-hidden", "true");
+      kicker.append(sep);
+    }
+    kicker.append(leadViews);
   }
   body.append(kicker);
 
@@ -1478,7 +1498,10 @@ function renderDaySection(settings, day, { fromLead, showVotes }) {
 const GRID_CARD_COUNT = 6;
 
 function isGridView(settings) {
-  return settings.sections.days && settings.layout !== "newspaper";
+  return Boolean(
+    settings.sections?.days &&
+      resolveFeedView(settings.feedView, settings.layout) === "grid"
+  );
 }
 
 function cardImage(story, className, eager = false) {
@@ -1554,6 +1577,8 @@ function cardMeta(settings, story, { showVotes, mark }) {
   if (story.published_at) {
     parts.push(el("span", "", timeAgo(story.published_at, lang)));
   }
+  const views = viewsNode(story.views, lang);
+  if (views) parts.push(views);
   parts.forEach((part, i) => {
     if (i > 0) {
       const sep = el("span", "story-sep", "·");
@@ -2064,9 +2089,6 @@ function renderRail(settings) {
 
 function render(settings, digest) {
   setLearnedKeywords(digest.learnedKeywords);
-  document.querySelector(".app-shell").dataset.view = isGridView(settings)
-    ? "grid"
-    : "list";
   applyChrome(settings);
   tagSiteLinks(document, {}, uiLang(settings));
   renderDayHeader(settings, digest);

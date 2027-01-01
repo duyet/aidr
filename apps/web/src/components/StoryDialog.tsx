@@ -2,6 +2,7 @@ import { Button } from "@ui-sdk/react/button";
 import { Drawer, DrawerBackdrop, DrawerContent } from "@ui-sdk/react/drawer";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { abGoal } from "../lib/ab";
+import { recordRead } from "../lib/analytics/reads";
 import { localizedTitle } from "../lib/display-title";
 import { fetchFeedOnce, getCachedFeed } from "../lib/feed-cache";
 import { loadErrorCopy } from "../lib/load-error";
@@ -44,6 +45,12 @@ export function StoryDialog({
   const panelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => abGoal("story"), []);
+
+  // Every way into the dialog counts here: the brief, search, and the arrows.
+  const itemId = item?.id;
+  useEffect(() => {
+    if (itemId) recordRead(itemId, "open", "act");
+  }, [itemId]);
 
   useEffect(() => {
     setActiveId(idPrefix);

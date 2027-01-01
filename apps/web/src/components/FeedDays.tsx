@@ -152,7 +152,9 @@ export function FeedDays({
 
   const first = days[0];
   const lead =
-    q || !first || first.date !== top?.date ? undefined : first.items[0];
+    prefs.feedView !== "mix" || q || !first || first.date !== top?.date
+      ? undefined
+      : first.items[0];
   const ranked: DayGroup[] =
     lead && first
       ? [
@@ -178,7 +180,11 @@ export function FeedDays({
           lang={lang}
         />
       )}
-      {lead && <LeadStory item={lead} lang={lang} />}
+      {lead && (
+        <div className="feed-lead">
+          <LeadStory item={lead} lang={lang} />
+        </div>
+      )}
       {showList &&
         ranked.map((day, i) => {
           const listsFromLead = lead !== undefined && i === 0;

@@ -30,7 +30,10 @@ export function HomeBrief({
 }) {
   const { prefs, setPrefs } = usePrefs();
   const count = useTldrCount(total, prefs.tldrCount);
-  const [lead, ...rows] = stories;
+  // List and grid show the lead like the others.
+  const mix = prefs.feedView === "mix";
+  const [lead, ...others] = stories;
+  const rows = mix ? others : stories;
   const category = lead.item?.category ?? null;
   // Without a sentence to show, both versions look the same.
   const testsSentence =
@@ -42,7 +45,7 @@ export function HomeBrief({
   }, [testsSentence]);
 
   return (
-    <section aria-label="AI;DR">
+    <section aria-label="AI;DR" className="feed-swap">
       {prefs.tldrView === "image" && feed.tldr ? (
         <>
           <a href={dayArchivePath(feed.tldr.date, lang)} className="block">
@@ -58,21 +61,23 @@ export function HomeBrief({
         </>
       ) : (
         <>
-          <LeadStory
-            href={lead.path}
-            title={lead.title}
-            second={lead.second}
-            summary={lead.text ? { lang, text: lead.text } : undefined}
-            picture={
-              lead.image && <LeadImage src={lead.image} category={category} />
-            }
-            tags={lead.tags}
-            category={category}
-            meta={lead.item && <CardMeta item={lead.item} lang={lang} />}
-            lang={lang}
-          />
-          <div className="mt-2">
-            <BriefRows stories={rows} first={2} lang={lang} />
+          {mix && (
+            <LeadStory
+              href={lead.path}
+              title={lead.title}
+              second={lead.second}
+              summary={lead.text ? { lang, text: lead.text } : undefined}
+              picture={
+                lead.image && <LeadImage src={lead.image} category={category} />
+              }
+              tags={lead.tags}
+              category={category}
+              meta={lead.item && <CardMeta item={lead.item} lang={lang} />}
+              lang={lang}
+            />
+          )}
+          <div className={mix ? "mt-2" : undefined}>
+            <BriefRows stories={rows} first={mix ? 2 : 1} lang={lang} />
           </div>
           <TldrMoreButton {...count} />
         </>

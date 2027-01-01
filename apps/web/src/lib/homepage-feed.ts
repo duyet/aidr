@@ -32,6 +32,7 @@ function cutTldrItems(
         url: item.url,
         hn_url: item.hn_url,
         published_at: item.published_at,
+        ...(item.views ? { views: item.views } : {}),
       });
     }
   }

@@ -57,6 +57,12 @@ function featuresFrom(raw) {
   return { summaryLengths: raw?.features?.summaryLengths === true };
 }
 
+function positiveViews(value) {
+  return typeof value === "number" && Number.isInteger(value) && value > 0
+    ? value
+    : null;
+}
+
 function normalizeBullet(raw) {
   if (!raw || typeof raw !== "object") {
     return { text: "", item_ids: [], image_url: null };
@@ -80,6 +86,7 @@ function normalizeStory(raw) {
   const title = clipText(raw.title);
   if (!url && !title) return null;
   const image = raw.image_url || raw.imageUrl || null;
+  const views = positiveViews(raw.views);
   const sources = Array.isArray(raw.sources)
     ? raw.sources
         .map((s) => {
@@ -125,6 +132,7 @@ function normalizeStory(raw) {
     rank_score: Number(raw.rank_score) || 0,
     vote_net: typeof raw.vote_net === "number" ? raw.vote_net : 0,
     sources,
+    ...(views ? { views } : {}),
   };
 }
 

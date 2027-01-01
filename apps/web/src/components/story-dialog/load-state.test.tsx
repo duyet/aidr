@@ -17,6 +17,9 @@ vi.mock("../SuggestTranslation", () => ({
   SuggestTranslation: () => null,
 }));
 
+// The dialog counts the open. The test DOM would send that to a real port.
+vi.mock("../../lib/analytics/reads", () => ({ recordRead: vi.fn() }));
+
 vi.mock("../../lib/vote-fn", () => ({
   castStoryVote: () => Promise.resolve({ myVote: 0, voteNet: 0, rankScore: 0 }),
   fetchMyVotes: () => Promise.resolve({ votes: {}, nets: {} }),

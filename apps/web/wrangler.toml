@@ -123,6 +123,16 @@ namespace_id = "8220"
   limit = 1
   period = 60
 
+# POST /api/read with a page path: 120 page reports a minute per IP. A person
+# reads many pages a minute, and an office shares one address.
+[[ratelimits]]
+name = "PAGE_LIMITER"
+namespace_id = "8226"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60
+
 # POST /api/e (worker/ios-events.ts): 6 batches a minute per IP. The app
 # flushes every 30 s, so a phone stays under it.
 [[ratelimits]]

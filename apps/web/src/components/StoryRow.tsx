@@ -9,7 +9,7 @@ import {
   FEED_TITLE_TAG,
   type StoryTitleTag,
 } from "../lib/article-headings";
-import { timeAgo } from "../lib/lang";
+import { shortTimeAgo } from "../lib/lang";
 import { usePrefs } from "../lib/prefs";
 import { hnDiscussionUrl, publisherHost } from "../lib/publisher-host";
 import type { RankMark } from "../lib/rank-marks";
@@ -24,10 +24,7 @@ import { StoryDetail } from "./StoryDetail";
 import { StoryThumb } from "./StoryThumb";
 import { StoryVotes } from "./story/StoryVotes";
 import { StoryDialog, usePreloadStoryDialog } from "./story-dialog/lazy";
-
-function shortTimeAgo(epochSec: number, lang: Lang): string {
-  return timeAgo(epochSec, Date.now(), lang).replace(/ (trước|ago)$/, "");
-}
+import { ViewCount } from "./ViewCount";
 
 export function anyVotes(
   items: readonly Pick<FeedItem, "vote_net">[]
@@ -206,7 +203,7 @@ export function StoryRow({
         via: "row",
         page_type: pageType(window.location.pathname),
       });
-      recordRead(item.id, "open");
+      recordRead(item.id, "open", "act");
     }
   };
 
@@ -233,7 +230,7 @@ export function StoryRow({
       via: "row",
       page_type: pageType(window.location.pathname),
     });
-    recordRead(item.id, "open");
+    recordRead(item.id, "open", "act");
   };
 
   const detailsOpen = expanded && hasDetails;
@@ -259,7 +256,7 @@ export function StoryRow({
               data-testid="story-row-chevron"
               data-expanded={expanded ? "true" : "false"}
               aria-hidden="true"
-              className={`h-3.5 w-3.5 shrink-0 self-center text-quiet-foreground opacity-0 transition-[opacity,transform] group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none ${
+              className={`story-row-chevron h-3.5 w-3.5 shrink-0 self-center text-quiet-foreground opacity-0 transition-[opacity,transform] group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none ${
                 expanded ? "rotate-180 opacity-100" : ""
               }`}
             />
@@ -355,9 +352,14 @@ export function StoryRow({
               {s.text}
             </span>
           ))}
-          <span className="story-meta mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px] text-muted-foreground">
+          <span className="story-meta mt-0.5 flex items-center gap-x-1.5 gap-y-0.5 whitespace-nowrap text-[12.5px] text-muted-foreground in-data-[layout=newspaper]:flex-wrap">
             {item.category ? (
-              <CategoryLabel name={item.category} lang={lang} quiet />
+              <CategoryLabel
+                name={item.category}
+                lang={lang}
+                quiet
+                className="shrink-0"
+              />
             ) : null}
             {host && (
               <>
@@ -375,7 +377,7 @@ export function StoryRow({
                     });
                     recordRead(item.id, "outbound");
                   }}
-                  className="hover:text-accent hover:underline"
+                  className="min-w-0 truncate hover:text-accent hover:underline"
                 >
                   {host}
                 </a>
@@ -398,11 +400,20 @@ export function StoryRow({
             {time && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="tabular-nums" suppressHydrationWarning>
+                <span
+                  className="shrink-0 tabular-nums"
+                  suppressHydrationWarning
+                >
                   {time}
                 </span>
               </>
             )}
+            <ViewCount
+              n={item.views}
+              lang={lang}
+              tight
+              separator={Boolean(item.category || host || hn || time)}
+            />
           </span>
         </span>
         {prefs.thumbs && !newspaper && item.image_url && (
