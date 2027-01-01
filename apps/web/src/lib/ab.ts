@@ -10,8 +10,6 @@ import { onHumanAction } from "./analytics/human";
  * To end a test, build the winner into the page and delete its line here.
  */
 export const AB_TESTS = {
-  /** Phones: the brief's sentence under each headline (b), or headlines only. */
-  sentence: { goal: "story", people: 2_500 },
   /** The topics panel after the first opened story (b), or at once. */
   topics: { goal: "topics", people: 2_900 },
   /** The weekly sign-up under the brief too (b), or only on Weeks. */
@@ -31,7 +29,8 @@ export const IOS_AB_TESTS = {
 
 export type AbTest = keyof typeof AB_TESTS;
 export type AnyAbTest = AbTest | keyof typeof IOS_AB_TESTS;
-export type AbGoal = (typeof AB_TESTS)[AbTest]["goal"];
+/** "story" has no website test now, but it still opens the topics panel. */
+export type AbGoal = (typeof AB_TESTS)[AbTest]["goal"] | "story";
 export type AbVariant = "a" | "b";
 export type AbEvent = "seen" | "goal";
 
@@ -47,8 +46,7 @@ const NAMES = Object.keys(AB_TESTS) as AbTest[];
 /** Runs in <head>, so the page paints once, in the right version. */
 export const AB_SCRIPT = `try{var k="${KEY}",s=JSON.parse(localStorage.getItem(k)||"{}"),b=${JSON.stringify(NAMES)}.filter(function(t){return(s[t]=s[t]||{v:Math.random()<.5?"a":"b"}).v=="b"});localStorage.setItem(k,JSON.stringify(s));document.documentElement.dataset.ab=b.join(" ")}catch(e){}`;
 
-export const AB_STYLE =
-  "@media(max-width:699px){[data-ab~=sentence] .ab-sentence{display:-webkit-box}}[data-ab~=weekly] .ab-weekly{display:block}";
+export const AB_STYLE = "[data-ab~=weekly] .ab-weekly{display:block}";
 
 function load(): Saved | null {
   try {

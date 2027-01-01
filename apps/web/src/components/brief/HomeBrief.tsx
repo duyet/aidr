@@ -1,5 +1,4 @@
-import { type ReactNode, useEffect } from "react";
-import { abSeen } from "../../lib/ab";
+import type { ReactNode } from "react";
 import type { BriefStory } from "../../lib/brief";
 import { dayArchivePath } from "../../lib/day-archive";
 import { dayStoryCount } from "../../lib/homepage-feed";
@@ -35,14 +34,6 @@ export function HomeBrief({
   const [lead, ...others] = stories;
   const rows = mix ? others : stories;
   const category = lead.item?.category ?? null;
-  // Without a sentence to show, both versions look the same.
-  const testsSentence =
-    prefs.tldrView === "rows2" && rows.some((story) => story.text);
-  useEffect(() => {
-    if (testsSentence && matchMedia("(max-width: 699px)").matches) {
-      return abSeen("sentence");
-    }
-  }, [testsSentence]);
 
   return (
     <section aria-label="AI;DR" className="feed-swap">

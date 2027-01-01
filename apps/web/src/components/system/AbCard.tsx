@@ -7,11 +7,6 @@ import { ChartCard } from "./ChartCard";
 import { API } from "./endpoints";
 
 const TEXT: Record<AnyAbTest, { a: string; b: string; goal: string }> = {
-  sentence: {
-    a: "Phone brief: headlines only",
-    b: "Headline and one sentence",
-    goal: "opened a story",
-  },
   topics: {
     a: "Topics panel at once",
     b: "After the first opened story",

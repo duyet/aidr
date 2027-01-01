@@ -26,7 +26,7 @@ export function BriefRows({
   const sentence =
     prefs.tldrView === "rows3"
       ? "line-clamp-3"
-      : "ab-sentence line-clamp-2 min-[700px]:line-clamp-1 max-[699px]:hidden";
+      : "line-clamp-1 max-[699px]:hidden";
 
   const cards = prefs.feedView === "grid";
 
