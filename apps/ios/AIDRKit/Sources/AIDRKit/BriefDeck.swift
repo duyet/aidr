@@ -65,7 +65,9 @@ public struct BriefDeck: Equatable, Sendable {
 
   public var isEmpty: Bool { pages.isEmpty }
 
-  public static let topCount = 4
+  /// The cover holds this many. A phone draws up to `phoneTopCount`, an iPad all that fit.
+  public static let topCount = 8
+  public static let phoneTopCount = 4
 
   public init(pages: [BriefPage], date: String?, learned: [String]) {
     self.pages = pages

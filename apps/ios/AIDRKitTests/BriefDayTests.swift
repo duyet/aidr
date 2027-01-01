@@ -96,8 +96,7 @@ struct BriefDayPreviewTests {
   @Test func anOlderDayPreviewsItsFirstStoriesAndEachOneIsOfItsPages() throws {
     let section = try #require(BriefDayBuilder.section(BriefDayFixture.day("2026-11-27", bullets: 6), lang: .en))
     guard case .day(let header) = section.pages[0] else { Issue.record("no opening page"); return }
-    #expect(header.top.count == BriefDeck.topCount, "capped, though the day shows 6")
-    #expect(header.top.map(\.position) == Array(1...BriefDeck.topCount))
+    #expect(header.top.map(\.position) == Array(1...6))
     let ids = Set(section.pages.map(\.id))
     for story in header.top { #expect(ids.contains(story.pageId)) }
     #expect(header.top[0].pageId == "story-2026-11-27-1", "dated, so it never collides with today's")

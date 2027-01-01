@@ -3,6 +3,8 @@ import SwiftUI
 enum ReadingMeasure {
   /// Story text, and every other reading page. Matches `StoryScreen`'s column.
   static let column: CGFloat = 680
+  /// Cards, not text: three across on a wide iPad.
+  static let cards: CGFloat = 1000
 }
 
 enum AidrGlass {
@@ -75,8 +77,8 @@ extension View {
   }
 
   /// A reading column on iPad, the same 680 pt the story page already uses. A phone is narrower, so this changes nothing there.
-  func aidrReadingColumn(fills: Bool = false) -> some View {
-    frame(maxWidth: ReadingMeasure.column, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
+  func aidrReadingColumn(fills: Bool = false, width: CGFloat = ReadingMeasure.column) -> some View {
+    frame(maxWidth: width, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
       .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: fills ? .top : .center)
   }
 

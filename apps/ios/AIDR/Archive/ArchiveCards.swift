@@ -170,19 +170,20 @@ struct ArchiveStoryCard: View {
 
 struct ArchiveCardPairs<Entry, Card: View>: View {
   let items: [Entry]
+  var columns = 2
   @ViewBuilder let card: (Entry) -> Card
 
   var body: some View {
     VStack(spacing: Spacing.md) {
-      ForEach(Array(stride(from: 0, to: items.count, by: 2)), id: \.self) { index in
+      ForEach(Array(stride(from: 0, to: items.count, by: columns)), id: \.self) { index in
         HStack(alignment: .top, spacing: Spacing.md) {
-          card(items[index])
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-          if index + 1 < items.count {
-            card(items[index + 1])
-              .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-          } else {
-            Color.clear.frame(maxWidth: .infinity)
+          ForEach(index..<index + columns, id: \.self) { place in
+            if place < items.count {
+              card(items[place])
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            } else {
+              Color.clear.frame(maxWidth: .infinity)
+            }
           }
         }
         .fixedSize(horizontal: false, vertical: true)

@@ -26,6 +26,8 @@ struct StoryHero: View {
   let openLabel: String
   /// True when the image credit sits at the bottom, so the badge steps above it.
   var creditLift = false
+  /// On a wide iPad the page is a column, so the picture is a card in it: no fade, no stretch.
+  var framed = false
   let open: () -> Void
   var transition: Namespace.ID? = nil
 
@@ -37,8 +39,9 @@ struct StoryHero: View {
   private var canOpen: Bool { picture != nil || hasVideo }
 
   var body: some View {
-    let aspect = min(max(picture?.aspect ?? 1.6, 0.56), 2.0)
-    let pull = Motion.enabled ? max(0, -scroll.offset) : 0
+    // A tall picture at column width would push the headline off the screen.
+    let aspect = min(max(picture?.aspect ?? 1.6, framed ? 1.25 : 0.56), 2.0)
+    let pull = Motion.enabled && !framed ? max(0, -scroll.offset) : 0
     Color.clear
       .aspectRatio(aspect, contentMode: .fit)
       .overlay {
@@ -48,14 +51,16 @@ struct StoryHero: View {
           picture: picture, glyph: glyph, boxAspect: aspect,
           token: "\(glyph)|\(aspect)|\(picture.map { "\(ObjectIdentifier($0.image))|\($0.aspect)" } ?? "none")")
           .readerImageFilter()
+          // Inside the pull effect: a clip around it would cut off the stretched picture.
+          .clipShape(RoundedRectangle(cornerRadius: framed ? Radius.card : 0, style: .continuous))
           .visualEffect { content, proxy in
             let height = proxy.size.height
             let scale = pull > 0 && height > 0 ? (height + pull) / height : 1
             return content.scaleEffect(y: scale, anchor: .bottom)
           }
       }
-      .overlay(alignment: .bottom) { scrim }
-      .overlay(alignment: .top) { statusScrim.offset(y: -pull) }
+      .overlay(alignment: .bottom) { if !framed { scrim } }
+      .overlay(alignment: .top) { if !framed { statusScrim.offset(y: -pull) } }
       .overlay(alignment: .bottomTrailing) { if canOpen, hasVideo || count > 1 { mediaBadge } }
       .animation(Motion.spring, value: aspect)
       .contentShape(Rectangle())
@@ -81,8 +86,8 @@ struct StoryHero: View {
     .padding(.horizontal, Spacing.sm)
     .padding(.vertical, 4)
     .background(.black.opacity(0.55), in: Capsule())
-    .padding(.trailing, Spacing.lg)
-    .padding(.bottom, creditLift ? Spacing.xxl + Spacing.xl : Spacing.xl)
+    .padding(.trailing, framed ? Spacing.md : Spacing.lg)
+    .padding(.bottom, framed ? (creditLift ? Spacing.xxl : Spacing.md) : creditLift ? Spacing.xxl + Spacing.xl : Spacing.xl)
     .allowsHitTesting(false)
   }
 

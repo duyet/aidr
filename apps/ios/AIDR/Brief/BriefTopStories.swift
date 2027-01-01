@@ -7,9 +7,15 @@ struct BriefTopStories: View {
   let idPrefix: String
   let onOpen: (String) -> Void
 
+  @Environment(\.horizontalSizeClass) private var widthClass
+
   var body: some View {
     ViewThatFits(in: .vertical) {
-      section(stories.prefix(4))
+      if DeviceName.isPad, widthClass == .regular {
+        section(stories.prefix(BriefDeck.topCount))
+        section(stories.prefix(6))
+      }
+      section(stories.prefix(BriefDeck.phoneTopCount))
       section(stories.prefix(3))
       section(stories.prefix(2))
       section(stories.prefix(1))
