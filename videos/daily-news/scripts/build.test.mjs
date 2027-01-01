@@ -54,9 +54,21 @@ function build(
         join(dn, "editions", date, "out", name, "index.html"),
         "utf8"
       ),
+    file: (name, rel) =>
+      readFileSync(join(dn, "editions", date, "out", name, rel), "utf8"),
     timeline: () => read(join(dn, "editions", date, "timeline.json")),
   };
 }
+
+test("the page loads gsap from the vendored file, not a CDN", () => {
+  const { page, file } = build("2026-10-13");
+  for (const name of [...FORMATS, ...FORMATS.map((f) => `cover-${f}`)]) {
+    const html = page(name);
+    assert.match(html, /<script src="vendor\/gsap\.min\.js"><\/script>/);
+    assert.doesNotMatch(html, /jsdelivr|cdn\.jsdelivr/);
+    assert.match(file(name, "vendor/gsap.min.js"), /GSAP 3\.14\.2/);
+  }
+});
 
 const coverImg = (html) =>
   html.match(/<img class="img" id="cover-img" src="([^"]+)"/)?.[1];

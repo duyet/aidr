@@ -557,7 +557,7 @@ function page(fmt, body, duration, extraHead = "") {
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=${f.width}, height=${f.height}" />
 <title>AI;DR ${WEEKLY ? "Weekly" : "Daily"} ${WEEKLY ? edition.week : date} ${fmt}</title>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<script src="vendor/gsap.min.js"></script>
 <style>
 ${fontFaces}
 ${readFileSync(join(ROOT, "template/style.css"), "utf8")}
@@ -798,6 +798,8 @@ for (const fmt of formatsOf(cut, config)) {
     const out = join(outRoot, name);
     rmSync(out, { recursive: true, force: true });
     mkdirSync(join(out, "assets"), { recursive: true });
+    mkdirSync(join(out, "vendor"), { recursive: true });
+    cpSync(join(ROOT, "template/gsap.min.js"), join(out, "vendor/gsap.min.js"));
     cpSync(join(BRAND, "assets/fonts"), join(out, "assets/fonts"), {
       recursive: true,
     });
