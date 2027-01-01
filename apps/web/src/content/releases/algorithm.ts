@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2027-01-02",
+    text: {
+      en: "Each story in the brief now gets its own short headline, a summary that adds to it, and up to four key facts, such as a score or an amount. They are written once per story, in English and Vietnamese together, from the story's text, its quotes and the brief, with the same models as our translations. Our code checks that every number is in that text. A key fact that fails is dropped. A headline or summary that fails is not shown, and is tried again at most twice. This step does not change which stories are picked.",
+      vi: "Mỗi tin trong TL;DR giờ có một tiêu đề ngắn riêng, một đoạn tóm tắt bổ sung cho tiêu đề và tối đa bốn số liệu chính, như điểm số hay số tiền. Phần này được viết một lần cho mỗi tin, tiếng Anh và tiếng Việt cùng lúc, dựa trên nội dung tin, các trích dẫn và TL;DR, bằng đúng các model dùng cho bản dịch. Mã của chúng tôi kiểm tra từng con số có trong phần nội dung đó. Số liệu nào không đạt thì bị bỏ. Tiêu đề hoặc đoạn tóm tắt không đạt thì không hiện, và được viết lại nhiều nhất hai lần. Bước này không thay đổi việc chọn tin.",
+    },
+  },
+  {
     date: "2027-01-01",
     text: {
       en: "Every step that writes now has a backup that does not go through AnyRouter. When all its usual models fail, it asks @cf/google/gemma-4-26b-a4b-it and then @cf/zai-org/glm-4.7-flash, which run on Cloudflare Workers AI, with the same checks on the answer. Half of each call's time is kept for them. The TL;DR, paper explanations, story explanations and the weekly now try openai/gpt-6-luna, google/gemma-latest, then openai/gpt-5.6-luna. Translations and card summaries try google/gemma-latest, openai/gpt-5.6-luna, then openai/gpt-6-luna. Paper slides try openai/gpt-6-luna, then google/gemma-latest. subquadratic/subq-savant-1.4 leaves every chain, because most of its calls failed.",

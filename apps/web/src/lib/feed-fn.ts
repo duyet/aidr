@@ -31,6 +31,7 @@ export const fetchFeed = createServerFn({ method: "GET" })
         days: data.days,
         readOrder: true,
         detail: false,
+        briefCards: data.lang ?? "both",
       });
       if (!feed) return null;
       if (data.q) return feed;

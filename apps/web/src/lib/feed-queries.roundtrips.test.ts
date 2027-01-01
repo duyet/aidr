@@ -53,6 +53,12 @@ describe("homepage feed D1 round trips", () => {
     expect(stats()).toEqual({ waves: 1, trips: 1, writes: [] });
   });
 
+  it("the brief's cards ride in that batch", async () => {
+    const { db, stats } = tracingDb();
+    await getFeed(db, { days: 3, detail: false, briefCards: "en" });
+    expect(stats()).toEqual({ waves: 1, trips: 1, writes: [] });
+  });
+
   it("a warm isolate sends the same single batch", async () => {
     const { db, stats } = tracingDb();
     await getFeed(db, { days: 3, readOrder: true, detail: false });

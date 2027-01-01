@@ -24,6 +24,7 @@ export type LlmTask =
   | "translate"
   | "summarize"
   | "tldr"
+  | "story-card"
   | "cluster"
   /** The unmerge's same-story check of restore candidates (#797): the
    *  cluster prompt, run from an admin request, never from ingest. */

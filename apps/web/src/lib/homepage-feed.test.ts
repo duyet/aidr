@@ -129,6 +129,7 @@ describe("shapeHomepageFeed", () => {
         tags: ["Claude"],
         image_url: "https://img.example/x.png",
         title: older.items[0].title,
+        source_id: older.items[0].source_id,
         url: older.items[0].url,
       },
     ]);
@@ -209,6 +210,26 @@ describe("mergeRefreshedFeed", () => {
       ["2026-10-10", 3],
       ["2026-10-05", 2],
     ]);
+  });
+});
+
+describe("the brief's cards", () => {
+  const card = (author: string) => ({
+    text: {},
+    sources: [{ kind: "x", author, url: null }],
+  });
+
+  it("stay on the homepage feed, and a refresh takes the new ones", () => {
+    const prev = shapeHomepageFeed(
+      feed([day("2026-10-11", 1)], { briefCards: { a: card("old") } })
+    );
+    expect(prev.briefCards).toEqual({ a: card("old") });
+    const next = feed([day("2026-10-11", 1)], {
+      briefCards: { b: card("new") },
+    });
+    expect(mergeRefreshedFeed(prev, next).briefCards).toEqual({
+      b: card("new"),
+    });
   });
 });
 

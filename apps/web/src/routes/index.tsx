@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { BriefHead } from "../components/brief/BriefHead";
 import { HomeBrief } from "../components/brief/HomeBrief";
 import { HomeHead } from "../components/brief/HomeHead";
 import { HomeWeekly } from "../components/brief/HomeWeekly";
@@ -38,14 +39,11 @@ import { isPaperItem, PAPERS_TOPIC } from "../lib/paper";
 import { usePrefs } from "../lib/prefs";
 import { homepageHead } from "../lib/seo";
 import { storyPath } from "../lib/slug";
+import { arrangeBrief, tasteDay } from "../lib/taste";
+import { useSettledTaste } from "../lib/taste-store";
 import { displayTldrBullets } from "../lib/tldr-fallback";
 import { tldrShownCount } from "../lib/tldr-links";
-import type {
-  BriefItem,
-  DayGroup,
-  FeedResponse,
-  TldrBullet,
-} from "../lib/types";
+import type { BriefItem, DayGroup, FeedResponse } from "../lib/types";
 import { useFeedKeyNav } from "../lib/use-feed-keynav";
 import { pollWhileVisible } from "../lib/visible-poll";
 
@@ -92,6 +90,7 @@ function IndexPage() {
   const { q, tag, category, aidr } = Route.useSearch();
   const lang = useLang();
   const { prefs } = usePrefs();
+  const taste = useSettledTaste();
   const [keysOpen, setKeysOpen] = useState(false);
   useFeedKeyNav({
     onHelp: () => setKeysOpen((v) => !v),
@@ -241,16 +240,15 @@ function IndexPage() {
       if (isPaperItem(item)) paperItemIds.add(item.id);
     }
   }
-  const inSelectedCategory = (bullet: TldrBullet) =>
-    bullet.item_ids?.some((id) => {
+  const inSelection = (itemIds: readonly string[] = []) =>
+    selectedCategories.size === 0 ||
+    itemIds.some((id) => {
       const category = categoryByItemId.get(id);
       return (
         (category !== undefined && selectedCategories.has(category)) ||
         (selectedCategories.has(PAPERS_TOPIC) && paperItemIds.has(id))
       );
-    }) ?? false;
-  const chosen = (list: TldrBullet[]) =>
-    selectedCategories.size === 0 ? list : list.filter(inSelectedCategory);
+    });
 
   const firstDay = feed.days[0];
   const date = firstDay?.date ?? feed.tldr?.date;
@@ -262,7 +260,9 @@ function IndexPage() {
     (prefs.layout !== "newspaper" || prefs.feedView === "grid");
 
   const secondBullets = prefs.bilingual
-    ? chosen(displayTldrBullets(feed.tldr, lang === "vi" ? "en" : "vi"))
+    ? displayTldrBullets(feed.tldr, lang === "vi" ? "en" : "vi").filter((b) =>
+        inSelection(b.item_ids)
+      )
     : undefined;
   const shortcutsHint = (
     <button
@@ -275,16 +275,26 @@ function IndexPage() {
       {lang === "vi" ? "Phím tắt" : "Shortcuts"}
     </button>
   );
-  const inBrief = !q && prefs.sections.tldr ? chosen(bullets) : [];
-  const stories = grid
-    ? briefStories(
-        inBrief.slice(0, tldrShownCount(inBrief.length, prefs.tldrCount)),
-        secondBullets ?? [],
-        itemById,
-        lang,
-        prefs
-      )
-    : [];
+  const briefOn = !q && prefs.sections.tldr;
+  const inBrief = briefOn ? bullets.filter((b) => inSelection(b.item_ids)) : [];
+  // The reader's order comes first, then the topic chips, then the count.
+  const ordered =
+    grid && briefOn
+      ? arrangeBrief(
+          briefStories(bullets, secondBullets ?? [], itemById, lang, prefs),
+          prefs,
+          taste,
+          tasteDay(Date.now())
+        ).filter(({ story }) =>
+          inSelection(story.id ? [story.id, ...story.relatedIds] : [])
+        )
+      : [];
+  const stories = ordered.slice(
+    0,
+    tldrShownCount(ordered.length, prefs.tldrCount)
+  );
+  const detailCard =
+    grid && briefOn && prefs.feedView === "mix" && bullets.length > 0;
 
   const digest =
     !grid && inBrief.length > 0 ? (
@@ -356,7 +366,19 @@ function IndexPage() {
       ) : null}
       {browseChrome && (date || topics) && (
         <div className="flex flex-col gap-3">
-          {date && grid ? (
+          {date && detailCard ? (
+            <BriefHead
+              date={date}
+              prevDate={prevDate}
+              total={ordered.length}
+              topics={topics}
+              trending={feed.trending}
+              learned={feed.learnedKeywords}
+              selectedTag={selectedTag}
+              onSelectTag={setSelectedTag}
+              lang={lang}
+            />
+          ) : date && grid ? (
             <HomeHead
               date={date}
               prevDate={prevDate}
@@ -400,7 +422,7 @@ function IndexPage() {
                   <HomeBrief
                     feed={feed}
                     stories={stories}
-                    total={inBrief.length}
+                    total={ordered.length}
                     lang={lang}
                     footerHint={shortcutsHint}
                   />
@@ -410,7 +432,9 @@ function IndexPage() {
               ) : undefined
             }
             briefIds={
-              new Set(stories.flatMap((story) => (story.id ? [story.id] : [])))
+              new Set(
+                stories.flatMap(({ story }) => (story.id ? [story.id] : []))
+              )
             }
             rail={
               prefs.sidebar ? (

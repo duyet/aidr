@@ -244,8 +244,13 @@ function RootComponent() {
 
   useEffect(() => {
     const html = document.documentElement.dataset;
-    if (prefs.feedView === html.feedView) delete html.feedPending;
-  }, [prefs.feedView]);
+    if (
+      prefs.feedView === (html.feedView ?? "mix") &&
+      prefs.briefView === (html.briefView ?? "text")
+    ) {
+      delete html.feedPending;
+    }
+  }, [prefs.feedView, prefs.briefView]);
 
   const setPrefs = (update: Partial<Prefs>) => {
     if (update.feedView) applyFeedView(update.feedView);

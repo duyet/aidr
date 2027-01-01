@@ -5,7 +5,7 @@ import {
   matchesInterest,
   type TopicChoice,
 } from "./interests";
-import type { DayGroup, FeedItem, Lang } from "./types";
+import type { BriefItem, DayGroup, FeedItem, Lang } from "./types";
 
 export type TasteKey = string;
 
@@ -62,15 +62,32 @@ export type Reason =
   | { kind: "explore" }
   | { kind: "rank" };
 
-export interface Placed {
-  item: FeedItem;
+interface PlacedAs<T> {
+  item: T;
   reason: Reason;
 }
+
+export type Placed = PlacedAs<FeedItem>;
 
 type Matchable = Pick<
   FeedItem,
   "title" | "category" | "tags" | "url" | "source_id"
 >;
+
+/** What a signal needs to know about a story. */
+export type TasteItem = Matchable & Pick<FeedItem, "id">;
+
+/** A brief story of an earlier day can lack a title, a link or a source. */
+export function tasteItem(item: BriefItem): TasteItem {
+  return {
+    id: item.id,
+    category: item.category,
+    tags: item.tags,
+    title: item.title ?? "",
+    url: item.url ?? "",
+    source_id: item.source_id ?? "",
+  };
+}
 
 const DAY_MS = 86_400_000;
 
@@ -166,7 +183,7 @@ function bump(
 
 export function applySignal(
   profile: TasteProfile,
-  item: Matchable & Pick<FeedItem, "id">,
+  item: TasteItem,
   signal: TasteSignal,
   day: number
 ): TasteProfile {
@@ -233,28 +250,29 @@ export function tierOf(
   return { tier: "neutral", reason: { kind: "rank" } };
 }
 
-export function arrangeDay(
-  items: readonly FeedItem[],
+/** The first stories stay put for every reader, then the tiers follow, with a
+ *  neutral story let in among the "more" ones. */
+function placeTiers<T>(
+  shown: readonly T[],
+  /** Null for a story we know nothing about: it is neutral. */
+  match: (item: T) => Matchable | null,
   choice: TopicChoice,
   profile: TasteProfile,
   day: number
-): Placed[] {
-  const hidden = new Set(profile.hidden);
-  const shown = items.filter((item) => !hidden.has(item.id));
-  if (choice.onlyMyTopics && choice.interests.length > 0) {
-    return shown.flatMap((item) => {
-      const topic = choice.interests.find((id) => matchesInterest(item, id));
-      return topic
-        ? [{ item, reason: { kind: "picked", topic } as Reason }]
-        : [];
-    });
-  }
-  const out: Placed[] = shown
+): PlacedAs<T>[] {
+  const out: PlacedAs<T>[] = shown
     .slice(0, KEEP_TOP)
     .map((item) => ({ item, reason: { kind: "top" } }));
-  const tiers: Record<Tier, Placed[]> = { more: [], neutral: [], less: [] };
+  const tiers: Record<Tier, PlacedAs<T>[]> = {
+    more: [],
+    neutral: [],
+    less: [],
+  };
   for (const item of shown.slice(KEEP_TOP)) {
-    const { tier, reason } = tierOf(item, choice, profile, day);
+    const known = match(item);
+    const { tier, reason } = known
+      ? tierOf(known, choice, profile, day)
+      : { tier: "neutral" as const, reason: { kind: "rank" } as const };
     tiers[tier].push({ item, reason });
   }
   let explored = 0;
@@ -272,6 +290,57 @@ export function arrangeDay(
     out.push(placed);
   }
   return [...out, ...tiers.neutral.slice(explored), ...tiers.less];
+}
+
+export function arrangeDay(
+  items: readonly FeedItem[],
+  choice: TopicChoice,
+  profile: TasteProfile,
+  day: number
+): Placed[] {
+  const hidden = new Set(profile.hidden);
+  const shown = items.filter((item) => !hidden.has(item.id));
+  if (choice.onlyMyTopics && choice.interests.length > 0) {
+    return shown.flatMap((item) => {
+      const topic = choice.interests.find((id) => matchesInterest(item, id));
+      return topic
+        ? [{ item, reason: { kind: "picked", topic } as Reason }]
+        : [];
+    });
+  }
+  return placeTiers(shown, (item) => item, choice, profile, day);
+}
+
+export interface PlacedStory<T> {
+  story: T;
+  reason: Reason;
+  /** A picked topic or learned reading moved it up. */
+  raised: boolean;
+}
+
+/** The brief in the reader's order. "Only my topics" does not filter it. Order
+ *  the whole brief, then cut it, so a low story that matches can get in. */
+export function arrangeBrief<
+  T extends { id: string | null; item: BriefItem | null },
+>(
+  stories: readonly T[],
+  choice: TopicChoice,
+  profile: TasteProfile,
+  day: number
+): PlacedStory<T>[] {
+  const hidden = new Set(profile.hidden);
+  const shown = stories.filter(({ id }) => id === null || !hidden.has(id));
+  const match = ({ item }: T) => item && tasteItem(item);
+  return placeTiers(shown, match, choice, profile, day).map(
+    ({ item: story, reason }, i) => ({
+      story,
+      reason,
+      raised:
+        (reason.kind === "picked" ||
+          (reason.kind === "learned" && reason.tier === "more")) &&
+        i < shown.indexOf(story),
+    })
+  );
 }
 
 function categoryCounts(items: FeedItem[]): Record<string, number> {

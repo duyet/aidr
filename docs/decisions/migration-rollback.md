@@ -1356,3 +1356,14 @@ access; nothing here runs from CI.
   migration must be applied first. The deploy does that.
 - Rollback: deploy the earlier Worker and leave the table. `DROP TABLE
   paper_copy_tries;` loses only the count of tries.
+
+## 0125_story_cards.sql
+
+- Change: creates one empty table, `story_cards`: the brief's headline, summary,
+  extra detail and key facts for a story, per language.
+- Risk: none for the Worker before it, which does not read the table. The
+  Worker after it reads the table in the homepage and `/api/feed` queries, so
+  the migration must be applied first. The deploy does that.
+- Rollback: deploy the earlier Worker and leave the table. `DROP TABLE
+  story_cards;` loses the cards; the step writes new ones for the brief's
+  stories only (at most 4 calls a run).

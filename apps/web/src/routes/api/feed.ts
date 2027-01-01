@@ -9,7 +9,7 @@ import {
   apiErrorResponse,
   resolveApiRequestLocale,
 } from "../../lib/locale-response";
-import { localeCacheControl } from "../../lib/locale-url";
+import { hasLocaleQuery, localeCacheControl } from "../../lib/locale-url";
 import { getTrendingPosts } from "../../lib/trending-posts";
 
 const FEED_CACHE_CONTROL =
@@ -61,6 +61,7 @@ export const Route = createFileRoute("/api/feed")({
               before,
               readOrder: wantsReadOrder(url.searchParams),
               summaryLengths: env?.SUMMARY_LENGTHS_ENABLED === "1",
+              briefCards: hasLocaleQuery(url.search) ? lang : "both",
             }),
             getTrendingPosts(session),
           ]);

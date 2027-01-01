@@ -8,7 +8,7 @@ import { CardImage } from "./CardImage";
 import { CardMeta } from "./StoryCard";
 
 /** The one big story of the page: picture, headline, a sentence, its source. */
-export function LeadStory({
+function LeadStory({
   href,
   title,
   second,

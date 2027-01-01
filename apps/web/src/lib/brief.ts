@@ -1,7 +1,13 @@
-import { type RowText, storyTitles } from "../components/row-text";
+import { languages, type RowText, storyTitles } from "../components/row-text";
 import type { Prefs } from "./prefs";
 import { storyPath } from "./slug";
-import type { BriefItem, Lang, TldrBullet } from "./types";
+import type {
+  BriefCard,
+  BriefItem,
+  Lang,
+  StoryCardText,
+  TldrBullet,
+} from "./types";
 
 /** One story of the brief: its own headline first, the brief's sentence under it. */
 export interface BriefStory {
@@ -67,4 +73,44 @@ export function briefStories(
       tags: (bullet.item_ids ?? []).flatMap((i) => items.get(i)?.tags ?? []),
     };
   });
+}
+
+/** The words the home card prints for one story. */
+export interface CardFace {
+  headline: RowText;
+  second?: RowText;
+  summary: RowText | null;
+  more: string | null;
+  facts: StoryCardText["facts"];
+}
+
+/** A story with no card in the leading language keeps its title and the brief's
+ *  sentence. It never borrows the other language's card. */
+export function cardFace(
+  story: BriefStory,
+  card: BriefCard | undefined,
+  lang: Lang,
+  view: Pick<Prefs, "bilingual" | "bilingualFirst">
+): CardFace {
+  const [lead, other] = languages(lang, view);
+  const own = card?.text[lead];
+  if (!own) {
+    return {
+      headline: story.title,
+      second: story.second,
+      summary: story.text ? { lang, text: story.text } : null,
+      more: null,
+      facts: [],
+    };
+  }
+  const otherCard = other && card?.text[other];
+  return {
+    headline: { lang: lead, text: own.headline },
+    second: otherCard
+      ? { lang: other, text: otherCard.headline }
+      : [story.title, story.second].find((title) => title?.lang === other),
+    summary: { lang: lead, text: own.summary },
+    more: own.more,
+    facts: own.facts,
+  };
 }

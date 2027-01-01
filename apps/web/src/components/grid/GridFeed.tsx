@@ -9,7 +9,7 @@ import {
 import { formatDayHeading } from "../../lib/lang";
 import { usePrefs } from "../../lib/prefs";
 import { orderDays, tasteDay } from "../../lib/taste";
-import { useTaste } from "../../lib/taste-store";
+import { useSettledTaste } from "../../lib/taste-store";
 import type { DayGroup, FeedItem, FeedResponse, Lang } from "../../lib/types";
 import { Bi } from "../Bi";
 import { dayBefore } from "../DayHeader";
@@ -44,7 +44,7 @@ export function GridFeed({
   onLoadDay: (day: DayGroup) => void;
 }) {
   const { prefs } = usePrefs();
-  const taste = useTaste();
+  const taste = useSettledTaste();
   const top = feed.days[0];
   const [revealed, setRevealed] = useState(
     () => new Set(top ? [top.date] : [])
