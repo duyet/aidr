@@ -235,34 +235,18 @@ async function loadSubscribers(
   };
 }
 
-export function pageViewsFrom(
-  rows: { date?: string; class?: string; count?: number }[]
-): PageViewAudience {
-  const days = new Map<string, PageViewDay>();
+export function pageViewsFrom(days: PageViewDay[]): PageViewAudience {
   const totals = { human: 0, bot: 0, unsure: 0 };
-  for (const row of rows) {
-    const cls = row.class;
-    if (cls !== "human" && cls !== "bot" && cls !== "unsure") continue;
-    if (typeof row.date !== "string" || row.date.length === 0) continue;
-    const n = typeof row.count === "number" && row.count > 0 ? row.count : 0;
-    if (n === 0) continue;
-    const day = days.get(row.date) ?? {
-      date: row.date,
-      human: 0,
-      bot: 0,
-      unsure: 0,
-    };
-    day[cls] += n;
-    days.set(row.date, day);
-    totals[cls] += n;
+  for (const day of days) {
+    totals.human += day.human;
+    totals.bot += day.bot;
+    totals.unsure += day.unsure;
   }
-  return { days: [...days.values()], ...totals };
+  return { days, ...totals };
 }
 
 async function loadPageViews(db: DbReader): Promise<PageViewAudience> {
-  const res = await db
-    .prepare(PAGE_VIEWS_SQL)
-    .all<{ date: string; class: string; count: number }>();
+  const res = await db.prepare(PAGE_VIEWS_SQL).all<PageViewDay>();
   return pageViewsFrom(res.results ?? []);
 }
 

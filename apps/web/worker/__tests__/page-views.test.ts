@@ -35,6 +35,11 @@ function d1(db: DatabaseSync): D1Database {
       };
       return stmt;
     },
+    async batch(statements: Array<{ run: () => Promise<unknown> }>) {
+      const results: unknown[] = [];
+      for (const statement of statements) results.push(await statement.run());
+      return results;
+    },
   } as unknown as D1Database;
 }
 
@@ -59,25 +64,16 @@ function seed() {
   return { raw, db: d1(raw) };
 }
 
-function classes(raw: DatabaseSync, itemId: string) {
+function opens(raw: DatabaseSync, itemId: string) {
   return raw
-    .prepare(
-      "SELECT class, opens FROM item_open_classes WHERE item_id = ? ORDER BY class"
-    )
-    .all(itemId);
-}
-
-function views(raw: DatabaseSync, itemId: string) {
-  const row = raw
-    .prepare("SELECT opens FROM item_opens WHERE item_id = ?")
-    .get(itemId) as { opens: number } | undefined;
-  return row?.opens ?? 0;
+    .prepare("SELECT opens, unsure FROM item_opens WHERE item_id = ?")
+    .get(itemId);
 }
 
 function pages(raw: DatabaseSync) {
   return raw
     .prepare(
-      "SELECT page_type, class, count FROM page_views ORDER BY page_type, class"
+      "SELECT page_type, human, bot, unsure FROM page_views ORDER BY page_type"
     )
     .all();
 }
@@ -99,23 +95,18 @@ describe("story open classes", () => {
     expect(
       await decideRead({ ...base, body: readBody({ signal: "load" }) })
     ).toBe(204);
-    expect(views(raw, ITEM)).toBe(0);
-    expect(classes(raw, ITEM)).toEqual([{ class: "unsure", opens: 1 }]);
+    expect(opens(raw, ITEM)).toEqual({ opens: 0, unsure: 1 });
     expect(
       await decideRead({ ...base, body: readBody({ signal: "upgrade" }) })
     ).toBe(204);
-    expect(views(raw, ITEM)).toBe(1);
-    expect(classes(raw, ITEM)).toEqual([
-      { class: "human", opens: 1 },
-      { class: "unsure", opens: 0 },
-    ]);
+    expect(opens(raw, ITEM)).toEqual({ opens: 1, unsure: 0 });
     expect(
       raw.prepare("SELECT count FROM item_reads WHERE item_id = ?").get(ITEM)
     ).toEqual({ count: 1 });
     expect(
       await decideRead({ ...base, body: readBody({ signal: "upgrade" }) })
     ).toBe(204);
-    expect(views(raw, ITEM)).toBe(1);
+    expect(opens(raw, ITEM)).toEqual({ opens: 1, unsure: 0 });
   });
 
   it("counts an app or extension open as human, and a web open with no signal as unsure", async () => {
@@ -141,11 +132,7 @@ describe("story open classes", () => {
       origin: `chrome-extension://${"abcdefghijklmnop".repeat(2)}`,
       body: readBody({ channel: "extension" }),
     });
-    expect(views(raw, ITEM)).toBe(2);
-    expect(classes(raw, ITEM)).toEqual([
-      { class: "human", opens: 2 },
-      { class: "unsure", opens: 1 },
-    ]);
+    expect(opens(raw, ITEM)).toEqual({ opens: 2, unsure: 1 });
   });
 
   it("drops a cross-site website beacon and records no class", async () => {
@@ -162,8 +149,7 @@ describe("story open classes", () => {
         day: DAY,
       })
     ).toBe(204);
-    expect(classes(raw, ITEM)).toEqual([]);
-    expect(views(raw, ITEM)).toBe(0);
+    expect(opens(raw, ITEM)).toBeUndefined();
   });
 
   it("counts a bot user agent, webdriver, and a verified bot, and not a missing cf", async () => {
@@ -204,11 +190,7 @@ describe("story open classes", () => {
       cf: { botManagement: { verifiedBot: false } },
       body: readBody({ channel: "ios" }),
     });
-    expect(views(raw, ITEM)).toBe(2);
-    expect(classes(raw, ITEM)).toEqual([
-      { class: "bot", opens: 3 },
-      { class: "human", opens: 2 },
-    ]);
+    expect(opens(raw, ITEM)).toEqual({ opens: 2, unsure: 0 });
     expect(raw.prepare("SELECT COUNT(*) AS n FROM item_reads").get()).toEqual({
       n: 2,
     });
@@ -240,9 +222,8 @@ describe("page view classes", () => {
     expect(await view(db, { path: "/", signal: "upgrade" })).toBe(204);
     expect(await view(db, { path: "/about", signal: "act" })).toBe(204);
     expect(pages(raw)).toEqual([
-      { page_type: "about", class: "human", count: 1 },
-      { page_type: "home", class: "human", count: 1 },
-      { page_type: "home", class: "unsure", count: 0 },
+      { page_type: "about", human: 1, bot: 0, unsure: 0 },
+      { page_type: "home", human: 1, bot: 0, unsure: 0 },
     ]);
   });
 
@@ -250,13 +231,12 @@ describe("page view classes", () => {
     const { raw, db } = seed();
     raw
       .prepare(
-        "INSERT INTO page_views (date, page_type, class, count) VALUES (?, 'home', 'unsure', 4)"
+        "INSERT INTO page_views (date, page_type, unsure) VALUES (?, 'home', 4)"
       )
       .run(DAY);
     await view(db, { path: "/", signal: "act" });
     expect(pages(raw)).toEqual([
-      { page_type: "home", class: "human", count: 1 },
-      { page_type: "home", class: "unsure", count: 4 },
+      { page_type: "home", human: 1, bot: 0, unsure: 4 },
     ]);
   });
 
@@ -277,10 +257,10 @@ describe("page view classes", () => {
       { cf: { botManagement: {} } }
     );
     expect(pages(raw)).toEqual([
-      { page_type: "about", class: "human", count: 1 },
-      { page_type: "calendar", class: "unsure", count: 1 },
-      { page_type: "data", class: "bot", count: 2 },
-      { page_type: "subscribe", class: "bot", count: 1 },
+      { page_type: "about", human: 1, bot: 0, unsure: 0 },
+      { page_type: "calendar", human: 0, bot: 0, unsure: 1 },
+      { page_type: "data", human: 0, bot: 2, unsure: 0 },
+      { page_type: "subscribe", human: 0, bot: 1, unsure: 0 },
     ]);
   });
 
@@ -296,28 +276,24 @@ describe("page view classes", () => {
     const { raw, db } = seed();
     raw
       .prepare(
-        "INSERT INTO page_views (date, page_type, class, count) VALUES (?, 'home', 'human', ?)"
+        "INSERT INTO page_views (date, page_type, human) VALUES (?, 'home', ?)"
       )
       .run(DAY, PAGE_ROW_CAP);
     await view(db, { path: "/", signal: "act" });
     expect(pages(raw)).toEqual([
-      { page_type: "home", class: "human", count: PAGE_ROW_CAP },
+      { page_type: "home", human: PAGE_ROW_CAP, bot: 0, unsure: 0 },
     ]);
   });
 
   it("sums the last 28 days by class for the audience card", () => {
     const { raw } = seed();
-    raw.exec(`INSERT INTO page_views (date, page_type, class, count) VALUES
-      (date('now'), 'home', 'human', 3),
-      (date('now'), 'story', 'human', 2),
-      (date('now'), 'home', 'bot', 1),
-      (date('now'), 'home', 'unsure', 4),
-      (date('now', '-40 days'), 'home', 'human', 9)`);
-    const stored = raw.prepare(PAGE_VIEWS_SQL).all() as {
-      date: string;
-      class: string;
-      count: number;
-    }[];
+    raw.exec(`INSERT INTO page_views (date, page_type, human, bot, unsure) VALUES
+      (date('now'), 'home', 3, 1, 4),
+      (date('now'), 'story', 2, 0, 0),
+      (date('now', '-40 days'), 'home', 9, 0, 0)`);
+    const stored = raw.prepare(PAGE_VIEWS_SQL).all() as unknown as Parameters<
+      typeof pageViewsFrom
+    >[0];
     expect(pageViewsFrom(stored)).toMatchObject({
       human: 5,
       bot: 1,

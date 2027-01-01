@@ -9,7 +9,7 @@ import {
   FEED_TITLE_TAG,
   type StoryTitleTag,
 } from "../lib/article-headings";
-import { timeAgo } from "../lib/lang";
+import { shortTimeAgo } from "../lib/lang";
 import { usePrefs } from "../lib/prefs";
 import { hnDiscussionUrl, publisherHost } from "../lib/publisher-host";
 import type { RankMark } from "../lib/rank-marks";
@@ -25,10 +25,6 @@ import { StoryThumb } from "./StoryThumb";
 import { StoryVotes } from "./story/StoryVotes";
 import { StoryDialog, usePreloadStoryDialog } from "./story-dialog/lazy";
 import { ViewCount } from "./ViewCount";
-
-function shortTimeAgo(epochSec: number, lang: Lang): string {
-  return timeAgo(epochSec, Date.now(), lang).replace(/ (trước|ago)$/, "");
-}
 
 export function anyVotes(
   items: readonly Pick<FeedItem, "vote_net">[]
@@ -356,9 +352,14 @@ export function StoryRow({
               {s.text}
             </span>
           ))}
-          <span className="story-meta mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px] text-muted-foreground">
+          <span className="story-meta mt-0.5 flex items-center gap-x-1.5 gap-y-0.5 whitespace-nowrap text-[12.5px] text-muted-foreground in-data-[layout=newspaper]:flex-wrap">
             {item.category ? (
-              <CategoryLabel name={item.category} lang={lang} quiet />
+              <CategoryLabel
+                name={item.category}
+                lang={lang}
+                quiet
+                className="shrink-0"
+              />
             ) : null}
             {host && (
               <>
@@ -376,7 +377,7 @@ export function StoryRow({
                     });
                     recordRead(item.id, "outbound");
                   }}
-                  className="hover:text-accent hover:underline"
+                  className="min-w-0 truncate hover:text-accent hover:underline"
                 >
                   {host}
                 </a>

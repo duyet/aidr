@@ -56,6 +56,11 @@ function d1(db: DatabaseSync): D1Database {
       };
       return stmt;
     },
+    async batch(statements: Array<{ run: () => Promise<unknown> }>) {
+      const results: unknown[] = [];
+      for (const statement of statements) results.push(await statement.run());
+      return results;
+    },
   } as unknown as D1Database;
 }
 

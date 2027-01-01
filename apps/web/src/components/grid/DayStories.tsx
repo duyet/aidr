@@ -47,18 +47,14 @@ export function DayStories({
     : day.items;
   const lead = view === "mix" && withLead && !brief ? pool[0] : undefined;
   const afterLead = lead ? pool.slice(1) : pool;
+  // Under the brief, mix is a list, as it was before the other views came.
   const cards =
-    view === "list"
-      ? []
-      : view === "grid"
-        ? afterLead
-        : afterLead.slice(0, GRID_CARD_COUNT);
-  const rest =
     view === "grid"
-      ? []
-      : view === "list"
-        ? afterLead
-        : afterLead.slice(cards.length);
+      ? afterLead
+      : view === "list" || brief
+        ? []
+        : afterLead.slice(0, GRID_CARD_COUNT);
+  const rest = afterLead.slice(cards.length);
   const shownCards = open || selectedTag ? cards : cards.slice(0, CARDS_SHOWN);
   const shownRows = open || selectedTag ? rest : rest.slice(0, ROWS_SHOWN);
   const hidden =
@@ -69,7 +65,7 @@ export function DayStories({
     (brief ? brief.size : (lead ? 1 : 0) + (view === "mix" ? cards.length : 0));
 
   return (
-    <div className="flex flex-col gap-(--home-section-gap)">
+    <div className="feed-swap flex flex-col gap-(--home-section-gap)">
       {lead && (
         <div className="feed-lead">
           <GridLead item={lead} lang={lang} />

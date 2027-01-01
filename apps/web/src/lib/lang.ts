@@ -188,6 +188,11 @@ export function timeAgo(
   return `${Math.floor(diff / 86400)}d ago`;
 }
 
+/** "3h", not "3h ago": for a meta line that has other things to fit. */
+export function shortTimeAgo(epochSec: number, lang: Lang): string {
+  return timeAgo(epochSec, Date.now(), lang).replace(/ (trước|ago)$/, "");
+}
+
 export function categoryLabel(name: string, _lang: Lang): string {
   return name;
 }

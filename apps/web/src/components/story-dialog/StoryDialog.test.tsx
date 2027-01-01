@@ -25,6 +25,9 @@ vi.mock("../../lib/feed-cache", () => ({
   fetchFeedOnce: () => Promise.resolve(feedCache.cached),
 }));
 
+const reads = vi.hoisted(() => ({ recordRead: vi.fn() }));
+vi.mock("../../lib/analytics/reads", () => reads);
+
 function story(
   id: string,
   overrides: Partial<FullFeedItem> = {}
@@ -137,6 +140,12 @@ afterEach(() => {
 });
 
 describe("story dialog panel", () => {
+  it("counts one open for the story it shows (defect: the brief and search open it and nothing counts)", async () => {
+    reads.recordRead.mockClear();
+    await open();
+    expect(reads.recordRead.mock.calls).toEqual([["aaaa1111", "open", "act"]]);
+  });
+
   it("names the dialog by the story title and keeps the page inert behind it", async () => {
     const trigger = document.createElement("button");
     document.body.appendChild(trigger);

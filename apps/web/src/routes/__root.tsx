@@ -42,7 +42,6 @@ import { loadRequestLocale } from "../lib/not-found-fn";
 import {
   applyFeedView,
   DEFAULT_PREFS,
-  FEED_VIEW_BOOT_SCRIPT,
   loadPrefs,
   type Prefs,
   PrefsContext,
@@ -243,6 +242,11 @@ function RootComponent() {
     savePrefs(prefs);
   }, [prefs]);
 
+  useEffect(() => {
+    const html = document.documentElement.dataset;
+    if (prefs.feedView === html.feedView) delete html.feedPending;
+  }, [prefs.feedView]);
+
   const setPrefs = (update: Partial<Prefs>) => {
     if (update.feedView) applyFeedView(update.feedView);
     setPrefsState((p) => ({ ...p, ...update }));
@@ -253,7 +257,6 @@ function RootComponent() {
   return (
     <html lang={lang} suppressHydrationWarning>
       <head>
-        <script>{FEED_VIEW_BOOT_SCRIPT}</script>
         <HeadContent />
       </head>
       <body>

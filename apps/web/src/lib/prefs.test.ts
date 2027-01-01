@@ -326,9 +326,11 @@ describe("the feed view boot script", () => {
   it("sets list or grid before paint", () => {
     expect(run(() => JSON.stringify({ feedView: "list" }))).toEqual({
       feedView: "list",
+      feedPending: "",
     });
     expect(run(() => JSON.stringify({ feedView: "grid" }))).toEqual({
       feedView: "grid",
+      feedPending: "",
     });
   });
 

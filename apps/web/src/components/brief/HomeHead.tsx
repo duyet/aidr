@@ -59,7 +59,8 @@ export function HomeHead({
           {inBrief && (vi ? " trong bản tóm tắt" : " in the brief")}
         </p>
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          <FeedViewControl />
+          {/* Phones have it in Aa: the day needs the room here. */}
+          <FeedViewControl className="max-[699px]:hidden" />
           {prevDate && (
             <a
               href={dayArchivePath(prevDate, lang)}

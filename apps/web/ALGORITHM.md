@@ -2802,33 +2802,32 @@ Collection:
   own. All other factors equal, that is an importance ratio of 1.02 (a 7.0
   never passes a 7.2).
 
-The public count is a different number, and it is human opens only.
-`item_opens` (migration 0123) holds one row per story a person opened. A
-website open counts when the beacon says the person acted (`signal` `act`),
-or when a later `upgrade` moves one `unsure` open after the page had already
-loaded. An open from the app or the extension counts as a person, because a
-tap starts it, even when the body is only `item_id`, `kind` and `channel`.
-A website open with no signal is `unsure`: it is stored in
-`item_open_classes` and is not `views`. A bot user agent, an empty agent,
-`navigator.webdriver`, or `cf.botManagement.verifiedBot === true` is `bot`,
-also in `item_open_classes`, and is not written to `item_reads`. `verifiedBot`
-is read only when the object is present. Bot Management is not on every
-plan, and a missing `cf` is not a bot. The score is not read.
+The public count is a different number: opens by a person only. `item_opens`
+(migration 0123) holds one row per story with two totals, `opens` (a person)
+and `unsure`. A website open counts when the beacon says the person acted
+(`signal` `act`), or when a later `upgrade` moves one `unsure` open after the
+page had already loaded. An open from the app or the extension counts as a
+person, because a tap starts it. A website open with no signal is `unsure`
+and is not `views`. A bot user agent, an empty agent, `navigator.webdriver`,
+or `cf.botManagement.verifiedBot === true` stores nothing at all.
+`verifiedBot` is read only when the object is present. Bot Management is not
+on every plan, and a missing `cf` is not a bot. The score is not read.
 
 There is no backfill. Opens already in `item_reads` were never checked, so
-they are not copied into the public number. It starts the day this ships.
-The human total is written only when that upsert changes a row, so a capped
-write does not add one. The two writes are separate statements: a crash
-between them undercounts `views` and does not count the open twice.
-An upgrade does not write `item_reads` again. A second upgrade finds no
-`unsure` row left and changes nothing, so one open stays in one class. The
-class is not a column on `item_reads`: that row is a daily total, and
-flipping it would move every open in the row.
+the public number starts the day this ships. The ranking row and the public
+row are written in one D1 batch. `READ_ROW_CAP` stops only the ranking row,
+so a popular story keeps counting people. An upgrade does not write
+`item_reads`, and is one UPDATE that moves the open, so it stays in one
+class. An upgrade that arrives before its load finds nothing to move, and
+that open stays `unsure`.
+
+Every way into the story dialog counts as an open: a row, the brief, search,
+and the previous and next arrows. Before migration 0123 only a row did, so
+the brief's stories had fewer ranking reads than they earned.
 
 During a deploy the previous Worker still only upserts `item_reads`. Those
-opens are not classified and are not in the public number, same as the older
-rows. The new Worker does not send `views` for them. A story's `views` is
-its own human row plus the human rows of stories whose `status` is `merged`
+opens are not in the public number, same as the older rows. A story's `views`
+is its own `opens` plus the `opens` of stories whose `status` is `merged`
 and whose `duplicate_of` points at it. The number stays on the story that
 was opened. It is left out of the JSON when it is 0. It is not part of an
 edge cache key, a `Vary` header or the cache version.
@@ -2838,17 +2837,17 @@ story for today and yesterday. A human-only rank would ignore that load
 until the person acts, and would ignore bot opens, which already never
 reach `item_reads`. That change is not made here.
 
-Page views are a third table, `page_views`: one row per UTC day, page type
-and class. The type comes from `pageType` (home, story, day, and the rest),
-never the address. The page reports itself, because the HTML is cached and
+Page views are a second table, `page_views`: one row per UTC day and page
+type, with a total for each class. The type comes from `pageType` (home,
+story, day, and the rest), never the address. The page reports itself, because the HTML is cached and
 the Worker does not see the request. The first view in a tab is `unsure`.
 The first trusted tap, key or scroll sends `upgrade` and moves that one
 view to `human`. A later navigation in the same tab sends `act` once, with
 no load in front of it, so it is not counted twice. A cross-site request is
 dropped. `PAGE_LIMITER` allows 120 page reports a minute per IP, so a person
 who reads many pages, or an office behind one address, is still counted.
-Each row stops at 100,000 (`PAGE_ROW_CAP`). `GET /api/system/audience` returns the last 28 days and the totals. A bot that
-runs no script never calls this and is not in the table.
+Each total stops at 100,000 (`PAGE_ROW_CAP`). `GET /api/system/audience`
+returns the last 28 days and the totals. A bot that runs no script never calls this and is not in the table.
 
 Known gaps: the constants are not replay-tuned with `rank-replay`. Below
 the cap the order cannot tell a one-IP drip from genuine readers (an hour

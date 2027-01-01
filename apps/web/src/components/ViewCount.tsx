@@ -11,7 +11,6 @@ export function ViewCount({
   n,
   lang,
   tight = false,
-  shrink = false,
   separator = false,
   className = "",
 }: {
@@ -19,8 +18,6 @@ export function ViewCount({
   lang: Lang;
   /** Icon plus the short number. For a line that cannot wrap. */
   tight?: boolean;
-  /** Give way before the time does, inside a nowrap line. */
-  shrink?: boolean;
   /** A leading dot, when something already sits on the line. */
   separator?: boolean;
   className?: string;
@@ -29,8 +26,7 @@ export function ViewCount({
   if (!text) return null;
   return (
     <span
-      className={`inline-flex items-center gap-1 ${shrink ? "min-w-0 overflow-hidden" : ""} ${className}`}
-      style={shrink ? { flexShrink: 10000 } : undefined}
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap tabular-nums ${className}`}
       title={text.label}
     >
       {separator && (
@@ -41,18 +37,14 @@ export function ViewCount({
       {tight ? (
         <>
           <Eye aria-hidden className="size-3 shrink-0" />
-          <span aria-hidden className="truncate">
-            {text.short}
-          </span>
+          <span aria-hidden>{text.short}</span>
           <span className="sr-only">{text.label}</span>
         </>
       ) : text.shown === text.label ? (
-        <span className="truncate">{text.shown}</span>
+        <span>{text.shown}</span>
       ) : (
         <>
-          <span aria-hidden className="truncate">
-            {text.shown}
-          </span>
+          <span aria-hidden>{text.shown}</span>
           <span className="sr-only">{text.label}</span>
         </>
       )}

@@ -337,7 +337,7 @@ function IndexPage() {
           : "AI;DR: AI news, ranked every 30 minutes"}
       </h1>
       {q ? (
-        <p className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-muted-foreground">
           <span>
             {lang === "vi" ? "Kết quả cho" : "Results for"}{" "}
             <span className="font-semibold text-foreground">“{q}”</span> —{" "}
@@ -352,7 +352,7 @@ function IndexPage() {
               </span>
             )}
           </span>
-        </p>
+        </div>
       ) : null}
       {browseChrome && (date || topics) && (
         <div className="flex flex-col gap-3">

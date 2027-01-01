@@ -79,6 +79,7 @@ export function recordRead(
     const effective: ReadSignal =
       signal === "load" && personActed && kind === "open" ? "act" : signal;
     send(itemId, kind, effective);
+    if (effective === "act" && !webdriver) personActed = true;
     if (kind === "open" && effective === "load" && !webdriver) {
       pendingOpens.add(itemId);
       arm();

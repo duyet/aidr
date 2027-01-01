@@ -296,11 +296,13 @@ export function applyFeedView(view: FeedView): void {
 }
 
 /**
- * Runs in <head> before the body paints. Reads the saved feed view and sets
- * `html[data-feed-view]` so list or grid does not flash the mix layout.
+ * Added before <head> by ssr-head.ts, outside React, so it runs before the
+ * body paints and hydration never sees it. Reads the saved feed view and sets
+ * `html[data-feed-view]`. The server always sends mix, so `data-feed-pending`
+ * hides the stories until the page has drawn the saved view.
  * The default writes nothing. It never throws when storage is blocked.
  */
-export const FEED_VIEW_BOOT_SCRIPT = `try{var p=JSON.parse(localStorage.getItem("${STORAGE_KEY}")||"null");var v=p&&p.feedView;if(v==="list"||v==="grid")document.documentElement.dataset.feedView=v}catch(e){}`;
+export const FEED_VIEW_BOOT_SCRIPT = `try{var p=JSON.parse(localStorage.getItem("${STORAGE_KEY}")||"null");var v=p&&p.feedView;if(v==="list"||v==="grid"){var d=document.documentElement.dataset;d.feedView=v;d.feedPending=""}}catch(e){}`;
 
 export function savePrefs(prefs: Prefs): void {
   if (typeof window === "undefined") return;

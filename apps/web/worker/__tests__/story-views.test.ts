@@ -29,6 +29,7 @@ class SqliteD1 {
     const statement = this.db.prepare(sql);
     let args: never[] = [];
     const prepared = {
+      reads: /^\s*(SELECT|WITH)/i.test(sql),
       bind: (...next: unknown[]) => {
         args = next as never[];
         return prepared;
@@ -43,9 +44,17 @@ class SqliteD1 {
     return prepared;
   }
 
-  async batch(statements: Array<{ all: () => Promise<unknown> }>) {
+  async batch(
+    statements: Array<{
+      all: () => Promise<unknown>;
+      run: () => Promise<{ meta: unknown }>;
+      reads: boolean;
+    }>
+  ) {
     const results: unknown[] = [];
-    for (const statement of statements) results.push(await statement.all());
+    for (const statement of statements) {
+      results.push(await (statement.reads ? statement.all() : statement.run()));
+    }
     return results as Array<{ results: unknown[] }>;
   }
 }
@@ -114,7 +123,7 @@ describe("story view counts", () => {
     ({ raw, db } = openDb());
   });
 
-  it("adds one human open once, and a capped write does not add another", async () => {
+  it("adds one human open once, and a person still counts past the ranking cap", async () => {
     addStory(raw, id(1), "hn");
     const read = {
       itemId: id(1),
@@ -150,7 +159,7 @@ describe("story view counts", () => {
         day
       )
     ).toBe("capped");
-    expect(storedOpens(raw, id(2))).toBe(0);
+    expect(storedOpens(raw, id(2))).toBe(1);
   });
 
   it("ignores an outbound click and adds app and extension opens to the same total", async () => {

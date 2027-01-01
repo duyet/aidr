@@ -964,14 +964,19 @@
   }
 }
 
-/* Feed view. The head script sets html[data-feed-view] before paint, so a
-   saved list or grid does not flash the mix lead and cards. Mix writes
-   nothing. Columns follow the feed's own width, not the viewport. */
-html[data-feed-view="list"] .feed-lead,
-html[data-feed-view="list"] .feed-cards,
-html[data-feed-view="grid"] .feed-lead,
-html[data-feed-view="grid"] .feed-rows {
-  display: none;
+/* Feed view. The server sends mix. When the reader saved list or grid, the
+   head script marks the page pending, so mix never shows first. The delay is
+   a way out if the page's script does not run. Columns follow the feed's own
+   width, not the viewport. */
+html[data-feed-pending] .feed-swap {
+  visibility: hidden;
+  animation: feed-swap-show 0s 2s forwards;
+}
+
+@keyframes feed-swap-show {
+  to {
+    visibility: visible;
+  }
 }
 
 .feed-cards {

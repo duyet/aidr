@@ -111,8 +111,8 @@ describe("POST /api/read", () => {
     }
     expect(keys).toEqual(Array(3).fill("198.51.100.7"));
     expect(
-      raw.prepare("SELECT class, count FROM page_views").all()
-    ).toMatchObject([{ class: "human", count: 3 }]);
+      raw.prepare("SELECT human, unsure FROM page_views").all()
+    ).toMatchObject([{ human: 3, unsure: 0 }]);
   });
 
   function localDb() {
@@ -142,6 +142,11 @@ describe("POST /api/read", () => {
           }),
         }),
       }),
+      async batch(statements: Array<{ run: () => Promise<unknown> }>) {
+        const results: unknown[] = [];
+        for (const statement of statements) results.push(await statement.run());
+        return results;
+      },
     };
     return { raw, DB };
   }

@@ -223,7 +223,7 @@ function DayContent({ archive, lang }: { archive: DayArchive; lang: Lang }) {
         </div>
       )}
       {archive.day ? (
-        <div hidden={!all}>
+        <div hidden={!all} className="feed-swap">
           {prefs.feedView === "grid" ? (
             <div className="feed-cards">
               <div className="feed-card-grid">

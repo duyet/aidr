@@ -20,7 +20,7 @@ export function readFactor(readCount = 0): number {
   );
 }
 
-/** All-time opens of this story plus stories merged into it. 0 when none.
+/** All-time opens by a person of this story plus stories merged into it. 0 when none.
  *  One primary-key lookup plus one seek of the merged-member index. Not a
  *  sum over item_reads, and not the two-day ranking count above. */
 export const STORY_VIEWS_SQL = `COALESCE((SELECT o.opens FROM item_opens o WHERE o.item_id = i.id), 0) + COALESCE((
@@ -107,19 +107,14 @@ export function isVerifiedBot(cf: unknown): boolean {
   return (management as { verifiedBot?: unknown }).verifiedBot === true;
 }
 
-export function openClass(input: {
-  ua: string | null;
-  webdriver: boolean;
-  cf: unknown;
-  channel: string;
-  signal: ReadSignal | null;
-}): ViewClass {
-  if (isBotUserAgent(input.ua) || input.webdriver || isVerifiedBot(input.cf)) {
-    return "bot";
-  }
-  if (input.channel === "ios" || input.channel === "extension") return "human";
-  if (input.signal === "act" || input.signal === "upgrade") return "human";
-  return "unsure";
+/** A tap opens a story in the app and the extension. A web page can also load
+ *  with nobody there, so it has to say that somebody acted. */
+function openedByPerson(read: ReadBeacon): boolean {
+  return (
+    read.channel === "ios" ||
+    read.channel === "extension" ||
+    read.signal === "act"
+  );
 }
 
 const BOT_UA =
@@ -148,16 +143,15 @@ const UPSERT_READ = `INSERT INTO item_reads (item_id, day, channel, kind, count)
     count = count + 1
   WHERE item_reads.count < ?`;
 
-const ADD_OPENS = `INSERT INTO item_opens (item_id, opens) VALUES (?, 1)
+const ADD_HUMAN = `INSERT INTO item_opens (item_id, opens) VALUES (?, 1)
   ON CONFLICT(item_id) DO UPDATE SET opens = opens + 1`;
 
-const ADD_CLASS = `INSERT INTO item_open_classes (item_id, class, opens)
-  VALUES (?, ?, 1)
-  ON CONFLICT(item_id, class) DO UPDATE SET opens = opens + 1`;
+const ADD_UNSURE = `INSERT INTO item_opens (item_id, unsure) VALUES (?, 1)
+  ON CONFLICT(item_id) DO UPDATE SET unsure = unsure + 1`;
 
-/** One unsure open moves to human. Nothing to move changes no row. */
-const MOVE_UNSURE = `UPDATE item_open_classes SET opens = opens - 1
-  WHERE item_id = ? AND class = 'unsure' AND opens > 0`;
+/** One unsure open moves to a person. Nothing to move changes no row. */
+const MOVE_UNSURE = `UPDATE item_opens SET opens = opens + 1, unsure = unsure - 1
+  WHERE item_id = ? AND unsure > 0`;
 
 async function published(db: D1Database, itemId: string): Promise<boolean> {
   const item = await db
@@ -170,48 +164,26 @@ async function published(db: D1Database, itemId: string): Promise<boolean> {
 export async function recordRead(
   db: D1Database,
   read: ReadBeacon,
-  day: string,
-  visitor: ViewClass = openClass({
-    ua: "Mozilla/5.0",
-    webdriver: read.webdriver === true,
-    cf: undefined,
-    channel: read.channel,
-    signal: read.signal ?? null,
-  })
+  day: string
 ): Promise<ReadOutcome> {
   if (!(await published(db, read.itemId))) return "unknown_item";
+  if (read.kind === "open" && read.signal === "upgrade") {
+    await db.prepare(MOVE_UNSURE).bind(read.itemId).run();
+    return "counted";
+  }
+  const upsert = db
+    .prepare(UPSERT_READ)
+    .bind(read.itemId, day, read.channel, read.kind, READ_ROW_CAP);
   if (read.kind === "outbound") {
-    if (visitor === "bot") return "counted";
-    const result = await db
-      .prepare(UPSERT_READ)
-      .bind(read.itemId, day, read.channel, read.kind, READ_ROW_CAP)
-      .run();
+    const result = await upsert.run();
     return result.meta.changes === 0 ? "capped" : "counted";
   }
-  if (visitor === "bot") {
-    if (read.signal === "upgrade") return "counted";
-    await db.prepare(ADD_CLASS).bind(read.itemId, "bot").run();
-    return "counted";
-  }
-  if (read.signal === "upgrade") {
-    const moved = await db.prepare(MOVE_UNSURE).bind(read.itemId).run();
-    if ((moved.meta.changes ?? 0) === 0) return "counted";
-    await db.prepare(ADD_OPENS).bind(read.itemId).run();
-    await db.prepare(ADD_CLASS).bind(read.itemId, "human").run();
-    return "counted";
-  }
-  const wrote = await db
-    .prepare(UPSERT_READ)
-    .bind(read.itemId, day, read.channel, "open", READ_ROW_CAP)
-    .run();
-  if ((wrote.meta.changes ?? 0) === 0) return "capped";
-  if (visitor === "human") {
-    await db.prepare(ADD_OPENS).bind(read.itemId).run();
-    await db.prepare(ADD_CLASS).bind(read.itemId, "human").run();
-  } else {
-    await db.prepare(ADD_CLASS).bind(read.itemId, "unsure").run();
-  }
-  return "counted";
+  // READ_ROW_CAP bounds the ranking input. A person still counts past it.
+  const [wrote] = await db.batch([
+    upsert,
+    db.prepare(openedByPerson(read) ? ADD_HUMAN : ADD_UNSURE).bind(read.itemId),
+  ]);
+  return wrote?.meta.changes === 0 ? "capped" : "counted";
 }
 
 function readLimitKey(ip: string, read: ReadBeacon): string {
@@ -237,14 +209,16 @@ export async function decideRead(input: {
   const extension =
     input.fetchSite === "cross-site" && isExtensionOrigin(input.origin ?? null);
   if (input.fetchSite === "cross-site" && !extension) return 204;
+  if (isBotUserAgent(input.ua) || isVerifiedBot(input.cf)) return 204;
   let raw: unknown;
   try {
     raw = JSON.parse(input.body);
   } catch {
-    return isBotUserAgent(input.ua) ? 204 : 400;
+    return 400;
   }
   const read = parseReadBeacon(raw);
-  if (!read) return isBotUserAgent(input.ua) ? 204 : 400;
+  if (!read) return 400;
+  if (read.webdriver) return 204;
   if (extension && read.channel !== "extension") return 204;
   if (input.limiter) {
     if (!input.ip) return 204;
@@ -253,13 +227,6 @@ export async function decideRead(input: {
     });
     if (!success) return 204;
   }
-  const visitor = openClass({
-    ua: input.ua,
-    webdriver: read.webdriver === true,
-    cf: input.cf,
-    channel: read.channel,
-    signal: read.signal ?? null,
-  });
-  const outcome = await recordRead(input.db, read, input.day, visitor);
+  const outcome = await recordRead(input.db, read, input.day);
   return outcome === "unknown_item" ? 404 : 204;
 }

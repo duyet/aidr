@@ -190,7 +190,6 @@ export function DialogHeader({
               n={item.views}
               lang={lang}
               tight
-              shrink
               separator
               className="normal-case font-medium tracking-normal"
             />

@@ -80,23 +80,21 @@ export function pageViewClass(input: {
   return "unsure";
 }
 
-const COUNT_PAGE = `INSERT INTO page_views (date, page_type, class, count)
-  VALUES (?, ?, ?, 1)
-  ON CONFLICT(date, page_type, class) DO UPDATE SET count = count + 1
-  WHERE page_views.count < ?`;
+/** `column` is one of our three class names, never input. */
+function countPageSql(column: ViewClass): string {
+  return `INSERT INTO page_views (date, page_type, ${column}) VALUES (?, ?, 1)
+  ON CONFLICT(date, page_type) DO UPDATE SET ${column} = ${column} + 1
+  WHERE page_views.${column} < ?`;
+}
 
-/** Move one unsure view only when the human row still has room. */
-const MOVE_PAGE = `UPDATE page_views SET count = count - 1
-  WHERE date = ? AND page_type = ? AND class = 'unsure' AND count > 0
-    AND COALESCE((
-      SELECT p.count FROM page_views p
-      WHERE p.date = ? AND p.page_type = ? AND p.class = 'human'
-    ), 0) < ?`;
+const MOVE_PAGE = `UPDATE page_views SET human = human + 1, unsure = unsure - 1
+  WHERE date = ? AND page_type = ? AND unsure > 0 AND human < ?`;
 
-export const PAGE_VIEWS_SQL = `SELECT date, class, SUM(count) AS count
+export const PAGE_VIEWS_SQL = `SELECT date, SUM(human) AS human,
+    SUM(bot) AS bot, SUM(unsure) AS unsure
   FROM page_views
-  WHERE date >= date('now', '-27 days') AND count > 0
-  GROUP BY date, class
+  WHERE date >= date('now', '-27 days')
+  GROUP BY date
   ORDER BY date ASC`;
 
 export async function decidePageView(input: {
@@ -131,21 +129,9 @@ export async function decidePageView(input: {
     if (!success) return 204;
   }
   if (visitor === "bot" && beacon.signal === "upgrade") return 204;
-  if (beacon.signal === "upgrade" && visitor === "human") {
-    const moved = await input.db
-      .prepare(MOVE_PAGE)
-      .bind(input.day, type, input.day, type, PAGE_ROW_CAP)
-      .run();
-    if ((moved.meta.changes ?? 0) === 0) return 204;
-    await input.db
-      .prepare(COUNT_PAGE)
-      .bind(input.day, type, "human", PAGE_ROW_CAP)
-      .run();
-    return 204;
-  }
   await input.db
-    .prepare(COUNT_PAGE)
-    .bind(input.day, type, visitor, PAGE_ROW_CAP)
+    .prepare(beacon.signal === "upgrade" ? MOVE_PAGE : countPageSql(visitor))
+    .bind(input.day, type, PAGE_ROW_CAP)
     .run();
   return 204;
 }

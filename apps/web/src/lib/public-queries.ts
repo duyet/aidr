@@ -63,7 +63,7 @@ export interface PublicStory {
   image_url: string | null;
   media_manifest?: MediaManifest;
   published_at: number;
-  /** All-time opens. Absent when 0. */
+  /** Opens by a person. Absent when 0. */
   views?: number;
 }
 
@@ -87,12 +87,10 @@ interface StoryRow {
   image_url?: string | null;
   media_manifest?: string | null;
   published_at: number;
-  views?: number | bigint | null;
 }
 
 const STORIES_SQL = `SELECT i.id, i.source_id, i.url, i.title, tr.title AS title_vi, i.category,
-       i.image_url, i.media_manifest, i.published_at,
-       ${STORY_VIEWS_SQL} AS views
+       i.image_url, i.media_manifest, i.published_at
 FROM items i
 LEFT JOIN translations tr ON tr.item_id = i.id AND tr.lang = 'vi'
 WHERE i.status = 'published' AND i.published_at >= ?
@@ -147,7 +145,6 @@ function toPublicStory(row: StoryRow): PublicStory {
     row.url
   );
   const exposedManifest = boundedPublicManifest(manifest);
-  const views = publicViews(row.views);
   return {
     id: clip(row.id, 128),
     url: boundedPublicUrl(row.url, PUBLIC_STORY_URL_MAX_LENGTH) ?? "",
@@ -160,7 +157,6 @@ function toPublicStory(row: StoryRow): PublicStory {
     ),
     ...(exposedManifest ? { media_manifest: exposedManifest } : {}),
     published_at: row.published_at,
-    ...(views === undefined ? {} : { views }),
   };
 }
 
@@ -172,6 +168,26 @@ function topStories(rows: StoryRow[] | undefined): PublicStory[] {
   return pickDiverse(rows ?? [], { limit: PUBLIC_STORY_LIMIT }).map(
     toPublicStory
   );
+}
+
+const VIEWS_BY_ID_SQL = `SELECT i.id, ${STORY_VIEWS_SQL} AS views
+FROM items i WHERE i.id IN (SELECT value FROM json_each(?))`;
+
+/** Asked for the stories shown, not for every candidate the sort reads. */
+async function withViews(
+  db: DbReader,
+  stories: PublicStory[]
+): Promise<PublicStory[]> {
+  if (stories.length === 0) return stories;
+  const { results } = await db
+    .prepare(VIEWS_BY_ID_SQL)
+    .bind(JSON.stringify(stories.map((story) => story.id)))
+    .all<{ id: string; views: number }>();
+  const byId = new Map((results ?? []).map((row) => [row.id, row.views]));
+  return stories.map((story) => {
+    const views = publicViews(byId.get(story.id));
+    return views === undefined ? story : { ...story, views };
+  });
 }
 
 async function loadTopStories(
@@ -329,7 +345,7 @@ export async function getPublicDigest(db: DbReader): Promise<PublicDigest> {
 
   return boundPublicDigest({
     tldr: withTldrImages(tldr, images),
-    stories: allStories,
+    stories: await withViews(db, allStories),
     updatedAt: Date.now(),
   });
 }

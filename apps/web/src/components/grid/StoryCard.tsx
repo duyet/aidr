@@ -1,4 +1,4 @@
-import { timeAgo } from "../../lib/lang";
+import { shortTimeAgo } from "../../lib/lang";
 import { usePrefs } from "../../lib/prefs";
 import { hnDiscussionUrl, publisherHost } from "../../lib/publisher-host";
 import { storyPath } from "../../lib/slug";
@@ -20,7 +20,7 @@ export function CardMeta({
   const hn = hnDiscussionUrl(item.hn_url);
   const time =
     item.published_at && Number.isFinite(item.published_at)
-      ? timeAgo(item.published_at, Date.now(), lang)
+      ? shortTimeAgo(item.published_at, lang)
       : "";
   return (
     <p className="flex items-center gap-x-1.5 whitespace-nowrap text-[12.5px] text-muted-foreground">
@@ -66,7 +66,6 @@ export function CardMeta({
         n={item.views}
         lang={lang}
         tight
-        shrink
         separator={Boolean(item.category || host || hn || time)}
       />
     </p>
