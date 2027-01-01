@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.79](https://github.com/duyet/aidr/compare/ios-v0.1.78...ios-v0.1.79) (2027-01-01)
+
+
+### ✨ Features
+
+* **ios:** show Today as a grid of cards on iPad, with view counts ([fe9f895](https://github.com/duyet/aidr/commit/fe9f8957fddd6f5b4681dcb6ad06fcf39707c067))
+* **ios:** show Today as a grid of cards on iPad, with view counts ([e7d80c8](https://github.com/duyet/aidr/commit/e7d80c8b8fd24eebb6bf8ca29750d66cbdbc9ebc))
+
+
+### ♻️ Refactoring
+
+* **ios:** draw the topic tile on cards with no picture ([cd0a649](https://github.com/duyet/aidr/commit/cd0a649bbea55c475209a77f363fd522346bb3f6))
+* **ios:** give a wide iPad a story grid and a shared view count ([4853079](https://github.com/duyet/aidr/commit/48530795f7d6dfa9fde691b11063be8d47922323))
+* **ios:** use the full picture on iPad cards and keep the masthead readable ([a62aac5](https://github.com/duyet/aidr/commit/a62aac5708cf96731796c2fa418eacd2eb961570))
+
 ## [0.1.78](https://github.com/duyet/aidr/compare/ios-v0.1.77...ios-v0.1.78) (2026-12-28)
 
 
