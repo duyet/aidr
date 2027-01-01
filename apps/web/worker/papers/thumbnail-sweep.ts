@@ -39,14 +39,19 @@ interface Candidate {
 /**
  * Papers of paper of the day first, then the Hugging Face ones by upvotes.
  * "Never looked at" is a null `thumbnail_at`; "no figure yet" is a source
- * other than 'figure'.
+ * other than 'figure'. `paper_of_day` is read once: `ORDER BY EXISTS` scanned
+ * that table per candidate (about 160k rows a run) because `paper_id` is not
+ * its primary key.
  */
 export const THUMB_CANDIDATES_SQL = `SELECT p.paper_id, p.hf_listed_on FROM papers p
+LEFT JOIN (
+  SELECT DISTINCT paper_id FROM paper_of_day WHERE paper_id IS NOT NULL
+) d ON d.paper_id = p.paper_id
 WHERE p.listed_on >= ?1
   AND (p.thumbnail_at IS NULL
     OR (COALESCE(p.thumbnail_source, '') <> 'figure'
       AND p.thumbnail_at < ?2 AND p.listed_on >= ?3))
-ORDER BY EXISTS (SELECT 1 FROM paper_of_day d WHERE d.paper_id = p.paper_id) DESC,
+ORDER BY (d.paper_id IS NOT NULL) DESC,
   p.hf_listed_on IS NOT NULL DESC, p.upvotes DESC, p.paper_id
 LIMIT ?4`;
 
