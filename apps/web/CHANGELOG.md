@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.1.34](https://github.com/duyet/aidr/compare/web-v0.1.33...web-v0.1.34) (2027-01-01)
+
+
+### ✨ Features
+
+* **ios:** show Today as a grid of cards on iPad, with view counts ([fe9f895](https://github.com/duyet/aidr/commit/fe9f8957fddd6f5b4681dcb6ad06fcf39707c067))
+* **ios:** show Today as a grid of cards on iPad, with view counts ([e7d80c8](https://github.com/duyet/aidr/commit/e7d80c8b8fd24eebb6bf8ca29750d66cbdbc9ebc))
+* **og:** show the stream becoming a digest on the home card ([36534f0](https://github.com/duyet/aidr/commit/36534f0c119c94d31db4e12f15efb20479202574))
+* **og:** show the stream becoming a digest on the home card ([abb0aa7](https://github.com/duyet/aidr/commit/abb0aa7b148a9fe8177898edc3cc3227e1de3d6c))
+* **og:** use painted share cards for the site ([7a03ddb](https://github.com/duyet/aidr/commit/7a03ddb4bc13822196deae769fb19db95c58301e))
+* **web:** add a public view count for each story ([84cce41](https://github.com/duyet/aidr/commit/84cce4104847d6e9fc99072eab91b3c688160135))
+* **web:** count views from people and split page views by person and bot ([ef41e32](https://github.com/duyet/aidr/commit/ef41e323a8b76a28346bdd2c966a2fea0631d480))
+* **web:** let the reader pick a feed view and show the view count ([214f4df](https://github.com/duyet/aidr/commit/214f4df5b7cb12e93e37260510eefbcabd938edf))
+* **web:** show story views everywhere, split people from bots, and add feed views ([0d6e6ed](https://github.com/duyet/aidr/commit/0d6e6ed8000c1ea9b433712d174399e6c6b7e12d))
+
+
+### 🐛 Bug Fixes
+
+* **web:** count every dialog open and make the feed views hold up ([d534f30](https://github.com/duyet/aidr/commit/d534f30283aac83561a58fb3ca673ab41ec4b17c))
+* **web:** give page views their own per-minute limit ([728d699](https://github.com/duyet/aidr/commit/728d6996928e1909ad4d4e3ab125ecc3cdef8f7d))
+* **web:** give the new share cards a new address ([98c786b](https://github.com/duyet/aidr/commit/98c786b9561a616f4494b9b8836c46f0be5dd870))
+* **web:** number the paper tries migration after the view counts ([56cb988](https://github.com/duyet/aidr/commit/56cb98838588a4bbfb8319e3675dfc58430b0966))
+* **web:** read announcement and thumbnail rows once ([3bc1bf9](https://github.com/duyet/aidr/commit/3bc1bf94eb66c71c21b33130d2ae512d5e69ab2b))
+* **web:** read fewer D1 rows and deploy the changelog commit ([22feb98](https://github.com/duyet/aidr/commit/22feb98672c78d81dfc0b32cb8f9598edee4447e))
+* **web:** stop treating a refused paper explanation as a dead model chain ([20a1718](https://github.com/duyet/aidr/commit/20a17187e43c4ce719aeb44ad1105b66d46f2b2d))
+* **web:** stop treating a refused paper explanation as a dead model chain ([91e0b6f](https://github.com/duyet/aidr/commit/91e0b6f9e971d118a0a7e1937b03ad402698dd4b))
+
 ## [0.1.33](https://github.com/duyet/aidr/compare/web-v0.1.32...web-v0.1.33) (2026-12-31)
 
 
