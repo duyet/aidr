@@ -24,12 +24,7 @@ import type { Lang } from "./types";
 
 export const SSR_LOCALIZED_CACHE_CONTROL =
   "public, max-age=60, s-maxage=21600, stale-while-revalidate=3600";
-/**
- * Explicit-lang pages that are not purged. One shared hour and no
- * stale-while-revalidate: that extra hour would keep the old body after
- * s-maxage. Edition documents and any response that already carries
- * Cache-Tag stay on SSR_LOCALIZED_CACHE_CONTROL.
- */
+/** Untagged explicit-lang pages. No stale-while-revalidate: that hour would keep the old body after s-maxage. */
 export const SSR_LOCALIZED_HOUR_CACHE_CONTROL =
   "public, max-age=60, s-maxage=3600";
 export const SSR_NEUTRAL_CACHE_CONTROL =
@@ -288,14 +283,6 @@ function setSafePublicPolicy(headers: Headers, publicControl: string): void {
   }
 }
 
-/** Six hours only where a purge actually drops the copy. */
-function localizedPublicCache(pathname: string, headers: Headers): string {
-  if (isEditionDocumentPath(pathname) || headers.has("Cache-Tag")) {
-    return SSR_LOCALIZED_CACHE_CONTROL;
-  }
-  return SSR_LOCALIZED_HOUR_CACHE_CONTROL;
-}
-
 export function withSsrLocaleResponse(
   request: Request,
   response: Response
@@ -340,7 +327,12 @@ export function withSsrLocaleResponse(
   } else if (localized) {
     headers.set("Content-Language", lang);
     if (hasCanonicalLocaleQuery(url.search)) {
-      setSafePublicPolicy(headers, localizedPublicCache(url.pathname, headers));
+      setSafePublicPolicy(
+        headers,
+        isEditionDocumentPath(url.pathname) || headers.has("Cache-Tag")
+          ? SSR_LOCALIZED_CACHE_CONTROL
+          : SSR_LOCALIZED_HOUR_CACHE_CONTROL
+      );
       removeVary(headers, LOCALE_VARY);
     } else {
       headers.set("Cache-Control", LOCALE_PRIVATE_CACHE_CONTROL);
