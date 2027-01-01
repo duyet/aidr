@@ -39,6 +39,11 @@ public enum FeedLayout {
     return max(1, base - (accessibility ? 1 : 0))
   }
 
+  /// Archive cards are always two across. A wide iPad pane takes three, unless the text is very large.
+  public static func archiveColumns(width: CGFloat, phone: Bool, accessibility: Bool) -> Int {
+    !phone && !accessibility && width >= 900 ? 3 : 2
+  }
+
   /// The adaptive minimum that fits `columns` across `gridWidth` and not one more,
   /// once the view subtracts a point for rounding.
   public static func columnMinimum(gridWidth: CGFloat, columns: Int, spacing: CGFloat) -> CGFloat {

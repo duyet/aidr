@@ -295,6 +295,7 @@ private struct StoryContent: View {
   @Environment(ReaderPrefsStore.self) private var prefsStore
   @Environment(\.storyOpener) private var opener
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.horizontalSizeClass) private var widthClass
   @State private var showingWhy = false
   @State private var readNext: [String] = []
   @State private var openedNext = false
@@ -354,7 +355,9 @@ private struct StoryContent: View {
     if case .absent = hero { false } else { true }
   }
 
-  private var heroUnderBar: Bool { hasHero && heroCoversBar }
+  private var heroUnderBar: Bool { hasHero && heroCoversBar && !framed }
+
+  private var framed: Bool { DeviceName.isPad && widthClass == .regular }
 
   private var hasVideo: Bool { !StoryDetail.videos(item).isEmpty }
 
@@ -492,13 +495,16 @@ private struct StoryContent: View {
         hasVideo: hasVideo, count: count,
         countLabel: lang == .vi ? "\(count) ảnh và video" : "\(count) items",
         openLabel: openLabel(media),
-        creditLift: creditText != nil,
+        creditLift: creditText != nil, framed: framed,
         open: openMedia, transition: pictureZoom)
       .overlay(alignment: .bottomTrailing) { imageCredit }
       .onGeometryChange(for: CGFloat.self, of: { proxy in proxy.size.height }, action: { height in heroHeight = height })
       .contextMenu {
         if !reportableMedia.isEmpty { reportButton(reportableMedia) }
       }
+      .padding(.horizontal, framed ? Spacing.xl - 4 : 0)
+      .padding(.top, framed ? StoryHeroBar.barBottom : 0)
+      .padding(.bottom, framed ? Spacing.sm : 0)
     }
   }
 
@@ -717,7 +723,7 @@ private struct StoryContent: View {
         .background { Ellipse().fill(.black.opacity(0.35)).blur(radius: 10) }
         .padding(.trailing, Spacing.sm)
         // Above the fade into the page, which is the page's own colour and would swallow white text.
-        .padding(.bottom, Spacing.xxl + Spacing.xs)
+        .padding(.bottom, framed ? Spacing.sm : Spacing.xxl + Spacing.xs)
         .allowsHitTesting(false)
         .accessibilityIdentifier("story-image-credit")
     }

@@ -24,6 +24,13 @@ struct FeedLayoutTests {
     #expect(FeedLayout.columns(width: 390, height: 844, phone: true, accessibility: true) == 1)
   }
 
+  @Test func archiveCardsGoThreeAcrossOnlyOnAWideIPad() {
+    #expect(FeedLayout.archiveColumns(width: 1032, phone: false, accessibility: false) == 3)
+    #expect(FeedLayout.archiveColumns(width: 834, phone: false, accessibility: false) == 2)
+    #expect(FeedLayout.archiveColumns(width: 956, phone: true, accessibility: false) == 2)
+    #expect(FeedLayout.archiveColumns(width: 1032, phone: false, accessibility: true) == 2)
+  }
+
   @Test func theMinimumFitsTheChosenColumnsAndNotOneMore() {
     let width: CGFloat = 1000
     let spacing: CGFloat = 12

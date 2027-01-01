@@ -82,6 +82,8 @@ struct BriefEndPage: View {
     .padding(.top, insets.top + 28)
     .padding(.bottom, insets.bottom + Spacing.lg)
     .aidrReadingColumn(fills: true)
+    .padding(.leading, insets.leading)
+    .padding(.trailing, insets.trailing)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("brief-end")
   }

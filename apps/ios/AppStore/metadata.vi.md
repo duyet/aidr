@@ -44,6 +44,7 @@ aidr,tldr,tuc,cong,nghe,tri,tue,nhan,tao,hoc,may,ban,LLM,ngon,ngu,hinh,nhanh
 Trên iPad, trang Hôm nay giờ là lưới thẻ tin: hai cột khi dọc, ba cột khi ngang.
 Khi chia đôi màn hình mà chỗ hẹp, trang tự về một cột.
 Thích dạng danh sách hơn? Chạm nút bố cục ở trên cùng, hoặc vào Cài đặt.
+Cũng trên iPad: tin mở ra với trọn tấm ảnh, Feed liệt kê mọi tin ngay trang đầu, và Lưu trữ xếp ba tuần một hàng.
 Mỗi tin giờ có số lượt xem, gộp từ web, Chrome và ứng dụng.
 Ứng dụng đếm mỗi tin một lần mỗi ngày và không cho biết bạn là ai. Tắt được trong Cài đặt > Quyền riêng tư.
 

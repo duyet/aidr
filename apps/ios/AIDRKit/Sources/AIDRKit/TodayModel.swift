@@ -281,6 +281,23 @@ public enum TodayDigest {
     Array(unique(rows(feed, lang: lang, tag: tag)).prefix(limit))
   }
 
+  /// The row to set under its own headline. A bullet can be only the headline again: then the story's
+  /// summary stands in, or nothing when there is none.
+  public static func detail(_ row: DigestRow, item: Item, lang: Lang) -> DigestRow? {
+    guard let title = item.title(in: lang), sameWords(row.text, title) else { return row.text.isEmpty ? nil : row }
+    guard let summary = StoryDetail.summary(item, lang: lang).first, !sameWords(summary, title) else { return nil }
+    var out = row
+    out.text = summary
+    return out
+  }
+
+  private static func sameWords(_ a: String, _ b: String) -> Bool {
+    func words(_ text: String) -> [Substring] {
+      text.lowercased().split { !$0.isLetter && !$0.isNumber }
+    }
+    return words(a) == words(b)
+  }
+
   public static func rows(_ feed: Feed, lang: Lang, tag: String? = nil) -> [DigestRow] {
     let all = Digest.rows(feed, lang: lang, limit: steps.last ?? 16)
     guard let tag else { return all }

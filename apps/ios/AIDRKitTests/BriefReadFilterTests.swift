@@ -28,7 +28,7 @@ struct BriefReadFilterTests {
     #expect(shown.deck.pages.map(\.id) == ["cover", "story-2"] + (4...8).map { "story-\($0)" } + ["end"])
     guard case .cover(let cover) = shown.deck.pages[0] else { Issue.record("no cover"); return }
     #expect(cover.storyCount == 6)
-    #expect(cover.top.map(\.position) == [2, 4, 5, 6])
+    #expect(cover.top.map(\.position) == [2, 4, 5, 6, 7, 8])
     #expect(shown.read == [cover.date: 2])
   }
 

@@ -6,11 +6,17 @@ struct WeeksTab: View {
   @State private var model: ArchiveWeeksModel
   @State private var retrying = false
   @State private var path: [Route] = []
+  @State private var width: CGFloat = 0
+  @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.scenePhase) private var scenePhase
 
   init(lang: Lang) {
     self.lang = lang
     _model = State(initialValue: ArchiveWeeksModel())
+  }
+
+  private var columns: Int {
+    FeedLayout.archiveColumns(width: width, phone: !DeviceName.isPad, accessibility: typeSize.isAccessibilitySize)
   }
 
   private func push(_ route: Route) {
@@ -48,9 +54,9 @@ struct WeeksTab: View {
           } else {
             LazyVStack(spacing: Spacing.lg) {
               if let newest = model.weeks.first {
-                WeekCard(week: newest, model: model, lang: lang, hero: true)
+                WeekCard(week: newest, model: model, lang: lang, hero: true, wide: columns > 2)
               }
-              ArchiveCardPairs(items: Array(model.weeks.dropFirst())) { week in
+              ArchiveCardPairs(items: Array(model.weeks.dropFirst()), columns: columns) { week in
                 WeekCard(week: week, model: model, lang: lang, hero: false)
               }
             }
@@ -58,8 +64,9 @@ struct WeeksTab: View {
         }
         .padding(.horizontal, Spacing.lg)
         .padding(.bottom, Spacing.xxl)
-        .aidrReadingColumn()
+        .aidrReadingColumn(width: columns > 2 ? ReadingMeasure.cards : ReadingMeasure.column)
       }
+      .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { width = $0 })
       .background(Palette.background)
       .statusBarBackdrop()
       .toolbar(.hidden, for: .navigationBar)
@@ -79,6 +86,8 @@ private struct WeekCard: View {
   let model: ArchiveWeeksModel
   let lang: Lang
   let hero: Bool
+  /// The picture beside the words, for a card as wide as an iPad.
+  var wide = false
 
   private var isOpen: Bool { week == ArchiveCalendar.openWeek(today: model.today) }
 
@@ -104,34 +113,54 @@ private struct WeekCard: View {
 
   private func card(edition: ArchiveWeekEdition?, lead: ArchiveWeekStory?) -> some View {
     let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-    return VStack(alignment: .leading, spacing: 0) {
-      Color.clear
-        .aspectRatio(hero ? 16.0 / 10.0 : 4.0 / 3.0, contentMode: .fit)
-        .overlay {
-          ArchiveImageFill(
-            url: lead?.imageUrl.flatMap(URL.init(string:)), category: lead?.category,
-            maxPixel: hero ? 900 : 480, glyphSize: hero ? 30 : 22, whole: true)
+    return Group {
+      if wide {
+        HStack(alignment: .top, spacing: 0) {
+          Color.clear
+            .frame(maxWidth: .infinity, minHeight: 320, maxHeight: .infinity)
+            .overlay { picture(lead) }
+            .clipped()
+            .overlay(alignment: .topLeading) { badge.padding(12) }
+          words(edition: edition, lead: lead)
         }
-        .clipped()
-        .layoutPriority(1)
-        .overlay(alignment: .topLeading) { badge.padding(hero ? 12 : 8) }
-      VStack(alignment: .leading, spacing: hero ? 8 : 6) {
-        Text(ArchiveWeekStrip.label(week, lang: lang) ?? week)
-          .font(.inter(12, .medium, relativeTo: .caption))
-          .foregroundStyle(Palette.mutedForeground)
-          .lineLimit(1)
-          .minimumScaleFactor(0.8)
-        headline(edition: edition, lead: lead)
-        if hero, let edition { more(edition) }
-        Spacer(minLength: 0)
+        .fixedSize(horizontal: false, vertical: true)
+      } else {
+        VStack(alignment: .leading, spacing: 0) {
+          Color.clear
+            .aspectRatio(hero ? 16.0 / 10.0 : 4.0 / 3.0, contentMode: .fit)
+            .overlay { picture(lead) }
+            .clipped()
+            .layoutPriority(1)
+            .overlay(alignment: .topLeading) { badge.padding(hero ? 12 : 8) }
+          words(edition: edition, lead: lead)
+        }
       }
-      .padding(hero ? 16 : 10)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
     .background(Palette.card)
     .clipShape(shape)
     .overlay(shape.strokeBorder(Palette.border, lineWidth: 0.5))
     .contentShape(shape)
+  }
+
+  private func picture(_ lead: ArchiveWeekStory?) -> some View {
+    ArchiveImageFill(
+      url: lead?.imageUrl.flatMap(URL.init(string:)), category: lead?.category,
+      maxPixel: hero ? 900 : 480, glyphSize: hero ? 30 : 22, whole: true)
+  }
+
+  private func words(edition: ArchiveWeekEdition?, lead: ArchiveWeekStory?) -> some View {
+    VStack(alignment: .leading, spacing: hero ? 8 : 6) {
+      Text(ArchiveWeekStrip.label(week, lang: lang) ?? week)
+        .font(.inter(12, .medium, relativeTo: .caption))
+        .foregroundStyle(Palette.mutedForeground)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+      headline(edition: edition, lead: lead)
+      if hero, let edition { more(edition) }
+      Spacer(minLength: 0)
+    }
+    .padding(hero ? 16 : 10)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
   }
 
   @ViewBuilder

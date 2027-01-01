@@ -248,7 +248,8 @@ enum BriefInsets {
 
   static func pages(regularWidth: Bool, container: EdgeInsets) -> EdgeInsets {
     if regularWidth {
-      return EdgeInsets(top: container.top, leading: 0, bottom: container.bottom, trailing: 0)
+      // The pager runs under the sidebar, so a page's text keeps clear of it and centres in what is left.
+      return container
     }
     let window = UIApplication.shared.connectedScenes
       .compactMap { $0 as? UIWindowScene }

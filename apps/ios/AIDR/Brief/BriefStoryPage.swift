@@ -115,13 +115,16 @@ struct BriefStoryPage: View {
     }
     .padding(.horizontal, Spacing.xl)
     .padding(.bottom, insets.bottom + Spacing.lg)
+    .aidrReadingColumn(fills: true)
+    .padding(.leading, insets.leading)
+    .padding(.trailing, insets.trailing)
+    // After the column: the colour fills the page, and only the text keeps the column.
     .background {
       ZStack(alignment: .top) {
         BriefAmbientBackground(url: story.backdropURL(base: ThumbSource.base) ?? story.imageURL)
         if onPhoto, let picture { photoLayer(picture) }
       }
     }
-    .aidrReadingColumn(fills: true)
     .environment(\.colorScheme, kind == .photo ? .dark : scheme)
     .task(id: story.imageURL) { await load() }
     .onGeometryChange(for: CGSize.self, of: { $0.size }, action: { pageSize = $0 })
@@ -296,14 +299,17 @@ struct BriefStoryPage: View {
     guard let url = story.shareURL(lang: lang), pageSize.width > 0 else { return }
     sharing = true
     track(.share(.image))
+    // The strip under an iPad sidebar is not part of the page a reader shares.
+    let edges = EdgeInsets(top: insets.top, leading: 0, bottom: insets.bottom, trailing: 0)
+    let size = CGSize(width: pageSize.width - insets.leading - insets.trailing, height: pageSize.height)
     Task { @MainActor in
       await Task.yield()
       let shot = BriefStoryPage(
-        story: story, number: number, learned: learned, lang: lang, insets: insets,
+        story: story, number: number, learned: learned, lang: lang, insets: edges,
         neighbors: neighbors, snapshot: Snapshot(picture: picture, backdrop: backdrop))
         .environment(appState)
         .environment(\.colorScheme, scheme)
-      let image = PageSnapshot.render(shot, size: pageSize, scale: displayScale)
+      let image = PageSnapshot.render(shot, size: size, scale: displayScale)
       shareItems = image.map { [$0, url] as [Any] } ?? [url]
       sharing = false
     }

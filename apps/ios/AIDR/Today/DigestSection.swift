@@ -238,9 +238,11 @@ private struct DigestLead: View {
         )
         .lineSpacing(2)
         .frame(maxWidth: .infinity, alignment: .leading)
-        Text(bulletText(row, learned: learned, size: 15))
-          .lineSpacing(3)
-          .frame(maxWidth: .infinity, alignment: .leading)
+        if let detail = TodayDigest.detail(row, item: item, lang: lang) {
+          Text(bulletText(detail, learned: learned, size: 15))
+            .lineSpacing(3)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
       } else {
         Text(
           KeywordInk.attributed(
@@ -304,8 +306,10 @@ private struct DigestStoryRow: View {
         Text(headline)
           .lineSpacing(2)
           .frame(maxWidth: .infinity, alignment: .leading)
-        if sentence, item?.title(in: lang) != nil, !row.text.isEmpty {
-          Text(bulletText(row, learned: learned, size: 14))
+        if sentence, let item, item.title(in: lang) != nil,
+          let detail = TodayDigest.detail(row, item: item, lang: lang)
+        {
+          Text(bulletText(detail, learned: learned, size: 14))
             .foregroundStyle(Palette.mutedForeground)
             .lineSpacing(2)
             .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
