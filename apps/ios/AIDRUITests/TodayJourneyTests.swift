@@ -93,7 +93,9 @@ final class TodayJourneyTests: XCTestCase {
     var compared = 0
     for (rank, before) in zip(shown, prints) {
       let target = row(offline, rank)
-      guard target.waitForExistence(timeout: 5), isClear(target, in: offline) else { continue }
+      guard target.waitForExistence(timeout: 5) else { continue }
+      bringClear(target, in: offline)
+      guard isClear(target, in: offline) else { continue }
       compared += 1
       var gap = 1.0
       let painted = Driver.poll(timeout: 20) {
@@ -233,6 +235,19 @@ final class TodayJourneyTests: XCTestCase {
     let tabBar = app.tabBars.firstMatch
     let bottom = tabBar.exists ? tabBar.frame.minY : app.windows.firstMatch.frame.maxY
     return element.frame.minY >= 110 && element.frame.maxY <= bottom
+  }
+
+  /// The offline line pushes the list down, so a tall lead story can end under the tab bar.
+  @MainActor
+  private func bringClear(_ element: XCUIElement, in app: XCUIApplication) {
+    let window = app.windows.firstMatch
+    let bottom = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : window.frame.maxY
+    let hidden = element.frame.maxY - bottom
+    guard hidden > 0 else { return }
+    let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.7))
+    // A drag moves the list only after its first few points.
+    let end = start.withOffset(CGVector(dx: 0, dy: -(hidden + 24)))
+    start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 1)
   }
 
   @MainActor
