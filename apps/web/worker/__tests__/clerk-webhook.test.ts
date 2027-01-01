@@ -4,10 +4,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  CLERK_USER_DELETE_SQL,
-  CLERK_USER_UPSERT_SQL,
-} from "../clerk-users.js";
+import { CLERK_USER_UPSERT_SQL } from "../clerk-users.js";
 import {
   CLERK_USER_ID_PATTERN,
   CLERK_WEBHOOK_MAX_BODY_BYTES,
@@ -153,6 +150,31 @@ class SqliteMirror {
     }
     return results;
   }
+}
+
+const DELETION_MIGRATIONS = [
+  "0001_init.sql",
+  "0007_translation_suggestions.sql",
+  "0008_submissions.sql",
+  "0015_admin_audit.sql",
+  "0023_translation_reviews.sql",
+  "0026_clerk_users.sql",
+  "0031_jev_panel_verdicts.sql",
+  "0040_email_contributions.sql",
+  "0041_clerk_verified_emails.sql",
+  "0049_item_votes.sql",
+  "0072_clerk_sync_attempts.sql",
+  "0084_clerk_webhook_ids.sql",
+  "0085_admin_audit_actor.sql",
+  "0110_user_prefs.sql",
+  "0112_submission_anonymous_id.sql",
+  "0114_submission_origin.sql",
+];
+
+function deletionSchema(migrationDir: string): string {
+  return DELETION_MIGRATIONS.map((name) =>
+    readFileSync(path.join(migrationDir, name), "utf8")
+  ).join("\n");
 }
 
 async function signedRequest(
@@ -498,7 +520,7 @@ describe("handleClerkWebhook", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 
-  it("soft-deletes a verified user.deleted delivery", async () => {
+  it("erases a verified user.deleted delivery in one batch", async () => {
     const { db, statements } = fakeDb();
     const response = await handleClerkWebhook(
       await signedRequest(JSON.stringify(userEvent("user.deleted")), {
@@ -512,10 +534,38 @@ describe("handleClerkWebhook", () => {
       received: true,
       action: "deleted",
     });
-    expect(statements[0].sql).toContain(CLERK_USER_DELETE_SQL);
-    expect(statements[0].args).toEqual([NOW_SEC, NOW_SEC, "user_2abc"]);
-    expect(statements[1].sql).toBe("DELETE FROM user_prefs WHERE user_id = ?");
-    expect(statements[1].args).toEqual(["user_2abc"]);
+    const erasure = statements.slice(0, -2);
+    const sql = erasure.map((entry) => entry.sql).join("\n");
+    for (const fragment of [
+      "email = NULL",
+      "DELETE FROM clerk_verified_emails WHERE user_id = ?",
+      "DELETE FROM item_votes WHERE user_id = ?",
+      "UPDATE submissions",
+      "anonymous_id = NULL",
+      "UPDATE translation_suggestions",
+      "DELETE FROM user_prefs WHERE user_id = ?",
+      "DELETE FROM contributor_emails WHERE user_id = ?",
+      "DELETE FROM contributor_email_sends WHERE user_id = ?",
+      "UPDATE inbound_emails",
+      "DELETE FROM clerk_sync_attempts WHERE user_id = ?",
+      "UPDATE admin_audit SET actor = NULL",
+      "UPDATE jev_panel_verdicts SET override_actor = NULL",
+      "UPDATE translations SET qa_reviewer_model = NULL",
+    ]) {
+      expect(sql).toContain(fragment);
+    }
+    expect(erasure).toHaveLength(13);
+    expect(statements[0]?.args).toEqual([
+      "user_2abc",
+      NOW_SEC,
+      NOW_SEC,
+      NOW_SEC,
+    ]);
+    expect(statements[1]?.args).toEqual(["user_2abc"]);
+    expect(statements.at(-3)?.args).toEqual(["human:clerk:user_2abc"]);
+    expect(statements.at(-2)?.sql).toContain(
+      "INSERT OR IGNORE INTO clerk_webhook_ids"
+    );
   });
 
   it("wipes the reader's story agent, and answers 500 when that fails", async () => {
@@ -685,17 +735,7 @@ describe("handleClerkWebhook", () => {
       path.dirname(fileURLToPath(import.meta.url)),
       "../../migrations"
     );
-    sqlite.exec(
-      [
-        "0026_clerk_users.sql",
-        "0040_email_contributions.sql",
-        "0041_clerk_verified_emails.sql",
-        "0084_clerk_webhook_ids.sql",
-        "0110_user_prefs.sql",
-      ]
-        .map((name) => readFileSync(path.join(migrationDir, name), "utf8"))
-        .join("\n")
-    );
+    sqlite.exec(deletionSchema(migrationDir));
     const db = new SqliteMirror(sqlite) as unknown as D1Database;
     const deletedAt = NOW_SEC - 20;
     const staleAt = NOW_SEC - 100;
@@ -737,15 +777,319 @@ describe("handleClerkWebhook", () => {
       });
 
       const row = sqlite
-        .prepare("SELECT deleted_at FROM clerk_users WHERE id = ?")
-        .get("user_2abc") as { deleted_at: number };
-      expect(row.deleted_at).toBe(deletedAt);
+        .prepare("SELECT email, deleted_at FROM clerk_users WHERE id = ?")
+        .get("user_2abc") as { email: string | null; deleted_at: number };
+      expect(row).toEqual({ email: null, deleted_at: deletedAt });
       const emails = sqlite
         .prepare(
           "SELECT email FROM clerk_verified_emails WHERE user_id = ? ORDER BY email"
         )
         .all("user_2abc") as { email: string }[];
-      expect(emails.map((entry) => entry.email)).toEqual(["keep@example.com"]);
+      expect(emails).toEqual([]);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it("drops votes and identifying columns, and a later event does not restore them", async () => {
+    const sqlite = new DatabaseSync(":memory:");
+    const migrationDir = path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      "../../migrations"
+    );
+    sqlite.exec(deletionSchema(migrationDir));
+    const db = new SqliteMirror(sqlite) as unknown as D1Database;
+    const deliver = async (
+      event: ReturnType<typeof userEvent>,
+      id: string,
+      timestamp: number
+    ) =>
+      handleClerkWebhook(
+        await signedRequest(JSON.stringify(event), {
+          type: event.type,
+          id,
+          timestamp: String(timestamp),
+        }),
+        { DB: db, CLERK_WEBHOOK_SECRET: SECRET }
+      );
+    try {
+      expect(
+        (
+          await deliver(
+            verifiedUser("user.created", "keep@example.com"),
+            "msg_created",
+            NOW_SEC - 200
+          )
+        ).status
+      ).toBe(200);
+      sqlite.exec(`
+        INSERT INTO clerk_users (id, email, email_verified, created_at, updated_at)
+        VALUES ('user_other', 'other@example.com', 1, 1, 1);
+        INSERT INTO clerk_verified_emails (user_id, email)
+        VALUES ('user_other', 'other@example.com');
+        INSERT INTO item_votes (item_id, user_id, value, updated_at) VALUES
+          ('story1', 'user_2abc', 1, 1),
+          ('story1', 'user_other', -1, 1);
+        INSERT INTO submissions (
+          id, url, title, user_id, user_name, ip_hash, anonymous_id,
+          origin, origin_detail, created_at
+        ) VALUES
+          ('s1', 'https://example.com/a', 'From email', 'user_2abc', 'Duyet',
+           'hash-a', 'anon-1', 'email', '{"from_domain":"example.com"}', 1),
+          ('s2', 'https://example.com/b', 'From the app', 'user_2abc', 'Duyet',
+           'hash-a', 'anon-1', 'ios.app', '{"client":"ios-app"}', 1),
+          ('s3', 'https://example.com/c', 'Someone else', 'user_other', 'Other',
+           'hash-b', 'anon-2', 'web', NULL, 1);
+        INSERT INTO translation_suggestions (
+          id, item_id, suggestion, user_id, user_name, ip_hash, created_at
+        ) VALUES
+          ('g1', 'story1', 'better title', 'user_2abc', 'Duyet', 'hash-a', 1),
+          ('g2', 'story1', 'keep me', 'user_other', 'Other', 'hash-b', 1);
+        INSERT INTO user_prefs (user_id, doc, schema_version, revision, created_at, updated_at)
+        VALUES ('user_2abc', '{}', 1, 1, 1, 1), ('user_other', '{}', 1, 1, 1, 1);
+        INSERT INTO contributor_emails (id, user_id, email, created_at)
+        VALUES ('c1', 'user_2abc', 'extra@example.com', 1),
+               ('c2', 'user_other', 'other-extra@example.com', 1);
+        INSERT INTO contributor_email_sends (id, user_id, created_at)
+        VALUES ('send1', 'user_2abc', 1);
+        INSERT INTO inbound_emails (
+          id, received_at, status, sender_hash, user_id, sender_email
+        ) VALUES ('m1', 1, 'processed', 'sender-hash', 'user_2abc', 'keep@example.com');
+        INSERT INTO clerk_sync_attempts (user_id, last_at) VALUES ('user_2abc', 1);
+        INSERT INTO admin_audit (ts, action, actor) VALUES
+          (1, 'items.push', 'clerk:user_2abc'),
+          (1, 'items.push', 'admin-token');
+        INSERT INTO jev_panel_verdicts (
+          id, created_at, run_id, purpose, subject_id, panel_id, idempotency_key,
+          status, recommendation, outcome_kind, outcome_reason, quorum_reached,
+          votes_json, override_actor
+        ) VALUES (
+          'j1', 1, 'run', 'score', 'story1', 'panel', 'key',
+          'ok', 'ok', 'ok', 'ok', 1, '[]', 'clerk:user_2abc'
+        );
+        INSERT INTO translations (item_id, lang, title, qa_reviewer_model)
+        VALUES ('story1', 'vi', 'Tin', 'human:clerk:user_2abc');
+      `);
+
+      const deletedAt = NOW_SEC - 30;
+      expect(
+        (await deliver(userEvent("user.deleted"), "msg_deleted", deletedAt))
+          .status
+      ).toBe(200);
+      expect(
+        (await deliver(userEvent("user.deleted"), "msg_deleted_again", NOW_SEC))
+          .status
+      ).toBe(200);
+      const restored = await deliver(
+        verifiedUser("user.updated", "back@example.com"),
+        "msg_newer",
+        NOW_SEC
+      );
+      expect(restored.status).toBe(200);
+
+      const account = sqlite
+        .prepare(
+          "SELECT email, email_verified, deleted_at FROM clerk_users WHERE id = 'user_2abc'"
+        )
+        .get() as {
+        email: string | null;
+        email_verified: number;
+        deleted_at: number;
+      };
+      expect(account).toEqual({
+        email: null,
+        email_verified: 0,
+        deleted_at: deletedAt,
+      });
+      expect(
+        sqlite
+          .prepare(
+            "SELECT COUNT(*) AS c FROM clerk_users WHERE deleted_at IS NULL"
+          )
+          .get()
+      ).toEqual({ c: 1 });
+      expect(
+        sqlite
+          .prepare("SELECT email FROM clerk_users WHERE id = 'user_other'")
+          .get()
+      ).toEqual({ email: "other@example.com" });
+      expect(
+        sqlite
+          .prepare("SELECT email FROM clerk_verified_emails ORDER BY email")
+          .all()
+      ).toEqual([{ email: "other@example.com" }]);
+      expect(
+        sqlite
+          .prepare("SELECT user_id, value FROM item_votes ORDER BY user_id")
+          .all()
+      ).toEqual([{ user_id: "user_other", value: -1 }]);
+      expect(
+        sqlite
+          .prepare(
+            `SELECT id, title, user_id, user_name, ip_hash, anonymous_id, origin_detail
+             FROM submissions ORDER BY id`
+          )
+          .all()
+      ).toEqual([
+        {
+          id: "s1",
+          title: "From email",
+          user_id: null,
+          user_name: null,
+          ip_hash: null,
+          anonymous_id: null,
+          origin_detail: null,
+        },
+        {
+          id: "s2",
+          title: "From the app",
+          user_id: null,
+          user_name: null,
+          ip_hash: null,
+          anonymous_id: null,
+          origin_detail: '{"client":"ios-app"}',
+        },
+        {
+          id: "s3",
+          title: "Someone else",
+          user_id: "user_other",
+          user_name: "Other",
+          ip_hash: "hash-b",
+          anonymous_id: "anon-2",
+          origin_detail: null,
+        },
+      ]);
+      expect(
+        sqlite
+          .prepare(
+            `SELECT id, suggestion, user_id, user_name, ip_hash
+             FROM translation_suggestions ORDER BY id`
+          )
+          .all()
+      ).toEqual([
+        {
+          id: "g1",
+          suggestion: "better title",
+          user_id: null,
+          user_name: null,
+          ip_hash: null,
+        },
+        {
+          id: "g2",
+          suggestion: "keep me",
+          user_id: "user_other",
+          user_name: "Other",
+          ip_hash: "hash-b",
+        },
+      ]);
+      expect(
+        sqlite.prepare("SELECT user_id FROM user_prefs ORDER BY user_id").all()
+      ).toEqual([{ user_id: "user_other" }]);
+      expect(
+        sqlite.prepare("SELECT email FROM contributor_emails").all()
+      ).toEqual([{ email: "other-extra@example.com" }]);
+      expect(
+        sqlite
+          .prepare("SELECT COUNT(*) AS c FROM contributor_email_sends")
+          .get()
+      ).toEqual({ c: 0 });
+      expect(
+        sqlite
+          .prepare(
+            "SELECT user_id, sender_email, sender_hash FROM inbound_emails"
+          )
+          .get()
+      ).toEqual({
+        user_id: null,
+        sender_email: null,
+        sender_hash: "sender-hash",
+      });
+      expect(
+        sqlite.prepare("SELECT COUNT(*) AS c FROM clerk_sync_attempts").get()
+      ).toEqual({ c: 0 });
+      expect(sqlite.prepare("SELECT actor FROM admin_audit").all()).toEqual(
+        expect.arrayContaining([{ actor: "admin-token" }, { actor: null }])
+      );
+      expect(
+        sqlite.prepare("SELECT COUNT(*) AS c FROM admin_audit").get()
+      ).toEqual({
+        c: 2,
+      });
+      expect(
+        sqlite.prepare("SELECT override_actor FROM jev_panel_verdicts").get()
+      ).toEqual({ override_actor: null });
+      expect(
+        sqlite.prepare("SELECT qa_reviewer_model FROM translations").get()
+      ).toEqual({ qa_reviewer_model: null });
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it("keeps a deletion that arrives before user.created", async () => {
+    const sqlite = new DatabaseSync(":memory:");
+    const migrationDir = path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      "../../migrations"
+    );
+    sqlite.exec(deletionSchema(migrationDir));
+    const db = new SqliteMirror(sqlite) as unknown as D1Database;
+    const createdEvent = verifiedUser("user.created", "early@example.com");
+    createdEvent.data.id = "user_9early";
+    try {
+      const deleted = await handleClerkWebhook(
+        await signedRequest(
+          JSON.stringify(userEvent("user.deleted", { id: "user_9early" })),
+          {
+            type: "user.deleted",
+            id: "msg_early_delete",
+            timestamp: String(NOW_SEC - 10),
+          }
+        ),
+        { DB: db, CLERK_WEBHOOK_SECRET: SECRET }
+      );
+      expect(deleted.status).toBe(200);
+      const again = await handleClerkWebhook(
+        await signedRequest(
+          JSON.stringify(userEvent("user.deleted", { id: "user_9early" })),
+          {
+            type: "user.deleted",
+            id: "msg_early_delete",
+            timestamp: String(NOW_SEC - 10),
+          }
+        ),
+        { DB: db, CLERK_WEBHOOK_SECRET: SECRET }
+      );
+      expect(again.status).toBe(200);
+      await expect(again.json()).resolves.toMatchObject({
+        action: "duplicate",
+      });
+      const created = await handleClerkWebhook(
+        await signedRequest(JSON.stringify(createdEvent), {
+          type: "user.created",
+          id: "msg_early_create",
+          timestamp: String(NOW_SEC),
+        }),
+        { DB: db, CLERK_WEBHOOK_SECRET: SECRET }
+      );
+      expect(created.status).toBe(200);
+      expect(
+        sqlite
+          .prepare(
+            "SELECT email, deleted_at FROM clerk_users WHERE id = 'user_9early'"
+          )
+          .get()
+      ).toEqual({ email: null, deleted_at: NOW_SEC - 10 });
+      expect(
+        sqlite
+          .prepare(
+            "SELECT COUNT(*) AS c FROM clerk_users WHERE deleted_at IS NULL"
+          )
+          .get()
+      ).toEqual({ c: 0 });
+      expect(
+        sqlite.prepare("SELECT COUNT(*) AS c FROM clerk_verified_emails").get()
+      ).toEqual({ c: 0 });
     } finally {
       sqlite.close();
     }

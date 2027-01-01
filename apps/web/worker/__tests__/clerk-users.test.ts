@@ -236,6 +236,38 @@ describe("clerk_users mirror", () => {
     }
   });
 
+  it("does not let a later upsert restore a scrubbed account", async () => {
+    const store = row();
+    try {
+      await store.db
+        .prepare(
+          `INSERT INTO clerk_users (
+             id, email, email_verified, created_at, updated_at, deleted_at
+           ) VALUES ('user_a', NULL, 0, 10, 100, 100)`
+        )
+        .run();
+      await upsertClerkUser(store.db, {
+        id: "user_a",
+        email: "back@example.com",
+        emailVerified: true,
+        verifiedEmails: ["back@example.com"],
+        createdAt: 10,
+        updatedAt: 500,
+        sourceUpdatedAt: 500,
+      });
+
+      expect(await countClerkUsers(store.db)).toBe(0);
+      expect(store.read()[0]).toMatchObject({
+        email: null,
+        deleted_at: 100,
+        created_at: 10,
+      });
+      expect(await listVerifiedEmails(store.db, "user_a")).toEqual([]);
+    } finally {
+      store.close();
+    }
+  });
+
   it("restores an account that Clerk reports as updated after a delete", async () => {
     const store = row();
     try {

@@ -246,7 +246,9 @@ export function PrivacyVi() {
             website nêu ở trên áp dụng ở đó. Bạn có thể xóa tài khoản bất cứ lúc
             nào tại{" "}
             <a href={`${SITE_URL}/account?lang=vi`}>{SITE_URL}/account</a>, hoặc
-            trong ứng dụng ở Cài đặt, Quyền riêng tư, Xóa tài khoản.
+            trong ứng dụng ở Cài đặt, Quyền riêng tư, Xóa tài khoản. Xóa tài
+            khoản sẽ xóa email đã lưu và các lượt bình chọn, rồi gỡ tên, mã tài
+            khoản và mã băm IP khỏi tin và đề xuất sửa bản dịch bạn đã gửi.
           </li>
           <li>
             Ứng dụng lấy bản tin công khai từ aidr.today. Như mọi máy chủ,

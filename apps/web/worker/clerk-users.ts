@@ -9,6 +9,8 @@ export const CLERK_USERS_COUNT_SQL = `SELECT COUNT(*) AS c
   FROM ${CLERK_USERS_TABLE}
   WHERE deleted_at IS NULL`;
 
+// A scrubbed deletion (deleted_at set and email NULL) is never updated, so
+// clerk-sync and a late user.created cannot write the account back.
 export const CLERK_USER_UPSERT_SQL = `INSERT INTO ${CLERK_USERS_TABLE} (
   id, email, email_verified, created_at, updated_at, deleted_at,
   source_updated_at
@@ -28,9 +30,10 @@ ON CONFLICT(id) DO UPDATE SET
     excluded.source_updated_at,
     ${CLERK_USERS_TABLE}.source_updated_at
   )
-WHERE excluded.source_updated_at IS NULL
+WHERE (${CLERK_USERS_TABLE}.deleted_at IS NULL OR ${CLERK_USERS_TABLE}.email IS NOT NULL)
+  AND (excluded.source_updated_at IS NULL
    OR ${CLERK_USERS_TABLE}.source_updated_at IS NULL
-   OR excluded.source_updated_at >= ${CLERK_USERS_TABLE}.source_updated_at`;
+   OR excluded.source_updated_at >= ${CLERK_USERS_TABLE}.source_updated_at)`;
 
 export const CLERK_USER_DELETE_SQL = `UPDATE ${CLERK_USERS_TABLE}
    SET deleted_at = ?, updated_at = ?
@@ -64,11 +67,17 @@ function prepareClerkUserUpsert(
   return db.prepare(CLERK_USER_UPSERT_SQL).bind(...bindArgs(row));
 }
 
+// A scrubbed account (deleted_at set, email gone) never takes an address
+// back. A soft-deleted row that still has an email keeps the timestamp
+// check, so a newer Clerk update can still claim that address.
 const STALE_TOMBSTONE_SQL = `EXISTS (
     SELECT 1 FROM ${CLERK_USERS_TABLE}
      WHERE id = ?
-       AND ((deleted_at IS NOT NULL AND deleted_at > ?)
-         OR source_updated_at > ?)
+       AND (
+         (deleted_at IS NOT NULL AND email IS NULL)
+         OR (deleted_at IS NOT NULL AND deleted_at > ?)
+         OR source_updated_at > ?
+       )
   )`;
 
 function clerkVerifiedEmailStatements(

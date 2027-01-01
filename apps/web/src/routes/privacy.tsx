@@ -263,7 +263,9 @@ function PrivacyPage() {
             Support, are website pages, so the website's analytics services
             above apply there. You can delete your account at any time at{" "}
             <a href={`${SITE_URL}/account`}>{SITE_URL}/account</a>, or in the
-            app under Settings, Privacy, Delete account.
+            app under Settings, Privacy, Delete account. Deleting your account
+            removes your saved email and your votes, then drops your name,
+            account id and IP hash from stories and translation fixes you sent.
           </li>
           <li>
             It asks aidr.today for the public edition. Like any server,

@@ -109,6 +109,17 @@ describe("privacy page", () => {
     }
   });
 
+  it("says what account deletion removes, in both languages", () => {
+    const vi = read("../components/PrivacyVi.tsx");
+    const flat = (text: string) => text.replace(/\s+/g, " ");
+    expect(flat(page)).toContain(
+      "Deleting your account removes your saved email and your votes, then drops your name, account id and IP hash from stories and translation fixes you sent."
+    );
+    expect(flat(vi)).toContain(
+      "Xóa tài khoản sẽ xóa email đã lưu và các lượt bình chọn, rồi gỡ tên, mã tài khoản và mã băm IP khỏi tin và đề xuất sửa bản dịch bạn đã gửi."
+    );
+  });
+
   it("says plainly that analytics load without a consent banner", () => {
     expect(page).toContain("no consent banner");
   });
