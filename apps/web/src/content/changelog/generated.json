@@ -1,5 +1,22 @@
 [
   {
+    "id": "ios-0.1.81",
+    "date": "2027-01-01",
+    "product": "ios",
+    "version": "0.1.81",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "On iPad, Feed opens on a grid of cards too: two across in portrait, three in landscape."
+      },
+      {
+        "stage": "new",
+        "en": "The layout button is on Feed as well. Automatic, List or Grid applies to Today and Feed together."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.80",
     "date": "2027-01-01",
     "product": "ios",
