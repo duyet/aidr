@@ -170,10 +170,7 @@ function layoutBoxes(layout, { images }) {
   writeFileSync(
     page,
     readFileSync(page, "utf8")
-      .replace(
-        /<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/gsap@[^"]+"><\/script>/,
-        GSAP_STUB
-      )
+      .replace(/<script src="vendor\/gsap\.min\.js"><\/script>/, GSAP_STUB)
       .replace("</body>", `${measure}</body>`)
   );
   const dom = execFileSync(

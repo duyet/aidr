@@ -134,10 +134,7 @@ function frame0({ intro, date, lang, week, title }, selectors) {
     writeFileSync(
       page,
       readFileSync(page, "utf8")
-        .replace(
-          /<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/gsap@[^"]+"><\/script>/,
-          GSAP_STUB
-        )
+        .replace(/<script src="vendor\/gsap\.min\.js"><\/script>/, GSAP_STUB)
         .replace("</body>", `${measure(selectors)}</body>`)
     );
     const dom = execFileSync(

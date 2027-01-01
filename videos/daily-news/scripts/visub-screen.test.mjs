@@ -11,7 +11,9 @@ import {
   categoryLabels,
   fieldProblems,
   isQuotaError,
+  screenFallback,
   screenFields,
+  TITLE_HEADLINE_MAX,
   translateScreen,
 } from "./visub-screen.mjs";
 
@@ -661,22 +663,57 @@ test("a field only a word or two over its limit after the whole chain keeps the 
   );
 });
 
-test("a field far over its limit, or missing a required name, still fails the cut", async () => {
-  await assert.rejects(
-    translateScreen({
-      ...quiet,
-      models: ["m1", "m2"],
-      llm: fakeLlm({
-        m1: {
-          "s2.headline": LONG_HEADLINE,
-          "s1.kicker": "Chip sang Trung Quốc",
-        }, // 6 over; drops "Nvidia"
-        m2: {
-          "s2.headline": LONG_HEADLINE,
-          "s1.kicker": "Chip sang Trung Quốc",
-        },
-      }).llm,
-    }),
-    /no valid Vietnamese screen text for s1\.kicker, s2\.headline/
+test("a field the models miss uses the published Vietnamese title, not the English", async () => {
+  const fields = await translateScreen({
+    ...quiet,
+    models: ["m1", "m2"],
+    llm: fakeLlm({
+      m1: {
+        "s2.headline": LONG_HEADLINE,
+        "s1.kicker": "Chip sang Trung Quốc",
+      },
+      m2: {
+        "s2.headline": LONG_HEADLINE,
+        "s1.kicker": "Chip sang Trung Quốc",
+      },
+    }).llm,
+  });
+  assert.equal(
+    fields["s2.headline"].vi,
+    "Mô *hình AI* có thể che giấu năng lực tùy ý"
+  );
+  assert.equal(fields["s2.headline"].from, "edition");
+  assert.equal(fields["s1.kicker"].vi, "Nvidia");
+  assert.equal(fields["s1.kicker"].from, "edition");
+  assert.equal(fields["s1.headline"].vi, GOOD["s1.headline"]);
+  assert.equal(fields["s1.headline"].from, "m1");
+});
+
+test("an English title, a title missing a number, or a title past the layout is not used", () => {
+  const english = structuredClone(EDITION);
+  english.stories[1].title_vi = english.stories[1].title;
+  assert.equal(
+    screenFallback("s2.headline", SCRIPT.stories[1].headline, english, {}),
+    null
+  );
+  const missing = structuredClone(EDITION);
+  missing.stories[0].title_vi =
+    "Lượng chip AI Nvidia xuất sang Trung Quốc giảm mạnh hôm nay";
+  assert.equal(
+    screenFallback("s1.headline", SCRIPT.stories[0].headline, missing, {}),
+    null
+  );
+  const long = structuredClone(EDITION);
+  const words = "Lượng chip AI Nvidia giảm 44%".split(" ");
+  while (words.length < TITLE_HEADLINE_MAX + 1) words.push("thêm");
+  long.stories[0].title_vi = words.join(" ");
+  assert.equal(
+    screenFallback("s1.headline", SCRIPT.stories[0].headline, long, {}),
+    null
+  );
+  words.pop();
+  long.stories[0].title_vi = words.join(" ");
+  assert.ok(
+    screenFallback("s1.headline", SCRIPT.stories[0].headline, long, {})
   );
 });

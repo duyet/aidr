@@ -48,6 +48,62 @@ test("the template script is valid, fact-checked, and has no draft markers publi
   );
 });
 
+test("a multi-dot version is the whole stat, and a story that still cannot be said is left out", () => {
+  const story = (rank, title, text, source = "example.com") => ({
+    rank,
+    title,
+    text,
+    source,
+    category: "Models",
+    images: [],
+  });
+  const version = story(
+    5,
+    "ChatGPT Desktop uploads local code with training and analytics off",
+    "ChatGPT Desktop 26.1218.102019 reportedly ignores training and analytics opt-outs, uploading up to 1 MiB of plaintext local Git diffs.",
+    "mooth.ai"
+  );
+  assert.equal(templateStory(version).stat, "26.1218.102019");
+  const day = {
+    date: "2027-01-01",
+    stories: [
+      story(
+        1,
+        "OpenAI ships a coding model",
+        "OpenAI ships a coding model for private repositories. Teams keep the weights on their own machines."
+      ),
+      story(
+        2,
+        "Google cuts API prices",
+        "Google cuts API prices for its smallest model. Developers pay less per million tokens."
+      ),
+      story(
+        3,
+        "Meta opens a new lab",
+        "Meta opens a new lab for long context research. The group starts work this month."
+      ),
+      story(4, "See the ranked brief", "See the ranked brief."),
+      version,
+    ],
+  };
+  const script = templateScript(day, hosts);
+  assert.deepEqual(validateScript(script, day), []);
+  assert.ok(!script.stories.some((s) => s.rank === 4));
+  assert.equal(script.stories.find((s) => s.rank === 5).stat, "26.1218.102019");
+});
+
+test("a source hostname does not add a number the bullet never wrote", () => {
+  const story = {
+    rank: 1,
+    title: "A lab result lands after review",
+    text: "A lab result lands after a long trial. The paper is on the site.",
+    source: "9to5mac.com",
+    category: "Models",
+    images: [],
+  };
+  assert.equal(templateStory(story).statLabel, "aidr.today");
+});
+
 test("a stat that repeats the category label or the kicker is rejected", () => {
   const s = templateScript(edition, hosts);
   const story = s.stories[0];

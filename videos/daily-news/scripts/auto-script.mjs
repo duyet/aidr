@@ -106,11 +106,12 @@ export const speakable = (t) =>
   t
     .replace(/\$([\d.,]+)\s?([KMBT])\b/g, (_, n, u) => `$${n} ${UNIT[u]}`)
     .replace(/~/g, "about ");
-/** The bullet's first number with its unit ("12%", "5 million"), else its first bare number; the stat when no dollar figure. */
+/** The bullet's first number with its unit ("12%", "5 million"), else its first bare number; the stat when no dollar figure.
+ *  The token is the same one numbers() checks ("26.1218.102019" stays whole; a single decimal group would be a number the bullet never wrote). */
 const figure = (t) =>
   t.match(
-    /\d[\d,]*(?:\.\d+)?(?:\s?%|\s(?:percent|thousand|million|billion|trillion)\b)/i
-  )?.[0] ?? t.match(/\d[\d,]*(?:\.\d+)?/)?.[0];
+    /\d+(?:[.,]\d+)*(?:\s?%|\s(?:percent|thousand|million|billion|trillion)\b)/i
+  )?.[0] ?? t.match(/\d+(?:[.,]\d+)*/)?.[0];
 const money = (t) => t.match(MONEY)?.[0]?.replace(/\s/g, "");
 const numbers = (t) =>
   (String(t ?? "").match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) =>
@@ -368,7 +369,10 @@ function wordsNotSaid(text, said) {
 export function screenLine(title, sentences) {
   const said = sentences[0] || "";
   const titleLine = words(phrase(words(title), 9));
-  if (headlineOverlap(titleLine.join(" "), said) <= HEADLINE_OVERLAP)
+  if (
+    titleLine.length >= WORD_LIMITS.headline[0] &&
+    headlineOverlap(titleLine.join(" "), said) <= HEADLINE_OVERLAP
+  )
     return titleLine;
   const pools = [...sentences.slice(1), sentences.slice(1).join(" ")];
   for (const pool of pools) {
@@ -409,11 +413,17 @@ export function templateStory(s) {
       : head.join(" ");
   const said = m && sents.find((t) => numbers(t).includes(numbers(m)[0]));
   if (said && !voice.includes(said)) voice.push(said);
+  // A hostname like "9to5mac.com" would put 9 and 5 on screen. The credit line still names the source.
+  const known = new Set([...numbers(s.text), ...numbers(s.title)]);
+  const source = s.source ?? "aidr.today";
+  const statLabel = numbers(source).every((n) => known.has(n))
+    ? source
+    : "aidr.today";
   return {
     kicker,
     headline,
     stat: m ?? "Today",
-    statLabel: s.source ?? "aidr.today",
+    statLabel,
     statWord: m ? numbers(m)[0] : null,
     voice: voice.map(speakable),
   };
@@ -509,7 +519,7 @@ export function assemble({
   };
 }
 
-export function templateScript(edition, hostKeys) {
+function scriptFrom(edition, hostKeys) {
   const copy = Object.fromEntries(
     edition.stories.map((s) => [s.rank, templateStory(s)])
   );
@@ -552,6 +562,30 @@ export function templateScript(edition, hostKeys) {
       shortsTitle: `${top[0]} and more AI stories today`.slice(0, 92),
     },
   });
+}
+
+/** A script the validator accepts. A story that still fails (nothing false is invented to force it) is left out, down to MIN_STORIES. */
+export function templateScript(edition, hostKeys) {
+  let ed = edition;
+  let script = scriptFrom(ed, hostKeys);
+  let problems = validateScript(script, ed);
+  while (problems.length && ed.stories.length > MIN_STORIES) {
+    const bad = [
+      ...new Set(
+        problems
+          .map((p) => Number(/^story (\d+):/.exec(p)?.[1]))
+          .filter((n) => Number.isInteger(n))
+      ),
+    ];
+    if (!bad.length) break;
+    const stories = ed.stories.filter((s) => s.rank !== Math.max(...bad));
+    if (stories.length >= ed.stories.length || stories.length < MIN_STORIES)
+      break;
+    ed = { ...ed, stories };
+    script = scriptFrom(ed, hostKeys);
+    problems = validateScript(script, ed);
+  }
+  return script;
 }
 
 /** The scenes the model may request, from the registry: id, what it looks like, its image need and daily cap. */
