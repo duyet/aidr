@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.81](https://github.com/duyet/aidr/compare/ios-v0.1.80...ios-v0.1.81) (2027-01-01)
+
+
+### ✨ Features
+
+* **ios:** open Feed on a grid of cards on iPad ([#1685](https://github.com/duyet/aidr/issues/1685)) ([e71e0f8](https://github.com/duyet/aidr/commit/e71e0f854f96a3dc528f9008826117b47cefe096))
+
 ## [0.1.80](https://github.com/duyet/aidr/compare/ios-v0.1.79...ios-v0.1.80) (2027-01-01)
 
 
