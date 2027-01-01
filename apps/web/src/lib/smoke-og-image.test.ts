@@ -26,7 +26,7 @@ function metaContent(tags: HeadMeta[], key: string): string | undefined {
 describe("homepage OG image asset", () => {
   it("pins the homepage card to the deployed masthead variant", () => {
     expect(SITE_OG_HOME_IMAGE_PATH).toBe("/og-home.jpg");
-    expect(SITE_OG_HOME_IMAGE_URL).toBe(`${SITE_URL}/og-home.jpg?v=2`);
+    expect(SITE_OG_HOME_IMAGE_URL).toBe(`${SITE_URL}/og-home.jpg?v=3`);
     expect(SITE_OG_IMAGE_PATH).toBe("/og.jpg");
     expect(SITE_OG_HOME_IMAGE_PATH).not.toBe(SITE_OG_IMAGE_PATH);
   });
