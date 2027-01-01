@@ -77,25 +77,35 @@ export function PrivacyVi() {
             Mở một tin trên website, trong tiện ích Chrome hoặc trong ứng dụng
             iPhone cộng một vào số lượt xem công khai của tin đó. Số này không
             lưu gì về người đọc. Ứng dụng chỉ cộng khi Cài đặt, Quyền riêng tư,
-            Chia sẻ số liệu sử dụng ẩn danh đang bật. Cùng những lượt mở này
-            cũng đổi thứ tự các tin trong một ngày trên trang chủ. Lượt mở chỉ
-            nhân điểm của tin lên tối đa 1,03 lần, đủ để đổi vài vị trí và do đó
-            đưa tin vào hoặc ra khỏi 30 tin đầu. Chúng không bao giờ thêm hay
-            bớt một tin khỏi một ngày, một nguồn cấp, bản tin hằng ngày hay một
-            bài đăng. Website cũng so sánh hai phiên bản của một chi tiết thiết
-            kế nhỏ. Trình duyệt của bạn chọn ngẫu nhiên một phiên bản và giữ lựa
-            chọn đó trong <code>localStorage</code>. Sau khi bạn chạm, gõ phím
-            hoặc cuộn trang, trình duyệt cộng một vào số đếm theo ngày của phiên
-            bản đó, và thêm một nếu sau đó bạn mở một tin, chọn chủ đề hoặc đăng
-            ký. Số đếm không chứa mã khách, cookie hay địa chỉ IP, và cùng bộ
-            giới hạn một phút ở trên được áp dụng. Tiện ích không tải công cụ
-            phân tích nào. Khi bạn mở tab mới của nó, đổi ngôn ngữ, đổi mục hoặc
-            bấm một liên kết theo dõi trên đó, tiện ích gửi một yêu cầu ẩn danh
-            tới aidr.today, và chúng tôi cộng một vào số đếm theo ngày cho sự
-            kiện đó (kèm kênh hoặc ngôn ngữ, với một lượt bấm hay một lần đổi).
-            Số đếm không chứa mã cài đặt, cookie hay địa chỉ IP, và bộ giới hạn
-            tốc độ của Cloudflare giữ bộ đếm một phút cho địa chỉ IP của bạn như
-            trên.
+            Chia sẻ số liệu sử dụng ẩn danh đang bật. Số công khai chỉ tính lượt
+            mở của người: một lần chạm hoặc bấm trên website, hoặc một lần mở từ
+            ứng dụng hay tiện ích vì một lần chạm bắt đầu nó. Trang tải mà không
+            có hành động thì được để riêng và không hiện ra. Mỗi trang cũng cộng
+            một vào số tổng theo ngày cho loại trang (trang chủ, một tin, một
+            ngày, và các loại khác, không bao giờ là địa chỉ đầy đủ), đúng một
+            lớp: người, bot, hoặc chưa rõ. Nếu sau đó bạn chạm, gõ hoặc cuộn,
+            chính lượt đó chuyển từ chưa rõ sang người và không bị đếm hai lần.
+            Chuỗi trình duyệt của bot, trình duyệt tự động, hoặc bot mà
+            Cloudflare đã xác minh là lớp bot. Các số tổng này không lưu gì về
+            người đọc. Bot không chạy script thì không có trong đó. Cùng những
+            lượt mở này cũng đổi thứ tự các tin trong một ngày trên trang chủ.
+            Lượt mở chỉ nhân điểm của tin lên tối đa 1,03 lần, đủ để đổi vài vị
+            trí và do đó đưa tin vào hoặc ra khỏi 30 tin đầu. Chúng không bao
+            giờ thêm hay bớt một tin khỏi một ngày, một nguồn cấp, bản tin hằng
+            ngày hay một bài đăng. Website cũng so sánh hai phiên bản của một
+            chi tiết thiết kế nhỏ. Trình duyệt của bạn chọn ngẫu nhiên một phiên
+            bản và giữ lựa chọn đó trong <code>localStorage</code>. Sau khi bạn
+            chạm, gõ phím hoặc cuộn trang, trình duyệt cộng một vào số đếm theo
+            ngày của phiên bản đó, và thêm một nếu sau đó bạn mở một tin, chọn
+            chủ đề hoặc đăng ký. Số đếm không chứa mã khách, cookie hay địa chỉ
+            IP, và cùng bộ giới hạn một phút ở trên được áp dụng. Tiện ích không
+            tải công cụ phân tích nào. Khi bạn mở tab mới của nó, đổi ngôn ngữ,
+            đổi mục hoặc bấm một liên kết theo dõi trên đó, tiện ích gửi một yêu
+            cầu ẩn danh tới aidr.today, và chúng tôi cộng một vào số đếm theo
+            ngày cho sự kiện đó (kèm kênh hoặc ngôn ngữ, với một lượt bấm hay
+            một lần đổi). Số đếm không chứa mã cài đặt, cookie hay địa chỉ IP,
+            và bộ giới hạn tốc độ của Cloudflare giữ bộ đếm một phút cho địa chỉ
+            IP của bạn như trên.
           </li>
           <li>
             <strong className={strong}>Dịch vụ phân tích trên website.</strong>{" "}
@@ -340,15 +350,15 @@ export function PrivacyVi() {
             không kèm địa chỉ IP hay vị trí của bạn. Website dùng cùng dự án
             PostHog, và các sự kiện từ ứng dụng được đánh dấu là từ iOS. Khi
             công tắc đó đang bật, mở một tin cũng cộng một vào số lượt xem công
-            khai của tin trên aidr.today. Số này không lưu gì về người đọc. Khi
-            công tắc tắt, một lượt mở trong ứng dụng không được cộng. Ứng dụng
-            cũng so sánh hai phiên bản của một chi tiết thiết kế nhỏ. Ứng dụng
-            chọn ngẫu nhiên một phiên bản, giữ lựa chọn đó trên iPhone, và khi
-            công tắc đang bật thì cộng một vào số đếm trên aidr.today lúc bạn
-            thấy chi tiết đó, thêm một nếu sau đó bạn mở một tin. Số đếm này
-            không chứa mã nào và không gửi tới PostHog. Bộ giới hạn tốc độ của
-            Cloudflare giữ bộ đếm một phút cho địa chỉ IP của bạn, chúng tôi
-            không lưu địa chỉ này.
+            khai của tin trên aidr.today, tính là người, vì một lần chạm bắt đầu
+            nó. Số này không lưu gì về người đọc. Khi công tắc tắt, một lượt mở
+            trong ứng dụng không được cộng. Ứng dụng cũng so sánh hai phiên bản
+            của một chi tiết thiết kế nhỏ. Ứng dụng chọn ngẫu nhiên một phiên
+            bản, giữ lựa chọn đó trên iPhone, và khi công tắc đang bật thì cộng
+            một vào số đếm trên aidr.today lúc bạn thấy chi tiết đó, thêm một
+            nếu sau đó bạn mở một tin. Số đếm này không chứa mã nào và không gửi
+            tới PostHog. Bộ giới hạn tốc độ của Cloudflare giữ bộ đếm một phút
+            cho địa chỉ IP của bạn, chúng tôi không lưu địa chỉ này.
           </li>
         </ul>
       </PageSection>

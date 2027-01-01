@@ -33,6 +33,10 @@ describe("recordRead", () => {
       value: beacon,
       configurable: true,
     });
+    Object.defineProperty(navigator, "webdriver", {
+      value: false,
+      configurable: true,
+    });
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -52,9 +56,20 @@ describe("recordRead", () => {
       item_id: ITEM,
       kind: "open",
       channel: "web",
+      signal: "load",
+      webdriver: false,
     });
     recordRead(ITEM, "outbound");
     expect(beacon).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends a tap as act, which is the open itself", async () => {
+    recordRead(`${ITEM}aa`, "open", "act");
+    expect(await sentBody()).toMatchObject({
+      kind: "open",
+      signal: "act",
+      webdriver: false,
+    });
   });
 
   it("falls back to a keepalive fetch when the beacon is refused", () => {

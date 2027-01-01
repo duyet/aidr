@@ -206,7 +206,7 @@ export function StoryRow({
         via: "row",
         page_type: pageType(window.location.pathname),
       });
-      recordRead(item.id, "open");
+      recordRead(item.id, "open", "act");
     }
   };
 
@@ -233,7 +233,7 @@ export function StoryRow({
       via: "row",
       page_type: pageType(window.location.pathname),
     });
-    recordRead(item.id, "open");
+    recordRead(item.id, "open", "act");
   };
 
   const detailsOpen = expanded && hasDetails;

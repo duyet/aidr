@@ -51,10 +51,19 @@ export const READ_COUNT_COLUMN = `COALESCE((
     )
   ), 0) AS read_count`;
 
+export const VIEW_CLASSES = ["human", "bot", "unsure"] as const;
+export type ViewClass = (typeof VIEW_CLASSES)[number];
+
+/** load: the page ran. act: this beacon is the person's tap. upgrade: move one unsure. */
+export const READ_SIGNALS = ["load", "act", "upgrade"] as const;
+export type ReadSignal = (typeof READ_SIGNALS)[number];
+
 export interface ReadBeacon {
   itemId: string;
   kind: ReadKind;
   channel: ReadChannel;
+  signal?: ReadSignal | null;
+  webdriver?: boolean;
 }
 
 function oneOf<T extends string>(
@@ -68,10 +77,49 @@ function oneOf<T extends string>(
 
 export function parseReadBeacon(raw: unknown): ReadBeacon | null {
   if (typeof raw !== "object" || raw === null) return null;
-  const { item_id, kind, channel } = raw as Record<string, unknown>;
+  const { item_id, kind, channel, signal, webdriver } = raw as Record<
+    string,
+    unknown
+  >;
   if (typeof item_id !== "string" || !isStoryId(item_id)) return null;
   if (!oneOf(READ_KINDS, kind) || !oneOf(READ_CHANNELS, channel)) return null;
-  return { itemId: item_id, kind, channel };
+  if (signal !== undefined && !oneOf(READ_SIGNALS, signal)) return null;
+  if (webdriver !== undefined && typeof webdriver !== "boolean") return null;
+  return {
+    itemId: item_id,
+    kind,
+    channel,
+    signal: signal === undefined ? null : signal,
+    webdriver: webdriver === true,
+  };
+}
+
+/**
+ * True only when Cloudflare actually sent botManagement.verifiedBot.
+ * The field is part of Bot Management, which this plan may not include, so a
+ * missing cf, a missing object, or a false value is not a bot. The score is
+ * not read: that certainty number is the paid feature.
+ */
+export function isVerifiedBot(cf: unknown): boolean {
+  if (typeof cf !== "object" || cf === null) return false;
+  const management = (cf as { botManagement?: unknown }).botManagement;
+  if (typeof management !== "object" || management === null) return false;
+  return (management as { verifiedBot?: unknown }).verifiedBot === true;
+}
+
+export function openClass(input: {
+  ua: string | null;
+  webdriver: boolean;
+  cf: unknown;
+  channel: string;
+  signal: ReadSignal | null;
+}): ViewClass {
+  if (isBotUserAgent(input.ua) || input.webdriver || isVerifiedBot(input.cf)) {
+    return "bot";
+  }
+  if (input.channel === "ios" || input.channel === "extension") return "human";
+  if (input.signal === "act" || input.signal === "upgrade") return "human";
+  return "unsure";
 }
 
 const BOT_UA =
@@ -94,44 +142,94 @@ export function utcDay(nowMs: number): string {
 
 export type ReadOutcome = "counted" | "unknown_item" | "capped";
 
+const UPSERT_READ = `INSERT INTO item_reads (item_id, day, channel, kind, count)
+  VALUES (?, ?, ?, ?, 1)
+  ON CONFLICT(item_id, day, channel, kind) DO UPDATE SET
+    count = count + 1
+  WHERE item_reads.count < ?`;
+
+const ADD_OPENS = `INSERT INTO item_opens (item_id, opens) VALUES (?, 1)
+  ON CONFLICT(item_id) DO UPDATE SET opens = opens + 1`;
+
+const ADD_CLASS = `INSERT INTO item_open_classes (item_id, class, opens)
+  VALUES (?, ?, 1)
+  ON CONFLICT(item_id, class) DO UPDATE SET opens = opens + 1`;
+
+/** One unsure open moves to human. Nothing to move changes no row. */
+const MOVE_UNSURE = `UPDATE item_open_classes SET opens = opens - 1
+  WHERE item_id = ? AND class = 'unsure' AND opens > 0`;
+
+async function published(db: D1Database, itemId: string): Promise<boolean> {
+  const item = await db
+    .prepare("SELECT 1 FROM items WHERE id = ? AND status = 'published'")
+    .bind(itemId)
+    .first();
+  return item !== null;
+}
+
 export async function recordRead(
   db: D1Database,
   read: ReadBeacon,
-  day: string
+  day: string,
+  visitor: ViewClass = openClass({
+    ua: "Mozilla/5.0",
+    webdriver: read.webdriver === true,
+    cf: undefined,
+    channel: read.channel,
+    signal: read.signal ?? null,
+  })
 ): Promise<ReadOutcome> {
-  const item = await db
-    .prepare("SELECT 1 FROM items WHERE id = ? AND status = 'published'")
-    .bind(read.itemId)
-    .first();
-  if (!item) return "unknown_item";
-  const result = await db
-    .prepare(
-      `INSERT INTO item_reads (item_id, day, channel, kind, count)
-       VALUES (?, ?, ?, ?, 1)
-       ON CONFLICT(item_id, day, channel, kind) DO UPDATE SET
-         count = count + 1
-       WHERE item_reads.count < ?`
-    )
-    .bind(read.itemId, day, read.channel, read.kind, READ_ROW_CAP)
+  if (!(await published(db, read.itemId))) return "unknown_item";
+  if (read.kind === "outbound") {
+    if (visitor === "bot") return "counted";
+    const result = await db
+      .prepare(UPSERT_READ)
+      .bind(read.itemId, day, read.channel, read.kind, READ_ROW_CAP)
+      .run();
+    return result.meta.changes === 0 ? "capped" : "counted";
+  }
+  if (visitor === "bot") {
+    if (read.signal === "upgrade") return "counted";
+    await db.prepare(ADD_CLASS).bind(read.itemId, "bot").run();
+    return "counted";
+  }
+  if (read.signal === "upgrade") {
+    const moved = await db.prepare(MOVE_UNSURE).bind(read.itemId).run();
+    if ((moved.meta.changes ?? 0) === 0) return "counted";
+    await db.prepare(ADD_OPENS).bind(read.itemId).run();
+    await db.prepare(ADD_CLASS).bind(read.itemId, "human").run();
+    return "counted";
+  }
+  const wrote = await db
+    .prepare(UPSERT_READ)
+    .bind(read.itemId, day, read.channel, "open", READ_ROW_CAP)
     .run();
-  return result.meta.changes === 0 ? "capped" : "counted";
+  if ((wrote.meta.changes ?? 0) === 0) return "capped";
+  if (visitor === "human") {
+    await db.prepare(ADD_OPENS).bind(read.itemId).run();
+    await db.prepare(ADD_CLASS).bind(read.itemId, "human").run();
+  } else {
+    await db.prepare(ADD_CLASS).bind(read.itemId, "unsure").run();
+  }
+  return "counted";
 }
 
 function readLimitKey(ip: string, read: ReadBeacon): string {
-  return `${ip}|${read.itemId}|${read.kind}`;
+  const signal = read.signal === "upgrade" ? "|upgrade" : "";
+  return `${ip}|${read.itemId}|${read.kind}${signal}`;
 }
 
 export async function decideRead(input: {
   ua: string | null;
   fetchSite: string | null;
   origin?: string | null;
+  cf?: unknown;
   ip: string | null;
   limiter: RateLimit | undefined;
   body: string;
   db: D1Database;
   day: string;
 }): Promise<204 | 400 | 404> {
-  if (isBotUserAgent(input.ua)) return 204;
   // A chrome-extension:// page is a different site from aidr.today, host
   // permission or not. Let that origin through only when the beacon says
   // it is the extension. Every other cross-site beacon is dropped before
@@ -143,10 +241,10 @@ export async function decideRead(input: {
   try {
     raw = JSON.parse(input.body);
   } catch {
-    return 400;
+    return isBotUserAgent(input.ua) ? 204 : 400;
   }
   const read = parseReadBeacon(raw);
-  if (!read) return 400;
+  if (!read) return isBotUserAgent(input.ua) ? 204 : 400;
   if (extension && read.channel !== "extension") return 204;
   if (input.limiter) {
     if (!input.ip) return 204;
@@ -155,6 +253,13 @@ export async function decideRead(input: {
     });
     if (!success) return 204;
   }
-  const outcome = await recordRead(input.db, read, input.day);
+  const visitor = openClass({
+    ua: input.ua,
+    webdriver: read.webdriver === true,
+    cf: input.cf,
+    channel: read.channel,
+    signal: read.signal ?? null,
+  });
+  const outcome = await recordRead(input.db, read, input.day, visitor);
   return outcome === "unknown_item" ? 404 : 204;
 }

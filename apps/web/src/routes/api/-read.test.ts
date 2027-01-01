@@ -93,6 +93,12 @@ describe("POST /api/read", () => {
         "utf8"
       )
     );
+    raw.exec(
+      readFileSync(
+        new URL("../../../migrations/0123_item_opens.sql", import.meta.url),
+        "utf8"
+      )
+    );
     raw
       .prepare("INSERT INTO items VALUES (?, 'published')")
       .run("a".repeat(64));

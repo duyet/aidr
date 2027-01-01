@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { track } from "../lib/analytics/track";
 import { PageViewTracker } from "./PageViewTracker";
 
@@ -18,6 +18,13 @@ vi.mock("../lib/analytics/track", () => ({ track: vi.fn() }));
 afterEach(() => {
   cleanup();
   vi.mocked(track).mockClear();
+});
+
+beforeEach(() => {
+  Object.defineProperty(navigator, "sendBeacon", {
+    value: () => true,
+    configurable: true,
+  });
 });
 
 describe("PageViewTracker", () => {

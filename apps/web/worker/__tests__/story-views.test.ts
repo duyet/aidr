@@ -114,7 +114,7 @@ describe("story view counts", () => {
     ({ raw, db } = openDb());
   });
 
-  it("adds one open once, and a capped write does not add another", async () => {
+  it("adds one human open once, and a capped write does not add another", async () => {
     addStory(raw, id(1), "hn");
     const read = {
       itemId: id(1),
@@ -122,11 +122,18 @@ describe("story view counts", () => {
       channel: "web" as const,
     };
     expect(await recordRead(db, read, day)).toBe("counted");
-    expect(await recordRead(db, read, day)).toBe("counted");
-    expect(storedOpens(raw, id(1))).toBe(2);
+    expect(storedOpens(raw, id(1))).toBe(0);
+    expect(await recordRead(db, { ...read, signal: "upgrade" }, day)).toBe(
+      "counted"
+    );
+    expect(storedOpens(raw, id(1))).toBe(1);
     expect(
       raw.prepare("SELECT count FROM item_reads WHERE item_id = ?").get(id(1))
-    ).toEqual({ count: 2 });
+    ).toEqual({ count: 1 });
+    expect(await recordRead(db, { ...read, signal: "upgrade" }, day)).toBe(
+      "counted"
+    );
+    expect(storedOpens(raw, id(1))).toBe(1);
 
     addStory(raw, id(2), "ars");
     raw
@@ -135,11 +142,15 @@ describe("story view counts", () => {
          VALUES (?, ?, 'web', 'open', ?)`
       )
       .run(id(2), day, READ_ROW_CAP);
-    expect(storedOpens(raw, id(2))).toBe(READ_ROW_CAP);
+    expect(storedOpens(raw, id(2))).toBe(0);
     expect(
-      await recordRead(db, { itemId: id(2), kind: "open", channel: "web" }, day)
+      await recordRead(
+        db,
+        { itemId: id(2), kind: "open", channel: "web", signal: "act" },
+        day
+      )
     ).toBe("capped");
-    expect(storedOpens(raw, id(2))).toBe(READ_ROW_CAP);
+    expect(storedOpens(raw, id(2))).toBe(0);
   });
 
   it("ignores an outbound click and adds app and extension opens to the same total", async () => {
@@ -162,7 +173,11 @@ describe("story view counts", () => {
   it("counts a merged story on the survivor, and puts the opens back if it is split", async () => {
     addStory(raw, id(1), "hn");
     addStory(raw, id(2), "ars");
-    await recordRead(db, { itemId: id(1), kind: "open", channel: "web" }, day);
+    await recordRead(
+      db,
+      { itemId: id(1), kind: "open", channel: "web", signal: "act" },
+      day
+    );
     await recordRead(db, { itemId: id(2), kind: "open", channel: "ios" }, day);
     raw
       .prepare(
@@ -190,11 +205,8 @@ describe("story view counts", () => {
     addStory(raw, id(2), "ars");
     addStory(raw, id(3), "verge");
     raw
-      .prepare(
-        `INSERT INTO item_reads (item_id, day, channel, kind, count) VALUES
-         (?, ?, 'web', 'open', 1), (?, ?, 'web', 'open', 3)`
-      )
-      .run(id(1), day, id(2), day);
+      .prepare(`INSERT INTO item_opens (item_id, opens) VALUES (?, 1), (?, 3)`)
+      .run(id(1), id(2));
     raw
       .prepare(
         "UPDATE items SET status = 'merged', duplicate_of = ? WHERE id = ?"
@@ -216,7 +228,11 @@ describe("story view counts", () => {
   it("leaves views off a story nobody opened, and shows it on every public read", async () => {
     addStory(raw, id(1), "hn", 2);
     addStory(raw, id(2), "ars", 1);
-    await recordRead(db, { itemId: id(1), kind: "open", channel: "web" }, day);
+    await recordRead(
+      db,
+      { itemId: id(1), kind: "open", channel: "web", signal: "act" },
+      day
+    );
 
     const feed = await getFeed(db, { detail: false });
     const feedItems = feed.days.flatMap((group) => group.items);
@@ -256,9 +272,20 @@ describe("story view counts", () => {
          VALUES (?, date('now', '-10 days'), 'web', 'open', 500)`
       )
       .run(id(1));
-    await recordRead(db, { itemId: id(2), kind: "open", channel: "web" }, day);
-    await recordRead(db, { itemId: id(2), kind: "open", channel: "web" }, day);
+    raw
+      .prepare("INSERT INTO item_opens (item_id, opens) VALUES (?, 500)")
+      .run(id(1));
+    await recordRead(
+      db,
+      { itemId: id(2), kind: "open", channel: "web", signal: "act" },
+      day
+    );
     await recordRead(db, { itemId: id(2), kind: "open", channel: "ios" }, day);
+    await recordRead(
+      db,
+      { itemId: id(2), kind: "open", channel: "extension" },
+      day
+    );
 
     const ordered = (
       await getFeed(db, { readOrder: true, detail: false })
@@ -281,8 +308,8 @@ describe("story view counts", () => {
   });
 });
 
-describe("item_opens backfill", () => {
-  it("copies kind open from item_reads, skips outbound, and a later open adds one", async () => {
+describe("item_opens migration", () => {
+  it("does not copy old item_reads, and a later human open adds one", async () => {
     const raw = new DatabaseSync(":memory:");
     applyMigrations(raw, (file) => {
       if (file !== "0123_item_opens.sql") return;
@@ -299,17 +326,18 @@ describe("item_opens backfill", () => {
         .run(id(1), id(1), id(1), id(2));
     });
     const db = new SqliteD1(raw) as unknown as D1Database;
-    expect(storedOpens(raw, id(1))).toBe(5);
-    expect(storedOpens(raw, id(2))).toBe(2);
-    expect(
-      raw
-        .prepare("SELECT COUNT(*) AS n FROM item_opens WHERE item_id = ?")
-        .get("missing")
-    ).toEqual({ n: 0 });
+    expect(storedOpens(raw, id(1))).toBe(0);
+    expect(storedOpens(raw, id(2))).toBe(0);
+    expect(viewsOf(raw, id(1))).toBe(0);
 
     expect(
-      await recordRead(db, { itemId: id(1), kind: "open", channel: "web" }, day)
+      await recordRead(
+        db,
+        { itemId: id(1), kind: "open", channel: "web", signal: "act" },
+        day
+      )
     ).toBe("counted");
-    expect(storedOpens(raw, id(1))).toBe(6);
+    expect(storedOpens(raw, id(1))).toBe(1);
+    expect(storedOpens(raw, id(2))).toBe(0);
   });
 });

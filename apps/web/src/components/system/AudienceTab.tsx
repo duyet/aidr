@@ -17,6 +17,7 @@ import { ChartCard } from "./ChartCard";
 import { DailyMetricChart } from "./DitherCharts";
 import { API } from "./endpoints";
 import { MailStatsCard } from "./MailStatsCard";
+import { PageViewsCard } from "./PageViewsCard";
 import { StatTile, StatTileSkeleton } from "./StatTile";
 import { TAB_PANEL } from "./tab-spacing";
 
@@ -488,6 +489,7 @@ export function AudienceTab({ lang }: { lang: Lang }) {
         <AbCard />
         {state.data ? (
           <>
+            <PageViewsCard pageViews={state.data.pageViews} lang={lang} />
             <TrafficCards ga4={state.data.ga4} />
             {state.data.usage ? <UsageCards usage={state.data.usage} /> : null}
             <SubscriberCards subs={state.data.subscribers} />
