@@ -120,8 +120,9 @@ struct TodayView: View {
     ToolbarItem(placement: .topBarLeading) {
       TimelineMenu(lang: lang)
     }
-    // The paper runs under a clear bar, so there the menu needs its own glass to stay readable.
-    .aidrHiddenSharedBackground(timeline != .papers)
+    // The paper, and the cards of the grid, run under a clear bar. There the menu needs its own
+    // glass to stay readable.
+    .aidrHiddenSharedBackground(timeline != .papers && gridColumns == nil)
     if DeviceName.isPad, timeline == .news {
       ToolbarItem(placement: .topBarTrailing) { FeedStyleMenu(lang: lang) }
     }

@@ -84,8 +84,9 @@ struct StoryRow: View {
 
   private var storyCard: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
+      // The thumbnail is a 144 px square. A card this wide needs the real picture, as the brief cards use.
       StoryPicture(
-        url: thumbURL, boxAspect: 16.0 / 9.0, glyph: glyph, maxPixel: 600, radius: Radius.picture, topic: topic)
+        url: imageURL, boxAspect: 16.0 / 9.0, glyph: glyph, maxPixel: 600, radius: Radius.picture, topic: topic)
       if let rank {
         Text("\(rank)")
           .font(.mono(12, weight: .medium))
