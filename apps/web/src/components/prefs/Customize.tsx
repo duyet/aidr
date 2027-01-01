@@ -9,6 +9,7 @@ import { useLang } from "../../lib/lang-context";
 import {
   type Accent,
   applyReaderTheme,
+  type BriefView,
   DEFAULT_PREFS,
   FEED_DAYS,
   type FeedView,
@@ -41,6 +42,7 @@ type Option<V> = Text & { value: V; color?: string };
 type EnumPref =
   | "layout"
   | "feedView"
+  | "briefView"
   | "accent"
   | "highlight"
   | "headFont"
@@ -61,6 +63,11 @@ const FEED_VIEWS: Option<FeedView>[] = [
   { value: "mix", vi: "Trộn", en: "Mix" },
   { value: "list", vi: "Danh sách", en: "List" },
   { value: "grid", vi: "Lưới", en: "Grid" },
+];
+const BRIEF_VIEWS: Option<BriefView>[] = [
+  { value: "photos", vi: "Ảnh", en: "Photos" },
+  { value: "text", vi: "Chữ", en: "Text" },
+  { value: "titles", vi: "Tiêu đề", en: "Titles" },
 ];
 const MODES: Option<Mode>[] = [
   { value: "auto", vi: "Tự động", en: "Auto" },
@@ -512,6 +519,12 @@ export function Customize({
               pref="tldrView"
               label={{ vi: "AI;DR dạng", en: "AI;DR as" }}
               options={TLDR_VIEWS}
+            />
+            <PrefChoice
+              inline
+              pref="briefView"
+              label={{ vi: "Tin trong thẻ", en: "Stories in the card" }}
+              options={BRIEF_VIEWS}
             />
             <Toggle
               label={<Bi vi="Cột bên phải" en="Right column" inline />}

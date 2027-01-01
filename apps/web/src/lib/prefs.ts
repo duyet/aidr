@@ -60,6 +60,10 @@ export type Layout = (typeof LAYOUTS)[number];
 export const FEED_VIEWS = ["mix", "list", "grid"] as const;
 export type FeedView = (typeof FEED_VIEWS)[number];
 
+/** What a story in the home brief shows before it is opened. */
+export const BRIEF_VIEWS = ["photos", "text", "titles"] as const;
+export type BriefView = (typeof BRIEF_VIEWS)[number];
+
 export const ACCENTS = ["yellow", "blue", "green", "rose", "violet"] as const;
 export type Accent = (typeof ACCENTS)[number];
 
@@ -102,6 +106,7 @@ export interface Prefs {
   bilingualDialog: boolean;
   layout: Layout;
   feedView: FeedView;
+  briefView: BriefView;
   accent: Accent;
   highlight: Highlight;
   bilingualFirst: BilingualFirst;
@@ -141,6 +146,7 @@ export const DEFAULT_PREFS: Prefs = {
   headFont: "sans",
   layout: "compact",
   feedView: "mix",
+  briefView: "text",
   accent: "yellow",
   highlight: "topic",
   bilingualFirst: "vi",
@@ -173,6 +179,7 @@ const PREF_CHOICES = {
   tldrCount: TLDR_COUNTS,
   layout: LAYOUTS,
   feedView: FEED_VIEWS,
+  briefView: BRIEF_VIEWS,
   accent: ACCENTS,
   highlight: HIGHLIGHTS,
   bilingualFirst: BILINGUAL_FIRSTS,
@@ -251,6 +258,7 @@ export function parsePrefs(raw: string | null): Prefs {
     bilingual: flag(s, "bilingual"),
     layout: choice(s, "layout"),
     feedView: choice(s, "feedView"),
+    briefView: choice(s, "briefView"),
     accent: choice(s, "accent"),
     highlight: choice(s, "highlight"),
     bilingualFirst: choice(s, "bilingualFirst"),
@@ -297,12 +305,13 @@ export function applyFeedView(view: FeedView): void {
 
 /**
  * Added before <head> by ssr-head.ts, outside React, so it runs before the
- * body paints and hydration never sees it. Reads the saved feed view and sets
- * `html[data-feed-view]`. The server always sends mix, so `data-feed-pending`
- * hides the stories until the page has drawn the saved view.
+ * body paints and hydration never sees it. Reads the saved feed and brief views
+ * and sets `html[data-feed-view]` and `html[data-brief-view]`. The server always
+ * sends mix and text, so `data-feed-pending` hides the stories until the page
+ * has drawn the saved views.
  * The default writes nothing. It never throws when storage is blocked.
  */
-export const FEED_VIEW_BOOT_SCRIPT = `try{var p=JSON.parse(localStorage.getItem("${STORAGE_KEY}")||"null");var v=p&&p.feedView;if(v==="list"||v==="grid"){var d=document.documentElement.dataset;d.feedView=v;d.feedPending=""}}catch(e){}`;
+export const FEED_VIEW_BOOT_SCRIPT = `try{var p=JSON.parse(localStorage.getItem("${STORAGE_KEY}")||"null");var v=p&&p.feedView,b=p&&p.briefView,d=document.documentElement.dataset;if(v==="list"||v==="grid"){d.feedView=v;d.feedPending=""}if(b==="photos"||b==="titles"){d.briefView=b;d.feedPending=""}}catch(e){}`;
 
 export function savePrefs(prefs: Prefs): void {
   if (typeof window === "undefined") return;

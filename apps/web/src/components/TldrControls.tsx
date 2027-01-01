@@ -4,7 +4,12 @@ import {
 } from "@ui-sdk/react/segmented-control";
 import { ChevronDown, ChevronUp, Equal, ImageIcon, Menu } from "lucide-react";
 import { track } from "../lib/analytics/track";
-import { type TldrCount, type TldrView, usePrefs } from "../lib/prefs";
+import {
+  type BriefView,
+  type TldrCount,
+  type TldrView,
+  usePrefs,
+} from "../lib/prefs";
 import { tldrCountOptions, tldrShownCount } from "../lib/tldr-links";
 import type { Lang } from "../lib/types";
 import { Bi } from "./Bi";
@@ -59,9 +64,47 @@ export function TldrViewSwitch({
           value={value}
           aria-label={label}
           title={label}
-          className={`${ITEM_CLASS} h-11 w-11 sm:h-8 sm:w-9`}
+          className={`${ITEM_CLASS} h-11 w-11 sm:h-7 sm:w-9`}
         >
           <Icon className="size-3.5" aria-hidden />
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
+  );
+}
+
+const BRIEF_VIEWS: { value: BriefView; en: string; vi: string }[] = [
+  { value: "photos", en: "Photos", vi: "Ảnh" },
+  { value: "text", en: "Text", vi: "Chữ" },
+  { value: "titles", en: "Titles", vi: "Tiêu đề" },
+];
+
+/** What each story in the home card shows. Any pick also leaves the day card image. */
+export function BriefViewSwitch({ lang }: { lang: Lang }) {
+  const { prefs, setPrefs } = usePrefs();
+  return (
+    <SegmentedControl
+      aria-label={lang === "vi" ? "Mỗi tin hiện" : "Show stories as"}
+      value={prefs.tldrView === "image" ? null : prefs.briefView}
+      onValueChange={(next) => {
+        const picked = BRIEF_VIEWS.find((v) => v.value === next)?.value;
+        if (!picked) return;
+        track("prefs_change", { pref: "briefView", pref_value: picked });
+        setPrefs({
+          briefView: picked,
+          ...(prefs.tldrView === "image" ? { tldrView: "rows2" } : {}),
+          ...(picked === "photos" ? { thumbs: true } : {}),
+        });
+      }}
+      className={GROUP_CLASS}
+    >
+      {BRIEF_VIEWS.map((v) => (
+        <SegmentedControlItem
+          key={v.value}
+          value={v.value}
+          className={`${ITEM_CLASS} h-11 min-w-11 px-3 sm:h-7`}
+        >
+          {v[lang]}
         </SegmentedControlItem>
       ))}
     </SegmentedControl>
@@ -93,7 +136,7 @@ export function TldrCountSwitch({
         <SegmentedControlItem
           key={o.nominal}
           value={String(o.nominal)}
-          className={`${ITEM_CLASS} h-11 min-w-11 px-2.5 tabular-nums sm:h-8 sm:min-w-9`}
+          className={`${ITEM_CLASS} h-11 min-w-11 px-2.5 tabular-nums sm:h-7 sm:min-w-9`}
         >
           {o.effective}
         </SegmentedControlItem>

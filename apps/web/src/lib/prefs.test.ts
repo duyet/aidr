@@ -180,6 +180,7 @@ describe("prefs", () => {
       bilingualDialog: true,
       layout: "compact",
       feedView: "mix",
+      briefView: "text",
       accent: "yellow",
       highlight: "topic",
       bilingualFirst: "vi",
@@ -204,6 +205,7 @@ describe("prefs", () => {
     const valid = {
       layout: "newspaper",
       feedView: "grid",
+      briefView: "titles",
       accent: "violet",
       highlight: "none",
       headFont: "serif",
@@ -227,6 +229,7 @@ describe("prefs", () => {
       JSON.stringify({
         layout: "magazine",
         feedView: "mosaic",
+        briefView: "video",
         accent: "purple",
         highlight: "all",
         headFont: "mono",
@@ -246,6 +249,7 @@ describe("prefs", () => {
     expect(loadPrefs()).toMatchObject({
       layout: "compact",
       feedView: "mix",
+      briefView: "text",
       accent: "yellow",
       highlight: "topic",
       headFont: "sans",
@@ -332,6 +336,14 @@ describe("the feed view boot script", () => {
       feedView: "grid",
       feedPending: "",
     });
+  });
+
+  it("waits for a saved brief view too, so text never shows first", () => {
+    expect(run(() => JSON.stringify({ briefView: "titles" }))).toEqual({
+      briefView: "titles",
+      feedPending: "",
+    });
+    expect(run(() => JSON.stringify({ briefView: "text" }))).toEqual({});
   });
 
   it("writes nothing for mix, an unknown view, or a missing blob", () => {

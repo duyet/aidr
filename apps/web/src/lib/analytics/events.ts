@@ -3,6 +3,7 @@ import type { Metric } from "web-vitals";
 import type {
   Accent,
   BilingualFirst,
+  BriefView,
   FeedDays,
   Highlight,
   Layout,
@@ -174,6 +175,11 @@ const TLDR_VIEWS = [
   "rows2",
   "rows3",
 ] as const satisfies readonly TldrView[];
+const BRIEF_VIEWS = [
+  "photos",
+  "text",
+  "titles",
+] as const satisfies readonly BriefView[];
 const NEWS_COLS = ["2", "3"] as const satisfies readonly `${NewsCols}`[];
 const FEED_DAYS = ["1", "3", "7"] as const satisfies readonly `${FeedDays}`[];
 const SUMMARY_LENGTHS = [
@@ -204,6 +210,7 @@ export const PREF_VALUES = {
   bilingualFirst: LANGS satisfies readonly BilingualFirst[],
   tldrCols: TLDR_COLS,
   tldrView: TLDR_VIEWS,
+  briefView: BRIEF_VIEWS,
   newsCols: NEWS_COLS,
   thumbs: ON_OFF,
   votes: ON_OFF,
