@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { pageViewsFrom } from "../../src/lib/audience-queries.js";
-import { decidePageView, PAGE_VIEWS_SQL } from "../pageview.js";
-import { decideRead, READ_ROW_CAP } from "../reads.js";
+import { decidePageView, PAGE_ROW_CAP, PAGE_VIEWS_SQL } from "../pageview.js";
+import { decideRead } from "../reads.js";
 
 const ITEM = "a".repeat(64);
 const IP = "198.51.100.7";
@@ -298,10 +298,10 @@ describe("page view classes", () => {
       .prepare(
         "INSERT INTO page_views (date, page_type, class, count) VALUES (?, 'home', 'human', ?)"
       )
-      .run(DAY, READ_ROW_CAP);
+      .run(DAY, PAGE_ROW_CAP);
     await view(db, { path: "/", signal: "act" });
     expect(pages(raw)).toEqual([
-      { page_type: "home", class: "human", count: READ_ROW_CAP },
+      { page_type: "home", class: "human", count: PAGE_ROW_CAP },
     ]);
   });
 

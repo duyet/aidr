@@ -2845,9 +2845,9 @@ the Worker does not see the request. The first view in a tab is `unsure`.
 The first trusted tap, key or scroll sends `upgrade` and moves that one
 view to `human`. A later navigation in the same tab sends `act` once, with
 no load in front of it, so it is not counted twice. A cross-site request is
-dropped. The same per-IP limiter applies, with a key that lets the upgrade
-through after the load. Each row stops at `READ_ROW_CAP`. `GET
-/api/system/audience` returns the last 28 days and the totals. A bot that
+dropped. `PAGE_LIMITER` allows 120 page reports a minute per IP, so a person
+who reads many pages, or an office behind one address, is still counted.
+Each row stops at 100,000 (`PAGE_ROW_CAP`). `GET /api/system/audience` returns the last 28 days and the totals. A bot that
 runs no script never calls this and is not in the table.
 
 Known gaps: the constants are not replay-tuned with `rank-replay`. Below

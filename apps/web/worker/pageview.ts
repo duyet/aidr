@@ -3,11 +3,13 @@ import { pageType } from "../src/lib/analytics/landing.js";
 import {
   isBotUserAgent,
   isVerifiedBot,
-  READ_ROW_CAP,
   READ_SIGNALS,
   type ReadSignal,
   type ViewClass,
 } from "./reads.js";
+
+/** Far above a real day, so a flood stops and an honest total never does. */
+export const PAGE_ROW_CAP = 100_000;
 
 export interface PageBeacon {
   path: string;
@@ -125,28 +127,25 @@ export async function decidePageView(input: {
   });
   if (input.limiter) {
     if (!input.ip) return 204;
-    const signal = beacon.signal === "upgrade" ? "upgrade" : visitor;
-    const { success } = await input.limiter.limit({
-      key: `${input.ip}|page|${type}|${signal}`,
-    });
+    const { success } = await input.limiter.limit({ key: input.ip });
     if (!success) return 204;
   }
   if (visitor === "bot" && beacon.signal === "upgrade") return 204;
   if (beacon.signal === "upgrade" && visitor === "human") {
     const moved = await input.db
       .prepare(MOVE_PAGE)
-      .bind(input.day, type, input.day, type, READ_ROW_CAP)
+      .bind(input.day, type, input.day, type, PAGE_ROW_CAP)
       .run();
     if ((moved.meta.changes ?? 0) === 0) return 204;
     await input.db
       .prepare(COUNT_PAGE)
-      .bind(input.day, type, "human", READ_ROW_CAP)
+      .bind(input.day, type, "human", PAGE_ROW_CAP)
       .run();
     return 204;
   }
   await input.db
     .prepare(COUNT_PAGE)
-    .bind(input.day, type, visitor, READ_ROW_CAP)
+    .bind(input.day, type, visitor, PAGE_ROW_CAP)
     .run();
   return 204;
 }

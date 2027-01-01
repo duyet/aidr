@@ -27,7 +27,7 @@ export const Route = createFileRoute("/api/read")({
               fetchSite: request.headers.get("Sec-Fetch-Site"),
               cf,
               ip: request.headers.get("CF-Connecting-IP"),
-              limiter: env.READ_LIMITER,
+              limiter: env.PAGE_LIMITER,
               body,
               db: env.DB,
               day: utcDay(Date.now()),

@@ -11,15 +11,17 @@ const post = (Route.options.server as unknown as { handlers: { POST: Post } })
 const BROWSER =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
-function beacon(): Request {
+function beacon(
+  body: Record<string, unknown> = {
+    item_id: "a".repeat(64),
+    kind: "open",
+    channel: "web",
+  }
+): Request {
   return new Request("https://aidr.today/api/read", {
     method: "POST",
     headers: { "User-Agent": BROWSER, "Content-Type": "text/plain" },
-    body: JSON.stringify({
-      item_id: "a".repeat(64),
-      kind: "open",
-      channel: "web",
-    }),
+    body: JSON.stringify(body),
   });
 }
 
@@ -82,6 +84,35 @@ describe("POST /api/read", () => {
     expect(raw.prepare("SELECT COUNT(*) AS n FROM item_reads").get()).toEqual({
       n: 0,
     });
+  });
+
+  it("counts every page a reader opens in the same minute", async () => {
+    const { raw, DB } = localDb();
+    const keys: string[] = [];
+    const READ_LIMITER = {
+      limit: async () => {
+        throw new Error("the one-a-minute story limit must not see a page");
+      },
+    };
+    const PAGE_LIMITER = {
+      limit: async ({ key }: { key: string }) => {
+        keys.push(key);
+        return { success: true };
+      },
+    };
+    for (const path of ["/story/a", "/story/b", "/story/c"]) {
+      const request = beacon({ path, signal: "act" });
+      request.headers.set("CF-Connecting-IP", "198.51.100.7");
+      const res = await post({
+        request,
+        context: { env: { DB, READ_LIMITER, PAGE_LIMITER } },
+      });
+      expect(res.status).toBe(204);
+    }
+    expect(keys).toEqual(Array(3).fill("198.51.100.7"));
+    expect(
+      raw.prepare("SELECT class, count FROM page_views").all()
+    ).toMatchObject([{ class: "human", count: 3 }]);
   });
 
   function localDb() {

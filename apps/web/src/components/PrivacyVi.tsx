@@ -87,25 +87,26 @@ export function PrivacyVi() {
             chính lượt đó chuyển từ chưa rõ sang người và không bị đếm hai lần.
             Chuỗi trình duyệt của bot, trình duyệt tự động, hoặc bot mà
             Cloudflare đã xác minh là lớp bot. Các số tổng này không lưu gì về
-            người đọc. Bot không chạy script thì không có trong đó. Cùng những
-            lượt mở này cũng đổi thứ tự các tin trong một ngày trên trang chủ.
-            Lượt mở chỉ nhân điểm của tin lên tối đa 1,03 lần, đủ để đổi vài vị
-            trí và do đó đưa tin vào hoặc ra khỏi 30 tin đầu. Chúng không bao
-            giờ thêm hay bớt một tin khỏi một ngày, một nguồn cấp, bản tin hằng
-            ngày hay một bài đăng. Website cũng so sánh hai phiên bản của một
-            chi tiết thiết kế nhỏ. Trình duyệt của bạn chọn ngẫu nhiên một phiên
-            bản và giữ lựa chọn đó trong <code>localStorage</code>. Sau khi bạn
-            chạm, gõ phím hoặc cuộn trang, trình duyệt cộng một vào số đếm theo
-            ngày của phiên bản đó, và thêm một nếu sau đó bạn mở một tin, chọn
-            chủ đề hoặc đăng ký. Số đếm không chứa mã khách, cookie hay địa chỉ
-            IP, và cùng bộ giới hạn một phút ở trên được áp dụng. Tiện ích không
-            tải công cụ phân tích nào. Khi bạn mở tab mới của nó, đổi ngôn ngữ,
-            đổi mục hoặc bấm một liên kết theo dõi trên đó, tiện ích gửi một yêu
-            cầu ẩn danh tới aidr.today, và chúng tôi cộng một vào số đếm theo
-            ngày cho sự kiện đó (kèm kênh hoặc ngôn ngữ, với một lượt bấm hay
-            một lần đổi). Số đếm không chứa mã cài đặt, cookie hay địa chỉ IP,
-            và bộ giới hạn tốc độ của Cloudflare giữ bộ đếm một phút cho địa chỉ
-            IP của bạn như trên.
+            người đọc, và cùng bộ giới hạn một phút đó được áp dụng. Bot không
+            chạy script thì không có trong đó. Cùng những lượt mở này cũng đổi
+            thứ tự các tin trong một ngày trên trang chủ. Lượt mở chỉ nhân điểm
+            của tin lên tối đa 1,03 lần, đủ để đổi vài vị trí và do đó đưa tin
+            vào hoặc ra khỏi 30 tin đầu. Chúng không bao giờ thêm hay bớt một
+            tin khỏi một ngày, một nguồn cấp, bản tin hằng ngày hay một bài
+            đăng. Website cũng so sánh hai phiên bản của một chi tiết thiết kế
+            nhỏ. Trình duyệt của bạn chọn ngẫu nhiên một phiên bản và giữ lựa
+            chọn đó trong <code>localStorage</code>. Sau khi bạn chạm, gõ phím
+            hoặc cuộn trang, trình duyệt cộng một vào số đếm theo ngày của phiên
+            bản đó, và thêm một nếu sau đó bạn mở một tin, chọn chủ đề hoặc đăng
+            ký. Số đếm không chứa mã khách, cookie hay địa chỉ IP, và cùng bộ
+            giới hạn một phút ở trên được áp dụng. Tiện ích không tải công cụ
+            phân tích nào. Khi bạn mở tab mới của nó, đổi ngôn ngữ, đổi mục hoặc
+            bấm một liên kết theo dõi trên đó, tiện ích gửi một yêu cầu ẩn danh
+            tới aidr.today, và chúng tôi cộng một vào số đếm theo ngày cho sự
+            kiện đó (kèm kênh hoặc ngôn ngữ, với một lượt bấm hay một lần đổi).
+            Số đếm không chứa mã cài đặt, cookie hay địa chỉ IP, và bộ giới hạn
+            tốc độ của Cloudflare giữ bộ đếm một phút cho địa chỉ IP của bạn như
+            trên.
           </li>
           <li>
             <strong className={strong}>Dịch vụ phân tích trên website.</strong>{" "}

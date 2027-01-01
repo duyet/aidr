@@ -38,7 +38,6 @@ interface FeedItemBase {
   tags: string[];
   llm_tokens: number;
   image_url: string | null;
-  views?: number;
   /** Blog or post the picture belongs to. Never a CDN host. */
   image_credit?: string | null;
   media_manifest?: MediaManifest;
@@ -51,7 +50,7 @@ interface FeedItemBase {
   summary_medium_vi?: string | null;
   summary_lengths_v?: number | null;
   vote_net?: number;
-  /** All-time opens on the website, in the extension and in the app. Absent when 0. */
+  /** Opens by a person on the website, in the extension and in the app. Absent when 0. */
   views?: number;
   og_card_urls?: Partial<Record<Lang, string>>;
 }

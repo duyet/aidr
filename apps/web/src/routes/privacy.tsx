@@ -106,25 +106,25 @@ function PrivacyPage() {
             bot, or not sure. If you then tap, type, or scroll, that same view
             moves from not sure to a person and is not counted twice. A bot user
             agent, an automated browser, or a bot Cloudflare has verified is the
-            bot class. These totals store nothing about the reader. A bot that
-            runs no script is not in them. The same opens also change the order
-            of stories within a day on the homepage. Opens only multiply a
-            story's score by at most 1.03, which can move it a few places and so
-            in or out of the first 30 shown. They never add or remove a story
-            from a day, a feed, the daily edition, or a post. The site also
-            compares two versions of a small design detail. Your browser picks
-            one at random and keeps the choice in <code>localStorage</code>.
-            After you tap, type, or scroll, it adds one to a daily count for
-            that version, and one more if you then open a story, pick a topic,
-            or sign up. The count holds no visitor ID, cookie, or IP address,
-            and the same one-minute limiter applies. The extension loads no
-            analytics. When you open its new tab, switch language, change a
-            section, or click a follow link on it, it sends one anonymous
-            request to aidr.today, and we add one to a per-day count for that
-            event (and the channel or language, for a click or a switch). The
-            count holds no install ID, cookie, or IP address, and Cloudflare's
-            rate limiter keeps a one-minute counter for your IP address, as
-            above.
+            bot class. These totals store nothing about the reader, and the same
+            one-minute limiter covers them. A bot that runs no script is not in
+            them. The same opens also change the order of stories within a day
+            on the homepage. Opens only multiply a story's score by at most
+            1.03, which can move it a few places and so in or out of the first
+            30 shown. They never add or remove a story from a day, a feed, the
+            daily edition, or a post. The site also compares two versions of a
+            small design detail. Your browser picks one at random and keeps the
+            choice in <code>localStorage</code>. After you tap, type, or scroll,
+            it adds one to a daily count for that version, and one more if you
+            then open a story, pick a topic, or sign up. The count holds no
+            visitor ID, cookie, or IP address, and the same one-minute limiter
+            applies. The extension loads no analytics. When you open its new
+            tab, switch language, change a section, or click a follow link on
+            it, it sends one anonymous request to aidr.today, and we add one to
+            a per-day count for that event (and the channel or language, for a
+            click or a switch). The count holds no install ID, cookie, or IP
+            address, and Cloudflare's rate limiter keeps a one-minute counter
+            for your IP address, as above.
           </li>
           <li>
             <strong className="text-foreground">
