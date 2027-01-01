@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.80](https://github.com/duyet/aidr/compare/ios-v0.1.79...ios-v0.1.80) (2027-01-01)
+
+
+### ✨ Features
+
+* **ios:** fit every screen to an iPad ([#1675](https://github.com/duyet/aidr/issues/1675)) ([0171160](https://github.com/duyet/aidr/commit/0171160a76842549c26656aaacfd932b19bee664))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** keep "Jan. 1" and "U.S." whole in the Feed story list ([fc4dc21](https://github.com/duyet/aidr/commit/fc4dc21e9092533ad2e85974c24b69deacbe639f))
+* **ios:** keep "Jan. 1" and "U.S." whole in the Feed story list ([fd8f8d2](https://github.com/duyet/aidr/commit/fd8f8d20188dce55dd1fb075ad1091d7d1a8a525))
+
 ## [0.1.79](https://github.com/duyet/aidr/compare/ios-v0.1.78...ios-v0.1.79) (2027-01-01)
 
 
