@@ -35,10 +35,6 @@ WHERE (${CLERK_USERS_TABLE}.deleted_at IS NULL OR ${CLERK_USERS_TABLE}.email IS 
    OR ${CLERK_USERS_TABLE}.source_updated_at IS NULL
    OR excluded.source_updated_at >= ${CLERK_USERS_TABLE}.source_updated_at)`;
 
-export const CLERK_USER_DELETE_SQL = `UPDATE ${CLERK_USERS_TABLE}
-   SET deleted_at = ?, updated_at = ?
- WHERE id = ?`;
-
 export interface ClerkUserSyncRow {
   id: string;
   email: string | null;
@@ -160,14 +156,6 @@ export async function upsertClerkUsers(
         : []),
     ])
   );
-}
-
-export async function softDeleteClerkUser(
-  db: Pick<D1Database, "prepare">,
-  id: string,
-  at: number
-): Promise<void> {
-  await db.prepare(CLERK_USER_DELETE_SQL).bind(at, at, id).run();
 }
 
 export async function listVerifiedEmails(
@@ -377,6 +365,13 @@ export async function syncClerkUserById(
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), CLERK_TIMEOUT_MS);
   try {
+    const erased = await env.DB.prepare(
+      `SELECT 1 AS gone FROM clerk_users
+        WHERE id = ? AND deleted_at IS NOT NULL AND email IS NULL`
+    )
+      .bind(userId)
+      .first();
+    if (erased) return "not_found";
     if (!(await claimClerkSync(env.DB, userId, toEpochSeconds(Date.now())))) {
       return "throttled";
     }

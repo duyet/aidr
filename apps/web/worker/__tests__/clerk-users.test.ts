@@ -5,7 +5,6 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import {
   backfillClerkUsers,
-  CLERK_USER_DELETE_SQL,
   CLERK_USER_UPSERT_SQL,
   CLERK_USERS_COUNT_SQL,
   clerkUserEmail,
@@ -13,7 +12,6 @@ import {
   listVerifiedEmails,
   parseClerkUserList,
   parseClerkUserTotal,
-  softDeleteClerkUser,
   syncClerkUserById,
   upsertClerkUser,
   upsertClerkUsers,
@@ -94,6 +92,19 @@ function makeDb() {
   return { db: new SqliteD1(sqlite), close: () => sqlite.close() };
 }
 
+async function markDeleted(
+  db: Pick<D1Database, "prepare">,
+  id: string,
+  at: number
+): Promise<void> {
+  await db
+    .prepare(
+      "UPDATE clerk_users SET deleted_at = ?, updated_at = ? WHERE id = ?"
+    )
+    .bind(at, at, id)
+    .run();
+}
+
 function row() {
   const { db, close } = makeDb();
   return {
@@ -125,7 +136,7 @@ describe("clerk_users mirror", () => {
         { id: "user_a", email: "a@example.com", createdAt: 10, updatedAt: 10 },
         { id: "user_b", email: "b@example.com", createdAt: 20, updatedAt: 20 },
       ]);
-      await softDeleteClerkUser(store.db, "user_b", 30);
+      await markDeleted(store.db, "user_b", 30);
 
       expect(await countClerkUsers(store.db)).toBe(1);
       expect(store.read()).toEqual([
@@ -176,7 +187,6 @@ describe("clerk_users mirror", () => {
         },
       ]);
       expect(CLERK_USER_UPSERT_SQL).toContain("ON CONFLICT(id) DO UPDATE SET");
-      expect(CLERK_USER_DELETE_SQL).toContain("SET deleted_at = ?");
     } finally {
       store.close();
     }
@@ -193,7 +203,7 @@ describe("clerk_users mirror", () => {
         createdAt: 10,
         updatedAt: 10,
       });
-      await softDeleteClerkUser(store.db, "user_a", 100);
+      await markDeleted(store.db, "user_a", 100);
 
       await upsertClerkUser(store.db, {
         id: "user_a",
@@ -277,7 +287,7 @@ describe("clerk_users mirror", () => {
         createdAt: 10,
         updatedAt: 10,
       });
-      await softDeleteClerkUser(store.db, "user_a", 20);
+      await markDeleted(store.db, "user_a", 20);
       expect(await countClerkUsers(store.db)).toBe(0);
 
       await upsertClerkUser(store.db, {
@@ -713,7 +723,7 @@ describe("syncClerkUserById hardening (#946)", () => {
       createdAt: 1,
       updatedAt: 1,
     });
-    await softDeleteClerkUser(db, "user_old", 2);
+    await markDeleted(db, "user_old", 2);
     await upsertClerkUser(db, {
       id: "user_new",
       email: "shared@example.com",
@@ -768,7 +778,7 @@ describe("syncClerkUserById hardening (#946)", () => {
       createdAt: 1,
       updatedAt: 1,
     });
-    await softDeleteClerkUser(db, "user_abc", clerkUpdatedSec + 50);
+    await markDeleted(db, "user_abc", clerkUpdatedSec + 50);
     const status = await syncClerkUserById(
       { DB: db, CLERK_SECRET_KEY: "k" },
       "user_abc",
@@ -816,6 +826,35 @@ describe("syncClerkUserById hardening (#946)", () => {
         )
       )
     ).toBe("ok");
+    t.close();
+  });
+
+  it("does not write a sync attempt back for an erased account", async () => {
+    const t = makeDb();
+    const env = { DB: t.db as unknown as D1Database, CLERK_SECRET_KEY: "k" };
+    t.db.db.exec(
+      `INSERT INTO clerk_users (
+         id, email, email_verified, created_at, updated_at, deleted_at
+       ) VALUES ('user_abc', NULL, 0, 1, 1, 1)`
+    );
+    const fetcher = vi.fn(
+      async () => new Response(JSON.stringify(clerkUser()), { status: 200 })
+    ) as unknown as typeof fetch;
+    expect(await syncClerkUserById(env, "user_abc", fetcher)).toBe("not_found");
+    expect(
+      t.db.db
+        .prepare(
+          "SELECT COUNT(*) AS c FROM clerk_sync_attempts WHERE user_id = 'user_abc'"
+        )
+        .get()
+    ).toEqual({ c: 0 });
+    expect(
+      t.db.db
+        .prepare(
+          "SELECT email, deleted_at FROM clerk_users WHERE id = 'user_abc'"
+        )
+        .get()
+    ).toEqual({ email: null, deleted_at: 1 });
     t.close();
   });
 });

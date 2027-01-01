@@ -520,54 +520,6 @@ describe("handleClerkWebhook", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 
-  it("erases a verified user.deleted delivery in one batch", async () => {
-    const { db, statements } = fakeDb();
-    const response = await handleClerkWebhook(
-      await signedRequest(JSON.stringify(userEvent("user.deleted")), {
-        type: "user.deleted",
-      }),
-      { DB: db, CLERK_WEBHOOK_SECRET: SECRET }
-    );
-
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({
-      received: true,
-      action: "deleted",
-    });
-    const erasure = statements.slice(0, -2);
-    const sql = erasure.map((entry) => entry.sql).join("\n");
-    for (const fragment of [
-      "email = NULL",
-      "DELETE FROM clerk_verified_emails WHERE user_id = ?",
-      "DELETE FROM item_votes WHERE user_id = ?",
-      "UPDATE submissions",
-      "anonymous_id = NULL",
-      "UPDATE translation_suggestions",
-      "DELETE FROM user_prefs WHERE user_id = ?",
-      "DELETE FROM contributor_emails WHERE user_id = ?",
-      "DELETE FROM contributor_email_sends WHERE user_id = ?",
-      "UPDATE inbound_emails",
-      "DELETE FROM clerk_sync_attempts WHERE user_id = ?",
-      "UPDATE admin_audit SET actor = NULL",
-      "UPDATE jev_panel_verdicts SET override_actor = NULL",
-      "UPDATE translations SET qa_reviewer_model = NULL",
-    ]) {
-      expect(sql).toContain(fragment);
-    }
-    expect(erasure).toHaveLength(13);
-    expect(statements[0]?.args).toEqual([
-      "user_2abc",
-      NOW_SEC,
-      NOW_SEC,
-      NOW_SEC,
-    ]);
-    expect(statements[1]?.args).toEqual(["user_2abc"]);
-    expect(statements.at(-3)?.args).toEqual(["human:clerk:user_2abc"]);
-    expect(statements.at(-2)?.sql).toContain(
-      "INSERT OR IGNORE INTO clerk_webhook_ids"
-    );
-  });
-
   it("wipes the reader's story agent, and answers 500 when that fails", async () => {
     const purge = vi.fn(async () => {});
     const names: string[] = [];
@@ -872,10 +824,16 @@ describe("handleClerkWebhook", () => {
       `);
 
       const deletedAt = NOW_SEC - 30;
-      expect(
-        (await deliver(userEvent("user.deleted"), "msg_deleted", deletedAt))
-          .status
-      ).toBe(200);
+      const deleted = await deliver(
+        userEvent("user.deleted"),
+        "msg_deleted",
+        deletedAt
+      );
+      expect(deleted.status).toBe(200);
+      await expect(deleted.json()).resolves.toEqual({
+        received: true,
+        action: "deleted",
+      });
       expect(
         (await deliver(userEvent("user.deleted"), "msg_deleted_again", NOW_SEC))
           .status

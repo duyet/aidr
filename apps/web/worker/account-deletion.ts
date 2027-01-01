@@ -21,9 +21,9 @@
 //   jev_panel_verdicts.override_actor "clerk:<id>", set NULL
 //   translations.qa_reviewer_model    "human:clerk:<id>", set NULL
 // inbound_emails.sender_hash is NOT NULL, so the hash of the address stays.
-// translation_review_resolutions.actor and
-// translation_review_attempts.reviewer_model are append-only: update and
-// delete abort, so an operator id there cannot be cleared without a migration.
+// translation_review_resolutions.actor, and translation_review_attempts
+// reviewer_model and model_fingerprint, are append-only: update and delete
+// abort, so an operator id there cannot be cleared without a migration.
 
 const TOMBSTONE_SQL = `INSERT INTO clerk_users (
   id, email, email_verified, created_at, updated_at, deleted_at, source_updated_at

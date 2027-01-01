@@ -96,7 +96,7 @@ Not answered in App Store Connect yet; this file does not change the label.
 1. **Suggestions (C22).** A link and title sent by the reader is User Content > Other User Content, App Functionality, not tracking. It is linked when the reader is signed in, and later sign-in links the earlier anonymous ones. Today that type is declared only for story questions (C17); it should also name suggestions.
 2. **The suggestion install id (C22).** A random id per install that can be joined to an account on sign-in. It is Identifiers > Device ID for App Functionality, and because sign-in links it, it is linked to the user, unlike the analytics id (C11), which stays not linked.
 3. **Reports (C19, C20).** A story id with a picture or video URL, or a fixed note about a model, sent when the reader taps Report. Not linked, no tracking. It is closest to User Content > Customer Support, or Other Usage Data; neither is declared for reports today.
-4. **Account deletion and suggestions (C22).** Deleting an account removes the settings and story questions and clears `submissions.user_id`, `user_name`, `ip_hash` and `anonymous_id`. The privacy page says so.
+4. **Account deletion and suggestions (C22).** Deleting an account removes the settings and story questions and clears `submissions.user_id`, `user_name`, `ip_hash` and `anonymous_id`. The privacy page names the name, the account id and the IP hash. It does not name the install id.
 
 ## Privacy policy: gaps found at https://aidr.today/privacy (read 2026-11-28)
 
