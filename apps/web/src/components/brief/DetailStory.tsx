@@ -245,15 +245,17 @@ export function DetailStory({
             {lead && face.facts.length > 0 && (
               <FactBox facts={face.facts} lang={face.headline.lang} />
             )}
-            <div className="col-span-full mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 self-start text-[12.5px] leading-5 text-muted-foreground min-[700px]:col-span-1 min-[700px]:col-start-1">
-              <SourceNames links={[...outlets, ...onX]} />
-              {time && (
-                <span className="shrink-0" suppressHydrationWarning>
-                  {time}
-                </span>
-              )}
-              <ViewCount n={item?.views} lang={lang} tight />
-              <BriefReason placed={placed} lang={lang} />
+            <div className="col-span-full mt-2 flex min-w-0 items-center gap-x-3 self-start text-[12.5px] leading-5 text-muted-foreground min-[700px]:col-span-1 min-[700px]:col-start-1">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                <SourceNames links={[...outlets, ...onX]} />
+                {time && (
+                  <span className="shrink-0" suppressHydrationWarning>
+                    {time}
+                  </span>
+                )}
+                <ViewCount n={item?.views} lang={lang} tight />
+                <BriefReason placed={placed} lang={lang} />
+              </div>
               {chevron}
             </div>
           </>

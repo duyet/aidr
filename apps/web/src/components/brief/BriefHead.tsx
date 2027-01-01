@@ -4,6 +4,8 @@ import { feedTag } from "../../lib/analytics/schema";
 import { track } from "../../lib/analytics/track";
 import { dayArchivePath } from "../../lib/day-archive";
 import { dayOgDateParts } from "../../lib/day-og";
+import { TITLE_KEYWORDS } from "../../lib/highlight";
+import { withoutVersion } from "../../lib/keyword-highlight";
 import { formatDayTitle } from "../../lib/lang";
 import { usePrefs } from "../../lib/prefs";
 import type { FeedResponse, Lang } from "../../lib/types";
@@ -16,25 +18,36 @@ import {
 
 const TRENDING_NAMES = 2;
 
+/** Trending tags that are a name we know in some version, so "Grok 5" stays and
+ *  a headline fragment such as "Scores 60" goes. */
+function namesOnly(
+  trending: FeedResponse["trending"],
+  learned: readonly string[]
+): FeedResponse["trending"] {
+  const family = (name: string) => withoutVersion(name).toLowerCase();
+  const known = new Set([...TITLE_KEYWORDS, ...learned].map(family));
+  return trending.filter(({ tag }) => known.has(family(tag)));
+}
+
 /** The top of the home card: the day, how to show it, and the topics in it. */
 export function BriefHead({
   date,
   prevDate,
   total,
-  dayTotal,
   topics,
   trending,
+  learned = [],
   selectedTag,
   onSelectTag,
   lang,
 }: {
   date: string;
   prevDate: string | null;
-  /** Stories in the brief, and in the whole day. */
+  /** Stories in the brief. */
   total: number;
-  dayTotal: number;
   topics: ReactNode;
   trending: FeedResponse["trending"];
+  learned?: string[];
   selectedTag: string | null;
   onSelectTag: (tag: string | null) => void;
   lang: Lang;
@@ -43,7 +56,7 @@ export function BriefHead({
   const { prefs } = usePrefs();
   const count = useTldrCount(total, prefs.tldrCount);
   const parts = dayOgDateParts(date, lang);
-  const names = trending.slice(0, TRENDING_NAMES);
+  const names = namesOnly(trending, learned).slice(0, TRENDING_NAMES);
   return (
     <header className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
@@ -103,45 +116,36 @@ export function BriefHead({
           // The row scrolls, so it has to hold the chips' 44px tap boxes itself.
           <div className="min-w-0 max-[699px]:[&_nav]:py-[7px]">{topics}</div>
         )}
-        <p className="flex shrink-0 flex-wrap items-center gap-x-1.5 text-[12.5px] text-muted-foreground max-[699px]:min-h-11">
-          <span>
-            <b className="font-medium tabular-nums text-foreground">
-              {dayTotal}
-            </b>{" "}
-            {vi ? "tin" : dayTotal === 1 ? "story" : "stories"}
-          </span>
-          {prefs.sections.trending && names.length > 0 && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>{vi ? "Nổi bật:" : "Trending:"}</span>
-              {names.map(({ tag }) => {
-                const on = selectedTag?.toLowerCase() === tag.toLowerCase();
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => {
-                      const known =
-                        !on &&
-                        feedTag(
-                          tag,
-                          trending.map((t) => t.tag)
-                        );
-                      if (known) {
-                        track("topic_filter", { tag: known, from: "trending" });
-                      }
-                      onSelectTag(on ? null : tag);
-                    }}
-                    className="rounded-[6px] px-0.5 font-medium text-foreground underline-offset-[3px] hover:underline aria-pressed:text-accent aria-pressed:underline max-[699px]:min-h-11 max-[699px]:px-1.5"
-                  >
-                    {tag}
-                  </button>
-                );
-              })}
-            </>
-          )}
-        </p>
+        {prefs.sections.trending && names.length > 0 && (
+          <p className="flex shrink-0 flex-wrap items-center gap-x-1.5 text-[12.5px] text-muted-foreground max-[699px]:min-h-11">
+            <span>{vi ? "Nổi bật:" : "Trending:"}</span>
+            {names.map(({ tag }) => {
+              const on = selectedTag?.toLowerCase() === tag.toLowerCase();
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    const known =
+                      !on &&
+                      feedTag(
+                        tag,
+                        trending.map((t) => t.tag)
+                      );
+                    if (known) {
+                      track("topic_filter", { tag: known, from: "trending" });
+                    }
+                    onSelectTag(on ? null : tag);
+                  }}
+                  className="rounded-[6px] px-0.5 font-medium text-foreground underline-offset-[3px] hover:underline aria-pressed:text-accent aria-pressed:underline max-[699px]:min-h-11 max-[699px]:px-1.5"
+                >
+                  {tag}
+                </button>
+              );
+            })}
+          </p>
+        )}
       </div>
     </header>
   );

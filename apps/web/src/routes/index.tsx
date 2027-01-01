@@ -371,9 +371,9 @@ function IndexPage() {
               date={date}
               prevDate={prevDate}
               total={ordered.length}
-              dayTotal={dayTotal}
               topics={topics}
               trending={feed.trending}
+              learned={feed.learnedKeywords}
               selectedTag={selectedTag}
               onSelectTag={setSelectedTag}
               lang={lang}

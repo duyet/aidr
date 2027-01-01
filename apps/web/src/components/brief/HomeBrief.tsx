@@ -88,13 +88,16 @@ export function HomeBrief({
         ) : (
           <>
             {prefs.feedView === "mix" ? (
-              <DetailCard
-                stories={stories}
-                cards={feed.briefCards}
-                lang={lang}
-                onOpened={opened}
-                onRead={read}
-              />
+              // A story brings its own space above, so the page's gap gives way.
+              <div className="-mt-3.5">
+                <DetailCard
+                  stories={stories}
+                  cards={feed.briefCards}
+                  lang={lang}
+                  onOpened={opened}
+                  onRead={read}
+                />
+              </div>
             ) : (
               <BriefRows stories={stories} lang={lang} onRead={read} />
             )}
