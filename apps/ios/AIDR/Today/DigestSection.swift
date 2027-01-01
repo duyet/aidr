@@ -6,6 +6,8 @@ struct DigestSection: View {
   let feed: Feed
   let lang: Lang
   let tag: String?
+  var columns: Int? = nil
+  var width: CGFloat = 0
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
   @State private var marks: [String: RankMark] = [:]
@@ -33,34 +35,34 @@ struct DigestSection: View {
           .padding(Spacing.lg)
           .accessibilityIdentifier("digest-no-tag-match")
       } else {
-        if let lead = rows.first {
-          DigestLink(row: lead, day: feed.tldr?.date, thumb: thumbs[lead.rank], lang: lang, neighbors: order, zoomSource: false) {
-            DigestLead(row: lead, item: lead.itemId.flatMap { items[$0] }, learned: feed.learnedKeywords, lang: lang)
-          }
-        }
         // Only rows with a headline of their own differ between the versions.
         let tested = !compact && rows.dropFirst().contains { $0.itemId.flatMap { items[$0]?.title(in: lang) } != nil }
         let sentence = tested && AnalyticsClient.shared.abVariant(.sentence) == .b
         if rows.count > 1 {
-          briefHeader(more: rows.count - 1)
+          briefHeader(more: columns == nil ? rows.count - 1 : nil)
             .onScrollVisibilityChange { visible in
               if visible, tested { AnalyticsClient.shared.abSeen(.sentence) }
             }
         }
-        ForEach(rows.dropFirst()) { row in
-          DigestLink(row: row, day: feed.tldr?.date, thumb: thumbs[row.rank], lang: lang, neighbors: order) {
-            if compact {
-              DigestRowView(
-                row: row, learned: feed.learnedKeywords, thumb: thumbs[row.rank],
-                mark: row.itemId.flatMap { marks[$0] }, category: row.itemId.flatMap { items[$0]?.category },
-                lang: lang)
-            } else {
-              DigestStoryRow(
-                row: row, item: row.itemId.flatMap { items[$0] }, learned: feed.learnedKeywords,
-                mark: row.itemId.flatMap { marks[$0] }, sentence: sentence, lang: lang)
+        if let columns {
+          LazyVGrid(columns: FeedGrid.items(width: width, columns: columns), spacing: Spacing.md) {
+            ForEach(rows) { row in
+              digestRow(row, items: items, thumbs: thumbs, order: order, compact: compact, sentence: sentence, card: true)
             }
           }
-          .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
+          .padding(.horizontal, Spacing.lg)
+        } else {
+          if let lead = rows.first {
+            DigestLink(
+              row: lead, day: feed.tldr?.date, thumb: thumbs[lead.rank], lang: lang, neighbors: order, zoomSource: false
+            ) {
+              DigestLead(row: lead, item: lead.itemId.flatMap { items[$0] }, learned: feed.learnedKeywords, lang: lang)
+            }
+          }
+          ForEach(rows.dropFirst()) { row in
+            digestRow(row, items: items, thumbs: thumbs, order: order, compact: compact, sentence: sentence, card: false)
+              .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
+          }
         }
         if all.count > limit {
           Button {
@@ -88,15 +90,34 @@ struct DigestSection: View {
     .accessibilityIdentifier("today-digest")
   }
 
-  private func briefHeader(more: Int) -> some View {
+  private func digestRow(
+    _ row: DigestRow, items: [String: Item], thumbs: [Int: URL], order: [String], compact: Bool, sentence: Bool, card: Bool
+  ) -> some View {
+    DigestLink(row: row, day: feed.tldr?.date, thumb: thumbs[row.rank], lang: lang, neighbors: order) {
+      if card || !compact {
+        DigestStoryRow(
+          row: row, item: row.itemId.flatMap { items[$0] }, learned: feed.learnedKeywords,
+          mark: row.itemId.flatMap { marks[$0] }, sentence: sentence, lang: lang, card: card)
+      } else {
+        DigestRowView(
+          row: row, learned: feed.learnedKeywords, thumb: thumbs[row.rank],
+          mark: row.itemId.flatMap { marks[$0] }, category: row.itemId.flatMap { items[$0]?.category },
+          lang: lang)
+      }
+    }
+  }
+
+  private func briefHeader(more: Int?) -> some View {
     HStack(alignment: .firstTextBaseline) {
       Text(lang == .vi ? "Bản tin" : "The brief")
         .font(.inter(13, .semibold, relativeTo: .footnote))
         .foregroundStyle(Palette.foreground)
       Spacer(minLength: Spacing.md)
-      Text(lang == .vi ? "\(more) tin nữa" : "\(more) more")
-        .font(.inter(13, relativeTo: .footnote))
-        .foregroundStyle(Palette.mutedForeground)
+      if let more {
+        Text(lang == .vi ? "\(more) tin nữa" : "\(more) more")
+          .font(.inter(13, relativeTo: .footnote))
+          .foregroundStyle(Palette.mutedForeground)
+      }
     }
     .padding(.horizontal, Spacing.lg)
     .padding(.top, Spacing.xl)
@@ -244,10 +265,36 @@ private struct DigestStoryRow: View {
   let mark: RankMark?
   var sentence = false
   let lang: Lang
+  var card = false
 
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
+    if card { cardBody } else { rowBody }
+  }
+
+  private var cardBody: some View {
+    VStack(alignment: .leading, spacing: Spacing.sm) {
+      if let url = row.thumbnail {
+        StoryPicture(
+          url: url, boxAspect: 16.0 / 9.0, glyph: TopicGlyph.symbol(forCategory: row.category), maxPixel: 600,
+          radius: Radius.picture)
+      }
+      Text(String(format: "%02d", row.rank))
+        .font(.mono(12, weight: .medium))
+        .foregroundStyle(Palette.mutedForeground)
+      Text(headline)
+        .lineSpacing(2)
+        .lineLimit(3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+      if let item { DigestMetaLine(item: item, mark: mark, lang: lang) }
+    }
+    .padding(Spacing.md)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .background { RowBackground(topic: row.topicColor) }
+  }
+
+  private var rowBody: some View {
     HStack(alignment: .top, spacing: Spacing.md) {
       Text(String(format: "%02d", row.rank))
         .font(.mono(12, weight: .medium))
@@ -302,7 +349,7 @@ struct DigestRowView: View {
           .lineSpacing(2)
           .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
           .frame(maxWidth: .infinity, alignment: .leading)
-        if kicker != nil || mark != nil { meta }
+        if kicker != nil || mark != nil || (row.views ?? 0) > 0 { meta }
       }
       if thumb != nil {
         StoryPicture(
@@ -333,6 +380,11 @@ struct DigestRowView: View {
           .lineLimit(1)
       }
       if let mark { RankMarkText(mark: mark, lang: lang) }
+      if let views = ViewCountFormat.short(row.views ?? 0, lang: lang) {
+        ViewCountMark(text: views, label: ViewCountFormat.full(row.views ?? 0, lang: lang) ?? views)
+          .font(.inter(12, relativeTo: .caption))
+          .foregroundStyle(Palette.mutedForeground)
+      }
     }
   }
 }

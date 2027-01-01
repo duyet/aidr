@@ -6,6 +6,7 @@ import UIKit
 struct LookSettingsScreen: View {
   @Bindable var store: ReaderPrefsStore
   let model: SettingsModel
+  @AppStorage(SettingsKey.feedStyle) private var feedStyleRaw = FeedStyle.automatic.rawValue
 
   private var lang: Lang { store.prefs.language.resolve() }
 
@@ -249,8 +250,8 @@ struct LookSettingsScreen: View {
 
   private var stories: some View {
     SettingsGroup(footer: t(
-      "Gọn cho nhiều tin hơn trên một màn hình. Báo dùng dòng kẻ. AI;DR là danh sách ngắn ở đầu tab Hôm nay. Tóm tắt rất ngắn là một câu, vừa là bản dài hơn trên trang tin. Hai ngôn ngữ hiện mỗi tin bằng cả tiếng Việt và tiếng Anh.",
-      "Compact fits more stories on a screen. Newspaper draws ruled rows. The digest is the short list at the top of Today. A very short summary is one sentence, medium is the longer text on the story. Both languages shows each story in Vietnamese and English.")
+      "Gọn cho nhiều tin hơn trên một màn hình. Báo dùng dòng kẻ. Lưới xếp tin thành nhiều cột khi màn hình đủ rộng; Tự động dùng lưới trên iPad và danh sách trên iPhone. AI;DR là danh sách ngắn ở đầu tab Hôm nay. Tóm tắt rất ngắn là một câu, vừa là bản dài hơn trên trang tin. Hai ngôn ngữ hiện mỗi tin bằng cả tiếng Việt và tiếng Anh.",
+      "Compact fits more stories on a screen. Newspaper draws ruled rows. Grid lays stories in columns when the screen is wide; Automatic uses a grid on iPad and a list on iPhone. The digest is the short list at the top of Today. A very short summary is one sentence, medium is the longer text on the story. Both languages shows each story in Vietnamese and English.")
     ) {
       SettingsChoice(title: t("Danh sách tin", "Story list")) {
         Picker(t("Danh sách tin", "Story list"), selection: $store.prefs.layout) {
@@ -262,6 +263,13 @@ struct LookSettingsScreen: View {
         .labelsHidden()
         .accessibilityIdentifier("settings-layout")
       }
+      Picker(t("Bố cục tin", "Story layout"), selection: feedStyle) {
+        Text(t("Tự động", "Automatic")).tag(FeedStyle.automatic)
+        Text(t("Danh sách", "List")).tag(FeedStyle.list)
+        Text(t("Lưới", "Grid")).tag(FeedStyle.grid)
+      }
+      .pickerStyle(.menu)
+      .accessibilityIdentifier("settings-feed-style")
       Picker(t("Số tin trong AI;DR", "Stories in the digest"), selection: $store.prefs.digestCount) {
         ForEach(ReaderPrefs.digestCounts, id: \.self) { Text("\($0)").tag($0) }
       }
@@ -287,6 +295,12 @@ struct LookSettingsScreen: View {
         .tint(Palette.accent)
         .accessibilityIdentifier("settings-bilingual")
     }
+  }
+
+  private var feedStyle: Binding<FeedStyle> {
+    Binding(
+      get: { FeedStyle(rawValue: feedStyleRaw) ?? .automatic },
+      set: { feedStyleRaw = $0.rawValue })
   }
 
   private func valueText(_ text: String) -> some View {

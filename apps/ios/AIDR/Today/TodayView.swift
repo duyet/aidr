@@ -7,25 +7,27 @@ struct TodayView: View {
   @Binding var opening: String?
 
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.horizontalSizeClass) private var widthClass
+  @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(ReaderPrefsStore.self) private var prefsStore
   @Environment(AppState.self) private var appState
   @State private var path: [Route] = []
   @State private var choosingTopic = false
-  @State private var barWidth: CGFloat = 0
+  @State private var pane = CGSize.zero
   @State private var papers = SavedContentStore<PapersPage>.papers()
   @AppStorage(SettingsKey.paperCardDismissed) private var dismissedPaper = ""
+  @AppStorage(SettingsKey.feedStyle) private var feedStyleRaw = FeedStyle.automatic.rawValue
 
   var body: some View {
     NavigationStack(path: $path) {
-      content
-        .aidrReadingColumn()
+      framed
         .animation(Motion.fade, value: store.feed == nil)
         .background(Palette.background)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { masthead }
         .routeDestinations(lang: lang)
     }
-    .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { barWidth = $0 })
+    .onGeometryChange(for: CGSize.self, of: { $0.size }, action: { pane = $0 })
     .sheet(isPresented: $choosingTopic) {
       if let feed = store.feed {
         TopicSheet(store: store, feed: feed, lang: lang) { route in push(route) }
@@ -120,11 +122,14 @@ struct TodayView: View {
     }
     // The paper runs under a clear bar, so there the menu needs its own glass to stay readable.
     .aidrHiddenSharedBackground(timeline != .papers)
+    if DeviceName.isPad, timeline == .news {
+      ToolbarItem(placement: .topBarTrailing) { FeedStyleMenu(lang: lang) }
+    }
     if store.feed != nil, timeline == .news {
       ToolbarItem(placement: .topBarTrailing) {
         TopicMenu(
           store: store, lang: lang, isPresented: $choosingTopic,
-          iconOnly: TodayBarLayout.topicIsIconOnly(containerWidth: barWidth))
+          iconOnly: TodayBarLayout.topicIsIconOnly(containerWidth: pane.width))
       }
     }
     if timeline != .models {
@@ -135,6 +140,28 @@ struct TodayView: View {
   private var todaysPaper: PaperOfDay? {
     guard let paper = papers.value?.today(), paper.date != dismissedPaper else { return nil }
     return paper
+  }
+
+  /// The news grid uses the pane. Every other page, and a list, keeps the reading column.
+  @ViewBuilder private var framed: some View {
+    if gridColumns == nil {
+      content.aidrReadingColumn()
+    } else {
+      content
+    }
+  }
+
+  /// Nil is the list. A number is how many card columns the news grid uses.
+  private var gridColumns: Int? {
+    guard timeline == .news else { return nil }
+    let style = FeedStyle(rawValue: feedStyleRaw) ?? .automatic
+    guard FeedLayout.showsGrid(style: style, regularWidth: widthClass == .regular, pad: DeviceName.isPad) else {
+      return nil
+    }
+    // The first frame has no size yet. Portrait iPad is two columns until the pane is measured.
+    guard pane.width > 0 else { return DeviceName.isPad ? 2 : 1 }
+    return FeedLayout.columns(
+      width: pane.width, height: pane.height, phone: !DeviceName.isPad, accessibility: typeSize.isAccessibilitySize)
   }
 
   @ViewBuilder private var content: some View {
@@ -150,7 +177,7 @@ struct TodayView: View {
       TodayPage(
         store: store, feed: feed, lang: lang, refreshFailed: store.refreshFailed,
         savedAt: store.savedAt, paper: todaysPaper, dismissPaper: { dismissedPaper = $0 },
-        refresh: { await store.refresh() })
+        refresh: { await store.refresh() }, columns: gridColumns, width: pane.width)
     } else if store.refreshFailed {
       LoadFailedView(lang: lang, isRetrying: store.isRefreshing) { await store.refresh() }
     } else {
@@ -168,6 +195,8 @@ private struct TodayPage: View {
   let paper: PaperOfDay?
   let dismissPaper: (String) -> Void
   let refresh: @MainActor () async -> Void
+  var columns: Int?
+  var width: CGFloat = 0
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
   @Environment(AppState.self) private var appState
@@ -207,16 +236,17 @@ private struct TodayPage: View {
         ContinueRow(feed: feed, lang: lang)
         switch store.mode {
         case .brief:
-          DigestSection(store: store, feed: feed, lang: lang, tag: filter.tag)
+          DigestSection(
+            store: store, feed: feed, lang: lang, tag: filter.tag, columns: columns, width: width)
             .id("digest")
           MoreSection(
             store: store, feed: feed, lang: lang, filter: filter, marks: marks,
-            trending: TrendingNow.ids(feed, lang: lang))
+            trending: TrendingNow.ids(feed, lang: lang), columns: columns, width: width)
         case .ranked:
           RankedSection(
             stories: filter.ranked,
             filtered: filter.isFiltered, noTopicMatch: filter.noTopicMatch, learned: feed.learnedKeywords, lang: lang,
-            marks: marks, trending: TrendingNow.ids(feed, lang: lang)
+            marks: marks, trending: TrendingNow.ids(feed, lang: lang), columns: columns, width: width
           )
           .padding(.top, Spacing.md)
         }

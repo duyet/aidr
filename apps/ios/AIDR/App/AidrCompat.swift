@@ -85,6 +85,11 @@ extension View {
     modifier(FormSheetModifier())
   }
 
+  /// A medium sheet is a small card on a wide iPad. Open it large there.
+  func aidrSheet(compact: Set<PresentationDetent>) -> some View {
+    modifier(SheetDetentModifier(compact: compact))
+  }
+
   @ViewBuilder
   func aidrTabBarMinimize(pinned: Bool) -> some View {
     if #available(iOS 26, *) {
@@ -103,6 +108,15 @@ extension ToolbarContent {
     } else {
       self
     }
+  }
+}
+
+private struct SheetDetentModifier: ViewModifier {
+  var compact: Set<PresentationDetent>
+  @Environment(\.horizontalSizeClass) private var widthClass
+
+  func body(content: Content) -> some View {
+    content.presentationDetents(widthClass == .regular ? [.large] : compact)
   }
 }
 

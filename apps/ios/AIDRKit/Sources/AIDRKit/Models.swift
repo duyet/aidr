@@ -187,11 +187,14 @@ public struct Item: Decodable, Sendable, Equatable, Identifiable {
   public var sources: [Source]
   public var permalink: String?
   public var media: [MediaAsset]
+  /// Combined opens across the site, the extension and this app. Left out, or 0, when there is nothing to show.
+  public var views: Int?
 
   enum CodingKeys: String, CodingKey {
     case id, url, title, titleVi, summary, summaryVi, summaryVeryShort, summaryVeryShortVi, summaryMedium
     case summaryMediumVi, summaryLengthsV, category, publishedAt, points, comments
     case rankScore, sourceId, sourceLang, tags, imageUrl, imageCredit, voteNet, sources, permalink, mediaManifest
+    case views
   }
 
   public init(from decoder: Decoder) throws {
@@ -221,6 +224,8 @@ public struct Item: Decodable, Sendable, Equatable, Identifiable {
     sources = try c.decodeLossy(Source.self, forKey: .sources)
     permalink = try c.decodeIfPresent(String.self, forKey: .permalink)
     media = (try? c.decodeIfPresent(MediaManifest.self, forKey: .mediaManifest))?.assets ?? []
+    // A bad value must not drop the story. Missing and zero both show nothing.
+    views = try? c.decodeIfPresent(Int.self, forKey: .views)
   }
 
   public var publishedDate: Date? {

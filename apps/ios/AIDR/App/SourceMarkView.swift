@@ -89,7 +89,28 @@ struct MetaLine<Trailing: View>: View {
         if meta.source != nil { Text("·") }
         Text(age).lineLimit(1).fixedSize()
       }
+      if let views = meta.viewText {
+        if (withTopic && meta.topic != nil) || meta.source != nil || meta.age != nil { Text("·") }
+        ViewCountMark(text: views, label: meta.viewLabel ?? views)
+      }
     }
+  }
+}
+
+/// Eye plus the short count. The accessible name is the full phrase, never the abbreviation.
+struct ViewCountMark: View {
+  let text: String
+  let label: String
+
+  var body: some View {
+    HStack(spacing: 3) {
+      Image(systemName: "eye")
+        .font(.system(size: 11, weight: .medium))
+        .accessibilityHidden(true)
+      Text(text).lineLimit(1).fixedSize()
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(label)
   }
 }
 

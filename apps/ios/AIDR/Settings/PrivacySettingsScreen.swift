@@ -21,8 +21,8 @@ struct PrivacySettingsScreen: View {
         .accessibilityIdentifier("settings-analytics-toggle")
       } footer: {
         SettingsFootnote(text: lang.pick(
-          "Gửi những lượt đếm như mở ứng dụng, mở tin, chia sẻ. Không gửi tên, email, nội dung hay vị trí, và không liên kết với tài khoản. Tắt đi sẽ xóa mã ẩn danh trên máy này.",
-          "Sends counts like app opens, stories opened and shares. No name, email, content or location, and nothing tied to an account. Turning it off deletes this phone's anonymous id."))
+          "Gửi những lượt đếm như mở ứng dụng, mở tin, chia sẻ, và mỗi ngày một lần mã của tin bạn mở, chỉ để đếm. Không gửi tên, email, nội dung hay vị trí, và không liên kết với tài khoản. Tắt đi sẽ xóa mã ẩn danh trên \(DeviceName.viThis) và dừng cả hai.",
+          "Sends counts like app opens, stories opened and shares, and once a day the id of a story you open, as a count only. No name, email, content or location, and nothing tied to an account. Turning it off deletes \(DeviceName.enThis)'s anonymous id and stops both."))
       }
       .listRowBackground(Palette.muted)
 

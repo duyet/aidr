@@ -189,6 +189,8 @@ struct BriefVideoPage: View {
     .padding(.top, Spacing.md)
     .padding(.horizontal, Spacing.xl)
     .padding(.bottom, insets.bottom + Spacing.lg)
+    .frame(maxWidth: ReadingMeasure.column, alignment: .leading)
+    .frame(maxWidth: .infinity, alignment: .center)
     .onGeometryChange(for: CGFloat.self, of: { proxy in proxy.size.height }, action: { height in bandHeight = height })
   }
 
