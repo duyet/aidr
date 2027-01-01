@@ -9,6 +9,8 @@ struct RankedSection: View {
   let lang: Lang
   var marks: [String: RankMark] = [:]
   var trending: Set<String> = []
+  var columns: Int? = nil
+  var width: CGFloat = 0
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -32,17 +34,31 @@ struct RankedSection: View {
         .padding(Spacing.lg)
       } else {
         let ids = stories.map(\.id)
-        LazyVStack(alignment: .leading, spacing: 0) {
-          ForEach(Array(stories.enumerated()), id: \.element.id) { index, story in
-            StoryRow(
-              story: story, learned: learned, lang: lang, identifier: "ranked-row-\(index + 1)",
-              isLead: index == 0, rank: index + 1, neighbors: ids,
-              mark: marks[story.id], trending: trending.contains(story.id)
-            )
-            .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
+        if let columns {
+          LazyVGrid(columns: FeedGrid.items(width: width, columns: columns), spacing: Spacing.md) {
+            ForEach(Array(stories.enumerated()), id: \.element.id) { index, story in
+              StoryRow(
+                story: story, learned: learned, lang: lang, identifier: "ranked-row-\(index + 1)",
+                rank: index + 1, neighbors: ids, mark: marks[story.id], trending: trending.contains(story.id),
+                card: true
+              )
+            }
           }
+          .padding(.horizontal, Spacing.lg)
+          .animation(Motion.spring, value: ids)
+        } else {
+          LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(stories.enumerated()), id: \.element.id) { index, story in
+              StoryRow(
+                story: story, learned: learned, lang: lang, identifier: "ranked-row-\(index + 1)",
+                isLead: index == 0, rank: index + 1, neighbors: ids,
+                mark: marks[story.id], trending: trending.contains(story.id)
+              )
+              .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
+            }
+          }
+          .animation(Motion.spring, value: ids)
         }
-        .animation(Motion.spring, value: ids)
       }
     }
   }

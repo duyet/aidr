@@ -13,6 +13,8 @@ public enum SettingsKey {
   public static let notifyWeekdays = "aidr.notify.weekdays"
   public static let lastRefresh = "aidr.refresh.last"
   public static let paperCardDismissed = "aidr.paperCard.dismissed"
+  /// Today news layout: `automatic`, `list` or `grid`. This device only, not the synced prefs.
+  public static let feedStyle = "aidr.feed.style"
   public static let paperPDFScrolls = "aidr.paperPDF.scrolls"
   public static let modelsFilter = "aidr.models.filter"
   /// `PushRegistrar`: the server holds, or may hold, a registration for this iPhone.

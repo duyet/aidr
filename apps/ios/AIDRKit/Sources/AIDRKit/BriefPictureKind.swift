@@ -33,7 +33,9 @@ extension BriefStory {
       topic: category.map { Topic.label($0, lang: lang) },
       topicColor: category.map { Topic.color(forCategory: $0) },
       source: SourceMarks.mark(host: host),
-      age: publishedAt.map { TodayFormat.ago($0, now: now, lang: lang, short: true) })
+      age: publishedAt.map { TodayFormat.ago($0, now: now, lang: lang, short: true) },
+      viewText: ViewCountFormat.short(row.views ?? 0, lang: lang),
+      viewLabel: ViewCountFormat.full(row.views ?? 0, lang: lang))
   }
 
   public var imageHost: String? {

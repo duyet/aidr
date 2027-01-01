@@ -115,19 +115,19 @@ struct BriefStoryPage: View {
     }
     .padding(.horizontal, Spacing.xl)
     .padding(.bottom, insets.bottom + Spacing.lg)
-    .aidrReadingColumn(fills: true)
     .background {
       ZStack(alignment: .top) {
         BriefAmbientBackground(url: story.backdropURL(base: ThumbSource.base) ?? story.imageURL)
         if onPhoto, let picture { photoLayer(picture) }
       }
     }
+    .aidrReadingColumn(fills: true)
     .environment(\.colorScheme, kind == .photo ? .dark : scheme)
     .task(id: story.imageURL) { await load() }
     .onGeometryChange(for: CGSize.self, of: { $0.size }, action: { pageSize = $0 })
     .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
       ActivitySheet(items: shareItems ?? [])
-        .presentationDetents([.medium, .large])
+        .aidrSheet(compact: [.medium, .large])
     }
     .sheet(isPresented: $showingSources) {
       StorySourcesSheet(main: story.sources, more: story.moreSources, lang: lang)

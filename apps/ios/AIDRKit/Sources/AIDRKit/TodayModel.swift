@@ -65,7 +65,9 @@ public enum TodayFormat {
       topic: category.map { Topic.label($0, lang: lang) },
       topicColor: category.map { Topic.color(forCategory: $0) },
       source: SourceMarks.mark(url: item.url),
-      age: item.publishedDate.map { ago($0, now: now, lang: lang, short: true) })
+      age: item.publishedDate.map { ago($0, now: now, lang: lang, short: true) },
+      viewText: ViewCountFormat.short(item.views ?? 0, lang: lang),
+      viewLabel: ViewCountFormat.full(item.views ?? 0, lang: lang))
   }
 
   public static func host(_ url: String) -> String? {
@@ -79,16 +81,25 @@ public struct RowMeta: Equatable, Sendable {
   public var topicColor: TopicColor?
   public var source: SourceMark?
   public var age: String?
+  /// Short count for a tight row. Nil shows nothing.
+  public var viewText: String?
+  /// Full count, never abbreviated. The row's accessible name uses this.
+  public var viewLabel: String?
 
-  public init(topic: String? = nil, topicColor: TopicColor? = nil, source: SourceMark? = nil, age: String? = nil) {
+  public init(
+    topic: String? = nil, topicColor: TopicColor? = nil, source: SourceMark? = nil, age: String? = nil,
+    viewText: String? = nil, viewLabel: String? = nil
+  ) {
     self.topic = topic
     self.topicColor = topicColor
     self.source = source
     self.age = age
+    self.viewText = viewText
+    self.viewLabel = viewLabel
   }
 
   public var text: String {
-    [topic, source?.name, age].compactMap { $0 }.joined(separator: " · ")
+    [topic, source?.name, age, viewLabel ?? viewText].compactMap { $0 }.joined(separator: " · ")
   }
 }
 

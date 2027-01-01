@@ -246,6 +246,7 @@ private struct StoryPage: View {
           ReadingMarks.shared.markRead(id)
           track(.storyOpen(surface))
           AnalyticsClient.shared.abReached(.story)
+          AnalyticsClient.shared.storyOpened(id)
         }
       }
       .onChange(of: scenePhase) { _, phase in

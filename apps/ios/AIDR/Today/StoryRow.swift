@@ -11,6 +11,7 @@ struct StoryRow: View {
   var neighbors: [String] = []
   var mark: RankMark? = nil
   var trending = false
+  var card = false
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
   @Environment(AppState.self) private var appState
@@ -70,10 +71,32 @@ struct StoryRow: View {
 
   private var label: some View {
     Group {
-      if isLead && newspaper { lead } else { row }
+      if card {
+        storyCard
+      } else if isLead && newspaper {
+        lead.modifier(RowChrome(topic: topic, comfortable: prefs.layout == .comfortable, flat: true))
+      } else {
+        row.modifier(RowChrome(topic: topic, comfortable: prefs.layout == .comfortable, flat: true))
+      }
     }
-    .modifier(RowChrome(topic: topic, comfortable: prefs.layout == .comfortable, flat: true))
     .contentShape(Rectangle())
+  }
+
+  private var storyCard: some View {
+    VStack(alignment: .leading, spacing: Spacing.sm) {
+      // The thumbnail is a 144 px square. A card this wide needs the real picture, as the brief cards use.
+      StoryPicture(
+        url: imageURL, boxAspect: 16.0 / 9.0, glyph: glyph, maxPixel: 600, radius: Radius.picture, topic: topic)
+      if let rank {
+        Text("\(rank)")
+          .font(.mono(12, weight: .medium))
+          .foregroundStyle(Palette.mutedForeground)
+      }
+      text(titleSize: 16, lines: 3)
+    }
+    .padding(Spacing.md)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .background { RowBackground(topic: topic) }
   }
 
   private var row: some View {

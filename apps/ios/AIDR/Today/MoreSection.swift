@@ -8,6 +8,8 @@ struct MoreSection: View {
   let filter: TodayFilter
   var marks: [String: RankMark] = [:]
   var trending: Set<String> = []
+  var columns: Int? = nil
+  var width: CGFloat = 0
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
 
@@ -31,24 +33,18 @@ struct MoreSection: View {
       }
       if !picks.isEmpty {
         forYouHeader(prefs.interests)
-        ForEach(Array(picks.enumerated()), id: \.element.id) { index, story in
-          row(story, id: "for-you-row-\(index + 1)", neighbors: ids)
-        }
+        stories(picks, neighbors: ids) { index in "for-you-row-\(index + 1)" }
       }
       if !rest.isEmpty {
         header(lang == .vi ? "Thêm hôm nay" : "More today", id: "more-header")
-        ForEach(Array(rest.enumerated()), id: \.element.id) { index, story in
-          row(story, id: "more-row-\(index + 1)", neighbors: ids)
-        }
+        stories(rest, neighbors: ids) { index in "more-row-\(index + 1)" }
       }
       ForEach(earlier) { day in
         header(TodayFormat.dayTitle(day.date, lang: lang) ?? day.date, id: "earlier-day-\(day.date)")
         if day.stories.isEmpty {
           note(emptyDay)
         }
-        ForEach(Array(day.stories.enumerated()), id: \.element.id) { index, story in
-          row(story, id: "earlier-\(day.date)-row-\(index + 1)", neighbors: ids)
-        }
+        stories(day.stories, neighbors: ids) { index in "earlier-\(day.date)-row-\(index + 1)" }
       }
       if !feed.days.isEmpty, store.earlierPhase != .end { loadButton }
     }
@@ -76,10 +72,27 @@ struct MoreSection: View {
       .accessibilityIdentifier(id)
   }
 
-  private func row(_ story: TodayStory, id: String, neighbors: [String]) -> some View {
+  @ViewBuilder private func stories(
+    _ list: [TodayStory], neighbors: [String], id: @escaping (Int) -> String
+  ) -> some View {
+    if let columns {
+      LazyVGrid(columns: FeedGrid.items(width: width, columns: columns), spacing: Spacing.md) {
+        ForEach(Array(list.enumerated()), id: \.element.id) { index, story in
+          row(story, id: id(index), neighbors: neighbors, card: true)
+        }
+      }
+      .padding(.horizontal, Spacing.lg)
+    } else {
+      ForEach(Array(list.enumerated()), id: \.element.id) { index, story in
+        row(story, id: id(index), neighbors: neighbors, card: false)
+      }
+    }
+  }
+
+  private func row(_ story: TodayStory, id: String, neighbors: [String], card: Bool) -> some View {
     StoryRow(
       story: story, learned: feed.learnedKeywords, lang: lang, identifier: id, neighbors: neighbors,
-      mark: marks[story.id], trending: trending.contains(story.id))
+      mark: marks[story.id], trending: trending.contains(story.id), card: card)
   }
 
   private func forYouHeader(_ interests: Set<ReaderInterest>) -> some View {

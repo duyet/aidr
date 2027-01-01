@@ -7,6 +7,24 @@
 import type { ChangelogItem } from "../../lib/changelog/types";
 
 export const IOS_NOTES: Record<string, ChangelogItem[]> = {
+  "0.1.79": [
+    {
+      stage: "new",
+      en: "On iPad, Today is a grid of cards: two across in portrait, three in landscape.",
+    },
+    {
+      stage: "new",
+      en: "Prefer a list? Tap the layout button at the top, or open Settings.",
+    },
+    {
+      stage: "new",
+      en: "Stories show how many times people opened them, on the web, in Chrome and in the app.",
+    },
+    {
+      stage: "improved",
+      en: "The app counts one open per story per day and does not say who you are. Turn it off in Settings > Privacy.",
+    },
+  ],
   "0.1.73": [
     {
       stage: "fixed",

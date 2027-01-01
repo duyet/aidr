@@ -10,6 +10,7 @@ public struct DigestRow: Identifiable, Equatable, Sendable {
   public var itemId: String?
   public var extraCount: Int
   public var category: String?
+  public var views: Int? = nil
 
   public var id: Int { rank }
 }
@@ -55,7 +56,8 @@ public enum Digest {
         thumbnail: thumb.flatMap(URL.init(string:)),
         itemId: bullet.itemIds.first,
         extraCount: max(bullet.itemIds.count - 1, 0),
-        category: primary?.category
+        category: primary?.category,
+        views: primary?.views
       )
     }
   }

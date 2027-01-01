@@ -71,7 +71,7 @@ struct ModelReportSheet: View {
         }
       }
     }
-    .presentationDetents([.medium])
+    .aidrSheet(compact: [.medium])
     .accessibilityIdentifier("model-report")
   }
 

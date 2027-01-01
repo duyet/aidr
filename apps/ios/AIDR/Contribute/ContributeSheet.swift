@@ -110,7 +110,7 @@ struct ContributeSheet: View {
         }
       }
     }
-    .presentationDetents([.medium, .large])
+    .aidrSheet(compact: [.medium, .large])
   }
 
   private var statusText: String {

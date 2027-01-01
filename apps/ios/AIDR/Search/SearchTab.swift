@@ -187,6 +187,7 @@ struct SearchQueryScreen: View {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
+    .aidrReadingColumn(fills: true)
     .background(Palette.background)
     .searchable(
       text: $text, isPresented: $presented, placement: .navigationBarDrawer(displayMode: .always),

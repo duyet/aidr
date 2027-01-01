@@ -81,6 +81,7 @@ public enum StoryDetail {
   public static func meta(_ item: Item, lang: Lang, now: Date = .now) -> StoryMetaLine {
     var parts: [String] = []
     if let date = item.publishedDate { parts.append(TodayFormat.ago(date, now: now, lang: lang, short: true)) }
+    if let views = ViewCountFormat.full(item.views ?? 0, lang: lang) { parts.append(views) }
     let category = item.category?.trimmingCharacters(in: .whitespacesAndNewlines)
     return StoryMetaLine(
       topic: category.flatMap { $0.isEmpty ? nil : Topic.label($0, lang: lang) },

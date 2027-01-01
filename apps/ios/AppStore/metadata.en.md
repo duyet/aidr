@@ -41,11 +41,11 @@ aidr,tldr,artificial,intelligence,LLM,machine,learning,tech,headlines,digest,bri
 
 ## What's New
 
-Send to AI;DR is in the share sheet twice.
-It is an icon in the top row, and a row in the action list.
-Turn it on in either place. Once is enough.
-A link from another app is then sent to AI;DR.
-If AI;DR already has the story, it tells you.
+On iPad, Today is now a grid of cards: two across in portrait, three in landscape.
+In Split View it goes back to one column when there is little room.
+Prefer a list? Tap the layout button at the top, or open Settings.
+Stories now show how many times people opened them, on the web, in Chrome and in the app.
+The app counts one open per story per day and does not say who you are. Turn it off in Settings > Privacy.
 
 ## Primary category
 

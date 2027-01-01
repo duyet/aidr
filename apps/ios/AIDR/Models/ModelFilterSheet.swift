@@ -43,7 +43,7 @@ struct ModelFilterSheet: View {
       .padding(.top, Spacing.lg)
       .padding(.bottom, Spacing.xl)
     }
-    .presentationDetents([.medium, .large])
+    .aidrSheet(compact: [.medium, .large])
     .presentationDragIndicator(.visible)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("models-filter-sheet")

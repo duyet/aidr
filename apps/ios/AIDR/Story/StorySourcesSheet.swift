@@ -47,7 +47,7 @@ struct StorySourcesSheet: View {
         }
       }
     }
-    .presentationDetents([.medium, .large])
+    .aidrSheet(compact: [.medium, .large])
     .presentationDragIndicator(.visible)
     .fullScreenCover(item: $web) { link in
       StorySafariView(url: link.url)
