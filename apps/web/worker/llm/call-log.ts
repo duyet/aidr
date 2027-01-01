@@ -22,7 +22,7 @@ export function setLlmCallLogger(fn: LlmCallLogger | null): void {
 }
 
 const SANITIZED_LABEL =
-  /^(?:anyrouter request failed: \d{3}|jev request failed: \d{3}|anyrouter request timed out|anyrouter budget exhausted|anyrouter chain exhausted|anyrouter invalid response|anyrouter bad output|anyrouter model not configured|anyrouter provider error)$/;
+  /^(?:anyrouter request failed: \d{3}|jev request failed: \d{3}|anyrouter request timed out|anyrouter budget exhausted|anyrouter chain exhausted|anyrouter invalid response|anyrouter bad output|anyrouter model not configured|anyrouter provider error|workers ai daily neuron cap reached|workers ai out of capacity|workers ai request failed: (?:\d{4}|no code))$/;
 
 export function sanitizeProviderError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);

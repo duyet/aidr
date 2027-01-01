@@ -6,35 +6,32 @@ export const TRANSLATE_FIRST_TOKEN_MS = 35_000;
 export const TLDR_FIRST_TOKEN_MS = 35_000;
 const FALLBACK_FLOOR_MS = 20_000;
 
+const WORKERS_AI_RESERVE_MAX_MS = 90_000;
+
+/** The part of a call's budget that AnyRouter hops cannot spend when the chain
+ *  ends on Workers AI, so hung AnyRouter ids still leave it time to answer.
+ *  Half, because Gemma needs 47s for a full TL;DR (2027-01-01) and that call
+ *  has 170s: its slice is the reserve less 20s for GLM. */
+export function workersAiReserveMs(budgetMs: number): number {
+  return Math.min(WORKERS_AI_RESERVE_MAX_MS, budgetMs / 2);
+}
+
+/** `maxFallbacks`: how many later ids keep a slice. 1 when Workers AI has its
+ *  own reserve behind them. */
 export function modelAttemptTimeoutMs(
   remainingMs: number,
   remainingModels: number,
-  maxSliceMs = MODEL_SLICE_MAX_MS
+  maxSliceMs = MODEL_SLICE_MAX_MS,
+  maxFallbacks = 2
 ): number {
   if (remainingMs <= 0 || remainingModels <= 0) return 0;
   const even = remainingMs / remainingModels;
-  const fallbacksToKeep = Math.min(remainingModels - 1, 2);
+  const fallbacksToKeep = Math.min(remainingModels - 1, maxFallbacks);
   const reserved = fallbacksToKeep * Math.min(FALLBACK_FLOOR_MS, even);
   return Math.max(1, Math.min(maxSliceMs, remainingMs - reserved));
 }
 
 export const FIRST_TOKEN_MAX_MS = 20_000;
-
-/**
- * Models that send no stream chunk until they have finished reasoning, so a
- * first-token cap cuts them off mid-thought. SubQ Savant 1.4 (2026-12-22, prod
- * llm_calls after the deploy): 3 of 8 card-summary batches answered in 11-26s,
- * the other 5 and all 4 translate calls hit the 35s first-token cap with no
- * token, while SubQ itself logged no error. These get only the attempt's slice.
- */
-const HOLDS_FIRST_TOKEN = new Set(["subquadratic/subq-savant-1.4"]);
-
-export function firstTokenWaitMs(
-  model: string,
-  firstTokenMs: number
-): number | undefined {
-  return HOLDS_FIRST_TOKEN.has(model) ? undefined : firstTokenMs;
-}
 
 export function raceTimeout<T>(
   start: (onToken: () => void) => Promise<T>,

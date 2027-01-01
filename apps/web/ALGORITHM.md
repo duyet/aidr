@@ -4226,9 +4226,8 @@ draws a sparkline from 3 or more days.
 checks), `worker/ingest/paper-deck.ts`, step `paper-deck` (last, after `push`,
 so a slow deck delays no email, post or push; a new deck shows after the next
 run's edge purge), table `paper_decks` (0108). Chain
-`ANYROUTER_PAPER_DECK_MODEL` (`openai/gpt-6-luna,subquadratic/subq-savant-1.4`;
-Savant was first from 2026-12-21 to 2026-12-23, and wrote 6 of 20 decks against
-22 of 26 for gpt-6-luna over the last two of those days). Unit 5
+`ANYROUTER_PAPER_DECK_MODEL` (`openai/gpt-6-luna`, `google/gemma-latest`, then
+Workers AI; `subquadratic/subq-savant-1.4` left on 2027-01-01). Unit 5
 of [`plans/paper-analyzer-2026-12/DESIGN.md`](../../plans/paper-analyzer-2026-12/DESIGN.md);
 quality in `fulltext-results.md` there.
 
@@ -5492,9 +5491,30 @@ nothing since 10-12, so both left every chain (#663). The rolling
 aliases follow new models without a deploy, so re-probe what they serve
 before reading a bench row as a fixed model.
 
-TL;DR runs without Jev on `openai/gpt-6-luna`, then `openai/gpt-5.6-luna`, then
-`subquadratic/subq-savant-1.4` (`ANYROUTER_TLDR_MODEL`; the paper of the day,
-the weekly and the story explainer use it too). The lunas took the first two
+**Workers AI behind every chain (2027-01-01).** Every chain that writes
+(`ANYROUTER_MODEL`, `_TRANSLATE_`, `_ENGLISH_TRANSLATE_`, `_TLDR_` and
+`_PAPER_DECK_MODEL`) ends on `@cf/google/gemma-4-26b-a4b-it`, then
+`@cf/zai-org/glm-4.7-flash`. `callAnyrouter` sends an id that starts with `@cf/`
+to the Worker's `AI` binding (`worker/llm/workers-ai.ts`), so it needs no
+AnyRouter key. It is reached when every id before it fails, when the key is
+refused or malformed, and when every AnyRouter id is in its 429 cooldown. Half
+of a call's budget, at most 90s, is kept for it, so AnyRouter ids that hang
+cannot use it up; of the AnyRouter ids, only the next one keeps a slice. The same `accept`
+and `validate` checks run on its answers, and its rows in `llm_calls` have
+provider `workers-ai`. Thinking is off and JSON mode is not asked for.
+
+The account has 10,000 free neurons a day, and a fallback call costs 30 to 170.
+When they run out (code 3036) the row reads "Workers AI daily neuron cap
+reached" (`error_code` `daily_cap`) and the isolate skips both ids until 00:00
+UTC. Code 3040 (out of capacity) skips one id for 2 minutes. On 2027-01-01, with
+the production prompts and checks, Gemma translated 15 real stories in 10 of 10
+calls with natural Vietnamese and wrote an 18-story TL;DR in 47s. GLM passed 9
+of 11 translate calls and is stiffer, so it is last.
+
+TL;DR runs without Jev on `openai/gpt-6-luna`, then `google/gemma-latest`, then
+`openai/gpt-5.6-luna`, then Workers AI (`ANYROUTER_TLDR_MODEL`; the paper of the
+day, the weekly and the story explainer use it too). The rest of this section is
+the history. The lunas took the first two
 slots back on 2026-12-23, when they answered again through AnyRouter, and
 `minimax/minimax-m3.1-flash` left with no success since at least 2026-12-20.
 Savant had the head from 2026-12-21: both lunas then reached AI;DR only through
@@ -5527,10 +5547,11 @@ the tail until 2026-12-23; its Vietnamese judged weaker (natural-VI 0.48 against
 Claude Sonnet also served every case but costs 30 to 60 times more per run and
 stays off this chain. Translate and
 summarize run `google/gemma-latest`, then `openai/gpt-5.6-luna`, then
-`subquadratic/subq-savant-1.4` (all concrete ids; the third was
-`anthropic/claude-sonnet-5-5` until 2026-12-18 and `openai/gpt-5.6-luna` until
-2026-12-21). The VI→EN generator keeps
-its first 2 ids, so it runs Gemma, then gpt-5.6-luna. Luna took the second slot
+`openai/gpt-6-luna`, then Workers AI (the third was
+`anthropic/claude-sonnet-5-5` until 2026-12-18, `openai/gpt-5.6-luna` until
+2026-12-21 and `subquadratic/subq-savant-1.4` until 2027-01-01). The VI→EN
+generator keeps its first 2 AnyRouter ids and the Workers AI ids, so it runs
+Gemma, then gpt-5.6-luna, then Workers AI. Luna took the second slot
 on both chains from `deepseek/deepseek-v4-flash` on 2026-12-23: DeepSeek had 0
 successes since 02:15 UTC on 2026-12-21 (every key that serves it is out of
 credit or invalid, and it has no platform route), while Gemma answered about 1
@@ -5557,7 +5578,7 @@ translate time, and no site, email or Telegram query filters on the `qa_*`
 columns, so the pause leaves every published translation as it was. While
 paused, `qa-translations` still creates VI→EN candidates, logs one
 `translation_review.paused` line, reports "review paused", and makes no
-review or repair call. `gpt-6-luna`, `gpt-5.6-luna` and `subq-savant-1.4` stay off the
+review or repair call. `gpt-6-luna` and `gpt-5.6-luna` stay off the
 reviewer chain while they are on `ANYROUTER_TLDR_MODEL`, and the reviewer
 (`z-ai/glm-4.6`) shares no id with it. Review timeouts no longer trip the id for
 TL;DR, but the 429 skip is model-wide, so a reviewer 429 on gpt-6-luna would move
@@ -5578,7 +5599,8 @@ skip map. The translate batch, the VI→EN generator and translation repair
 all log task `translate`, so they share their skips. Skipped ids take no
 budget slice. If every id in a chain is skipped, the ids skipped for a 404
 or a timeout streak are tried again, so a dashboard fix lands at once. A
-429-skipped id is not: a chain whose every id is 429-skipped fails with
+429-skipped id is not: a chain whose every id, Workers AI included, is skipped
+for a 429 or the neuron cap fails with
 `anyrouter chain exhausted` and sends nothing until the 2 minutes end. In
 run 23b4ed50 (2026-10-13) the old fail-open re-sent each item's full chain
 after the first wave, 225 translate 429s in 88 s. 5xx and timeouts never

@@ -1,6 +1,7 @@
 import { resetKeyMemory } from "../api-keys.js";
 import { currentLlmCallRunId } from "./call-log.js";
 import type { LlmTask } from "./types.js";
+import { isWorkersAiModel } from "./workers-ai.js";
 
 const NOT_FOUND_SKIP_MS = 15 * 60_000;
 const RATE_LIMITED_SKIP_MS = 2 * 60_000;
@@ -19,7 +20,15 @@ function isSkipped(skips: Map<string, number>, key: string): boolean {
   return false;
 }
 
+let workersAiCappedUntil = 0;
+
+/** The neuron cap is per account, so it takes out every Workers AI id. */
+export function markWorkersAiCapped(): void {
+  workersAiCappedUntil = new Date().setUTCHours(24, 0, 0, 0);
+}
+
 export function isRateLimited(model: string): boolean {
+  if (isWorkersAiModel(model) && workersAiCappedUntil > Date.now()) return true;
   return isSkipped(rateLimitedUntil, model);
 }
 
@@ -93,6 +102,7 @@ export function recordRunOutcome(
 export function resetUnavailableModels(): void {
   notFoundUntil.clear();
   rateLimitedUntil.clear();
+  workersAiCappedUntil = 0;
   runTimeoutStreaks.clear();
   resetKeyMemory();
 }

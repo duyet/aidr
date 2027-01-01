@@ -625,13 +625,14 @@ const ids = (spec) =>
     .filter(Boolean);
 
 /** The Worker's chat chain (ANYROUTER_MODEL in apps/web/wrangler.toml), read from source so the video never keeps a
- *  fallback the Worker has dropped. */
+ *  fallback the Worker has dropped. The `@cf/` ids run on the Worker's own AI binding and AnyRouter does not serve
+ *  them, so they stay out. */
 export function workerChatChain(file = WRANGLER) {
   const spec = readFileSync(file, "utf8").match(
     /^ANYROUTER_MODEL\s*=\s*"([^"]+)"/m
   )?.[1];
   if (!spec) throw new Error(`cannot read ANYROUTER_MODEL from ${file}`);
-  return ids(spec);
+  return ids(spec).filter((id) => !id.startsWith("@cf/"));
 }
 
 /** The video scripts' model chain: `spec` (ANYROUTER_VIDEO_MODEL, a comma list) when set, else gpt-5.6-luna, which

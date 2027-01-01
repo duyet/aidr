@@ -487,7 +487,7 @@ test("the video model chain is gpt-5.6-luna, then the Worker's chat chain read f
     const toml = join(dir, "wrangler.toml");
     writeFileSync(
       toml,
-      '# ANYROUTER_MODEL = "commented/out"\nANYROUTER_MODEL = "a/one, b/two,anthropic/claude-x"\nANYROUTER_TLDR_MODEL = "c/three"\n'
+      '# ANYROUTER_MODEL = "commented/out"\nANYROUTER_MODEL = "a/one, b/two,anthropic/claude-x,@cf/google/gemma-4-26b-a4b-it"\nANYROUTER_TLDR_MODEL = "c/three"\n'
     );
     assert.deepEqual(workerChatChain(toml), [
       "a/one",

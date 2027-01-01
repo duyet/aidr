@@ -968,7 +968,7 @@ describe("clusterSimilar chain budget", () => {
     expect(glm?.ok).toBe(true);
   });
 
-  it("leaves the production chain's last id time to answer after every earlier id fails", async () => {
+  it("leaves the production chain's last AnyRouter id time to answer after every earlier id fails", async () => {
     vi.useFakeTimers();
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -978,7 +978,9 @@ describe("clusterSimilar chain budget", () => {
       entries.push(entry);
     });
     const chain = productionChain();
-    const [head, last] = [chain[0], chain.at(-1)];
+    // The Workers AI ids behind it have their own share of the budget.
+    const last = chain.findLast((id) => !id.startsWith("@cf/"));
+    const head = chain[0];
     const lastAnswerMs = 19_000;
     vi.stubGlobal(
       "fetch",

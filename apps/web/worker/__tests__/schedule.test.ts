@@ -128,11 +128,16 @@ describe("live AnyRouter model chains", () => {
     }
   });
 
+  const WORKERS_AI = [
+    "@cf/google/gemma-4-26b-a4b-it",
+    "@cf/zai-org/glm-4.7-flash",
+  ];
   const KNOWN_DEAD = [
     "stealth/space-bunny-alpha",
     "google/gemma-4-31b",
     "anyrouter/auto",
     "@preset/aidr",
+    "subquadratic/subq-savant-1.4",
   ];
 
   it("keeps known-dead model ids off every chain", () => {
@@ -169,12 +174,25 @@ describe("live AnyRouter model chains", () => {
     expect(idsOf("ANYROUTER_TRANSLATE_MODEL")).toEqual([
       "google/gemma-latest",
       "openai/gpt-5.6-luna",
-      "subquadratic/subq-savant-1.4",
+      "openai/gpt-6-luna",
+      ...WORKERS_AI,
     ]);
     expect(idsOf("ANYROUTER_ENGLISH_TRANSLATE_MODEL")).toEqual([
       "google/gemma-latest",
       "openai/gpt-5.6-luna",
+      ...WORKERS_AI,
     ]);
+  });
+
+  it("ends every writing chain on Workers AI, so an AnyRouter outage cannot empty it", () => {
+    for (const name of [
+      "ANYROUTER_MODEL",
+      "ANYROUTER_TRANSLATE_MODEL",
+      "ANYROUTER_ENGLISH_TRANSLATE_MODEL",
+      "ANYROUTER_TLDR_MODEL",
+      "ANYROUTER_PAPER_DECK_MODEL",
+    ])
+      expect(idsOf(name).slice(-2), name).toEqual(WORKERS_AI);
   });
 
   it("keeps TL;DR off a single provider, so one rate limit cannot empty it", () => {
@@ -189,7 +207,7 @@ describe("live AnyRouter model chains", () => {
     expect(ids.length).toBeGreaterThan(0);
     for (const id of ids) {
       expect(id.startsWith("anyrouter/"), id).toBe(false);
-      expect(id.startsWith("@"), id).toBe(false);
+      expect(id.startsWith("@preset/"), id).toBe(false);
     }
   });
 
