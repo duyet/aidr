@@ -7,6 +7,16 @@
 import type { ChangelogItem } from "../../lib/changelog/types";
 
 export const IOS_NOTES: Record<string, ChangelogItem[]> = {
+  "0.1.81": [
+    {
+      stage: "new",
+      en: "On iPad, Feed opens on a grid of cards too: two across in portrait, three in landscape.",
+    },
+    {
+      stage: "new",
+      en: "The layout button is on Feed as well. Automatic, List or Grid applies to Today and Feed together.",
+    },
+  ],
   "0.1.80": [
     {
       stage: "improved",

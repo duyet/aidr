@@ -31,6 +31,40 @@ struct FeedLayoutTests {
     #expect(FeedLayout.archiveColumns(width: 1032, phone: false, accessibility: true) == 2)
   }
 
+  @Test func feedPagesUseCardsOnlyWhereAPageHasRoom() {
+    func columns(
+      _ style: FeedStyle, _ width: CGFloat, _ height: CGFloat, regular: Bool = true, pad: Bool = true, big: Bool = false
+    ) -> Int? {
+      FeedLayout.pageColumns(
+        style: style, regularWidth: regular, pad: pad, pane: CGSize(width: width, height: height), accessibility: big)
+    }
+    #expect(columns(.automatic, 1032, 1300) == 2)
+    #expect(columns(.automatic, 1090, 980) == 3)
+    #expect(columns(.grid, 1032, 1300) == 2)
+    #expect(columns(.list, 1032, 1300) == nil)
+    #expect(columns(.automatic, 450, 980) == nil)
+    #expect(columns(.grid, 678, 980, regular: false) == nil)
+    #expect(columns(.grid, 900, 400, pad: false) == nil)
+    #expect(columns(.automatic, 1032, 1300, big: true) == nil)
+  }
+
+  @Test func aFeedPageHoldsWholeRowsOfCards() throws {
+    let portrait = try #require(
+      FeedLayout.pageGrid(space: CGSize(width: 984, height: 940), columns: 2, stories: 8, text: 104, spacing: 12))
+    #expect(portrait.count == 6)
+    #expect(3 * (portrait.picture + 104) + 2 * 12 <= 940)
+    let landscape = try #require(
+      FeedLayout.pageGrid(space: CGSize(width: 1042, height: 600), columns: 3, stories: 8, text: 104, spacing: 12))
+    #expect(landscape.count == 6)
+    #expect(2 * (landscape.picture + 104) + 12 <= 600)
+    // Few stories: no empty rows, and a picture never taller than 16:9.
+    let few = try #require(
+      FeedLayout.pageGrid(space: CGSize(width: 984, height: 940), columns: 2, stories: 1, text: 104, spacing: 12))
+    #expect(few.count == 1)
+    #expect(few.picture == few.cardWidth * 9 / 16)
+    #expect(FeedLayout.pageGrid(space: CGSize(width: 984, height: 200), columns: 2, stories: 8, text: 104, spacing: 12) == nil)
+  }
+
   @Test func theMinimumFitsTheChosenColumnsAndNotOneMore() {
     let width: CGFloat = 1000
     let spacing: CGFloat = 12

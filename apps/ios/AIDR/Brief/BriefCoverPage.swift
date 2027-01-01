@@ -8,7 +8,11 @@ struct BriefCoverPage: View {
   let updatedAt: Date?
   var readCount = 0
   let insets: EdgeInsets
+  /// Cards across on a wide iPad page. Nil is the list in the reading column.
+  var columns: Int?
   let onOpen: (String) -> Void
+
+  @Environment(\.horizontalSizeClass) private var widthClass
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -19,6 +23,12 @@ struct BriefCoverPage: View {
           .tracking(-0.3)
           .foregroundStyle(Palette.foreground)
         Spacer()
+        if widthClass == .regular, DeviceName.isPad {
+          FeedStyleMenu(lang: lang, inBar: false)
+            .menuStyle(.button)
+            .aidrGlassButton()
+            .controlSize(.small)
+        }
         ContributeButton(lang: lang, title: lang == .vi ? "Gợi ý tin" : "Suggest a story")
           .controlSize(.small)
           .accessibilityIdentifier("brief-contribute")
@@ -36,7 +46,7 @@ struct BriefCoverPage: View {
           BriefShowReadToggle(lang: lang, readCount: readCount, identifier: "brief-cover-show-read")
             .padding(.top, Spacing.md)
         }
-        BriefTopStories(stories: cover.top, lang: lang, idPrefix: "brief-cover-thumb", onOpen: onOpen)
+        BriefTopStories(stories: cover.top, lang: lang, idPrefix: "brief-cover-thumb", columns: columns, onOpen: onOpen)
           .frame(maxHeight: .infinity, alignment: .top)
           .padding(.top, Spacing.xl)
       }
@@ -49,7 +59,7 @@ struct BriefCoverPage: View {
     .padding(.horizontal, Spacing.xl)
     .padding(.top, insets.top + 28)
     .padding(.bottom, insets.bottom + Spacing.lg)
-    .aidrReadingColumn(fills: true)
+    .aidrReadingColumn(fills: true, width: columns == nil ? ReadingMeasure.column : .infinity)
     .padding(.leading, insets.leading)
     .padding(.trailing, insets.trailing)
     .accessibilityElement(children: .contain)

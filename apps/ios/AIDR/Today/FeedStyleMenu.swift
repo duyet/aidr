@@ -11,6 +11,8 @@ enum FeedGrid {
 
 struct FeedStyleMenu: View {
   let lang: Lang
+  /// A toolbar needs the full tap size from the label. Elsewhere the button style brings its own.
+  var inBar = true
 
   @AppStorage(SettingsKey.feedStyle) private var raw = FeedStyle.automatic.rawValue
 
@@ -32,8 +34,8 @@ struct FeedStyleMenu: View {
       }
     } label: {
       Image(systemName: style == .list ? "list.bullet" : "square.grid.2x2")
-        .font(.system(size: 16, weight: .semibold))
-        .frame(minWidth: 44, minHeight: 44)
+        .font(.system(size: inBar ? 16 : 14, weight: .semibold))
+        .frame(minWidth: inBar ? 44 : nil, minHeight: inBar ? 44 : nil)
         .contentShape(Rectangle())
     }
     .accessibilityLabel(lang.pick("Bố cục tin", "Story layout"))

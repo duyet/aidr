@@ -43,8 +43,8 @@ aidr,tldr,artificial,intelligence,LLM,machine,learning,tech,headlines,digest,bri
 
 On iPad, Today is now a grid of cards: two across in portrait, three in landscape.
 In Split View it goes back to one column when there is little room.
-Prefer a list? Tap the layout button at the top, or open Settings.
-Also on iPad: a story opens with its whole picture, Feed lists every story on its first page, and Archive shows three weeks across.
+Feed opens on the same grid. Prefer a list? Tap the layout button at the top, or open Settings.
+Also on iPad: a story opens with its whole picture, and Archive shows three weeks across.
 Stories now show how many times people opened them, on the web, in Chrome and in the app.
 The app counts one open per story per day and does not say who you are. Turn it off in Settings > Privacy.
 
