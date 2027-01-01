@@ -8,7 +8,10 @@
 // checked (the visub.mjs line checks, the *marker* spans, the auto-script.mjs word limits, names the site's
 // Vietnamese keeps); a model that fails is asked once more with the exact failures, then the next model goes; a
 // quota or balance error skips the model at once. A field still only 1-2 words over its limit keeps the closest
-// answer; any other field no model gets right exits 1. Model text is never cut (a cut clause can drop a negation).
+// answer. A kicker or headline that still fails can use the story's title_vi whole when that line passes the same
+// fact checks (a headline may be as long as the layout already shrinks); a kicker can fall back to the names and
+// numbers that title keeps, then the Vietnamese category. The title is never cut, and English is never used as
+// Vietnamese. Any other field no model gets right exits 1. Model text is never cut (a cut clause can drop a negation).
 // The json is the cache: a field whose English is unchanged is never translated again (--force translates all).
 // Usage: node scripts/visub-screen.mjs <date> [--force]
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -103,7 +106,7 @@ const thousands = (t) =>
 const onlyNames = (t) => !t.split(/\s+/).some((w) => /^\p{Ll}{4,}/u.test(w));
 
 /** Problems with one translated field (empty = fine). */
-export function fieldProblems(key, en, vi, edition) {
+export function fieldProblems(key, en, vi, edition, wordLimit) {
   const asIs = typeof vi === "string" && /\d+K\b/.test(vi);
   const p = lineProblems(key, asIs ? en : thousands(en), vi).filter(
     (x) => !(x.endsWith(": not translated") && onlyNames(en))
@@ -122,7 +125,7 @@ export function fieldProblems(key, en, vi, edition) {
     (have.length && vi.replace(/\*/g, "").trim() === have.join(" "))
   )
     p.push(`${key}: the marker must cover some words, not none or all`);
-  const limit = WORD_LIMITS[field];
+  const limit = wordLimit ?? WORD_LIMITS[field];
   const n = vi.replace(/\*/g, "").trim().split(/\s+/).length;
   if (limit && (n < limit[0] || n > limit[1]))
     p.push(`${key}: ${n} words, ${limit[0]}-${limit[1]} allowed`);
@@ -147,6 +150,69 @@ export const isQuotaError = (e) =>
   /\b(402|429)\b|upstream_exhausted|insufficient balance/i.test(
     String(e?.message ?? e)
   );
+
+/** A published title may run this long. motion.js shrinks .head to 2 lines on 9:16 and 4 on 16:9, down to 40px, which still holds a 25-word Vietnamese title. */
+export const TITLE_HEADLINE_MAX = 28;
+
+const flatCopy = (t) =>
+  String(t ?? "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+const sameCopy = (a, b) => {
+  const left = flatCopy(a);
+  return left.length > 0 && left === flatCopy(b) && left.split(" ").length >= 3;
+};
+
+/** One marker span, not the whole line, so a published title can be a headline. */
+function markedTitle(title) {
+  const w = title.replace(/\*/g, "").trim().split(/\s+/).filter(Boolean);
+  if (w.length < WORD_LIMITS.headline[0]) return null;
+  return [w[0], `*${w[1]} ${w[2]}*`, ...w.slice(3)].join(" ");
+}
+
+/**
+ * Vietnamese for a kicker or headline when no model answer passes. title_vi is used whole when it passes
+ * the same fact checks. A kicker that does not fit uses the names and numbers that title keeps, then the
+ * Vietnamese category. Never the English line.
+ */
+export function screenFallback(key, en, edition, categories = {}) {
+  const field = key.split(".").slice(1).join(".");
+  if (field !== "kicker" && field !== "headline") return null;
+  const ed = storyOf(key, edition);
+  const title = ed?.title_vi?.trim() ?? "";
+  const usable = Boolean(title) && !sameCopy(title, ed?.title);
+  if (field === "headline" && usable) {
+    const vi = markedTitle(title);
+    if (
+      vi &&
+      !fieldProblems(key, en, vi, edition, [
+        WORD_LIMITS.headline[0],
+        TITLE_HEADLINE_MAX,
+      ]).length
+    )
+      return vi;
+  }
+  if (
+    field === "kicker" &&
+    usable &&
+    !fieldProblems(key, en, title, edition).length
+  )
+    return title;
+  if (field !== "kicker") return null;
+  const hay = `${ed?.title_vi ?? ""} ${ed?.text_vi ?? ""}`;
+  const kept = new Set(hay.match(NAME) ?? []);
+  const names = [...new Set(en.match(NAME) ?? [])].filter((n) => kept.has(n));
+  const nums = en.match(/\d+(?:[.,]\d+)*%?/g) ?? [];
+  const line = [...names, ...nums].join(" ");
+  const ok = (vi) => Boolean(vi) && !fieldProblems(key, en, vi, edition).length;
+  if (ok(line)) return line;
+  const cat = categories[ed?.category];
+  if (!cat || cat === ed?.category) return null;
+  const withCat = line ? `${cat} ${line}` : cat;
+  return ok(withCat) ? withCat : null;
+}
 
 /** How many words `vi` is over its limit, when that is its only problem and within OVER_SLACK; else 0. */
 export function overBy(key, vi, problems) {
@@ -288,6 +354,14 @@ export async function translateScreen({
     log(
       `! ${key}: kept "${n.vi}", ${n.over} word(s) over the limit (no model fit it)`
     );
+  }
+  // The published Vietnamese title, then the names it keeps. Not a cut, and not the English.
+  for (const { key, en } of todo) {
+    if (out[key]) continue;
+    const vi = screenFallback(key, en, edition, categories);
+    if (!vi) continue;
+    out[key] = { en, vi, from: "edition" };
+    log(`! ${key}: using the published Vietnamese, not a model answer`);
   }
   const missing = todo.filter((t) => !out[t.key]).map((t) => t.key);
   if (missing.length)
