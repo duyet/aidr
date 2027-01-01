@@ -15,9 +15,13 @@ name: Changelog
 #   - Website: headless Chrome on the live home page.
 # A screenshot step that fails does not stop the entries from landing.
 #
-# The commit is pushed with GITHUB_TOKEN, so it starts no other workflow: the
-# next push to master deploys it. The page is English only
-# (.agents/skills/changelog).
+# The commit is pushed with GITHUB_TOKEN, so that push starts no other
+# workflow. When this run did push a commit, it dispatches Deploy Web Worker:
+# workflow_dispatch is the one event that token may start. A manual dispatch
+# skips the CI and Validate gates (they stay the hotfix path). This job checks
+# the generated entries and screenshots before the commit, and the deploy job
+# still builds the Worker and smoke-tests it before the new version stays up.
+# The page is English only (.agents/skills/changelog).
 
 on:
   push:
@@ -28,7 +32,9 @@ on:
 
 permissions:
   contents: write
-  actions: read
+  # write, not read: downloading the iPhone capture needs read, and dispatching
+  # Deploy Web Worker needs write. write includes read.
+  actions: write
 
 concurrency:
   group: changelog
@@ -95,18 +101,42 @@ jobs:
           pnpm --filter @aidr/web exec vitest run src/lib/changelog src/routes/-changelog.test.tsx
 
       - name: Commit
+        id: commit
         run: |
           git add apps/web/src/content/changelog apps/web/public/media/changelog
           if git diff --cached --quiet; then
             echo "changelog already up to date"
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore(web): sync the changelog from the release notes"
           for _ in 1 2 3; do
-            git pull --rebase origin master && git push origin HEAD:master && exit 0
+            if git pull --rebase origin master && git push origin HEAD:master; then
+              echo "pushed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             sleep 5
           done
           echo "::error::could not push the changelog commit"
+          exit 1
+
+      # Only after a push. A rerun that finds nothing new must not dispatch, and
+      # a failed push must not either. Retries: a flake here is the only chance
+      # this commit gets, because the next run sees a clean tree.
+      - name: Deploy the changelog commit
+        if: ${{ success() && steps.commit.outputs.pushed == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git rev-parse --short HEAD)
+          for _ in 1 2 3; do
+            if gh workflow run deploy-web.yml -R "$GITHUB_REPOSITORY" --ref master; then
+              echo "::notice::Dispatched Deploy Web Worker for $sha"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::could not dispatch deploy-web.yml for the changelog commit"
           exit 1
