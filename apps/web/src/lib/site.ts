@@ -14,10 +14,11 @@ export const SITE_DESCRIPTION_VI =
 export const SITE_LOGO_PATH = "/logo-sm.png";
 export const SITE_LOGO_URL = `${SITE_URL}${SITE_LOGO_PATH}`;
 
+// The edge keeps these files for 30 days: raise `v` when a picture changes.
 export const SITE_OG_IMAGE_PATH = "/og.jpg";
-export const SITE_OG_IMAGE_URL = `${SITE_URL}${SITE_OG_IMAGE_PATH}`;
+export const SITE_OG_IMAGE_URL = `${SITE_URL}${SITE_OG_IMAGE_PATH}?v=2`;
 export const SITE_OG_HOME_IMAGE_PATH = "/og-home.jpg";
-export const SITE_OG_HOME_IMAGE_URL = `${SITE_URL}${SITE_OG_HOME_IMAGE_PATH}`;
+export const SITE_OG_HOME_IMAGE_URL = `${SITE_URL}${SITE_OG_HOME_IMAGE_PATH}?v=2`;
 export const STORY_OG_CARD_WINDOW_SEC = 14 * 86_400;
 export const SITE_OG_IMAGE_WIDTH = 1200;
 export const SITE_OG_IMAGE_HEIGHT = 630;
