@@ -15,9 +15,11 @@ name: Changelog
 #   - Website: headless Chrome on the live home page.
 # A screenshot step that fails does not stop the entries from landing.
 #
-# The commit is pushed with GITHUB_TOKEN, so it starts no other workflow: the
-# next push to master deploys it. The page is English only
-# (.agents/skills/changelog).
+# The commit is pushed with GITHUB_TOKEN, so that push starts no other
+# workflow. workflow_dispatch is the one event it may start, and that skips
+# CI and Validate, so this job dispatches Deploy Web only after the parent
+# commit's deploy has succeeded and only if master is still this commit.
+# The page is English only (.agents/skills/changelog).
 
 on:
   push:
@@ -28,7 +30,9 @@ on:
 
 permissions:
   contents: write
-  actions: read
+  # write, not read: downloading the iPhone capture needs read, and dispatching
+  # Deploy Web Worker needs write. write includes read.
+  actions: write
 
 concurrency:
   group: changelog
@@ -37,7 +41,8 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Generate and screenshots, then up to 40 minutes waiting on the parent deploy.
+    timeout-minutes: 60
     steps:
       # Tags and history: the iPhone screenshot check compares commits.
       - uses: actions/checkout@v7
@@ -95,18 +100,78 @@ jobs:
           pnpm --filter @aidr/web exec vitest run src/lib/changelog src/routes/-changelog.test.tsx
 
       - name: Commit
+        id: commit
         run: |
           git add apps/web/src/content/changelog apps/web/public/media/changelog
           if git diff --cached --quiet; then
             echo "changelog already up to date"
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore(web): sync the changelog from the release notes"
           for _ in 1 2 3; do
-            git pull --rebase origin master && git push origin HEAD:master && exit 0
+            if git pull --rebase origin master && git push origin HEAD:master; then
+              echo "pushed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             sleep 5
           done
           echo "::error::could not push the changelog commit"
+          exit 1
+
+      # The commit step already refused a clean tree and a failed push.
+      - name: Deploy the changelog commit
+        if: ${{ success() && steps.commit.outputs.pushed == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          parent=$(git rev-parse HEAD~1)
+          sha=$(git rev-parse HEAD)
+          echo "Waiting up to 40 minutes for Deploy Web on $parent"
+          deadline=$((SECONDS + 2400))
+          grace=$((SECONDS + 180))
+          ready=false
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            if runs=$(gh run list --workflow deploy-web.yml --commit "$parent" --json status,conclusion); then
+              count=0
+              if [ -n "$runs" ]; then
+                count=$(jq 'length' <<<"$runs")
+              fi
+              if [ "$count" -gt 0 ]; then
+                status=$(jq -r '.[0].status' <<<"$runs")
+                conclusion=$(jq -r '.[0].conclusion' <<<"$runs")
+                if [ "$status" = "completed" ] && [ "$conclusion" = "success" ]; then
+                  ready=true
+                  break
+                fi
+                if [ "$status" = "completed" ]; then
+                  echo "::warning::Deploy Web for $parent ended $conclusion; not dispatching"
+                  exit 0
+                fi
+              elif [ "$SECONDS" -ge "$grace" ]; then
+                echo "::warning::No Deploy Web run for $parent; not dispatching"
+                exit 0
+              fi
+            fi
+            sleep 30
+          done
+          if [ "$ready" != true ]; then
+            echo "::warning::Deploy Web for $parent did not succeed within 40 minutes; not dispatching"
+            exit 0
+          fi
+          tip=$(gh api repos/$GITHUB_REPOSITORY/commits/master --jq .sha)
+          if [ "$tip" != "$sha" ]; then
+            echo "::notice::master is $tip, not this commit; a newer push deploys itself"
+            exit 0
+          fi
+          for _ in 1 2 3; do
+            if gh workflow run deploy-web.yml -R "$GITHUB_REPOSITORY" --ref master; then
+              echo "::notice::Dispatched Deploy Web Worker for $sha"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::could not dispatch deploy-web.yml for the changelog commit"
           exit 1
