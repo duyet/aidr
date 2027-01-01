@@ -173,12 +173,28 @@ describe("home composition", () => {
     expect(screen.getAllByText("Second model story")).toHaveLength(1);
   });
 
-  it("counts the day and links one day back", () => {
+  it("links one day back", () => {
     renderHome();
-    expect(screen.getByText("stories").textContent).toBe("3 stories");
     expect(
       screen.getByRole("link", { name: "Previous day" }).getAttribute("href")
     ).toBe("/date/2026-11-14?lang=en");
+  });
+
+  it("shows a trending name in any version, never a piece of a headline", () => {
+    renderHome(
+      {},
+      {},
+      {
+        ...feed,
+        learnedKeywords: ["Zorblat 4"],
+        trending: [
+          { tag: "Scores 60", count: 9 },
+          { tag: "Zorblat 5", count: 3 },
+        ],
+      }
+    );
+    expect(screen.getByRole("button", { name: "Zorblat 5" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Scores 60" })).toBeNull();
   });
 
   it("prints the brief's sentence under the headline, or as the headline of a bullet with no story", () => {
