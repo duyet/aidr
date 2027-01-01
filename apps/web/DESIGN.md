@@ -151,8 +151,9 @@ Scale (about 8%, then 7%, under the previous one):
 | ------------------------------- | -------------------------------- | ------------------- |
 | Page title (`PAGE_TITLE`)       | 24px / 1.2, 700, -0.02em         | 20px (day 17px)     |
 | Story headline                  | 28px / 1.15, 600, -0.02em        | 22px                |
-| Lead headline (home)            | 24px / 1.2, 700, -0.02em         | 20px                |
-| Brief row headline              | 15px / 1.35, 600, -0.01em        | 15px                |
+| Lead headline (home)            | 24px / 1.28, 700, -0.02em        | 22px                |
+| Brief card headline             | 16px / 1.4, 600, -0.01em         | 17px                |
+| Brief row headline (list)       | 15px / 1.35, 600, -0.01em        | 15px                |
 | AI;DR summary (story main text) | 16.5px / 1.65                    | 16.5px              |
 | Body                            | 13 to 14px, body color           | 13 to 14px          |
 | Row title                       | 13.5px / 1.4, 500 (13px compact) | 13.5px              |
@@ -214,24 +215,52 @@ Home (compact and comfortable layouts) opens with the brief, and shows each
 story once. The newspaper layout, a search (`?q=`) and the Daily feed section
 set to off keep the older list (`FeedDays`) with the AI;DR card.
 
-- **One header row** (`HomeHead`): the day as the page title, "8 stories in
-  the brief" (read out but not drawn on phones), a button one day back, and "All topics", which opens the topic
-  chips. With a filter on, the button names the topic.
+- **Head of the card** (`BriefHead`, the Mix view): the day as the page title,
+  a button one day back, the feed view control (in Aa on phones), then two
+  switches: photos, text or titles, and 8, 12 or 16 stories. Under them, the
+  topic chips with their counts, and one short line with the day's story count
+  and two trending names. A chip filters the brief and the page under it.
+- **One header row** (`HomeHead`) in the List and Grid views, and with no
+  brief: the day, "8 stories in the brief" (read out but not drawn on phones),
+  a button one day back, and "All topics", which opens the topic chips. With a
+  filter on, the button names the topic.
 - **Order.** The brief, the day's video, then "More today": every other story
   as the compact `StoryRow` list, numbered on from the brief, two columns from
   900px. A list shows 20 rows; "Show N more" opens the rest in place, and is a
   link to the day page without JavaScript. A row with no picture has no tile. Then the sidebar sections as a three-column strip (`HomeRail strip`),
   the earlier days, and Load more.
-- **Brief** (`HomeBrief`). Story 1 is the lead: a 16:9 picture (none when the
-  story has none), its full headline, the brief's sentence and its source.
-  From 700px the picture is 300px wide, beside the text; on a phone it is a 5:2
-  strip above it. The rest are `BriefRows`: number in the accent, full
-  headline, source line, 44px picture on the right. From 700px a row also
-  carries one line of the brief's sentence. On a phone the sentence
-  shows with "AI;DR as: 3 rows" in Customize. Customize also holds the count
-  and the day card view; Show more stays under the rows.
-- **Text.** The headline is the story's own title. In Vietnamese a story with
-  no Vietnamese title uses the brief's sentence instead, never English.
+- **Brief, Mix view** (`HomeBrief`, `DetailCard`, `DetailStory`). Story 1 runs
+  across the card: number, topic, headline, summary, an 84px picture (76px on
+  phones), and its key facts in a soft box, beside it from 900px and under it
+  before that. The others have up to two facts on one line and a 60px picture
+  (64px on phones), in columns (AI;DR columns in Customize, one under 760px).
+  Each column is its own list, so an open story never moves the one beside it.
+  Hairlines part the stories. The line under each has the first source, "+N",
+  the age and the views.
+- **Open in place.** A plain click on a story opens the rest of it there, over
+  280ms (at once with reduced motion): what is left to say, the facts not shown
+  above, the original headline, every source as a link (accounts on X behind
+  "N on X"), "Read the story", which opens the dialog, and the less and hide
+  buttons. Several can be open. The headline is a real link with
+  `aria-expanded`, so a modified click, or no JavaScript, goes to the story
+  page. The closed text is in the HTML, hidden from focus and screen readers.
+- **Photos, text, titles** (`briefView`). Photos has 92px pictures. Titles has
+  only the topic and headline; the summary moves into the open part. The head
+  script hides the brief until a saved choice is drawn.
+- **Brief, List and Grid views** (`BriefRows`): number in the accent, full
+  headline, source line, picture. From 700px a list row also carries one line
+  of the brief's sentence. On a phone the sentence shows with "AI;DR as: 3
+  rows" in Customize. Customize also holds the count and the day card view.
+- **Your order** (`arrangeBrief` in `src/lib/taste.ts`). The first three stories
+  are the same for everyone. The others follow the reader's topics and reading,
+  before the cut to 8, 12 or 16. Hidden stories are left out. A story that
+  moved up says why in its line, such as "You follow Agents & tools". "Only my
+  topics" does not filter the brief. What a visit teaches counts on the next
+  load, so nothing moves while it is read. Hiding counts at once.
+- **Text.** The card prints the short headline, summary and facts written for it
+  in the reader's language. A story without them yet has its own title and the
+  brief's sentence, and no facts. In Vietnamese a story with no Vietnamese title
+  uses the brief's sentence instead, never English.
 - **No brief** (section off, or none yet): the lead story, six picture cards
   (3 columns from 960px, 2 from 700px, rows under 700px), then the list.
 - **Pictures.** The headline is the one link, stretched over the row or card.
