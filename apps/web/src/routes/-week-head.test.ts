@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { HeadLink } from "../lib/seo";
+import { SITE_OG_IMAGE_URL } from "../lib/site";
 import type { FeedItem, Lang } from "../lib/types";
 import type { WeekEdition } from "../lib/week-model";
 import { Route } from "./week.$week";
@@ -151,7 +152,7 @@ describe("week page og:image", () => {
   it("falls back to the site card when there is no lead story", () => {
     const data = edition("Một dòng.");
     data.stories = [];
-    expect(ogImage(data, "en")).toBe("https://aidr.today/og.jpg");
+    expect(ogImage(data, "en")).toBe(SITE_OG_IMAGE_URL);
   });
 });
 

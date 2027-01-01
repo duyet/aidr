@@ -51,6 +51,9 @@ fi
 if echo "$changed" | grep -qE '^(apps/extension|packages/libs)/'; then
   pnpm --filter @aidr/extension test
 fi
+if echo "$changed" | grep -qE '^videos/daily-news/'; then
+  (cd videos/daily-news && pnpm test)
+fi
 
 git push origin master
 echo "ship: pushed $(git rev-parse --short HEAD); CI deploys it"
