@@ -96,6 +96,9 @@ struct BriefDeckTests {
 
   @Test func teaserIsTheFirstSentenceCutAtAWord() {
     #expect(BriefDeck.teaser("Nvidia rose 4.6% today. Bloomberg ran a story.") == "Nvidia rose 4.6% today")
+    #expect(BriefDeck.teaser("New York's RAISE Act took effect Jan. 1 for large labs. Fines follow.") == "New York's RAISE Act took effect Jan. 1 for large labs")
+    #expect(BriefDeck.teaser("New U.S. Commerce rules start today. Chips are next.") == "New U.S. Commerce rules start today")
+    #expect(BriefDeck.teaser("Prices rose 4.6. Bloomberg ran a story.") == "Prices rose 4.6")
     #expect(BriefDeck.teaser("  ") == nil)
     let long = String(repeating: "word ", count: 40)
     let cut = BriefDeck.teaser(long) ?? ""
