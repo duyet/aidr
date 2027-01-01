@@ -6,6 +6,8 @@ struct BriefDayPage: View {
   let lang: Lang
   var readCount = 0
   let insets: EdgeInsets
+  /// Cards across on a wide iPad page. Nil is the list in the reading column.
+  var columns: Int?
   let onOpen: (String) -> Void
 
   var body: some View {
@@ -42,7 +44,7 @@ struct BriefDayPage: View {
           .frame(maxHeight: .infinity, alignment: .top)
           .padding(.top, Spacing.xl)
       } else {
-        BriefTopStories(stories: header.top, lang: lang, idPrefix: "brief-day-thumb", onOpen: onOpen)
+        BriefTopStories(stories: header.top, lang: lang, idPrefix: "brief-day-thumb", columns: columns, onOpen: onOpen)
           .frame(maxHeight: .infinity, alignment: .top)
           .padding(.top, Spacing.xl)
       }
@@ -68,7 +70,7 @@ struct BriefDayPage: View {
     .padding(.horizontal, Spacing.xl)
     .padding(.top, insets.top + 28)
     .padding(.bottom, insets.bottom + Spacing.lg)
-    .aidrReadingColumn(fills: true)
+    .aidrReadingColumn(fills: true, width: columns == nil ? ReadingMeasure.column : .infinity)
     .padding(.leading, insets.leading)
     .padding(.trailing, insets.trailing)
     .accessibilityElement(children: .contain)

@@ -21,6 +21,8 @@ struct BriefPager: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.horizontalSizeClass) private var widthClass
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @AppStorage(SettingsKey.feedStyle) private var feedStyleRaw = FeedStyle.automatic.rawValue
   @Environment(AppState.self) private var appState
 
   init(
@@ -68,15 +70,23 @@ struct BriefPager: View {
     Group {
       if widthClass == .regular {
         GeometryReader { geo in
-          pager(insets: BriefInsets.pages(regularWidth: true, container: geo.safeAreaInsets))
+          pager(
+            insets: BriefInsets.pages(regularWidth: true, container: geo.safeAreaInsets), columns: columns(in: geo.size))
         }
       } else {
-        pager(insets: BriefInsets.pages)
+        pager(insets: BriefInsets.pages, columns: nil)
       }
     }
   }
 
-  private func pager(insets: EdgeInsets) -> some View {
+  /// The same choice as Today: Automatic, List or Grid.
+  private func columns(in pane: CGSize) -> Int? {
+    FeedLayout.pageColumns(
+      style: FeedStyle(rawValue: feedStyleRaw) ?? .automatic, regularWidth: widthClass == .regular,
+      pad: DeviceName.isPad, pane: pane, accessibility: typeSize.isAccessibilitySize)
+  }
+
+  private func pager(insets: EdgeInsets, columns: Int?) -> some View {
     let list = pages
     let ids = flow.storyIds
     return ZStack(alignment: .top) {
@@ -84,7 +94,7 @@ struct BriefPager: View {
       ScrollView(.vertical) {
         LazyVStack(spacing: 0) {
           ForEach(list) { item in
-            pageView(item, insets: insets, storyIDs: ids)
+            pageView(item, insets: insets, columns: columns, storyIDs: ids)
               .containerRelativeFrame([.horizontal, .vertical])
           }
         }
@@ -176,12 +186,14 @@ struct BriefPager: View {
     }
   }
 
-  @ViewBuilder private func pageView(_ item: BriefPage, insets: EdgeInsets, storyIDs: [String]) -> some View {
+  @ViewBuilder private func pageView(
+    _ item: BriefPage, insets: EdgeInsets, columns: Int?, storyIDs: [String]
+  ) -> some View {
     switch item {
     case .cover(let cover):
       BriefCoverPage(
         cover: cover, lang: lang, offline: offline, updatedAt: updatedAt, readCount: readCounts[cover.date] ?? 0,
-        insets: insets, onOpen: open)
+        insets: insets, columns: columns, onOpen: open)
     case .video(let video):
       BriefVideoPage(
         video: video, lang: lang, insets: insets,
@@ -201,7 +213,8 @@ struct BriefPager: View {
         })
     case .day(let header):
       BriefDayPage(
-        header: header, lang: lang, readCount: readCounts[header.date] ?? 0, insets: insets, onOpen: open)
+        header: header, lang: lang, readCount: readCounts[header.date] ?? 0, insets: insets, columns: columns,
+        onOpen: open)
     case .tail(let state):
       BriefTailPage(state: state, lang: lang, insets: insets, onRetry: onRetry)
     }

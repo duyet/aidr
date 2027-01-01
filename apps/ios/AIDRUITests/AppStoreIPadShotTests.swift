@@ -54,6 +54,15 @@ final class AppStoreIPadShotTests: XCTestCase {
         Thread.sleep(forTimeInterval: 10)
         attachUpright(app, "review-\(tab)-\(side)")
         if tab == "feed" {
+          // The choice is saved and shared with Today, so it goes back to Automatic.
+          for style in ["list", "automatic"] {
+            Driver.element(app, "today-feed-style").firstMatch.tap()
+            let choice = Driver.element(app, "today-feed-style-\(style)").firstMatch
+            XCTAssertTrue(choice.waitForExistence(timeout: 10), "no \(style) in the layout menu on Feed")
+            choice.tap()
+            Thread.sleep(forTimeInterval: 2)
+            if style == "list" { attachUpright(app, "review-feed-list-\(side)") }
+          }
           app.swipeUp()
           Thread.sleep(forTimeInterval: 4)
           attachUpright(app, "review-feed-story-\(side)")
