@@ -79,51 +79,75 @@ struct CalendarTab: View {
 private let cellHeight: CGFloat = 40
 private let cellInset: CGFloat = 2
 private let cellRadius: CGFloat = Radius.picture
+/// Seven columns leave about 49 pt a day on a phone. At accessibility sizes the number is as large as that width
+/// allows, and the face is tall enough for it.
+private let largeCellHeight: CGFloat = 56
 
 private struct MonthHeader: View {
   let model: ArchiveMonthModel
   let lang: Lang
 
+  @Environment(\.dynamicTypeSize) private var typeSize
+
   var body: some View {
-    HStack(spacing: Spacing.sm) {
-      Text(ArchiveCalendar.monthTitle(model.month, lang: lang))
-        .font(.headline(26, .semibold, relativeTo: .title))
-        .foregroundStyle(Palette.foreground)
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-        .accessibilityAddTraits(.isHeader)
-        .accessibilityIdentifier("calendar-month")
-      Spacer(minLength: Spacing.sm)
-      if model.isLoading { ProgressView().controlSize(.small) }
-      Button {
-        model.goToday()
-      } label: {
-        Text(lang == .vi ? "Hôm nay" : "Today").font(.inter(13, .semibold, relativeTo: .footnote))
+    Group {
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+          title
+          HStack(spacing: Spacing.sm) { controls }
+            // The spinner comes and goes before the buttons, so they hold the trailing edge and never move under a finger.
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+      } else {
+        HStack(spacing: Spacing.sm) {
+          title
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+          Spacer(minLength: Spacing.sm)
+          controls
+        }
       }
-      .buttonStyle(QuietButtonStyle())
-      .disabled(model.isCurrentMonth)
-      .accessibilityIdentifier("calendar-today")
-      Button {
-        model.step(-1)
-      } label: {
-        Image(systemName: "chevron.left").font(.system(size: 14, weight: .semibold))
-      }
-      .buttonStyle(QuietButtonStyle(circle: true))
-      .disabled(!model.hasPrevious)
-      .accessibilityLabel(lang == .vi ? "Tháng trước" : "Previous month")
-      .accessibilityIdentifier("calendar-previous")
-      Button {
-        model.step(1)
-      } label: {
-        Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold))
-      }
-      .buttonStyle(QuietButtonStyle(circle: true))
-      .disabled(!model.hasNext)
-      .accessibilityLabel(lang == .vi ? "Tháng sau" : "Next month")
-      .accessibilityIdentifier("calendar-next")
     }
     .tint(Palette.foreground)
     .padding(.top, Spacing.md)
+  }
+
+  private var title: some View {
+    Text(ArchiveCalendar.monthTitle(model.month, lang: lang))
+      .font(.headline(26, .semibold, relativeTo: .title))
+      .foregroundStyle(Palette.foreground)
+      .accessibilityAddTraits(.isHeader)
+      .accessibilityIdentifier("calendar-month")
+  }
+
+  @ViewBuilder private var controls: some View {
+    if model.isLoading { ProgressView().controlSize(.small) }
+    Button {
+      model.goToday()
+    } label: {
+      Text(lang == .vi ? "Hôm nay" : "Today").font(.inter(13, .semibold, relativeTo: .footnote))
+    }
+    .buttonStyle(QuietButtonStyle())
+    .disabled(model.isCurrentMonth)
+    .accessibilityIdentifier("calendar-today")
+    Button {
+      model.step(-1)
+    } label: {
+      Image(systemName: "chevron.left").font(.system(size: 14, weight: .semibold))
+    }
+    .buttonStyle(QuietButtonStyle(circle: true))
+    .disabled(!model.hasPrevious)
+    .accessibilityLabel(lang == .vi ? "Tháng trước" : "Previous month")
+    .accessibilityIdentifier("calendar-previous")
+    Button {
+      model.step(1)
+    } label: {
+      Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold))
+    }
+    .buttonStyle(QuietButtonStyle(circle: true))
+    .disabled(!model.hasNext)
+    .accessibilityLabel(lang == .vi ? "Tháng sau" : "Next month")
+    .accessibilityIdentifier("calendar-next")
   }
 }
 
@@ -133,13 +157,19 @@ private struct MonthGrid: View {
   @Binding var selected: String?
   private let gap: CGFloat = 4
 
+  @Environment(\.dynamicTypeSize) private var typeSize
+
   var body: some View {
     let rows = ArchiveCalendar.visibleRows(month: model.month, today: model.today)
     let maxCount = model.maxCount
+    let large = typeSize.isAccessibilitySize
     VStack(spacing: 0) {
       HStack(spacing: gap) {
         ForEach(Array(ArchiveCalendar.weekdayInitials(lang: lang).enumerated()), id: \.offset) { _, initial in
-          Text(initial).frame(maxWidth: .infinity)
+          Text(initial)
+            .lineLimit(large ? 1 : nil)
+            .minimumScaleFactor(large ? 0.5 : 1)
+            .frame(maxWidth: .infinity)
         }
       }
       .font(.inter(12, relativeTo: .caption))
@@ -170,11 +200,13 @@ private struct DayCell: View {
   let lang: Lang
   @Binding var selected: String?
 
+  @Environment(\.dynamicTypeSize) private var typeSize
+
   var body: some View {
     if let date {
       cell(date)
     } else {
-      Color.clear.frame(height: cellHeight + 2 * cellInset)
+      Color.clear.frame(height: (typeSize.isAccessibilitySize ? largeCellHeight : cellHeight) + 2 * cellInset)
     }
   }
 
@@ -210,17 +242,19 @@ private struct DayCell: View {
   }
 
   private func face(number: Int, foreground: Color, background: Color, isToday: Bool, selected: Bool, hasEdition: Bool) -> some View {
-    Text("\(number)")
+    let large = typeSize.isAccessibilitySize
+    return Text("\(number)")
       .font(hasEdition ? .inter(17, .semibold, relativeTo: .title3) : .inter(14, relativeTo: .callout))
       .monospacedDigit()
-      .minimumScaleFactor(0.7)
+      .lineLimit(large ? 1 : nil)
+      .minimumScaleFactor(large ? 0.5 : 0.7)
       .foregroundStyle(foreground)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      .padding(6)
-      .overlay(alignment: .topTrailing) {
-        if isToday { Circle().fill(foreground).frame(width: 5, height: 5).padding(6) }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: large ? .center : .topLeading)
+      .padding(large ? 2 : 6)
+      .overlay(alignment: large ? .bottom : .topTrailing) {
+        if isToday { Circle().fill(foreground).frame(width: 5, height: 5).padding(large ? 4 : 6) }
       }
-      .frame(height: cellHeight)
+      .frame(height: large ? largeCellHeight : cellHeight)
       .background(background, in: RoundedRectangle(cornerRadius: cellRadius, style: .continuous))
       .overlay {
         if selected || isToday {
@@ -236,29 +270,48 @@ private struct DayCell: View {
 private struct MonthLegend: View {
   let lang: Lang
 
+  @Environment(\.dynamicTypeSize) private var typeSize
+
   var body: some View {
-    HStack(spacing: Spacing.md) {
-      HStack(spacing: 4) {
-        Text(lang == .vi ? "Ít" : "Fewer")
-        ForEach(0..<5, id: \.self) { level in
-          RoundedRectangle(cornerRadius: Radius.mark, style: .continuous)
-            .fill(ArchiveHeat.background(level))
-            .overlay(RoundedRectangle(cornerRadius: Radius.mark, style: .continuous).strokeBorder(Palette.border, lineWidth: 0.5))
-            .frame(width: 10, height: 10)
+    Group {
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+          scale
+          today
         }
-        Text(lang == .vi ? "Nhiều" : "More")
-      }
-      HStack(spacing: 4) {
-        Circle().fill(Palette.foreground).frame(width: 6, height: 6)
-        Text(lang == .vi ? "Hôm nay" : "Today")
+      } else {
+        HStack(spacing: Spacing.md) {
+          scale
+          today
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
       }
     }
-    .lineLimit(1)
-    .minimumScaleFactor(0.7)
     .font(.inter(12, relativeTo: .caption))
     .foregroundStyle(Palette.mutedForeground)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("calendar-legend")
+  }
+
+  private var scale: some View {
+    HStack(spacing: 4) {
+      Text(lang == .vi ? "Ít" : "Fewer")
+      ForEach(0..<5, id: \.self) { level in
+        RoundedRectangle(cornerRadius: Radius.mark, style: .continuous)
+          .fill(ArchiveHeat.background(level))
+          .overlay(RoundedRectangle(cornerRadius: Radius.mark, style: .continuous).strokeBorder(Palette.border, lineWidth: 0.5))
+          .frame(width: 10, height: 10)
+      }
+      Text(lang == .vi ? "Nhiều" : "More")
+    }
+  }
+
+  private var today: some View {
+    HStack(spacing: 4) {
+      Circle().fill(Palette.foreground).frame(width: 6, height: 6)
+      Text(lang == .vi ? "Hôm nay" : "Today")
+    }
   }
 }
 
@@ -307,30 +360,46 @@ private struct DayHeading: View {
   let count: Int
   let lang: Lang
 
+  @Environment(\.dynamicTypeSize) private var typeSize
+
   var body: some View {
-    HStack(alignment: .center, spacing: Spacing.sm) {
-      Text(ArchiveCalendar.dayHeading(date, lang: lang))
-        .font(.headline(20, .semibold, relativeTo: .title3))
-        .foregroundStyle(Palette.foreground)
-        .lineLimit(2)
-        .accessibilityAddTraits(.isHeader)
-        .accessibilityIdentifier("calendar-selected-heading")
-      Spacer(minLength: Spacing.sm)
-      NavigationLink(value: Route.day(date: date)) {
-        HStack(spacing: 3) {
-          Text(ArchiveCalendar.allLabel(count, lang: lang))
-          Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
-        }
-        .font(.inter(13, .semibold, relativeTo: .footnote))
-        .foregroundStyle(Palette.accent)
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
+    if typeSize.isAccessibilitySize {
+      VStack(alignment: .leading, spacing: 0) {
+        heading
+        link
       }
-      .buttonStyle(.plain)
-      .accessibilityLabel(lang == .vi ? "Xem cả \(count) tin" : count == 1 ? "See the 1 story" : "See all \(count) stories")
-      .accessibilityHint(lang == .vi ? "Mở ngày này" : "Opens this day")
-      .accessibilityIdentifier("calendar-open-day")
+    } else {
+      HStack(alignment: .center, spacing: Spacing.sm) {
+        heading.lineLimit(2)
+        Spacer(minLength: Spacing.sm)
+        link
+      }
     }
+  }
+
+  private var heading: some View {
+    Text(ArchiveCalendar.dayHeading(date, lang: lang))
+      .font(.headline(20, .semibold, relativeTo: .title3))
+      .foregroundStyle(Palette.foreground)
+      .accessibilityAddTraits(.isHeader)
+      .accessibilityIdentifier("calendar-selected-heading")
+  }
+
+  private var link: some View {
+    NavigationLink(value: Route.day(date: date)) {
+      HStack(spacing: 3) {
+        Text(ArchiveCalendar.allLabel(count, lang: lang))
+        Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
+      }
+      .font(.inter(13, .semibold, relativeTo: .footnote))
+      .foregroundStyle(Palette.accent)
+      .frame(minHeight: 44)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(lang == .vi ? "Xem cả \(count) tin" : count == 1 ? "See the 1 story" : "See all \(count) stories")
+    .accessibilityHint(lang == .vi ? "Mở ngày này" : "Opens this day")
+    .accessibilityIdentifier("calendar-open-day")
   }
 }
 
@@ -410,6 +479,7 @@ private struct DayTopRow: View {
   let peekImage: URL?
   let lang: Lang
   @Environment(\.storyOpener) private var opener
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   private var row: some View {
     HStack(alignment: .top, spacing: Spacing.md) {
@@ -420,17 +490,18 @@ private struct DayTopRow: View {
         .padding(.top, 2)
       VStack(alignment: .leading, spacing: 4) {
         ArchiveHeadline(text: title, tags: tags, size: 16, weight: .semibold)
-          .lineLimit(3)
+          .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
           .multilineTextAlignment(.leading)
         if let meta {
           Text(meta)
             .font(.inter(12, relativeTo: .caption))
             .foregroundStyle(Palette.mutedForeground)
-            .lineLimit(1)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+            .multilineTextAlignment(.leading)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      if let thumb {
+      if let thumb, !typeSize.isAccessibilitySize {
         ArchiveThumb(url: thumb, width: 52, height: 52)
       }
     }
@@ -468,44 +539,31 @@ private struct WeekEditionSection: View {
   let weeks: ArchiveWeeksModel
   let lang: Lang
   @Environment(\.storyOpener) private var opener
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     if let week, let issue = ArchiveCalendar.issue(week), ArchiveCalendar.isLinkedWeek(week, today: weeks.today) {
       let edition = weeks.editions[week]
       let stories = Array((edition?.stories(in: lang) ?? []).prefix(4))
       VStack(alignment: .leading, spacing: Spacing.md) {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-          VStack(alignment: .leading, spacing: 3) {
-            ArchiveSectionLabel(lang == .vi ? "Bản tin tuần" : "Weekly edition")
-            Text(
-              [ArchiveCalendar.issueLabel(issue, lang: lang), ArchiveWeekStrip.label(week, lang: lang)]
-                .compactMap { $0 }.joined(separator: " · ")
-            )
-            .font(.inter(12, relativeTo: .caption))
-            .foregroundStyle(Palette.mutedForeground)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+        if typeSize.isAccessibilitySize {
+          VStack(alignment: .leading, spacing: 0) {
+            heading(issue: issue, week: week)
+            openIssue(week)
           }
-          Spacer(minLength: Spacing.sm)
-          NavigationLink(value: Route.week(id: week)) {
-            HStack(spacing: 4) {
-              Text(lang == .vi ? "Xem số báo" : "Open issue")
-              Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
-            }
-            .font(.inter(13, .semibold, relativeTo: .footnote))
-            .foregroundStyle(Palette.accent)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+        } else {
+          HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+            heading(issue: issue, week: week)
+            Spacer(minLength: Spacing.sm)
+            openIssue(week)
           }
-          .buttonStyle(.plain)
-          .accessibilityIdentifier("calendar-open-edition")
         }
         if edition == nil {
           ProgressView().frame(maxWidth: .infinity).padding(Spacing.lg)
         } else if stories.isEmpty {
           ArchiveNote(text: lang == .vi ? "Chưa có bản tiếng Việt cho tuần này." : "No English edition for this week yet.")
         } else {
-          ArchiveCardPairs(items: stories) { story in
+          ArchiveCardPairs(items: stories, columns: typeSize.isAccessibilitySize ? 1 : 2) { story in
             NavigationLink(value: Route.story(id: story.itemId)) {
               ArchiveStoryCard(
                 title: story.title(in: lang) ?? "", category: story.category,
@@ -530,5 +588,34 @@ private struct WeekEditionSection: View {
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("calendar-edition")
     }
+  }
+
+  private func heading(issue: Int, week: String) -> some View {
+    VStack(alignment: .leading, spacing: 3) {
+      ArchiveSectionLabel(lang == .vi ? "Bản tin tuần" : "Weekly edition")
+      Text(
+        [ArchiveCalendar.issueLabel(issue, lang: lang), ArchiveWeekStrip.label(week, lang: lang)]
+          .compactMap { $0 }.joined(separator: " · ")
+      )
+      .font(.inter(12, relativeTo: .caption))
+      .foregroundStyle(Palette.mutedForeground)
+      .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+      .minimumScaleFactor(0.8)
+    }
+  }
+
+  private func openIssue(_ week: String) -> some View {
+    NavigationLink(value: Route.week(id: week)) {
+      HStack(spacing: 4) {
+        Text(lang == .vi ? "Xem số báo" : "Open issue")
+        Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
+      }
+      .font(.inter(13, .semibold, relativeTo: .footnote))
+      .foregroundStyle(Palette.accent)
+      .frame(minHeight: 44)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier("calendar-open-edition")
   }
 }

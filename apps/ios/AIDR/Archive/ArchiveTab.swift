@@ -21,6 +21,7 @@ struct ArchiveTab: View {
   let lang: Lang
   @State private var segment: ArchiveSegment
   @State private var presence = RoutePresence()
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   init(lang: Lang, initial: ArchiveSegment? = nil) {
     self.lang = lang
@@ -46,18 +47,29 @@ struct ArchiveTab: View {
   }
 
   private var header: some View {
-    HStack(spacing: Spacing.md) {
-      HStack(spacing: 2) {
-        button(.weeks, label: lang == .vi ? "Tuần" : "Weeks", id: "archive-segment-weeks")
-        button(.calendar, label: lang == .vi ? "Lịch" : "Calendar", id: "archive-segment-calendar")
+    Group {
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: 2) { segments }
+          .padding(3)
+          .background(Palette.muted, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+          .frame(maxWidth: .infinity, alignment: .leading)
+      } else {
+        HStack(spacing: Spacing.md) {
+          HStack(spacing: 2) { segments }
+            .padding(3)
+            .background(Palette.muted, in: Capsule())
+          Spacer(minLength: 0)
+        }
       }
-      .padding(3)
-      .background(Palette.muted, in: Capsule())
-      Spacer(minLength: 0)
     }
     .padding(.horizontal, Spacing.lg)
     .padding(.vertical, Spacing.sm)
     .background(Palette.background, ignoresSafeAreaEdges: .top)
+  }
+
+  @ViewBuilder private var segments: some View {
+    button(.weeks, label: lang == .vi ? "Tuần" : "Weeks", id: "archive-segment-weeks")
+    button(.calendar, label: lang == .vi ? "Lịch" : "Calendar", id: "archive-segment-calendar")
   }
 
   private func button(_ value: ArchiveSegment, label: String, id: String) -> some View {

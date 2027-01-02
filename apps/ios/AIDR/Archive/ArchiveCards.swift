@@ -87,6 +87,8 @@ struct ArchiveTopicChip: View {
   let category: String
   let lang: Lang
 
+  @Environment(\.dynamicTypeSize) private var typeSize
+
   var body: some View {
     HStack(spacing: 5) {
       Circle()
@@ -96,7 +98,7 @@ struct ArchiveTopicChip: View {
     }
     .font(.inter(11, .semibold, relativeTo: .caption2))
     .foregroundStyle(Palette.foreground)
-    .lineLimit(1)
+    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
     .padding(.horizontal, 8)
     .padding(.vertical, 4)
     .background(Palette.background.opacity(0.9), in: Capsule())
@@ -117,28 +119,36 @@ struct ArchiveStoryCard: View {
   let style: Style
   let lang: Lang
 
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  /// A tile's picture is a thumbnail. Accessibility text sizes drop it and the topic sits over the title.
+  private var showsPicture: Bool { style == .hero || !typeSize.isAccessibilitySize }
+
   private var aspect: CGFloat { style == .hero ? 16.0 / 9.0 : 4.0 / 3.0 }
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
     VStack(alignment: .leading, spacing: 0) {
-      Color.clear
-        .aspectRatio(aspect, contentMode: .fit)
-        .overlay {
-          ArchiveImageFill(
-            url: imageURL, category: category, maxPixel: style == .hero ? 900 : 480,
-            glyphSize: style == .hero ? 30 : 22, whole: style == .hero)
-        }
-        .clipped()
-        .layoutPriority(1)
-        .overlay(alignment: .topLeading) {
-          if let category {
-            ArchiveTopicChip(category: category, lang: lang).padding(style == .hero ? 12 : 8)
+      if showsPicture {
+        Color.clear
+          .aspectRatio(aspect, contentMode: .fit)
+          .overlay {
+            ArchiveImageFill(
+              url: imageURL, category: category, maxPixel: style == .hero ? 900 : 480,
+              glyphSize: style == .hero ? 30 : 22, whole: style == .hero)
           }
-        }
+          .clipped()
+          .layoutPriority(1)
+          .overlay(alignment: .topLeading) {
+            if let category {
+              ArchiveTopicChip(category: category, lang: lang).padding(style == .hero ? 12 : 8)
+            }
+          }
+      }
       VStack(alignment: .leading, spacing: style == .hero ? 8 : 6) {
+        if !showsPicture, let category { ArchiveTopicChip(category: category, lang: lang).padding(.leading, -8) }
         ArchiveHeadline(text: title, tags: tags, size: style == .hero ? 20 : 15, weight: .semibold)
-          .lineLimit(titleLines)
+          .lineLimit(typeSize.isAccessibilitySize ? nil : titleLines)
           .minimumScaleFactor(0.9)
           .multilineTextAlignment(.leading)
           .fixedSize(horizontal: false, vertical: true)
@@ -147,7 +157,7 @@ struct ArchiveStoryCard: View {
             .font(.inter(15, relativeTo: .subheadline))
             .lineSpacing(3)
             .foregroundStyle(Palette.body)
-            .lineLimit(blurbLines)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : blurbLines)
             .multilineTextAlignment(.leading)
         }
         Spacer(minLength: 0)
@@ -155,7 +165,8 @@ struct ArchiveStoryCard: View {
           Text(meta)
             .font(.inter(12, relativeTo: .caption))
             .foregroundStyle(Palette.mutedForeground)
-            .lineLimit(1)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+            .multilineTextAlignment(.leading)
         }
       }
       .padding(style == .hero ? 14 : 10)
