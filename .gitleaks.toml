@@ -3,5 +3,5 @@
 useDefault = true
 
 [allowlist]
-description = "Public client keys: PostHog project keys (phc_) and Clerk publishable keys (pk_live_, pk_test_)"
-regexes = ['''phc_[A-Za-z0-9]{20,}''', '''pk_(live|test)_[A-Za-z0-9]{10,}''']
+description = "Public client keys: PostHog project keys (phc_) and Clerk publishable keys (pk_live_, pk_test_). Our IndexNow key, which the site serves at /{key}.txt"
+regexes = ['''phc_[A-Za-z0-9]{20,}''', '''pk_(live|test)_[A-Za-z0-9]{10,}''', '''91e0667b6e0c3acdc81d1e1e0574058a''']
