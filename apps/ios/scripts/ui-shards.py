@@ -21,7 +21,7 @@ NAMED = [
     ["BriefJourneyTests", "StoryJourneyTests", "NavigationJourneyTests", "OnboardingJourneyTests"],
 ]
 # Run elsewhere (perf, release-smoke) or by hand (App Store screenshots).
-EXCLUDED = ["PerformanceTests", "ProfileTests", "AppStoreScreenshotTests", "ReleaseSmokeTests"]
+EXCLUDED = ["PerformanceTests", "ProfileTests", "CompareTests", "AppStoreScreenshotTests", "ReleaseSmokeTests"]
 SHARDS = len(NAMED) + 1
 
 

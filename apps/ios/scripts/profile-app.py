@@ -2,6 +2,7 @@
 """Say where the app's CPU goes on its hot paths, from a booted simulator.
 
 usage: profile-app.py run --udid UDID --xctestrun FILE --out DIR
+       profile-app.py compare --udid UDID --builds DIR --out DIR [--rounds N]
        profile-app.py report SAMPLE.txt [--seconds N] [--cpu SECONDS] [--steps N]
 
 run drives AIDRUITests/ProfileTests and, while a test pages, samples the app's
@@ -11,6 +12,11 @@ the app with `simctl`, outside XCTest, and reads its CPU time as it starts.
 DIR gets <name>.sample.txt (the full symbolicated call graph), <name>.md (the
 heaviest parts of it) and profile.md (all of them, for the step summary).
 
+compare pages Feed on several builds of the app, on one simulator, in turns.
+--builds holds one folder of test products for each build, sorted by name, and
+<folder>.txt with its name. Each build is read against the one before it and the
+first one, round by round, so a slow minute of the Mac hits them alike.
+
 `sample` counts a thread whether it runs or waits, so samples whose top frame
 is a wait call are left out. A sample takes longer than its millisecond, so the
 time of one is the sampled seconds over the samples of the main thread. The CPU
@@ -19,6 +25,7 @@ them mean threads were queueing for a core.
 """
 import argparse
 import functools
+import json
 import pathlib
 import re
 import shutil
@@ -444,6 +451,128 @@ def run(udid, xctestrun, out):
     return 1 if failed else 0
 
 
+# MARK: Builds against each other
+
+VISITS = pathlib.Path("/tmp/aidr-compare")
+VISIT_SECONDS = 300
+
+
+def visit(udid, products, log, shots=None, raw=None):
+    """One run of CompareTests on this build. Returns what it cost; with `raw`, samples it instead of timing it."""
+    shutil.rmtree(VISITS, ignore_errors=True)
+    VISITS.mkdir()
+    if shots:
+        (VISITS / "shots").touch()
+    tests = subprocess.Popen(
+        ["xcodebuild", "test-without-building", "-xctestrun", str(next(products.glob("*.xctestrun"))),
+         "-destination", f"id={udid}", "-only-testing:AIDRUITests/CompareTests", "-quiet"],
+        stdout=log, stderr=subprocess.STDOUT)
+    deadline = time.time() + VISIT_SECONDS
+    try:
+        def until(name):
+            while not (VISITS / name).exists():
+                if tests.poll() is not None or time.time() > deadline:
+                    raise OSError(f"CompareTests never wrote {name}")
+                time.sleep(0.05)
+
+        until("begin")
+        pid = newest_pid()
+        began, before = time.time(), cpu_seconds(pid)
+        if raw:
+            began, ended = sample(pid, SECONDS, raw)
+        else:
+            until("end")
+            ended = time.time()
+        # Sampling ends after the app has: it works out the symbols last.
+        used = before if raw else cpu_seconds(pid)
+        if before is None or used is None:
+            raise OSError("the app died during the swipes")
+        if tests.wait(timeout=max(1, deadline - time.time())) != 0:
+            raise OSError("CompareTests failed")
+    finally:
+        if tests.poll() is None:
+            tests.kill()
+            tests.wait()
+    swipes = [tuple(map(float, line.split())) for line in (VISITS / "swipes").read_text().splitlines()]
+    steps = sum(1 for start, end in swipes if start >= began and end <= ended)
+    if shots:
+        shots.mkdir(parents=True, exist_ok=True)
+        for picture in VISITS.glob("*.png"):
+            shutil.copy(picture, shots / picture.name)
+    return {"cpu_ms": 1000 * (used - before) / steps, "swipes": steps,
+            "driver": (VISITS / "driver").read_text().strip()}
+
+
+def against(new, old):
+    """How much less `new` costs than `old`, from the rounds both finished: median, range and rounds won."""
+    saved = [old[n] - new[n] for n in sorted(set(old) & set(new))]
+    if not saved:
+        return ["", "", ""]
+    middle = statistics.median(saved)
+    share = 100 * middle / statistics.median(old[n] for n in sorted(set(old) & set(new)))
+    return [f"{middle:.1f} ms ({share:.1f}%)", f"{min(saved):.1f} to {max(saved):.1f}",
+            f"{sum(s > 0 for s in saved)} of {len(saved)}"]
+
+
+def comparison(names, costs, drivers, failed):
+    lines = ["## Feed paging, builds against each other (Release, one simulator)", "",
+             "CPU time of the app's process for a swipe, from `ps`. Saved is the median of the differences inside a"
+             f" round. Swipes were sent through: {', '.join(sorted(drivers)) or 'nothing'}.", ""]
+    lines += [f"- {line}" for line in failed] + ([""] if failed else [])
+    rows = []
+    for index, name in enumerate(names):
+        own = costs[index]
+        each = ", ".join(f"{own[n]:.0f}" for n in sorted(own))
+        middle = f"{statistics.median(own.values()):.1f}" if own else ""
+        last = against(own, costs[index - 1]) if index else ["", "", ""]
+        first = against(own, costs[0]) if index else ["", "", ""]
+        rows.append([name, middle, each] + last + first)
+    return lines + table(rows, ["Build", "Median ms", "Each round", "Saved against the one before", "Range", "Won",
+                                "Saved against the first", "Range", "Won"]) + [""]
+
+
+def compare(udid, builds, out, rounds):
+    out.mkdir(parents=True, exist_ok=True)
+    folders = sorted(p for p in builds.iterdir() if p.is_dir())
+    names = [(builds / f"{p.name}.txt").read_text().strip() for p in folders]
+    costs, drivers, failed, samples = [{} for _ in folders], set(), [], []
+
+    def write():
+        lines = comparison(names, costs, drivers, failed)
+        for extra in samples:
+            lines += extra + [""]
+        (out / "compare.md").write_text("\n".join(lines) + "\n")
+        (out / "compare.json").write_text(json.dumps({"builds": names, "cpu_ms": costs, "failed": failed}, indent=1))
+
+    with open(out / "compare-tests.log", "w") as log:
+        def one(what, index, **more):
+            try:
+                return visit(udid, folders[index], log, **more)
+            except (OSError, subprocess.SubprocessError, ValueError, StopIteration, ZeroDivisionError) as err:
+                failed.append(f"{what}, {names[index]}: {err}")
+                return None
+
+        # The first visit fills the picture cache and is not counted.
+        one("warm-up", 0)
+        for number in range(rounds):
+            order = range(len(folders)) if number % 2 == 0 else range(len(folders) - 1, -1, -1)
+            for index in order:
+                cost = one(f"round {number + 1}", index, shots=None if number else out / "shots" / folders[index].name)
+                if cost:
+                    costs[index][number] = cost["cpu_ms"]
+                    drivers.add(cost["driver"])
+                write()
+        for index, name in enumerate(names):
+            raw = out / f"{folders[index].name}.sample.txt"
+            cost = one("sample", index, raw=raw)
+            if cost:
+                samples.append(report(read_sample(raw), name, SECONDS, steps=cost["swipes"]))
+            write()
+    for line in failed:
+        print(f"::warning title=iOS compare::{line}")
+    return 0 if all(costs) else 1
+
+
 def main():
     p = argparse.ArgumentParser()
     commands = p.add_subparsers(dest="command", required=True)
@@ -451,6 +580,11 @@ def main():
     r.add_argument("--udid", required=True)
     r.add_argument("--xctestrun", required=True)
     r.add_argument("--out", required=True, type=pathlib.Path)
+    c = commands.add_parser("compare")
+    c.add_argument("--udid", required=True)
+    c.add_argument("--builds", required=True, type=pathlib.Path)
+    c.add_argument("--out", required=True, type=pathlib.Path)
+    c.add_argument("--rounds", type=int, default=6)
     s = commands.add_parser("report")
     s.add_argument("sample", type=pathlib.Path)
     s.add_argument("--seconds", type=float, default=SECONDS)
@@ -460,6 +594,8 @@ def main():
     if a.command == "report":
         print("\n".join(report(a.sample.read_text(errors="replace"), a.sample.name, a.seconds, a.cpu, a.steps)))
         return 0
+    if a.command == "compare":
+        return compare(a.udid, a.builds, a.out, a.rounds)
     return run(a.udid, a.xctestrun, a.out)
 
 

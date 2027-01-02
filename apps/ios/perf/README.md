@@ -91,7 +91,19 @@ The `perf` job ends with `scripts/profile-app.py`. It runs `AIDRUITests/ProfileT
 the call graph; `*.sample.txt` is the full graph. Two floors come with it, both from the Settings app: the CPU of the
 same swipes, and the wall clock of `launch()`. Launch is also read outside XCTest, from `simctl launch`.
 
+Time spent for XCTest (it reads the screen inside the app's process) is counted once at the top and left out of every
+share, because a reader without VoiceOver does not pay for it.
+
 `gh workflow run ios.yml --ref <branch> -f perf_only=true` takes two Macs: the build, then the perf job.
+
+## Old against new
+
+`gh workflow run ios.yml --ref <branch> -f compare="<sha> <sha>"` takes one Mac. It builds each commit in the Release
+configuration, then pages Feed on them in turns on one simulator: six rounds, 18 swipes a build in each, every second
+round in the opposite order. `compare.md` in the `compare` artifact gives each build's CPU time for a swipe, what it
+saved against the one before it and against the first inside each round, and how many rounds it won. Keep a change
+when it wins every round, or when its median saving is larger than the range of the differences. `shots/` has the
+first four pages of each build, to see that nothing moved. One sample of each build follows.
 
 ## Network bytes (by hand)
 

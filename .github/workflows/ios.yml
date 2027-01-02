@@ -30,6 +30,12 @@ on:
         description: "Build, unit tests, perf tests and the CPU profile only. No UI journey, archive or release smoke."
         required: false
         default: "false"
+      # Old and new on the same Mac, Release builds, in turns:
+      #   gh workflow run ios.yml --ref feat/ios-speed -f compare="<sha> <sha> <sha>"
+      compare:
+        description: "Full commit ids, oldest first. Only the compare job runs: it builds each one and pages Feed on them in turns."
+        required: false
+        default: ""
 
 concurrency:
   # Dispatches have their own groups, so a push never cancels or replaces one
@@ -47,7 +53,7 @@ jobs:
   # Compiles app and tests once and runs the unit tests. The ui and perf jobs
   # download the products and test without building; report puts it together.
   build:
-    if: ${{ inputs.upload_only != 'true' && !inputs.release_tag }}
+    if: ${{ inputs.upload_only != 'true' && !inputs.release_tag && !inputs.compare }}
     # macos-26 is the arm64 image. Its Xcode 26.6 carries the iOS 26.5 SDK and
     # simulators (actions/runner-images, images/macos/macos-26-arm64-Readme.md).
     runs-on: macos-26
@@ -377,10 +383,79 @@ jobs:
           if-no-files-found: warn
           overwrite: true
 
+  # A speed change is kept only when it wins here. Runs on other Macs differ by
+  # more than most gains, so the builds share one Mac and one simulator and take
+  # turns (apps/ios/perf/README.md). The app comes from each commit; the test
+  # that swipes it and the scripts come from this run's ref.
+  compare:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.compare && inputs.upload_only != 'true' && !inputs.release_tag }}
+    runs-on: macos-26
+    timeout-minutes: 130
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      COMPARE: ${{ inputs.compare }}
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pick and boot simulator
+        id: sim
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py)
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$udid" || true
+
+      - name: Install XcodeGen
+        run: scripts/install-xcodegen.sh
+
+      # One derived data folder, so only the app's own code compiles again.
+      - name: Build each commit
+        timeout-minutes: 60
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: |
+          mkdir -p build/compare build/part
+          xcrun simctl bootstatus "$UDID" -b
+          number=0
+          for sha in $COMPARE; do
+            if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::$sha is not a full commit id"; exit 1; fi
+            git fetch -q --depth=1 origin "$sha"
+            git restore --source="$sha" --worktree -- . ':(exclude)AIDRUITests' ':(exclude)scripts'
+            name="$number-${sha::8}"
+            xcodegen generate -q
+            xcodebuild build-for-testing -project AIDR.xcodeproj -scheme AIDRRelease -configuration Release \
+              -destination "id=$UDID" -derivedDataPath build/dd-release \
+              SWIFT_OPTIMIZATION_LEVEL=-Osize CODE_SIGNING_ALLOWED=NO -quiet > "build/part/build-$name.log" 2>&1 \
+              || { grep -E "error:" "build/part/build-$name.log" | head -40; echo "::error::$name did not build"; exit 1; }
+            cp -Rc build/dd-release/Build/Products "build/compare/$name"
+            echo "${sha::8} $(git log -1 --format=%s "$sha")" > "build/compare/$name.txt"
+            # Two equal sums here mean a commit changed nothing in the app.
+            shasum "build/compare/$name/Release-iphonesimulator/AIDR.app/AIDR"
+            number=$((number + 1))
+          done
+
+      - name: Page Feed on each build in turns
+        timeout-minutes: 60
+        run: |
+          python3 scripts/profile-app.py compare --udid "${{ steps.sim.outputs.udid }}" \
+            --builds build/compare --out build/part/compare || status=$?
+          cat build/part/compare/compare.md >> "$GITHUB_STEP_SUMMARY"
+          exit "${status:-0}"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: compare
+          path: apps/ios/build/part
+          if-no-files-found: warn
+          overwrite: true
+
   archive:
     # On demand with the rest: the runner pool usually has one slot, so a push
     # keeps only the unit build. The TestFlight dispatch archives on its own.
-    if: ${{ inputs.upload_only != 'true' && !inputs.release_tag && github.event_name == 'workflow_dispatch' && inputs.perf_only != 'true' }}
+    if: ${{ inputs.upload_only != 'true' && !inputs.release_tag && !inputs.compare && github.event_name == 'workflow_dispatch' && inputs.perf_only != 'true' }}
     runs-on: macos-26
     timeout-minutes: 40
     env:
@@ -442,7 +517,7 @@ jobs:
   report:
     needs: [build, ui, perf, archive]
     # !cancelled() alone would also run it when every job above was skipped.
-    if: ${{ !cancelled() && inputs.upload_only != 'true' && !inputs.release_tag }}
+    if: ${{ !cancelled() && inputs.upload_only != 'true' && !inputs.release_tag && !inputs.compare }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -573,7 +648,7 @@ jobs:
   release-smoke:
     # On demand for the same reason as the UI journey: a push keeps build and
     # archive, which is what a red run was actually about.
-    if: ${{ inputs.upload_only != 'true' && !inputs.release_tag && github.event_name == 'workflow_dispatch' && inputs.perf_only != 'true' }}
+    if: ${{ inputs.upload_only != 'true' && !inputs.release_tag && !inputs.compare && github.event_name == 'workflow_dispatch' && inputs.perf_only != 'true' }}
     runs-on: macos-26
     timeout-minutes: 40
     env:
