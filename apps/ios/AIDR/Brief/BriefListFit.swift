@@ -5,7 +5,9 @@ import SwiftUI
 /// The numbers are the ones `BriefTopStories.section` and `BriefTopRow` draw with; `BriefListFitTests` compares them.
 struct BriefListFit: Sendable {
   private let heading: CGFloat
-  private let eyebrow: CGFloat
+  /// The line over the headline: the story's number in `mono`, then its topic if it has one.
+  private let number: CGFloat
+  private let numberAndTopic: CGFloat
   private let headline: TextRuler
   private let summary: TextRuler
   private let stories: [BriefStory]
@@ -14,8 +16,9 @@ struct BriefListFit: Sendable {
     self.stories = stories
     heading = TextRuler.inter(13, .semibold, relativeTo: .footnote, scale: scale)
       .height(title, width: .greatestFiniteMagnitude, lines: 1)
-    eyebrow = TextRuler.inter(12, .medium, relativeTo: .caption, scale: scale)
-      .height("01", width: .greatestFiniteMagnitude, lines: 1)
+    let digits = TextRuler.mono(11, .medium, scale: scale)
+    number = TextRuler.line([digits])
+    numberAndTopic = TextRuler.line([digits, .inter(12, .medium, relativeTo: .caption, scale: scale)])
     headline = .inter(16, .medium, relativeTo: .body, scale: scale)
     summary = .inter(13.5, relativeTo: .footnote, scale: scale)
   }
@@ -43,6 +46,7 @@ struct BriefListFit: Sendable {
     let words = width - BriefThumb.side - Spacing.md * 2
     func row(_ words: CGFloat) -> CGFloat { max(BriefThumb.side, words) + 20 }
     return stories.prefix(list.stories).enumerated().map { index, story in
+      let eyebrow = story.row.topic == nil ? number : numberAndTopic
       let lead = eyebrow + 3 + headline.height(story.listHeadline, width: words, lines: story.listHeadlineLines)
       guard index < list.summaries, let text = story.row.card?.summary else {
         return Row(plain: row(lead), full: row(lead))

@@ -26,13 +26,35 @@ public struct TextRuler: @unchecked Sendable {
       scale: scale)
   }
 
+  /// The same font as `Font.mono`. It does not follow the text size.
+  public static func mono(_ size: CGFloat, _ weight: InterFont = .regular, scale: CGFloat) -> TextRuler {
+    TextRuler(points: size, weight: weight, design: .monospaced, scale: scale)
+  }
+
+  /// One line that mixes fonts: the highest top and the lowest bottom, which need not be in the same font.
+  public static func line(_ rulers: [TextRuler]) -> CGFloat {
+    let top = rulers.map(\.font.ascender).max() ?? 0
+    let bottom = rulers.map(\.font.descender).min() ?? 0
+    let leading = rulers.map(\.font.leading).max() ?? 0
+    let scale = rulers.first?.scale ?? 1
+    return ((top - bottom + leading) * scale).rounded(.up) / scale
+  }
+
   private init(
     size: CGFloat, weight: InterFont, style: Font.TextStyle, design: ReaderFontFamily, evenDigits: Bool = false,
     scale: CGFloat
   ) {
-    let points = Font.scaledSize(size, relativeTo: style)
+    self.init(
+      points: Font.scaledSize(size, relativeTo: style), weight: weight, design: design.uiDesign,
+      evenDigits: evenDigits, scale: scale)
+  }
+
+  private init(
+    points: CGFloat, weight: InterFont, design: UIFontDescriptor.SystemDesign, evenDigits: Bool = false,
+    scale: CGFloat
+  ) {
     let plain = UIFont.systemFont(ofSize: points, weight: weight.uiWeight)
-    var descriptor = plain.fontDescriptor.withDesign(design.uiDesign) ?? plain.fontDescriptor
+    var descriptor = plain.fontDescriptor.withDesign(design) ?? plain.fontDescriptor
     if evenDigits {
       descriptor = descriptor.addingAttributes([
         .featureSettings: [

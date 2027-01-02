@@ -9,9 +9,9 @@ import UIKit
 /// draws, or a page shows a story too few or runs over its end.
 @MainActor
 struct BriefListFitTests {
-  private func story(_ position: Int, headline: String, summary: String?) throws -> BriefStory {
+  private func story(_ position: Int, headline: String, summary: String?, topic: String? = "models") throws -> BriefStory {
     var row = DigestRow(
-      rank: position, text: headline, topic: "models", topicColor: nil, tags: [], thumbnail: nil,
+      rank: position, text: headline, topic: topic, topicColor: nil, tags: [], thumbnail: nil,
       itemId: "item-\(position)", extraCount: 0, category: nil)
     if let summary {
       let json = try JSONSerialization.data(withJSONObject: ["headline": headline, "summary": summary])
@@ -57,6 +57,14 @@ struct BriefListFitTests {
       story(3, headline: "The European Commission plans to review EU copyright rules", summary: nil),
       story(4, headline: "A model", summary: "Two sentences here. The second one is long enough to wrap on any phone."),
     ]
+    inEveryTextSize { check(stories, lang: .en, summaries: true) }
+  }
+
+  /// Three lines of headline are taller than the picture, so the number over them counts.
+  @Test func aStoryWithoutATopicIsAsTallAsItIsDrawn() throws {
+    let stories = try (1...4).map {
+      try story($0, headline: "code-vad achieves SOTA accuracy with only 18 KiB of C code", summary: "One line.", topic: nil)
+    }
     inEveryTextSize { check(stories, lang: .en, summaries: true) }
   }
 
