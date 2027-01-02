@@ -127,6 +127,46 @@ struct RefreshJobTests {
     #expect(feedRequests()[1].value(forHTTPHeaderField: "If-None-Match") == "W/\"v1\"")
     #expect(pulled.meta.validatedAt > loaded.meta.validatedAt, "Settings shows when the feed was last checked")
   }
+
+  // MARK: How often the app coming forward refreshes
+
+  @Test func onlyARefreshThatWorkedHoldsTheNextOneBack() async {
+    let defaults = UserDefaults(suiteName: UUID().uuidString)!
+    var clock = Date(timeIntervalSince1970: 1_800_000_000)
+    let throttle = RefreshThrottle(defaults: defaults, now: { clock })
+    #expect(throttle.isDue)
+
+    #expect(await throttle.run { false } == false)
+    #expect(throttle.isDue, "offline at launch: the next time the app opens asks again at once")
+    #expect(defaults.object(forKey: SettingsKey.lastRefresh) == nil)
+
+    #expect(await throttle.run { true })
+    clock += 60
+    #expect(!throttle.isDue)
+    #expect(!RefreshThrottle(defaults: defaults, now: { clock }).isDue, "a relaunch remembers it")
+    clock += 61
+    #expect(throttle.isDue)
+  }
+
+  @Test func aRefreshStillRunningCountsForTwoMinutes() async {
+    let defaults = UserDefaults(suiteName: UUID().uuidString)!
+    var clock = Date(timeIntervalSince1970: 1_800_000_000)
+    let throttle = RefreshThrottle(defaults: defaults, now: { clock })
+    let gate = Gate()
+    let launch = Task {
+      await throttle.run {
+        await gate.wait()
+        return false
+      }
+    }
+    while await gate.arrived == 0 { await Task.yield() }
+    #expect(!throttle.isDue, "launch asks twice and gets one refresh")
+    #expect(defaults.object(forKey: SettingsKey.lastRefresh) == nil, "nothing is saved before it works")
+    clock += 60 * 60
+    #expect(throttle.isDue, "iOS froze the app with a refresh running; an hour later it does not block a new one")
+    await gate.open()
+    _ = await launch.value
+  }
 }
 
 final class Flag: @unchecked Sendable {

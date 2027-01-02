@@ -6,7 +6,7 @@ import os
 enum BackgroundRefresh {
   private static let log = Logger(subsystem: "oneni.aidr.app", category: "refresh")
 
-  static let foregroundInterval: TimeInterval = 120
+  @MainActor private static let throttle = RefreshThrottle()
   /// iOS gives a silent push about 30 seconds.
   static let pushedLimit: Duration = .seconds(25)
 
@@ -18,18 +18,16 @@ enum BackgroundRefresh {
 
   @MainActor
   static func foreground() async {
-    let defaults = UserDefaults.standard
-    let now = Date().timeIntervalSince1970
-    guard now - defaults.double(forKey: SettingsKey.lastRefresh) > foregroundInterval else { return }
-    defaults.set(now, forKey: SettingsKey.lastRefresh)
-    await RefreshJob.run()
+    guard throttle.isDue else { return }
+    await throttle.run { await RefreshJob.run() }
   }
 
   /// The server's silent push: a new edition is out, so ask for it even if the saved one is recent.
   @MainActor
   static func pushed() async -> Bool {
-    UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: SettingsKey.lastRefresh)
-    return await limited(to: pushedLimit) { await RefreshJob.run(force: true) }
+    await throttle.run {
+      await limited(to: pushedLimit) { await RefreshJob.run(force: true) }
+    }
   }
 
   /// False when the work is not done in time. It is cancelled then but not waited for: a feed
