@@ -16,6 +16,25 @@ final class StoryScroll {
   var dragging = false
 }
 
+/// "Play" or the number of pictures, on the story picture.
+struct StoryMediaBadge: View {
+  let hasVideo: Bool
+  let count: Int
+
+  var body: some View {
+    HStack(spacing: 4) {
+      Image(systemName: hasVideo ? "play.fill" : "square.on.square")
+      if count > 1 { Text("\(count)") }
+    }
+    .font(.inter(12, .semibold, relativeTo: .caption))
+    .monospacedDigit()
+    .foregroundStyle(.white)
+    .padding(.horizontal, Spacing.sm)
+    .padding(.vertical, 4)
+    .background(.black.opacity(0.55), in: Capsule())
+  }
+}
+
 struct StoryHero: View {
   let state: HeroState
   let glyph: String
@@ -28,6 +47,8 @@ struct StoryHero: View {
   var creditLift = false
   /// On a wide iPad the page is a column, so the picture is a card in it: no fade, no stretch.
   var framed = false
+  /// False at accessibility text sizes, where the page stacks the badge over the image credit.
+  var showsBadge = true
   let open: () -> Void
   var transition: Namespace.ID? = nil
 
@@ -61,7 +82,7 @@ struct StoryHero: View {
       }
       .overlay(alignment: .bottom) { if !framed { scrim } }
       .overlay(alignment: .top) { if !framed { statusScrim.offset(y: -pull) } }
-      .overlay(alignment: .bottomTrailing) { if canOpen, hasVideo || count > 1 { mediaBadge } }
+      .overlay(alignment: .bottomTrailing) { if showsBadge, canOpen, hasVideo || count > 1 { mediaBadge } }
       .animation(Motion.spring, value: aspect)
       .contentShape(Rectangle())
       .onTapGesture { if canOpen { open() } }
@@ -76,19 +97,10 @@ struct StoryHero: View {
   }
 
   private var mediaBadge: some View {
-    HStack(spacing: 4) {
-      Image(systemName: hasVideo ? "play.fill" : "square.on.square")
-      if count > 1 { Text("\(count)") }
-    }
-    .font(.inter(12, .semibold, relativeTo: .caption))
-    .monospacedDigit()
-    .foregroundStyle(.white)
-    .padding(.horizontal, Spacing.sm)
-    .padding(.vertical, 4)
-    .background(.black.opacity(0.55), in: Capsule())
-    .padding(.trailing, framed ? Spacing.md : Spacing.lg)
-    .padding(.bottom, framed ? (creditLift ? Spacing.xxl : Spacing.md) : creditLift ? Spacing.xxl + Spacing.xl : Spacing.xl)
-    .allowsHitTesting(false)
+    StoryMediaBadge(hasVideo: hasVideo, count: count)
+      .padding(.trailing, framed ? Spacing.md : Spacing.lg)
+      .padding(.bottom, framed ? (creditLift ? Spacing.xxl : Spacing.md) : creditLift ? Spacing.xxl + Spacing.xl : Spacing.xl)
+      .allowsHitTesting(false)
   }
 
   private struct HeroStill: View, Equatable {

@@ -83,12 +83,14 @@ private struct StoryPeekCard: View {
   let seedImage: URL?
   let thumbURL: URL?
 
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var item: Item?
 
   var body: some View {
+    let large = typeSize.isAccessibilitySize
     let picture = thumbURL ?? seedImage ?? StoryDetail.safeURL(item?.imageUrl)
     HStack(alignment: .top, spacing: Spacing.md) {
-      if picture != nil {
+      if picture != nil, !large {
         StoryPicture(
           url: picture, boxAspect: 1, glyph: TopicGlyph.symbol(forCategory: item?.category),
           maxPixel: ImagePipeline.row, radius: Radius.picture
@@ -99,7 +101,7 @@ private struct StoryPeekCard: View {
         Text(headline)
           .font(.headline(17, .semibold, relativeTo: .headline))
           .foregroundStyle(Palette.foreground)
-          .lineLimit(4)
+          .lineLimit(large ? nil : 4)
         if let item {
           MetaLine(meta: TodayFormat.rowMetaParts(item, now: .now, lang: lang)) {}
         }

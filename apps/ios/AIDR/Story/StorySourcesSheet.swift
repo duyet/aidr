@@ -62,6 +62,8 @@ private struct SourceLine: View {
   let lang: Lang
   let open: (URL) -> Void
 
+  @Environment(\.dynamicTypeSize) private var typeSize
+
   var body: some View {
     Button {
       if let url = row.url { open(url) }
@@ -76,7 +78,7 @@ private struct SourceLine: View {
               .font(.inter(13.5, relativeTo: .subheadline))
               .foregroundStyle(Palette.body)
               .lineSpacing(2)
-              .lineLimit(3)
+              .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
               .multilineTextAlignment(.leading)
           }
         }
@@ -126,7 +128,9 @@ private struct SourceLine: View {
       tag.swiftUI.foregroundColor = Palette.mutedForeground
       out += tag
     }
-    return Text(out).lineLimit(1)
+    return Text(out)
+      .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+      .multilineTextAlignment(.leading)
   }
 
   private var role: String? {

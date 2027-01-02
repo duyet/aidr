@@ -46,27 +46,39 @@ struct SourcesCapsule: View {
   var showsMarks = true
   let action: () -> Void
 
+  @Environment(\.dynamicTypeSize) private var typeSize
+
   static func label(_ count: Int, lang: Lang) -> String {
     lang == .vi ? "\(count) nguồn" : "\(count) \(count == 1 ? "source" : "sources")"
   }
 
   var body: some View {
     Button(action: action) {
-      HStack(spacing: 6) {
-        if !showsMarks {
-          EmptyView()
-        } else if marks.isEmpty {
-          Image(systemName: "list.bullet").font(.system(size: 13, weight: .semibold))
-        } else {
-          SourceMarkStack(marks: marks)
+      if typeSize.isAccessibilitySize {
+        // The marks and the fixed 34 pt capsule have no room here: the count alone, in a pill as tall as its text.
+        Text(Self.label(count, lang: lang))
+          .foregroundStyle(Palette.foreground)
+          .padding(.horizontal, Spacing.lg)
+          .frame(minHeight: 44)
+          .background { Capsule().fill(Palette.foreground.opacity(0.06)) }
+          .contentShape(Rectangle())
+      } else {
+        HStack(spacing: 6) {
+          if !showsMarks {
+            EmptyView()
+          } else if marks.isEmpty {
+            Image(systemName: "list.bullet").font(.system(size: 13, weight: .semibold))
+          } else {
+            SourceMarkStack(marks: marks)
+          }
+          Text(Self.label(count, lang: lang)).lineLimit(1)
         }
-        Text(Self.label(count, lang: lang)).lineLimit(1)
+        .foregroundStyle(Palette.foreground)
+        .padding(.horizontal, Spacing.md)
+        .frame(minHeight: 44)
+        .background { QuietCapsule() }
+        .contentShape(Rectangle())
       }
-      .foregroundStyle(Palette.foreground)
-      .padding(.horizontal, Spacing.md)
-      .frame(minHeight: 44)
-      .background { QuietCapsule() }
-      .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityLabel(Self.label(count, lang: lang))

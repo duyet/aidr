@@ -296,6 +296,7 @@ private struct StoryContent: View {
   @Environment(\.storyOpener) private var opener
   @Environment(\.dismiss) private var dismiss
   @Environment(\.horizontalSizeClass) private var widthClass
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var showingWhy = false
   @State private var readNext: [String] = []
   @State private var openedNext = false
@@ -495,9 +496,15 @@ private struct StoryContent: View {
         hasVideo: hasVideo, count: count,
         countLabel: lang == .vi ? "\(count) ảnh và video" : "\(count) items",
         openLabel: openLabel(media),
-        creditLift: creditText != nil, framed: framed,
+        creditLift: creditText != nil, framed: framed, showsBadge: !typeSize.isAccessibilitySize,
         open: openMedia, transition: pictureZoom)
-      .overlay(alignment: .bottomTrailing) { imageCredit }
+      .overlay(alignment: .bottomTrailing) {
+        if typeSize.isAccessibilitySize {
+          stackedNotes(count: count)
+        } else {
+          imageCredit
+        }
+      }
       .onGeometryChange(for: CGFloat.self, of: { proxy in proxy.size.height }, action: { height in heroHeight = height })
       .contextMenu {
         if !reportableMedia.isEmpty { reportButton(reportableMedia) }
@@ -558,19 +565,19 @@ private struct StoryContent: View {
   }
 
   /// The tag sits on the left and the model page on the right of one row. Two rows wasted a strip of the story.
+  /// At accessibility text sizes the two do not fit side by side, so the model page goes under the tags.
   @ViewBuilder private var tagsAndModel: some View {
     let hasTags = !item.tags.isEmpty
     let hasModel = modelReleaseID != nil && opener != nil
-    if hasTags && hasModel {
+    if hasTags && hasModel && !typeSize.isAccessibilitySize {
       HStack(alignment: .center, spacing: Spacing.md) {
         StoryTags(tags: item.tags)
           .frame(maxWidth: .infinity, alignment: .leading)
         modelPageLink
       }
       .padding(.bottom, Spacing.md)
-    } else if hasTags {
-      StoryTags(tags: item.tags).padding(.bottom, Spacing.md)
     } else {
+      if hasTags { StoryTags(tags: item.tags).padding(.bottom, Spacing.md) }
       modelPageLink
     }
   }
@@ -704,11 +711,24 @@ private struct StoryContent: View {
     return lang == .vi ? "Ảnh: \(host)" : "Image: \(host)"
   }
 
+  /// Large text makes the credit taller than the fixed step the badge takes above it, so the two stack.
+  private func stackedNotes(count: Int) -> some View {
+    VStack(alignment: .trailing, spacing: Spacing.xs) {
+      if heroPicture != nil || hasVideo, hasVideo || count > 1 {
+        StoryMediaBadge(hasVideo: hasVideo, count: count)
+          .padding(.trailing, framed ? Spacing.md : Spacing.lg)
+          .padding(.bottom, creditText != nil ? 0 : framed ? Spacing.md : Spacing.xl)
+          .allowsHitTesting(false)
+      }
+      imageCredit
+    }
+  }
+
   /// Small white text on the picture, bottom trailing, over a soft dark glow so it reads on any picture.
   @ViewBuilder private var imageCredit: some View {
     if let creditText {
       HStack(spacing: 4) {
-        if let host = StoryDetail.imageCredit(item), xHandle(host) != nil, let mark = SourceMarks.mark(host: "x.com") {
+        if !typeSize.isAccessibilitySize, let host = StoryDetail.imageCredit(item), xHandle(host) != nil, let mark = SourceMarks.mark(host: "x.com") {
           SourceMarkView(mark: mark, size: 12)
         }
         Text(creditText)
@@ -717,7 +737,8 @@ private struct StoryContent: View {
         .foregroundStyle(.white)
         .shadow(color: .black.opacity(0.85), radius: 2)
         .shadow(color: .black.opacity(0.6), radius: 6)
-        .lineLimit(1)
+        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+        .multilineTextAlignment(.trailing)
         .padding(.horizontal, Spacing.md)
         .padding(.vertical, 2)
         .background { Ellipse().fill(.black.opacity(0.35)).blur(radius: 10) }
@@ -966,7 +987,23 @@ private struct StoryReportToast: View {
   let note: StoryReportNote
   let lang: Lang
 
+  @Environment(\.dynamicTypeSize) private var typeSize
+
   var body: some View {
+    Group {
+      if typeSize.isAccessibilitySize {
+        // Many lines: the round ends of a capsule would cut into the text.
+        message.aidrGlass(.regular, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+      } else {
+        message.aidrGlass(.regular, in: Capsule())
+      }
+    }
+    .padding(.horizontal, Spacing.xl)
+    .accessibilityElement(children: .combine)
+    .accessibilityIdentifier("story-report-toast")
+  }
+
+  private var message: some View {
     HStack(spacing: Spacing.sm) {
       Image(systemName: note == .failed ? "exclamationmark.circle" : "checkmark.circle.fill")
       Text(note.text(lang))
@@ -976,10 +1013,6 @@ private struct StoryReportToast: View {
     .foregroundStyle(Palette.foreground)
     .padding(.horizontal, Spacing.lg)
     .padding(.vertical, Spacing.md)
-    .aidrGlass(.regular, in: Capsule())
-    .padding(.horizontal, Spacing.xl)
-    .accessibilityElement(children: .combine)
-    .accessibilityIdentifier("story-report-toast")
   }
 }
 

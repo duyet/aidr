@@ -23,6 +23,7 @@ struct StoryActions: View {
   @State private var copied = false
   @Environment(\.storyOpener) private var opener
   @Environment(ReaderPrefsStore.self) private var prefsStore
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   private static let chipHeight: CGFloat = QuietCapsule.height
 
@@ -44,7 +45,9 @@ struct StoryActions: View {
       if let mark {
         SourceMarkView(mark: mark, size: 16).padding(.trailing, 2)
       }
-      Text(text).lineLimit(1)
+      Text(text)
+        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+        .multilineTextAlignment(.leading)
     }
     .font(.inter(15, weight, relativeTo: .subheadline))
     .foregroundStyle(ink)
@@ -93,20 +96,30 @@ struct StoryActions: View {
 
   /// Sources, then like, share and More. The sources sheet opens the original; a story with
   /// no sources keeps its own link. A tight row drops the site marks first.
-  /// A narrow window or large text puts like, share and More on a row of their own.
+  /// A narrow window puts like, share and More on a row of their own, and so does every accessibility text size.
   private var controls: some View {
-    ViewThatFits(in: .horizontal) {
-      oneRow(showsMark: true)
-      oneRow(showsMark: false)
-      VStack(alignment: .leading, spacing: Spacing.sm) {
-        leadingControl(showsMark: true)
-        HStack(spacing: Spacing.sm) {
-          Spacer(minLength: 0)
-          trailingControls
+    Group {
+      if typeSize.isAccessibilitySize {
+        twoRows(showsMark: false)
+      } else {
+        ViewThatFits(in: .horizontal) {
+          oneRow(showsMark: true)
+          oneRow(showsMark: false)
+          twoRows(showsMark: true)
         }
       }
     }
     .font(.inter(14, .medium, relativeTo: .footnote))
+  }
+
+  private func twoRows(showsMark: Bool) -> some View {
+    VStack(alignment: .leading, spacing: Spacing.sm) {
+      leadingControl(showsMark: showsMark)
+      HStack(spacing: Spacing.sm) {
+        Spacer(minLength: 0)
+        trailingControls
+      }
+    }
   }
 
   private func oneRow(showsMark: Bool) -> some View {
@@ -197,6 +210,7 @@ struct StoryActions: View {
       Button {
         UIPasteboard.general.string = sharedText
         copied = true
+        AccessibilityNotification.Announcement(lang == .vi ? "Đã chép" : "Copied").post()
         track(.share(.text))
       } label: {
         Label(lang == .vi ? "Chép AI;DR" : "Copy AI;DR", systemImage: "doc.on.doc")
