@@ -8,7 +8,7 @@ This directory is the maintained source for verifying the public surfaces of aid
 - Invoke the lever from the repo root: `.agents/skills/verify-aidr/bin/verify-aidr`.
 - Run `verify-aidr doctor` first. Require `ok: true` (public JSON 200 and homepage HTML 200 with Chrome UA plus identity strings).
 - Cloudflare may challenge a non-browser User-Agent. Homepage HTML checks must send the Chrome UA the lever uses; `/api/public` is JSON and does not need that UA.
-- SSR default language is Vietnamese. Assert `Hôm nay AI có gì mới?` on `/`, not the English tagline.
+- SSR default language is English. Assert `AI news, ranked every 30 minutes` on `/`.
 - Never `pkill` vite/workerd/chrome. Never delete proof artifacts during cleanup.
 - Do not treat `pnpm test` / `check-types` as proof that the live Worker is healthy.
 

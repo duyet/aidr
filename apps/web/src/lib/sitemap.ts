@@ -210,10 +210,7 @@ export function storySitemapUrls(item: {
   updated_at?: number | null;
 }): SitemapUrl[] {
   const [vi, en] = [storySitemapUrl(item, "vi"), storySitemapUrl(item, "en")];
-  if (vi.loc) {
-    return [{ ...vi, image: storySitemapImage(item.id) }, en];
-  }
-  return [vi, en];
+  return [vi, { ...en, image: storySitemapImage(item.id) }];
 }
 
 export function sitemapResponse(xml: string): Response {

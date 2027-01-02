@@ -65,9 +65,9 @@ describe("story sitemap urls", () => {
     const [vi, en] = storySitemapUrls(story);
     expect(vi?.loc).toBe(`${SITE_URL}/abcdef12?lang=vi`);
     expect(en?.loc).toBe(`${SITE_URL}/abcdef12?lang=en`);
-    expect(vi?.image).toBe(storySitemapImage("abcdef12deadbeef"));
-    expect(vi?.image).toBe(`${SITE_URL}/api/og/abcdef12deadbeef.png?lang=vi`);
-    expect(en?.image).toBeUndefined();
+    expect(en?.image).toBe(storySitemapImage("abcdef12deadbeef"));
+    expect(en?.image).toBe(`${SITE_URL}/api/og/abcdef12deadbeef.png?lang=en`);
+    expect(vi?.image).toBeUndefined();
   });
 
   it("uses the newest of published_at and a later stored update as lastmod", () => {
@@ -89,7 +89,7 @@ describe("story sitemap urls", () => {
       'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"'
     );
     expect(withImage).toContain(
-      `<image:loc>${SITE_URL}/api/og/abcdef12deadbeef.png?lang=vi</image:loc>`
+      `<image:loc>${SITE_URL}/api/og/abcdef12deadbeef.png?lang=en</image:loc>`
     );
     const without = buildSitemapXml([
       { loc: `${SITE_URL}/about`, lastmod: "2026-09-27" },

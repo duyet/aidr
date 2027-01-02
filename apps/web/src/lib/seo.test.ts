@@ -158,7 +158,7 @@ describe("homepageHead", () => {
     expect(head.links).toContainEqual({
       rel: "alternate",
       hrefLang: "x-default",
-      href: `${SITE_URL}/?lang=vi`,
+      href: `${SITE_URL}/?lang=en`,
     });
     expect(metaContent(head.meta, "og:locale")).toBe("vi_VN");
     expect(head.links.some((l) => l.rel === "sitemap")).toBe(true);
@@ -297,7 +297,7 @@ describe("localizedPageHead", () => {
     expect(head.links).toContainEqual({
       rel: "alternate",
       hrefLang: "x-default",
-      href: `${SITE_URL}/mcp?lang=vi`,
+      href: `${SITE_URL}/mcp?lang=en`,
     });
     expect(metaContent(head.meta, "og:url")).toBe(`${SITE_URL}/mcp?lang=en`);
     expect(head.links.some((link) => link.rel === "sitemap")).toBe(true);

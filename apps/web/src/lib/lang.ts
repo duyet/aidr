@@ -1,6 +1,6 @@
 import type { Lang } from "./types";
 
-export const DEFAULT_LANG: Lang = "vi";
+export const DEFAULT_LANG: Lang = "en";
 export const LOCALE_QUERY_PARAM = "lang";
 export const LEGACY_LOCALE_QUERY_PARAM = "locale";
 

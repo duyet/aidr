@@ -74,15 +74,15 @@ async function main() {
     const res = await fetch(`${base}/`);
     assert(res.status === 200, `expected 200, got ${res.status}`);
     assert(
-      res.headers.get("content-language") === "vi",
-      "bare homepage should render Vietnamese by default"
+      res.headers.get("content-language") === "en",
+      "bare homepage should render English by default"
     );
     assert(
       res.headers.get("cache-control") === "private, no-store",
       "cookie/Accept-Language-selected homepage must not be edge-cached"
     );
     const body = await res.text();
-    const marker = "Hôm nay AI có gì mới?";
+    const marker = "AI;DR: AI news, ranked every 30 minutes";
     assert(body.includes(marker), `body missing shell marker "${marker}"`);
     assert(body.includes("og:title"), "homepage missing og:title");
     assert(body.includes("og:image"), "homepage missing og:image");

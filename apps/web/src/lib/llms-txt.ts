@@ -128,7 +128,7 @@ Use the 8-character canonical prefix. A 9–64 character prefix is accepted only
 
 ## Locale compatibility
 
-One legacy \`locale=en|vi\` receives a temporary \`307\` redirect to \`lang\`; duplicate, conflicting, or invalid locale values are rejected. Without a query, cookie/Accept-Language/default Vietnamese selection is private and not edge-cached.
+One legacy \`locale=en|vi\` receives a temporary \`307\` redirect to \`lang\`; duplicate, conflicting, or invalid locale values are rejected. Without a query, cookie/Accept-Language/default English selection is private and not edge-cached.
 
 Prefer [GET /api/public](${SITE_URL}/api/public?lang=en) or \`?lang=vi\` for story ids, titles, summaries, sources, rank, and TL;DR bullets. JSON responses remain bilingual; \`lang\` selects the explicit permalink locale. For one published story, [GET \`/api/story/{id}.md\`](${SITE_URL}/api/story/0031a3a8.md?lang=en) (or \`?lang=vi\`) returns the versioned representation with the canonical story URL, bounded summary, topics, and safe source links. Without a locale query, the product resolves \`news_lang\`, then \`Accept-Language\`, then Vietnamese. It is generated from stored sanitized data; aidr does not fetch arbitrary external \`.md\` files. Missing or invalid story ids return a bounded error response.
 
@@ -136,7 +136,7 @@ Prefer [GET /api/public](${SITE_URL}/api/public?lang=en) or \`?lang=vi\` for sto
 
 - Use one explicit \`lang=en\` or \`lang=vi\` on public HTML and API URLs.
 - \`locale\` is a legacy alias; one valid value redirects with 307. Invalid, repeated, or conflicting locale values return 400.
-- Bare locale URLs resolve from the \`news_lang\` cookie, then Accept-Language, then Vietnamese, and are \`private, no-store\` with \`Vary: Cookie, Accept-Language\`.
+- Bare locale URLs resolve from the \`news_lang\` cookie, then Accept-Language, then English, and are \`private, no-store\` with \`Vary: Cookie, Accept-Language\`.
 - Localized HTML canonicals, hreflang, sitemap entries, feeds, story dialogs, and story API requests use explicit \`lang\`.
 - English-first agent examples use \`lang=en\`; Telegram remains Vietnamese-first. If Vietnamese story or digest content is unavailable, its actual fallback content and links use \`lang=en\`.
 - Email follows the resolved content language; unsubscribe/settings links preserve their tokens and carry the same explicit \`lang\`.

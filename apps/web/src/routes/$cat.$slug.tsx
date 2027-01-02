@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { NotFoundPage } from "../components/NotFoundPage";
+import { DEFAULT_LANG } from "../lib/lang";
 import { withLang } from "../lib/locale-url";
 import { notFoundCopy } from "../lib/not-found";
 import { NOT_FOUND_HEADER } from "../lib/not-found-status";
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/$cat/$slug")({
   }),
   head: ({ loaderData }) =>
     notFoundHead(
-      notFoundCopy((loaderData?.lang ?? "vi") as Lang).documentTitle
+      notFoundCopy((loaderData?.lang ?? DEFAULT_LANG) as Lang).documentTitle
     ),
   component: NotFoundPage,
 });

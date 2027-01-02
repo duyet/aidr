@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { NotFoundPage } from "../components/NotFoundPage";
 import { ReleaseArticle } from "../components/ReleaseArticle";
 import { headRouteInput } from "../lib/head-route";
+import { DEFAULT_LANG } from "../lib/lang";
 import { useLang } from "../lib/lang-context";
 import { notFoundCopy } from "../lib/not-found";
 import { NOT_FOUND_HEADER } from "../lib/not-found-status";
@@ -40,7 +41,8 @@ export const Route = createFileRoute("/release/$version")({
   },
   head: ({ loaderData, match }) => {
     if (!loaderData || loaderData.kind === "missing") {
-      const lang = loaderData?.kind === "missing" ? loaderData.lang : "vi";
+      const lang =
+        loaderData?.kind === "missing" ? loaderData.lang : DEFAULT_LANG;
       return notFoundHead(notFoundCopy(lang).documentTitle);
     }
     const lang = match.context.lang;

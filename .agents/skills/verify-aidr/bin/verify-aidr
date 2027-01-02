@@ -55,10 +55,10 @@ const LLM_TASK_FAILING_MIN_ATTEMPTS = 3;
 
 const HOME_IDENTITY = [
   "AI;DR",
-  "tin AI xếp hạng mỗi 30 phút",
+  "AI news, ranked every 30 minutes",
   "aidr.today",
   "AI News",
-  "Tin AI hôm nay, xếp hạng mỗi 30 phút | AI;DR",
+  "AI news today, ranked every 30 minutes | AI;DR",
 ];
 
 function usage() {

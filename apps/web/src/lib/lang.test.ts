@@ -35,8 +35,8 @@ describe("locale parsing", () => {
   it("parses exact news_lang cookies and defaults safely", () => {
     expect(langFromCookie("foo=1; news_lang=en; bar=2")).toBe("en");
     expect(langFromCookie("news_lang=enigma")).toBeNull();
-    expect(readLangFromCookie("news_lang=enigma")).toBe("vi");
-    expect(readLangFromCookie(null)).toBe("vi");
+    expect(readLangFromCookie("news_lang=enigma")).toBe("en");
+    expect(readLangFromCookie(null)).toBe("en");
   });
 
   it("selects the highest-quality supported Accept-Language range", () => {
@@ -64,7 +64,7 @@ describe("locale parsing", () => {
     });
   });
 
-  it("resolves query, legacy, cookie, Accept-Language, then Vietnamese", () => {
+  it("resolves query, legacy, cookie, Accept-Language, then English", () => {
     expect(
       resolveLocale({
         search: "?lang=en",
@@ -83,11 +83,16 @@ describe("locale parsing", () => {
       lang: "en",
       source: "accept-language",
     });
-    expect(resolveLocale({})).toMatchObject({
-      ok: true,
+    expect(resolveLocale({ acceptLanguage: "fr-FR,vi;q=0.5" })).toMatchObject({
       lang: "vi",
-      source: "default",
+      source: "accept-language",
     });
+    for (const acceptLanguage of [null, "*", "fr-FR,fr;q=0.9"])
+      expect(resolveLocale({ acceptLanguage })).toMatchObject({
+        ok: true,
+        lang: "en",
+        source: "default",
+      });
   });
 });
 

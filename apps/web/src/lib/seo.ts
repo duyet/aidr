@@ -1,7 +1,7 @@
 import type { FaqBlock } from "./about-faq";
 import { archiveDateOfSec } from "./day-archive";
 import { localizedTitle, looksVietnamese } from "./display-title";
-import { formatDayHeading } from "./lang";
+import { DEFAULT_LANG, formatDayHeading } from "./lang";
 import { absoluteSiteUrl, withLang } from "./locale-url";
 import { DEFAULT_PREFS } from "./prefs";
 import { publisherHost } from "./publisher-host";
@@ -281,7 +281,7 @@ function localizedHeadLinks(path: string, lang: Lang): HeadLink[] {
     {
       rel: "alternate",
       hrefLang: "x-default",
-      href: canonicalUrl(withLang(path, "vi")),
+      href: canonicalUrl(withLang(path, DEFAULT_LANG)),
     },
   ];
 }

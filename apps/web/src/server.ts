@@ -19,7 +19,7 @@ import {
   handleAgentDiscovery,
   withHomepageHeaders,
 } from "./lib/agent-discovery";
-import { alternatePortRedirect } from "./lib/canonical-port";
+import { canonicalHostRedirect } from "./lib/canonical-host";
 import {
   loadModelSitemapUrls,
   loadPaperSitemapUrls,
@@ -334,7 +334,7 @@ const worker = {
     ctx?: ExecutionContext,
     edition: Promise<ContentState | null> | null = null
   ) {
-    const moved = alternatePortRedirect(request);
+    const moved = canonicalHostRedirect(request);
     if (moved) return moved;
     if (STRINGIFIED_NULL_PATHS.has(new URL(request.url).pathname)) {
       return new Response("Not found\n", {

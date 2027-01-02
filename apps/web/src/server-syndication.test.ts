@@ -190,14 +190,14 @@ describe("/feed.xml locale contract", () => {
     expect(xml).toContain('?lang=en" />');
   });
 
-  it("follows LOCALE_URLS.md for a bare request: Accept-Language first, then Vietnamese", async () => {
-    const english = await fetchPath("/feed.xml", {
-      headers: { "accept-language": "en-US,en;q=0.9" },
+  it("follows LOCALE_URLS.md for a bare request: Accept-Language first, then English", async () => {
+    const vietnamese = await fetchPath("/feed.xml", {
+      headers: { "accept-language": "vi-VN,vi;q=0.9" },
     });
-    expect(english.headers.get("content-language")).toBe("en");
+    expect(vietnamese.headers.get("content-language")).toBe("vi");
     const anonymous = await fetchPath("/feed.xml");
-    expect(anonymous.headers.get("content-language")).toBe("vi");
-    expect(await anonymous.text()).toContain("<language>vi</language>");
+    expect(anonymous.headers.get("content-language")).toBe("en");
+    expect(await anonymous.text()).toContain("<language>en</language>");
   });
 
   it("sends the short /feed path to /feed.xml with its query intact", async () => {
