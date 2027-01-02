@@ -31,6 +31,7 @@ export const PIPELINE_STEPS = [
   "email",
   "notify",
   "push",
+  "indexnow",
   "paper-deck",
 ] as const;
 

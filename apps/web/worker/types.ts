@@ -30,6 +30,8 @@ export interface Env {
    *  Optional so node tests can omit it; production wrangler always binds it. */
   NEWS_INGEST_SCHEDULER?: DurableObjectNamespace;
   INGEST_SCHEDULER_PAUSED?: string;
+  /** "true" only on the deployed Worker: the `deploy` script sets it (worker/ingest/indexnow.ts). */
+  INDEXNOW_ENABLED?: string;
   /** One Durable Object per signed-in reader (worker/story-agent/). */
   STORY_AGENT?: DurableObjectNamespace<StoryAgent>;
   /** "true" lets a reader ask about a story. Anything else is off. */
