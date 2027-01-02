@@ -168,7 +168,7 @@ inside the Workflow. The mode travels as `create({ id, params })` and
 `worker/ingest/mode.ts` owns the step names:
 `fetch, dedupe, score, translate, write, backfill-content,
 backfill-translate, backfill-en-summary, backfill-score, qa-translations, inbound-email,
-review-suggestions, review-submissions, freshness, semantic-index, tldr, story-cards, explain, related, weekly, papers, paper-dossier, paper, day-card, email, notify, push, paper-deck`. In a dry run
+review-suggestions, review-submissions, freshness, semantic-index, tldr, story-cards, explain, related, weekly, papers, paper-dossier, paper, day-card, email, notify, push, indexnow, paper-deck`. In a dry run
 `inbound-email` only classifies the pending batch (no rows written, no
 acknowledgements sent).
 
@@ -5158,6 +5158,29 @@ runs.
   account; an `Authorization` header is ignored.
 - `POST /api/admin/push/probe` sends one test push
   ([transport decision](../../docs/decisions/apns-transport.md)).
+
+### 12b. IndexNow (`worker/ingest/indexnow.ts`)
+
+Tells search engines that take IndexNow (Bing, Yandex, Naver and others, not
+Google) what a run changed, in one POST after `push`.
+
+- **What it sends**: the run's new stories in both languages, the home pages
+  and the day pages those stories belong to. A story whose Vietnamese text or
+  English summary was written by a backfill step is sent again in that
+  language only. A run that changed none of these sends nothing. A merge into
+  a published story is not announced.
+- **Once per story**: the list is what the run itself wrote, held in memory.
+  It reads and stores nothing in D1. There is no second try, so a story whose
+  POST got no answer waits for the sitemap.
+- **Key**: public by design. `INDEXNOW_KEY` and `public/{key}.txt` must hold
+  the same value.
+- **Where it runs**: only on the deployed Worker. The `deploy` script passes
+  `--var INDEXNOW_ENABLED:true`; `wrangler.toml` does not set it, so tests and
+  local runs record `skipped`. A dry run records `skipped` too.
+- **Log**: the `indexnow` step keeps the count and the HTTP status, for example
+  `sent 24 URLs (HTTP 200)`. 400, 403 and 422 (a wrong key or address) read
+  `failed to send` and alert the owner. 429, 5xx and no answer in 5 seconds do
+  not. None of them fail the run.
 
 ### 13. Review gates (LLM, rating ≥ 0.6)
 

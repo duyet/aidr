@@ -813,7 +813,7 @@ describe("package.json deploy scripts", () => {
       "tsx scripts/assert-clerk-proxy-config.ts --require-live-key",
       "tsx scripts/static-pages.ts",
       "tsx scripts/carry-live-assets.ts",
-      "pnpm exec wrangler deploy --config dist/server/wrangler.json",
+      "pnpm exec wrangler deploy --config dist/server/wrangler.json --var INDEXNOW_ENABLED:true",
     ]);
   });
 

@@ -3,6 +3,7 @@ import {
   type WorkflowEvent,
   type WorkflowStep,
 } from "cloudflare:workers";
+import type { Lang } from "../src/lib/types.js";
 import { bindSentry, reportPipelineException } from "./bugsink.js";
 import type { ClusterGateTally } from "./cluster-gate.js";
 import type { ClusterRefTally } from "./cluster-refs.js";
@@ -13,7 +14,7 @@ import { backfillEnSummaries } from "./ingest/backfill-en-summary.js";
 import { backfillScores } from "./ingest/backfill-score.js";
 import { backfillTranslations } from "./ingest/backfill-translate.js";
 import { closeRun } from "./ingest/close-run.js";
-import type { IngestContext } from "./ingest/context.js";
+import type { IngestContext, NewRow } from "./ingest/context.js";
 import { prerenderDayCards } from "./ingest/day-card.js";
 import { dedupeNewRows } from "./ingest/dedupe.js";
 import { dispatchImageRenders } from "./ingest/dispatch-images.js";
@@ -21,6 +22,7 @@ import { enrichNewRows } from "./ingest/enrich.js";
 import { fetchSources, loadSources, seedSourceHealth } from "./ingest/fetch.js";
 import { freshnessCheck } from "./ingest/freshness.js";
 import { processInboundEmail } from "./ingest/inbound-email.js";
+import { submitIndexNow } from "./ingest/indexnow.js";
 import { planMerges } from "./ingest/merge.js";
 import {
   ingestModeFromPayload,
@@ -122,6 +124,8 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
     let clusterGate: ClusterGateTally = {};
     let clusterRefs: ClusterRefTally = {};
     let liveTranslateDown = false;
+    let publishedRows: NewRow[] = [];
+    const rewritten: Record<Lang, string[]> = { en: [], vi: [] };
     let qaRated = 0;
     let qaAdjusted = 0;
     let qaTokens = 0;
@@ -190,6 +194,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
       clusterGate: ClusterGateTally;
       clusterRefs: ClusterRefTally;
       translateDown: boolean;
+      writtenRows: NewRow[];
     }> => {
       const result = {
         itemsFetched: 0,
@@ -203,6 +208,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         clusterGate: {} as ClusterGateTally,
         clusterRefs: {} as ClusterRefTally,
         translateDown: false,
+        writtenRows: [] as NewRow[],
       };
 
       const sources = await loadSources(ctx);
@@ -271,6 +277,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
           canonicalTagsByItem,
           now,
         });
+        result.writtenRows = publishedRows;
         await collectModelReleases(ctx, fetched.fetchedBySource);
         result.viEnglish = tallyViEnglish(translated.values());
       }
@@ -291,6 +298,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         clusterGate = fresh.clusterGate;
         clusterRefs = fresh.clusterRefs;
         liveTranslateDown = fresh.translateDown;
+        publishedRows = fresh.writtenRows;
         await dispatchImageRenders(ctx, published);
         if (published > 0 || merged > 0) {
           await announceContentChange(ctx, "edge-purge-items", true);
@@ -313,6 +321,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
           const backfillTranslate = await backfillTranslations(ctx);
           backfilledTranslations = backfillTranslate.translated;
           backfillTranslateTokens = backfillTranslate.tokens;
+          rewritten.vi = backfillTranslate.ids;
           viEnglish = mergeViEnglish(viEnglish, backfillTranslate.viEnglish);
         }
       }
@@ -320,6 +329,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
       if (!skipUnselectedStep(ctx, "backfill-en-summary")) {
         const enSummary = await backfillEnSummaries(ctx);
         backfillTranslateTokens += enSummary.tokens;
+        rewritten.en = enSummary.ids;
       }
 
       backfillTranslateTokens += await generateSummaryLengths(ctx);
@@ -413,6 +423,10 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
 
       if (!skipUnselectedStep(ctx, "push")) {
         await pushStep(ctx);
+      }
+
+      if (!skipUnselectedStep(ctx, "indexnow")) {
+        await submitIndexNow(ctx, { publishedRows, rewritten });
       }
 
       if (!skipUnselectedStep(ctx, "paper-deck")) {

@@ -75,6 +75,8 @@ interface SliceResult {
   tokens: number;
   viEnglish?: ViEnglishTally;
   failed?: boolean;
+  /** The stories that got a Vietnamese title and summary. */
+  ids?: string[];
 }
 
 async function translateSlice(
@@ -94,6 +96,7 @@ async function translateSlice(
       let partTokens = 0;
       let titled = 0;
       const written: ViEnglishRow[] = [];
+      const ids: string[] = [];
       let failed = false;
       try {
         const rechecked = rows.filter((row) => row.storedIssues !== undefined);
@@ -144,7 +147,10 @@ async function translateSlice(
           );
           count++;
           written.push({ model: result.model, summary });
-          if (summary) await clearLlmTries(env.DB, "translate", [row.id]);
+          if (summary) {
+            ids.push(row.id);
+            await clearLlmTries(env.DB, "translate", [row.id]);
+          }
         }
         failed = titled < rows.length;
       } catch (error) {
@@ -156,6 +162,7 @@ async function translateSlice(
         tokens: partTokens,
         viEnglish: tallyViEnglish(written),
         failed,
+        ids,
       };
     },
     { config: BACKFILL_TRANSLATE_STEP }
@@ -212,9 +219,12 @@ async function loadFlaggedTranslations(
   );
 }
 
-export async function backfillTranslations(
-  ctx: IngestContext
-): Promise<{ translated: number; tokens: number; viEnglish: ViEnglishTally }> {
+export async function backfillTranslations(ctx: IngestContext): Promise<{
+  translated: number;
+  tokens: number;
+  viEnglish: ViEnglishTally;
+  ids: string[];
+}> {
   const { step, env, steps } = ctx;
   const missingTranslations = await safeStep(
     step,
@@ -235,11 +245,13 @@ export async function backfillTranslations(
   let tokens = 0;
   let viEnglish: ViEnglishTally = {};
   let failed = false;
+  const ids: string[] = [];
   const run = async (name: string, rows: MissingTranslationRow[]) => {
     try {
       const part = await translateSlice(ctx, name, rows);
       translatedCount += part.count;
       tokens += part.tokens;
+      ids.push(...(part.ids ?? []));
       viEnglish = mergeViEnglish(viEnglish, part.viEnglish ?? {});
       failed ||= part.failed === true;
     } catch (error) {
@@ -270,5 +282,5 @@ export async function backfillTranslations(
     failed
   );
   recordStep(steps, "backfill-translate", summary, detail);
-  return { translated: translatedCount, tokens, viEnglish };
+  return { translated: translatedCount, tokens, viEnglish, ids };
 }

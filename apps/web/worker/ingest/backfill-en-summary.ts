@@ -106,7 +106,7 @@ async function loadDiscussion(
  */
 export async function backfillEnSummaries(
   ctx: IngestContext
-): Promise<{ written: number; tokens: number }> {
+): Promise<{ written: number; tokens: number; ids: string[] }> {
   const { step, env, runId, steps } = ctx;
   const missing = await safeStep(
     step,
@@ -152,12 +152,14 @@ export async function backfillEnSummaries(
   let tokens = 0;
   const rejected: RowRejection[] = [];
   const declined: string[] = [];
+  const ids: string[] = [];
   for (const offset of sliceOffsets(candidates.length, EN_SUMMARY_BATCH_SIZE)) {
     let part: {
       count: number;
       tokens: number;
       rejected?: RowRejection[];
       declined?: string[];
+      ids?: string[];
     } = {
       count: 0,
       tokens: 0,
@@ -173,6 +175,7 @@ export async function backfillEnSummaries(
           tokens: 0,
           rejected: [] as RowRejection[],
           declined: [] as string[],
+          ids: [] as string[],
         },
         async () => {
           const rows = candidates.slice(offset, offset + EN_SUMMARY_BATCH_SIZE);
@@ -180,6 +183,7 @@ export async function backfillEnSummaries(
           let partTokens = 0;
           let partRejected: RowRejection[] = [];
           const partDeclined: string[] = [];
+          const partIds: string[] = [];
           try {
             await recordLlmTries(
               env.DB,
@@ -221,7 +225,10 @@ export async function backfillEnSummaries(
             };
             for (const result of out.results) {
               const row = rows[result.i];
-              if (row && (await save(row, result.summary, true))) count++;
+              if (row && (await save(row, result.summary, true))) {
+                count++;
+                partIds.push(row.id);
+              }
             }
             for (const r of out.rejected) {
               const row = rows[r.i];
@@ -243,6 +250,7 @@ export async function backfillEnSummaries(
             tokens: partTokens,
             rejected: partRejected,
             declined: partDeclined,
+            ids: partIds,
           };
         },
         { config: BACKFILL_TRANSLATE_STEP }
@@ -254,6 +262,7 @@ export async function backfillEnSummaries(
     tokens += part.tokens;
     rejected.push(...(part.rejected ?? []));
     declined.push(...(part.declined ?? []));
+    ids.push(...(part.ids ?? []));
   }
 
   const action = [
@@ -279,5 +288,5 @@ export async function backfillEnSummaries(
         declined.length === 0,
     })
   );
-  return { written, tokens };
+  return { written, tokens, ids };
 }
