@@ -326,7 +326,7 @@ export function ReleaseArticle({
   const groups = groupChanges(release.changes);
 
   return (
-    <article className="mx-auto max-w-[44rem] pt-5 pb-10">
+    <article className="mx-auto w-full max-w-[44rem] pt-5 pb-10">
       <ReleaseHero release={release} lang={lang} />
       <p className={`mt-6 ${EYEBROW}`}>
         <Link to="/release" search={{ lang }} className="hover:text-foreground">
