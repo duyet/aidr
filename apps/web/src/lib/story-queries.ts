@@ -18,7 +18,7 @@ import {
   readStoredExplain,
   type StoryExplainPair,
 } from "./explain";
-import type { ContentLogEntry, FeedItem, ItemSource } from "./types";
+import type { ContentLogEntry, FeedItem, ItemSource, Lang } from "./types";
 
 const STORY_URL_MAX_LENGTH = 1024;
 
@@ -128,6 +128,8 @@ export interface StoryExtras {
   related?: boolean;
   /** Fill up `related` with embedding matches (SEMANTIC_RELATED = "on"). */
   similar?: boolean;
+  /** Read the short story-card headlines for the page head. */
+  cardHeadlines?: boolean;
 }
 
 const PREFIX_EXPLAIN_SQL = `SELECT item_id, lang, body FROM story_explain
@@ -138,6 +140,11 @@ WHERE item_id IN (
 const PREFIX_SUMMARIES_SQL = `SELECT item_id, lang, length, body, prompt_version
 FROM story_summaries
 WHERE body IS NOT NULL AND hidden_at IS NULL AND item_id IN (
+  SELECT id FROM items WHERE ${idPrefixPredicate("id")} AND +status = 'published'
+)`;
+
+const PREFIX_CARD_HEADLINES_SQL = `SELECT item_id, lang, headline FROM story_cards
+WHERE headline IS NOT NULL AND item_id IN (
   SELECT id FROM items WHERE ${idPrefixPredicate("id")} AND +status = 'published'
 )`;
 
@@ -227,6 +234,23 @@ function toSummaryVersions(
   };
 }
 
+function toCardHeadlines(
+  rows: Record<string, unknown>[],
+  itemId: string
+): Pick<FeedItem, "card_headlines"> {
+  const out: Partial<Record<Lang, string>> = {};
+  for (const row of rows) {
+    const headline = asString(row.headline).trim();
+    if (
+      row.item_id === itemId &&
+      headline &&
+      (row.lang === "en" || row.lang === "vi")
+    )
+      out[row.lang] = headline;
+  }
+  return Object.keys(out).length ? { card_headlines: out } : {};
+}
+
 function toRelated(
   rows: Record<string, unknown>[],
   itemId: string
@@ -289,6 +313,7 @@ async function queryStories(
   let summaryRows: Record<string, unknown>[] | null = null;
   let relatedRows: Record<string, unknown>[] | null = null;
   let similarRows: Record<string, unknown>[] = [];
+  let cardRows: Record<string, unknown>[] | null = null;
   try {
     const statements = [
       db.prepare(itemSql).bind(...idPrefixBinds(idPrefix)),
@@ -300,6 +325,7 @@ async function queryStories(
       | "related"
       | "summaries"
       | "similar"
+      | "cards"
     )[] = [];
     const add = (kind: (typeof optional)[number], sql: string) => {
       statements.push(db.prepare(sql).bind(...idPrefixBinds(idPrefix)));
@@ -308,6 +334,7 @@ async function queryStories(
     if (withContentLog) add("log", PREFIX_CONTENT_LOG_SQL);
     if (extras.explain) add("explain", PREFIX_EXPLAIN_SQL);
     if (extras.summaryLengths) add("summaries", PREFIX_SUMMARIES_SQL);
+    if (extras.cardHeadlines) add("cards", PREFIX_CARD_HEADLINES_SQL);
     if (extras.related) add("related", PREFIX_RELATED_SQL);
     if (extras.related && extras.similar) add("similar", PREFIX_SIMILAR_SQL);
     const [itemRes, sourcesRes, ...rest] = await db.batch(statements);
@@ -321,6 +348,7 @@ async function queryStories(
       else if (kind === "explain") explainRows = rowsOf(rest[i]);
       else if (kind === "summaries") summaryRows = rowsOf(rest[i]);
       else if (kind === "similar") similarRows = rowsOf(rest[i]);
+      else if (kind === "cards") cardRows = rowsOf(rest[i]);
       else relatedRows = rowsOf(rest[i]);
     }
     rows = Array.isArray(itemRes.results) ? itemRes.results : [];
@@ -364,6 +392,7 @@ async function queryStories(
             }
           : {}),
         ...(explain ? { explain } : {}),
+        ...(cardRows ? toCardHeadlines(cardRows, item.id) : {}),
         ...(summaryRows ? toSummaryVersions(summaryRows, item.id) : {}),
         ...(relatedRows
           ? {

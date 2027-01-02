@@ -1373,3 +1373,67 @@ describe("hreflang reciprocity", () => {
     });
   }
 });
+
+describe("articleHead search title", () => {
+  const base = {
+    id: "abcdef12deadbeef",
+    title:
+      "Stripe buys OpenRouter in a deal that reshapes how teams pay for models (Bloomberg)",
+    title_vi: "Stripe mua OpenRouter (Alexander Weber/Bloomberg)",
+    source_lang: "en" as const,
+    summary: "s",
+    image_url: null,
+    category: null,
+  };
+  const titleOf = (head: ReturnType<typeof articleHead>) =>
+    head.meta.find((tag) => "title" in tag)?.title;
+
+  it("prefers the story card headline in title, og and twitter", () => {
+    const head = articleHead(
+      { ...base, card_headlines: { en: "Stripe buys OpenRouter" } },
+      "en"
+    );
+    expect(titleOf(head)).toBe(`Stripe buys OpenRouter | ${SITE_NAME}`);
+    expect(metaContent(head.meta, "og:title")).toBe("Stripe buys OpenRouter");
+    expect(metaContent(head.meta, "twitter:title")).toBe(
+      "Stripe buys OpenRouter"
+    );
+  });
+
+  it("strips a publisher byline when there is no card", () => {
+    const head = articleHead(base, "en");
+    expect(metaContent(head.meta, "og:title")).toBe(
+      "Stripe buys OpenRouter in a deal that reshapes how teams pay for models"
+    );
+  });
+
+  it("strips Author/Publisher in Vietnamese and uses the Vietnamese card", () => {
+    expect(metaContent(articleHead(base, "vi").meta, "og:title")).toBe(
+      "Stripe mua OpenRouter"
+    );
+    const head = articleHead(
+      { ...base, card_headlines: { en: "EN only" } },
+      "vi"
+    );
+    expect(metaContent(head.meta, "og:title")).toBe("Stripe mua OpenRouter");
+  });
+
+  it("keeps meaningful parentheses", () => {
+    for (const title of ["Llama 5 release notes (2026)", "Codex CLI (beta)"]) {
+      const head = articleHead({ ...base, title }, "en");
+      expect(metaContent(head.meta, "og:title")).toBe(title);
+    }
+  });
+
+  it("strips the host of the story's own source", () => {
+    const head = articleHead(
+      {
+        ...base,
+        title: "Chip news (Acme Wire)",
+        url: "https://acmewire.com/a",
+      },
+      "en"
+    );
+    expect(metaContent(head.meta, "og:title")).toBe("Chip news");
+  });
+});
