@@ -52,7 +52,8 @@ struct DigestSection: View {
             ForEach(rows) { row in
               digestRow(
                 row, items: items, thumbs: thumbs, order: order, compact: compact,
-                sentence: row.card == nil ? sentence : prefs.summaries, card: true, leads: row.id == rows.first?.id)
+                sentence: row.card == nil ? sentence : prefs.summaries && !compact, card: true,
+                leads: row.id == rows.first?.id)
             }
           }
           .padding(.horizontal, Spacing.lg)
