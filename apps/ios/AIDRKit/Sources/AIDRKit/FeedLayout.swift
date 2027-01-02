@@ -80,6 +80,42 @@ public enum FeedLayout {
     public let picture: CGFloat
   }
 
+  /// What a list page of the Feed tab shows: how many stories and, from the first, how many with their summary.
+  public struct PageList: Equatable, Sendable {
+    public let stories: Int
+    public let summaries: Int
+
+    public init(stories: Int, summaries: Int) {
+      self.stories = stories
+      self.summaries = summaries
+    }
+  }
+
+  /// The lists a page can show, the fullest first. `summaries`: some story has one.
+  public static func pageLists(pad: Bool, summaries: Bool) -> [PageList] {
+    let top = BriefDeck.topCount
+    let phoneTop = BriefDeck.phoneTopCount
+    func plain(_ stories: Int) -> PageList { PageList(stories: stories, summaries: 0) }
+    var lists: [PageList] = []
+    if pad {
+      if summaries { lists += [PageList(stories: top, summaries: top), PageList(stories: 6, summaries: 6)] }
+      lists += [plain(top), plain(6)]
+    }
+    if summaries {
+      lists += [
+        PageList(stories: 3, summaries: 3), PageList(stories: phoneTop, summaries: 1), PageList(stories: 3, summaries: 1),
+      ]
+    } else {
+      lists.append(plain(phoneTop))
+    }
+    return lists + [plain(3), plain(2), plain(1)]
+  }
+
+  /// The first of `lists` that is no taller than `height`, or the last when none fits.
+  public static func pageList(_ lists: [PageList], height: CGFloat, measure: (PageList) -> CGFloat) -> PageList? {
+    lists.first { measure($0) <= height } ?? lists.last
+  }
+
   /// The adaptive minimum that fits `columns` across `gridWidth` and not one more,
   /// once the view subtracts a point for rounding.
   public static func columnMinimum(gridWidth: CGFloat, columns: Int, spacing: CGFloat) -> CGFloat {

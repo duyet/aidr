@@ -10,27 +10,34 @@ struct BriefTopStories: View {
   let onOpen: (String) -> Void
 
   @Environment(\.horizontalSizeClass) private var widthClass
+  @Environment(\.displayScale) private var displayScale
   @ScaledMetric(relativeTo: .body) private var titleHeight: CGFloat = 26
   @ScaledMetric(relativeTo: .body) private var cardText: CGFloat = 80
   @ScaledMetric(relativeTo: .body) private var wideSummary: CGFloat = 122
   @ScaledMetric(relativeTo: .body) private var narrowSummary: CGFloat = 145
 
   var body: some View {
-    if let columns {
+    let fit = BriefListFit(stories: stories, title: heading, scale: displayScale)
+    let lists = FeedLayout.pageLists(pad: DeviceName.isPad && widthClass == .regular, summaries: summaries)
+    // Cards only draw when a row of them fits, so they set no least height.
+    let filling = BriefListFilling(fit: fit, least: columns == nil ? lists.last : nil)
+    filling {
       GeometryReader { geo in
-        let space = CGSize(width: geo.size.width, height: geo.size.height - titleHeight)
-        let words = textHeight(cardWidth: (space.width - Spacing.md * CGFloat(columns - 1)) / CGFloat(columns))
-        // The card's text, its padding above and below, and the gap under the picture.
-        if let grid = FeedLayout.pageGrid(
-          space: space, columns: columns, stories: stories.count, text: words + Spacing.sm * 3, spacing: Spacing.md)
-        {
-          cards(grid, columns: columns, text: words)
-        } else {
-          list
+        if let columns {
+          let space = CGSize(width: geo.size.width, height: geo.size.height - titleHeight)
+          let words = textHeight(cardWidth: (space.width - Spacing.md * CGFloat(columns - 1)) / CGFloat(columns))
+          // The card's text, its padding above and below, and the gap under the picture.
+          if let grid = FeedLayout.pageGrid(
+            space: space, columns: columns, stories: stories.count, text: words + Spacing.sm * 3, spacing: Spacing.md)
+          {
+            cards(grid, columns: columns, text: words)
+          } else if let list = fit.list(lists, in: geo.size) {
+            section(list)
+          }
+        } else if let list = fit.list(lists, in: geo.size) {
+          section(list)
         }
       }
-    } else {
-      list
     }
   }
 
@@ -59,48 +66,27 @@ struct BriefTopStories: View {
     }
   }
 
+  private var heading: String { lang == .vi ? "Tin chính" : "Top stories" }
+
   private var title: some View {
-    Text(lang == .vi ? "Tin chính" : "Top stories")
+    Text(heading)
       .font(.inter(13, .semibold, relativeTo: .footnote))
       .foregroundStyle(Palette.mutedForeground)
   }
 
-  private var list: some View {
-    ViewThatFits(in: .vertical) {
-      if DeviceName.isPad, widthClass == .regular {
-        if summaries {
-          section(stories.prefix(BriefDeck.topCount), summaries: BriefDeck.topCount)
-          section(stories.prefix(6), summaries: 6)
-        }
-        section(stories.prefix(BriefDeck.topCount))
-        section(stories.prefix(6))
-      }
-      if summaries {
-        section(stories.prefix(3), summaries: 3)
-        section(stories.prefix(BriefDeck.phoneTopCount), summaries: 1)
-        section(stories.prefix(3), summaries: 1)
-      } else {
-        section(stories.prefix(BriefDeck.phoneTopCount))
-      }
-      section(stories.prefix(3))
-      section(stories.prefix(2))
-      section(stories.prefix(1))
-    }
-    .frame(maxWidth: .infinity, alignment: .topLeading)
-  }
-
-  /// `summaries` is how many rows, from the first, show the summary under the headline.
-  private func section(_ shown: ArraySlice<BriefStory>, summaries: Int = 0) -> some View {
+  /// `BriefListFit` adds up these sizes: change both together.
+  func section(_ list: FeedLayout.PageList) -> some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
       title
         .padding(.bottom, Spacing.xs)
-      ForEach(Array(shown.enumerated()), id: \.element.pageId) { index, story in
+      ForEach(Array(stories.prefix(list.stories).enumerated()), id: \.element.pageId) { index, story in
         if index > 0 { Rectangle().fill(Palette.border).frame(height: 0.5) }
         BriefTopRow(
-          story: story, number: index + 1, lang: lang, idPrefix: idPrefix, showsSummary: index < summaries,
+          story: story, number: index + 1, lang: lang, idPrefix: idPrefix, showsSummary: index < list.summaries,
           onOpen: onOpen)
       }
     }
+    .frame(maxWidth: .infinity, alignment: .topLeading)
   }
 }
 
@@ -197,7 +183,7 @@ private struct BriefTopRow: View {
   }
 
   private var headline: String {
-    story.row.card?.headline ?? BriefDeck.teaser(story.row.text, maxLength: 120) ?? story.row.text
+    story.listHeadline
   }
 
   private var spoken: String {

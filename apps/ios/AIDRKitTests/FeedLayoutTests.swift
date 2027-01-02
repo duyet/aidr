@@ -73,4 +73,27 @@ struct FeedLayoutTests {
     #expect(4 * minimum + 3 * spacing > width)
     #expect(FeedLayout.columnMinimum(gridWidth: 0, columns: 3, spacing: spacing) == 10_000)
   }
+
+  @Test func aListPageShowsSummariesBeforeMoreStories() {
+    func lists(pad: Bool, summaries: Bool) -> [[Int]] {
+      FeedLayout.pageLists(pad: pad, summaries: summaries).map { [$0.stories, $0.summaries] }
+    }
+    #expect(lists(pad: false, summaries: false) == [[4, 0], [3, 0], [2, 0], [1, 0]])
+    #expect(lists(pad: false, summaries: true) == [[3, 3], [4, 1], [3, 1], [3, 0], [2, 0], [1, 0]])
+    #expect(lists(pad: true, summaries: false) == [[8, 0], [6, 0], [4, 0], [3, 0], [2, 0], [1, 0]])
+    #expect(
+      lists(pad: true, summaries: true)
+        == [[8, 8], [6, 6], [8, 0], [6, 0], [3, 3], [4, 1], [3, 1], [3, 0], [2, 0], [1, 0]])
+  }
+
+  @Test func aListPageTakesTheFirstListThatFitsAndNeverNothing() {
+    let lists = FeedLayout.pageLists(pad: false, summaries: true)
+    func chosen(_ height: CGFloat) -> FeedLayout.PageList? {
+      FeedLayout.pageList(lists, height: height) { CGFloat($0.stories * 84 + $0.summaries * 50) }
+    }
+    #expect(chosen(402) == .init(stories: 3, summaries: 3), "exactly the height fits")
+    #expect(chosen(401) == .init(stories: 4, summaries: 1))
+    #expect(chosen(300) == .init(stories: 3, summaries: 0))
+    #expect(chosen(0) == .init(stories: 1, summaries: 0), "one story shows even when it does not fit")
+  }
 }

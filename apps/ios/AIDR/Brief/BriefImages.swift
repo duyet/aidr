@@ -29,8 +29,10 @@ struct BriefImage<Content: View, Placeholder: View>: View {
 }
 
 struct BriefThumb: View {
+  nonisolated static let side: CGFloat = 64
+
   let story: BriefStory
-  var size: CGFloat = 64
+  var size: CGFloat = BriefThumb.side
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: Radius.picture, style: .continuous)
