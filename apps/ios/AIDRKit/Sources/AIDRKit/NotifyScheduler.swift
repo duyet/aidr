@@ -66,7 +66,7 @@ public final class NotifyScheduler {
   public static let shared = NotifyScheduler()
 
   public static let dailyIDs = ["aidr.daily", "aidr.daily.1", "aidr.daily.2", "aidr.daily.3"]
-  public static let testID = "aidr.test"
+  nonisolated public static let testID = "aidr.test"
   static let dailySignatureKey = "aidr.notify.daily.signature"
   public static let editionReadyPrefix = "aidr.notify.edition."
   public static let trendingPrefix = "aidr.notify.trending."
@@ -94,6 +94,14 @@ public final class NotifyScheduler {
     self.now = now
     self.calendar = calendar
     self.defaults = defaults
+  }
+
+  // MARK: While the app is open
+
+  /// Silent, in Notification Center only (DESIGN.md, Notifications), for local requests and the
+  /// server's pushes alike. The Debug test still shows a banner: it is all the tester is waiting for.
+  nonisolated public static func foregroundOptions(identifier: String) -> UNNotificationPresentationOptions {
+    identifier == testID ? [.banner, .list, .sound] : [.list]
   }
 
   // MARK: Permission

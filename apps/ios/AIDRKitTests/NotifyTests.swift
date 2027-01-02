@@ -494,6 +494,17 @@ struct NotifyTests {
     #expect(await scheduler(off).sendTest(feed: feed, lang: .vi) == false)
   }
 
+  @Test func nothingInterruptsAReaderInTheAppButTheTest() {
+    let push = "trending-f1a00001"  // the server's apns-collapse-id
+    for id in NotifyScheduler.dailyIDs + [
+      NotifyScheduler.editionReadyPrefix + "2026-11-28", NotifyScheduler.trendingPrefix + "a",
+      NotifyScheduler.weeklyPrefix + "2026-W47", push,
+    ] {
+      #expect(NotifyScheduler.foregroundOptions(identifier: id) == [.list], "\(id): kept in Notification Center, no banner, no sound")
+    }
+    #expect(NotifyScheduler.foregroundOptions(identifier: NotifyScheduler.testID) == [.banner, .list, .sound])
+  }
+
   // MARK: Pure helpers
 
   @Test func bodyIsPlainText() {
