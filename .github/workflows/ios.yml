@@ -24,6 +24,12 @@ on:
         description: "Skip tests and upload this ref to TestFlight. The archive still uses Xcode 27."
         required: false
         default: "false"
+      # One Mac builds and one measures, instead of seven:
+      #   gh workflow run ios.yml --ref feat/ios-speed -f perf_only=true
+      perf_only:
+        description: "Build, unit tests, perf tests and the CPU profile only. No UI journey, archive or release smoke."
+        required: false
+        default: "false"
 
 concurrency:
   # Dispatches have their own groups, so a push never cancels or replaces one
@@ -204,7 +210,7 @@ jobs:
     # The journey runs on demand: on a push the macOS runner pool is too small
     # for the unit build, the archive and three shards at once, and queued
     # shards were cancelled. Run `gh workflow run ios.yml --ref master` for it.
-    if: ${{ !cancelled() && needs.build.outputs.built == 'success' && needs.build.outputs.ui == 'true' && github.event_name == 'workflow_dispatch' }}
+    if: ${{ !cancelled() && needs.build.outputs.built == 'success' && needs.build.outputs.ui == 'true' && github.event_name == 'workflow_dispatch' && inputs.perf_only != 'true' }}
     runs-on: macos-26
     # A shard the runner queue cancels (macOS capacity) is not a test failure.
     # A real failure still turns the run red in the report job below.
@@ -351,6 +357,18 @@ jobs:
             python3 scripts/perf-retry.py merge build/part
           fi
 
+      # After the measurements, so sampling cannot slow them. It says where
+      # the time went (apps/ios/perf/README.md) and never fails the job.
+      - name: CPU profile of Feed, the story pager and launch
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          python3 scripts/profile-app.py run --udid "${{ steps.sim.outputs.udid }}" \
+            --xctestrun build/dd/Build/Products/*.xctestrun --out build/part/profile || status=$?
+          cat build/part/profile/profile.md >> "$GITHUB_STEP_SUMMARY"
+          exit "${status:-0}"
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -362,7 +380,7 @@ jobs:
   archive:
     # On demand with the rest: the runner pool usually has one slot, so a push
     # keeps only the unit build. The TestFlight dispatch archives on its own.
-    if: ${{ inputs.upload_only != 'true' && !inputs.release_tag && github.event_name == 'workflow_dispatch' }}
+    if: ${{ inputs.upload_only != 'true' && !inputs.release_tag && github.event_name == 'workflow_dispatch' && inputs.perf_only != 'true' }}
     runs-on: macos-26
     timeout-minutes: 40
     env:
@@ -555,7 +573,7 @@ jobs:
   release-smoke:
     # On demand for the same reason as the UI journey: a push keeps build and
     # archive, which is what a red run was actually about.
-    if: ${{ inputs.upload_only != 'true' && !inputs.release_tag && github.event_name == 'workflow_dispatch' }}
+    if: ${{ inputs.upload_only != 'true' && !inputs.release_tag && github.event_name == 'workflow_dispatch' && inputs.perf_only != 'true' }}
     runs-on: macos-26
     timeout-minutes: 40
     env:

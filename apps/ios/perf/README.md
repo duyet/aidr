@@ -83,6 +83,16 @@ the two sizes and the two unit benchmarks and lists the journey as not measured.
 A budget is raised on purpose, in the same change that needs it, with the reason
 in the commit.
 
+## Where the CPU goes
+
+The `perf` job ends with `scripts/profile-app.py`. It runs `AIDRUITests/ProfileTests` (the same swipes as
+`testFeedPaging` and `testStoryPagerSwipe`) and samples every thread of the app each millisecond with macOS
+`sample`. The step summary and `profile/` in the `part-perf` artifact hold the shares, the app's heaviest frames and
+the call graph; `*.sample.txt` is the full graph. Two floors come with it, both from the Settings app: the CPU of the
+same swipes, and the wall clock of `launch()`. Launch is also read outside XCTest, from `simctl launch`.
+
+`gh workflow run ios.yml --ref <branch> -f perf_only=true` takes two Macs: the build, then the perf job.
+
 ## Network bytes (by hand)
 
 No CI metric. Launch downloads the feed and the row thumbnails; rerun this to
