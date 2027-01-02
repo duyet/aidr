@@ -1,4 +1,5 @@
 export const RELEASE_VERSIONS: readonly string[] = [
+  "0.1.36",
   "0.1.32",
   "0.1.23",
   "0.1.22",

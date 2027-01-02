@@ -10,10 +10,12 @@ import { release as v0_1_21 } from "../../content/releases/v0.1.21";
 import { release as v0_1_22 } from "../../content/releases/v0.1.22";
 import { release as v0_1_23 } from "../../content/releases/v0.1.23";
 import { release as v0_1_32 } from "../../content/releases/v0.1.32";
+import { release as v0_1_36 } from "../../content/releases/v0.1.36";
 import type { Release } from "./types";
 import { releasePathForVersion } from "./versions";
 
 export const RELEASES: Release[] = [
+  v0_1_36,
   v0_1_32,
   v0_1_23,
   v0_1_22,
