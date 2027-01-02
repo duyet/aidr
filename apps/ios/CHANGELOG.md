@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.82](https://github.com/duyet/aidr/compare/ios-v0.1.81...ios-v0.1.82) (2027-01-02)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** make notifications reliable ([#1697](https://github.com/duyet/aidr/issues/1697)) ([7b07f87](https://github.com/duyet/aidr/commit/7b07f87533e11fe1e46f6cc2ef45485144f2eabf))
+
 ## [0.1.81](https://github.com/duyet/aidr/compare/ios-v0.1.80...ios-v0.1.81) (2027-01-01)
 
 
