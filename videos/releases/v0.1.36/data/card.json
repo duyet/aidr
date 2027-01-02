@@ -1,0 +1,28 @@
+{
+  "url": "https://aidr.today/",
+  "captured": "2027-01-02T03:55:09.686Z",
+  "en": {
+    "closed": {
+      "height": 416,
+      "facts": [242.46875, 363.03125],
+      "text": "01\nOPEN SOURCE\ncode-vad achieves SOTA accuracy with only 18 KiB of C code\n\nResearchers introduced code-vad, a 17.9 KiB pure-C streaming VAD that achieves state-of-the-art accuracy without neural networks or external runtimes.\n\n17.9 KiB\nlibrary size\n1,532\nlines of C99\n857\nGaussian parameters\n0.00125\npure-C RTF\nA\nH\narxiv.org\n+1\n6h\n2\n2 views"
+    },
+    "open": {
+      "height": 768,
+      "facts": [242.46875, 363.03125],
+      "text": "01\nOPEN SOURCE\ncode-vad achieves SOTA accuracy with only 18 KiB of C code\n\nResearchers introduced code-vad, a 17.9 KiB pure-C streaming VAD that achieves state-of-the-art accuracy without neural networks or external runtimes.\n\n17.9 KiB\nlibrary size\n1,532\nlines of C99\n857\nGaussian parameters\n0.00125\npure-C RTF\nA\nH\narxiv.org\n+1\n6h\n2\n2 views\n\nThe library uses 1,532 lines of standalone C99 and reduces learned state to 857 Gaussian parameters. It is significantly smaller than Silero v5 and WebRTC VAD.\n\nOriginal headline\nDetecting speech without AI in just 18 KiB of C\n\nA\narxiv.org\nH\nHacker News\nRead the story\n\nA top story today. Everyone sees it here.\n\nShow less like this\nHide"
+    }
+  },
+  "vi": {
+    "closed": {
+      "height": 388,
+      "facts": [214.3125, 334.875],
+      "text": "01\nOPEN SOURCE\ncode-vad đạt độ chính xác SOTA chỉ với 18 KiB mã C\n\nCác nhà nghiên cứu giới thiệu code-vad, một VAD streaming bằng mã C thuần chỉ 17,9 KiB, đạt độ chính xác hàng đầu mà không cần mạng thần kinh hay runtime bên ngoài.\n\n17,9 KiB\nkích thước thư viện\n1.532\ndòng mã C99\n857\ntham số Gaussian\n0,00125\npure-C RTF\nA\nH\narxiv.org\n+1\n6 giờ\n2\n2 lượt xem"
+    },
+    "open": {
+      "height": 717,
+      "facts": [214.3125, 334.875],
+      "text": "01\nOPEN SOURCE\ncode-vad đạt độ chính xác SOTA chỉ với 18 KiB mã C\n\nCác nhà nghiên cứu giới thiệu code-vad, một VAD streaming bằng mã C thuần chỉ 17,9 KiB, đạt độ chính xác hàng đầu mà không cần mạng thần kinh hay runtime bên ngoài.\n\n17,9 KiB\nkích thước thư viện\n1.532\ndòng mã C99\n857\ntham số Gaussian\n0,00125\npure-C RTF\nA\nH\narxiv.org\n+1\n6 giờ\n2\n2 lượt xem\n\nThư viện gồm 1.532 dòng mã C99 độc lập và rút gọn trạng thái học được xuống còn 857 tham số Gaussian. Nó nhỏ hơn nhiều so với Silero v5 và WebRTC VAD.\n\nTiêu đề gốc\nDetecting speech without AI in just 18 KiB of C\n\nA\narxiv.org\nH\nHacker News\nĐọc tin này\n\nTin đầu hôm nay. Ai cũng thấy ở vị trí này.\n\nBớt tin kiểu này\nẨn tin này"
+    }
+  }
+}

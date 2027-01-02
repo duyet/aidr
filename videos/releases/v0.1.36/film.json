@@ -1,0 +1,56 @@
+{
+  "$comment": "Copy and voice for the v0.1.36 film, cut as a TV spot (aidr-video \"Script and voice\"): one idea (the story with its numbers, without leaving the page), two shots of one story on the home card, and a close. `move` is what the card does on the word `moveOn`: `grow` starts on the box of key numbers and opens the frame to the whole story; `open` opens the story in place, as the page does.",
+  "version": "0.1.36",
+  "voice": { "speed": 1.06, "settings": { "stability": 0.35, "style": 0.35 } },
+  "scenes": [
+    {
+      "id": "numbers",
+      "move": "grow",
+      "moveOn": "with",
+      "ground": "yellow",
+      "line": "With the numbers.",
+      "mark": "the numbers",
+      "voice": "Today's AI news, with the numbers."
+    },
+    {
+      "id": "open",
+      "move": "open",
+      "moveOn": "without",
+      "ground": "ink",
+      "line": "Keep your place.",
+      "mark": "your place",
+      "voice": "Read more without losing your place."
+    }
+  ],
+  "close": {
+    "kicker": "Today's AI news",
+    "url": "aidr.today",
+    "meta": "New home page, Jan 2, 2027",
+    "voice": "Read it free at AI DR dot today."
+  },
+  "cover": { "hook": "AI news, with the numbers", "mark": "the numbers" },
+  "captionReplace": [["AI DR dot today", "aidr.today"]],
+  "vi": {
+    "scenes": [
+      {
+        "line": "Có cả số liệu.",
+        "mark": "số liệu",
+        "voice": "Tin AI hôm nay, có cả số liệu.",
+        "moveOn": "có"
+      },
+      {
+        "line": "Không rời trang.",
+        "mark": "rời trang",
+        "voice": "Đọc thêm mà không rời trang.",
+        "moveOn": "mà"
+      }
+    ],
+    "close": {
+      "kicker": "Tin AI hôm nay",
+      "meta": "Trang chủ mới, 2/1/2027",
+      "voice": "Đọc miễn phí tại AI DR chấm today."
+    },
+    "cover": { "hook": "Tin AI, có cả số liệu", "mark": "số liệu" },
+    "captionReplace": [["AI DR chấm today", "aidr.today"]]
+  }
+}

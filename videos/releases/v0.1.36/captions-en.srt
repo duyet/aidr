@@ -1,0 +1,15 @@
+1
+00:00:00,150 --> 00:00:01,118
+Today's AI news,
+
+2
+00:00:01,118 --> 00:00:02,200
+with the numbers.
+
+3
+00:00:02,500 --> 00:00:04,837
+Read more without losing your place.
+
+4
+00:00:05,650 --> 00:00:08,450
+Read it free at aidr.today.
