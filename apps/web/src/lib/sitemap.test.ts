@@ -53,6 +53,13 @@ describe("buildSitemapXml", () => {
 });
 
 describe("staticSitemapUrls", () => {
+  it("lists the English-only changelog at its one canonical address", () => {
+    const locs = staticSitemapUrls().map((u) => u.loc);
+    expect(locs.filter((loc) => loc.includes("/changelog"))).toEqual([
+      `${SITE_URL}/changelog?lang=en`,
+    ]);
+  });
+
   it("includes the homepage and top-level marketing routes", () => {
     const locs = staticSitemapUrls().map((u) => u.loc);
     expect(locs).toContain(`${SITE_URL}/?lang=vi`);

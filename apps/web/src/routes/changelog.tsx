@@ -12,7 +12,7 @@ export const Route = createFileRoute("/changelog")({
   head: ({ match }) => {
     const head = pageHead({
       path: "/changelog?lang=en",
-      title: TITLE,
+      title: "AI;DR changelog: website, ranking, API and app updates",
       description: CHANGELOG_DESCRIPTION,
       imageUrl: `${SITE_URL}/og-changelog-en.jpg`,
       lang: "en",

@@ -10,7 +10,10 @@ import {
 } from "./day-video";
 import type { DbReader } from "./db";
 import { DEFAULT_LANG } from "./lang";
-import { isLanguageNeutralSsrPath } from "./locale-routing";
+import {
+  ENGLISH_ONLY_SSR_PATHS,
+  isLanguageNeutralSsrPath,
+} from "./locale-routing";
 import { absoluteSiteUrl, withLang } from "./locale-url";
 import { RELEASE_VERSIONS, releasePathForVersion } from "./releases/versions";
 import { NEWS_SITEMAP_PATH, SITE_URL } from "./site";
@@ -149,7 +152,10 @@ export function staticSitemapUrls(now: number = Date.now()): SitemapUrl[] {
   const lastmod = sitemapLastmod(now);
   return SITEMAP_STATIC_PAGE_PATHS.flatMap((path) => {
     if (!isLanguageNeutralSsrPath(path)) {
-      return (["vi", "en"] as const).map((lang) => ({
+      const langs: Lang[] = ENGLISH_ONLY_SSR_PATHS.has(path)
+        ? ["en"]
+        : ["vi", "en"];
+      return langs.map((lang) => ({
         loc: absoluteSiteUrl(path, lang),
         ...(lastmod ? { lastmod } : {}),
         changefreq: path === "/" ? "hourly" : "weekly",

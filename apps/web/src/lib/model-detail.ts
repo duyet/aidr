@@ -22,6 +22,11 @@ import {
   loadScores,
 } from "./model-benchmarks";
 import {
+  type ModelPageEntry,
+  modelPageEntry,
+  modelPageStories,
+} from "./model-page";
+import {
   criteriaBinds,
   groupModelReleases,
   MODEL_RELEASES_ROW_LIMIT,
@@ -59,6 +64,7 @@ export interface ModelDetail extends BenchmarkCatalog {
   model: ModelReleaseModel;
   release: ModelRelease;
   peers: ModelPeers | null;
+  page: ModelPageEntry;
 }
 
 export async function getModelDetail(
@@ -152,6 +158,11 @@ export async function getModelDetail(
     model,
     release,
     peers: await modelPeers(db, model, release),
+    page: modelPageEntry(
+      rows.filter(sameModel),
+      new Set(scores.keys()),
+      modelPageStories(candidates)
+    ),
   };
 }
 

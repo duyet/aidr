@@ -25,9 +25,9 @@ export const Route = createFileRoute("/about")({
   head: ({ match }) =>
     pageHead({
       path: "/about",
-      title: "About | AI;DR",
+      title: "About AI;DR: how the ranked AI news edition is made",
       description:
-        "AI;DR reads the day's AI news and publishes one ranked edition in English and Vietnamese.",
+        "Every 30 minutes AI;DR collects the day's AI news, scores it with LLMs and publishes one ranked edition in English and Vietnamese. Every story links to the original post.",
       route: headRouteInput(match),
       faq: ABOUT_FAQ,
     }),

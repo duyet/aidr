@@ -22,6 +22,7 @@ import {
   isSettledArchiveDate,
 } from "../lib/day-archive";
 import { fetchDayArchive } from "../lib/day-archive-fn";
+import { dayHeadDescription, dayHeadTitle } from "../lib/day-head";
 import { EDGE_FRESH_HINT_HEADER } from "../lib/edge-cache-window";
 import type { DayArchive } from "../lib/feed-queries";
 import { headRouteInput } from "../lib/head-route";
@@ -82,18 +83,16 @@ export const Route = createFileRoute("/date/$date")({
     }
     const lang = match.context.lang;
     const { archive } = loaderData;
-    const heading = formatDayHeading(archive.date, lang);
-    const count = archive.day?.items.length ?? 0;
+    const headlines = archive.headlines[lang];
     const head = localizedPageHead({
       path: dayArchivePath(archive.date),
-      title:
-        lang === "vi"
-          ? `Tin AI ngày ${heading} | AI;DR`
-          : `AI news for ${heading} | AI;DR`,
-      description:
-        lang === "vi"
-          ? `AI;DR và ${count} tin AI được xếp hạng ngày ${heading}.`
-          : `The AI;DR digest and ${count} ranked AI stories from ${heading}.`,
+      title: dayHeadTitle(archive.date, headlines, lang),
+      description: dayHeadDescription(
+        archive.date,
+        headlines,
+        archive.day?.items.length ?? 0,
+        lang
+      ),
       imageUrl: absoluteSiteUrl(dayArchiveOgPath(archive.date), lang),
       lang,
       route: headRouteInput(match),

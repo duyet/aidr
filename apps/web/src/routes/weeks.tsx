@@ -54,12 +54,12 @@ export const Route = createFileRoute("/weeks")({
       path: WEEKS_INDEX_PATH,
       title:
         lang === "vi"
-          ? `${weeklyTitle(lang)}: tất cả các số | AI;DR`
-          : `${weeklyTitle(lang)}: every issue | AI;DR`,
+          ? `Tin AI theo tuần: mọi số ${weeklyTitle(lang)}`
+          : `AI news by week: every ${weeklyTitle(lang)} issue`,
       description:
         lang === "vi"
-          ? "Mỗi tuần, những tin AI đáng đọc nhất từ bản tin hằng ngày của AI;DR."
-          : "Every week, the AI stories that mattered most, picked from the AI;DR daily editions.",
+          ? "Tin AI theo từng tuần. Mỗi số chọn ra những tin đáng đọc nhất trong tuần từ bản tin hằng ngày của AI;DR."
+          : "AI news week by week. Each issue picks the AI stories that mattered most that week from the AI;DR daily editions.",
       lang,
       route: headRouteInput(match),
     });

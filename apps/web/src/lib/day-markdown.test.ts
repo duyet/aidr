@@ -69,6 +69,7 @@ function archive(overrides: Partial<DayArchive> = {}): DayArchive {
     nextDate: null,
     publishedAt: 1_785_520_800,
     modifiedAt: 1_785_600_000,
+    headlines: { en: [], vi: [] },
     ...overrides,
   };
 }

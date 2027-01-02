@@ -51,6 +51,7 @@ describe("modelSitemapUrls", () => {
           name: "Nova 9 (Max)",
           family: "Nova 9",
           org: "OpenAI",
+          description: "A chat model.",
         }),
         row({
           key: "aa:openai/nova9",
@@ -60,6 +61,7 @@ describe("modelSitemapUrls", () => {
           released_at: DAY_SEC - 3600,
         }),
       ],
+      [],
       []
     );
     expect(urls.map((u) => u.loc)).toEqual([
@@ -69,8 +71,41 @@ describe("modelSitemapUrls", () => {
     expect(urls[0].lastmod).toBe("2026-12-20");
   });
 
+  it("lists the scored spelling, not the bare one, as the page does", () => {
+    const urls = modelSitemapUrls(
+      [
+        row({ key: "epoch:lab/nova9", name: "Nova 9" }),
+        // Another release date: the two rows are still one model, one page.
+        row({
+          key: "aa:lab/nova9max",
+          name: "Nova 9 (Max)",
+          released_at: DAY_SEC - 20 * 86_400,
+        }),
+      ],
+      [{ release_id: "aa:lab/nova9max", benchmark: "not_a_benchmark" }],
+      []
+    );
+    expect(urls.map((u) => u.loc)).toEqual([
+      `${SITE_URL}/models/aa/lab/nova9max?lang=vi`,
+      `${SITE_URL}/models/aa/lab/nova9max?lang=en`,
+    ]);
+  });
+
+  it("leaves out a model whose page is thin", () => {
+    expect(
+      modelSitemapUrls([row({ name: "Nova 9", params: 7e9 })], [], [])
+    ).toEqual([]);
+  });
+
   it("lists only the benchmarks the catalog defines", () => {
-    const urls = modelSitemapUrls([], ["gpqa_diamond", "not_a_benchmark"]);
+    const urls = modelSitemapUrls(
+      [],
+      ["gpqa_diamond", "not_a_benchmark"].map((benchmark) => ({
+        release_id: "k",
+        benchmark,
+      })),
+      []
+    );
     expect(urls.map((u) => u.loc)).toEqual([
       `${SITE_URL}/models/benchmarks/gpqa_diamond?lang=vi`,
       `${SITE_URL}/models/benchmarks/gpqa_diamond?lang=en`,

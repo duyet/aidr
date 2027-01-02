@@ -34,9 +34,9 @@ export const Route = createFileRoute("/data")({
   head: ({ match }) =>
     pageHead({
       path: "/data",
-      title: "Pipeline | AI;DR",
+      title: "AI news sources and ranking pipeline | AI;DR",
       description:
-        "How AI;DR collects sources, ranks stories, and publishes the AI news edition.",
+        "The sources AI;DR reads for AI news, its pipeline runs, and how it scores, ranks and publishes the stories.",
       route: headRouteInput(match),
     }),
   component: SystemPage,

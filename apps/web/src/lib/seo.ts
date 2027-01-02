@@ -183,14 +183,17 @@ export function feedDiscoveryLinks(lang: Lang): HeadLink[] {
 export const META_DESCRIPTION_MAX = 200;
 
 export function metaDescription(text: string): string {
+  return clipAtWord(text, META_DESCRIPTION_MAX);
+}
+
+/** One line of at most `max` characters, ended with `…` after a whole word when cut. */
+export function clipAtWord(text: string, max: number): string {
   const line = text.replace(/\s+/g, " ").trim();
-  if (line.length <= META_DESCRIPTION_MAX) return line;
-  const cut = graphemeSafePrefix(line, META_DESCRIPTION_MAX - 1);
+  if (line.length <= max) return line;
+  const cut = graphemeSafePrefix(line, max - 1);
   const space = cut.lastIndexOf(" ");
   const clipped =
-    space > META_DESCRIPTION_MAX / 2
-      ? cut.slice(0, space)
-      : cut.replace(/&#?[A-Za-z0-9]*$/, "");
+    space > max / 2 ? cut.slice(0, space) : cut.replace(/&#?[A-Za-z0-9]*$/, "");
   return `${clipped.replace(/[\s,;:.]+$/, "")}…`;
 }
 

@@ -23,9 +23,13 @@ export const Route = createFileRoute("/mcp")({
     localizedPageHead({
       path: "/mcp",
       title:
-        match.context.lang === "vi" ? "Máy chủ MCP | AI;DR" : "MCP | AI;DR",
+        match.context.lang === "vi"
+          ? "Máy chủ MCP để agent đọc tin AI | AI;DR"
+          : "MCP server for AI news | AI;DR",
       description:
-        "Read the AI;DR digest and individual stories from an agent through the Model Context Protocol.",
+        match.context.lang === "vi"
+          ? "Kết nối agent với AI;DR qua Model Context Protocol (MCP) để đọc bản tin AI đã xếp hạng và từng tin, không cần xác thực."
+          : "Connect an agent to AI;DR over the Model Context Protocol (MCP) to read the ranked AI news digest and single stories, with no authentication.",
       lang: match.context.lang,
       route: headRouteInput(match),
     }),

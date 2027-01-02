@@ -104,6 +104,11 @@ const LOCALIZED_SSR_PATHS = new Set([
   "/subscribe",
 ]);
 
+/** English for every reader, by owner decision, so the English URL is the only canonical one. */
+export const ENGLISH_ONLY_SSR_PATHS: ReadonlySet<string> = new Set([
+  "/changelog",
+]);
+
 function normalizedPath(pathname: string): string {
   if (pathname === "/") return pathname;
   return pathname.replace(/\/+$/, "") || "/";

@@ -13,9 +13,9 @@ export const Route = createFileRoute("/brand")({
   head: ({ match }) =>
     pageHead({
       path: "/brand",
-      title: "Brand | AI;DR",
+      title: "Brand assets: logo, icons and share image | AI;DR",
       description:
-        "Official AI;DR / aidr.today marks. Download or copy URLs for reuse.",
+        "The official AI;DR logo and icons as SVG, PNG and ICO files, plus the 1200×630 share image. Download each one or copy its URL.",
       route: headRouteInput(match),
     }),
   component: BrandPage,

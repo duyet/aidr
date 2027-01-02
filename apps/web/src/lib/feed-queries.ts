@@ -18,10 +18,13 @@ import {
 import {
   BRIEF_CARDS_SQL,
   type BriefCardRow,
+  type CardHeadlineRow,
+  DAY_CARD_HEADLINES_SQL,
   parseBriefCards,
   publicSourceUrl,
 } from "./brief-cards";
 import { archiveDateOfSec, dayBoundsSec } from "./day-archive";
+import { type CardHeadlines, dayTopHeadlines } from "./day-head";
 import { DAY_VIDEO_TITLE_MAX, type DayVideo, isYoutubeId } from "./day-video";
 import type { DbReader } from "./db";
 import {
@@ -35,7 +38,7 @@ import { NEWEST_PUBLISHED_FETCHED_AT_SQL } from "./feed-freshness";
 import { hnDiscussionUrl } from "./publisher-host";
 import { markStage } from "./request-timing";
 import { parseStoredBullets } from "./tldr-bullets";
-import { resolveTldrForDisplay } from "./tldr-fallback";
+import { displayTldrBullets, resolveTldrForDisplay } from "./tldr-fallback";
 import { tldrImageMap } from "./tldr-image-lookup";
 import { withTldrImages } from "./tldr-images";
 import type {
@@ -753,6 +756,8 @@ export interface DayArchive {
   publishedAt: number | null;
   /** When the day's last story landed, epoch seconds. Same as the sitemap. */
   modifiedAt: number | null;
+  /** The day's top headlines in each language, for the page's title and description. */
+  headlines: Record<Lang, string[]>;
 }
 
 function parseDayVideoColumns(
@@ -782,6 +787,13 @@ export function parseDayVideoRow(row: unknown): Record<Lang, DayVideo | null> {
     en: parseDayVideoColumns(r.youtube_id, r.short_id, r.title),
     vi: parseDayVideoColumns(r.youtube_id_vi, r.short_id_vi, r.title_vi),
   };
+}
+
+function cardHeadlines(rows: readonly CardHeadlineRow[]): CardHeadlines {
+  const out = new Map<string, Partial<Record<Lang, string>>>();
+  for (const { item_id, lang, headline } of rows)
+    out.set(item_id, { ...out.get(item_id), [lang]: headline });
+  return out;
 }
 
 export async function getDayArchive(
@@ -828,8 +840,10 @@ export async function getDayArchive(
          WHERE status = 'published' AND published_at >= ? AND published_at < ?`
       )
       .bind(start, end),
+    db.prepare(DAY_CARD_HEADLINES_SQL).bind(date),
   ]);
-  const [itemsRes, tldrRes, prevRes, nextRes, videoRes, datesRes] = batch;
+  const [itemsRes, tldrRes, prevRes, nextRes, videoRes, datesRes, cardsRes] =
+    batch;
   const videos = parseDayVideoRow(videoRes?.results?.[0]);
   const dates = datesRes?.results?.[0] as
     | { published: number | null; modified: number | null }
@@ -862,6 +876,9 @@ export async function getDayArchive(
     if (it.category)
       categoryCounts[it.category] = (categoryCounts[it.category] ?? 0) + 1;
   }
+  const cards = cardHeadlines(
+    (cardsRes?.results ?? []) as unknown as CardHeadlineRow[]
+  );
   const bounded = boundFeedResponse({
     tldr,
     days:
@@ -881,10 +898,19 @@ export async function getDayArchive(
     lastFetchedAt: null,
     hasMore: false,
   });
+  const ranked = bounded.days[0]?.items ?? [];
+  const top = (lang: Lang) =>
+    dayTopHeadlines(
+      displayTldrBullets(bounded.tldr, lang),
+      ranked,
+      cards,
+      lang
+    );
   return {
     date,
     day: bounded.days[0] ?? null,
     tldr: bounded.tldr,
+    headlines: { en: top("en"), vi: top("vi") },
     videos,
     prevDate: neighbour(prevRes),
     nextDate: neighbour(nextRes),

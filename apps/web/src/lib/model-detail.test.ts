@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
+import { loadModelSitemapUrls } from "./catalog-sitemap";
 import { getModelDetail } from "./model-detail";
 
 const migration = (name: string) =>
@@ -124,6 +125,33 @@ describe("getModelDetail", () => {
 
     expect((await getModelDetail(db, "hf:lab/solo", "en"))?.peers).toBeNull();
     expect(await getModelDetail(db, "hf:lab/nope", "en")).toBeNull();
+  });
+
+  it("names the scored row's page canonical, the one the sitemap lists", async () => {
+    const { raw, db } = database();
+    model(raw, "hf:lab/nova9", "Nova 9", "Lab", DAY_SEC);
+    model(raw, "aa:lab/nova9", "Nova 9", "Lab", DAY_SEC - 20 * 86400);
+    score(raw, "aa:lab/nova9", 60);
+
+    const detail = await getModelDetail(db, "hf:lab/nova9", "en");
+    const listed = (await loadModelSitemapUrls(db, DAY_SEC * 1000)).map(
+      (url) => new URL(url.loc).pathname
+    );
+
+    expect(detail?.page).toEqual({ key: "aa:lab/nova9", indexable: true });
+    expect(listed).toContain("/models/aa/lab/nova9");
+    expect(listed).not.toContain("/models/hf/lab/nova9");
+  });
+
+  it("keeps a page with nothing of its own out of the index", async () => {
+    const { raw, db } = database();
+    model(raw, "hf:lab/nova-9", "Nova 9", "Lab", DAY_SEC);
+    const page = async () =>
+      (await getModelDetail(db, "hf:lab/nova-9", "en"))?.page.indexable;
+
+    expect(await page()).toBe(false);
+    story(raw, "b".repeat(64), "Lab ships Nova 9", DAY_SEC + 3600);
+    expect(await page()).toBe(true);
   });
 
   it("still opens a listing that was merged into another spelling", async () => {

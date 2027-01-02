@@ -174,7 +174,7 @@ export const MODEL_RELEASES_ROW_LIMIT = 300;
 /** Published stories read to find the ones that name a release. */
 export const MODEL_STORY_CANDIDATE_LIMIT = 2000;
 /** A story about a release can come out up to this long after it. */
-const MODEL_STORY_LATE_SEC = 7 * 86400;
+export const MODEL_STORY_LATE_SEC = 7 * 86400;
 /** Stories one release lists. */
 export const MODEL_RELEASE_STORY_LIMIT = 8;
 
@@ -661,14 +661,28 @@ function bestScores(scores: readonly BenchmarkScore[]): BenchmarkScore[] {
  * The rows of one model (its settings and spellings) with the row that stands
  * for it first: the bare-named one, else the first read.
  */
-function bareFirst<T extends { name: string }>(rows: readonly T[]): T[] {
+export function bareFirst<T extends { name: string }>(rows: readonly T[]): T[] {
   const bare = (row: T) => stripSettingSuffix(row.name) === row.name.trim();
   return [...rows].sort((a, b) => Number(bare(b)) - Number(bare(a)));
 }
 
 /** The first row that states a fact gives it. */
-function stated<T, K extends keyof T>(rows: readonly T[], field: K): T[K] {
+export function stated<T, K extends keyof T>(
+  rows: readonly T[],
+  field: K
+): T[K] {
   return (rows.find((row) => row[field] != null) ?? rows[0])[field];
+}
+
+/**
+ * The key `bareFirst` rows are listed under. The compare page reads scores by
+ * key, so a scored row's key beats an unscored one.
+ */
+export function listedKey(
+  rows: readonly { key: string }[],
+  scored: (key: string) => boolean
+): string {
+  return (rows.find((row) => scored(row.key)) ?? rows[0]).key;
 }
 
 function modelName(rows: readonly { name: string }[]): string {
@@ -684,10 +698,8 @@ function listedModel(
   const rows = bareFirst(variants);
   const weights = stated(rows, "weights_url");
   const merged = bestScores(rows.flatMap((r) => scores.get(r.key) ?? []));
-  // The compare page reads scores by key, so a scored row's key beats an unscored one.
-  const scored = rows.find((r) => (scores.get(r.key)?.length ?? 0) > 0);
   return {
-    key: scored?.key ?? rows[0].key,
+    key: listedKey(rows, (key) => (scores.get(key)?.length ?? 0) > 0),
     name: modelName(rows),
     kind: modelKind(
       weights,

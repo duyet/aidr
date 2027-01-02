@@ -34,6 +34,20 @@ export const BRIEF_CARDS_SQL = `WITH brief AS (
               LIMIT ${SOURCES_MAX})) AS sources
   FROM leads WHERE id IS NOT NULL`;
 
+/** The short headlines of one day's brief, read by key. Bind the day. */
+export const DAY_CARD_HEADLINES_SQL = `WITH brief AS (
+    SELECT bullets_en, bullets_vi FROM tldr_snapshots WHERE date = ?
+  ), leads AS (${leadIds("bullets_en")} UNION ${leadIds("bullets_vi")})
+  SELECT c.item_id, c.lang, c.headline
+  FROM leads JOIN story_cards c ON c.item_id = leads.id
+  WHERE c.headline IS NOT NULL`;
+
+export interface CardHeadlineRow {
+  item_id: string;
+  lang: Lang;
+  headline: string;
+}
+
 export interface BriefCardRow {
   id: string;
   cards: string;
