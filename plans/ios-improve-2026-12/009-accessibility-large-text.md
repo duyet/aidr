@@ -1,6 +1,10 @@
 # Plan 009: Primary screens adapt to accessibility text sizes, announce state, and have 44 pt targets
 
-Status (2026-12-14, ecb98a80): OPEN. blocked: overlaps unmerged feat/ios-phase0 (keep/discard is an owner call, see branch-triage). only `DigestSection.swift:282` reads `isAccessibilitySize`; no Copy announcement; Today-bar large-text fixes edfaac31 and 59fcaff3 are outside the plan's steps.
+Status (2027-01-02, feat/ios-large-text): PARTIAL. The code moved since 2026-12-03, so each step was checked again.
+Done on the branch: step 1 (`StoryRow`, and `DigestRowView`), step 3 (`StoryActions` stacks, "Copied" is announced), step 5a (`CalendarTab` day cells), plus the cause of Today running off both sides of the screen: `MetaLine` was one row of text that refuses to shrink.
+Already true in the code: step 3d (the More menu is 44 x 44 pt) and step 5b (`calendar-open-day` is 44 pt tall).
+Gone: step 2 (`TrendingStrip`) and step 4 (`FilterChips`) no longer exist.
+Open: step 6 (Feed) waits for feat/ios-speed, which rewrites those files. Step 7 (new UI tests) is dropped: UI changes get no new tests; `TodayJourneyTests` takes Today at AX5. No screenshot of the new layout has been looked at yet.
 
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
