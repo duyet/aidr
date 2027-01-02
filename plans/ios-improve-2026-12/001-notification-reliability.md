@@ -1,6 +1,6 @@
 # Plan 001: Local notifications keep their schedule, follow the device clock, stay quiet in the foreground, and always open their story
 
-Status (2026-12-14, ecb98a80): OPEN. blocked: overlaps unmerged feat/ios-phase0 (keep/discard is an owner call, see branch-triage). `NotifyScheduler.swift` still removes pending before adding; `willPresent` always shows a banner; `Calendar = .current` is frozen.
+Status (2027-01-02, a69ba221): DONE on branch feat/ios-notify. A, B, C and E were still real and are fixed with a unit test each. Most of D was already gone: since 658dd31b a tap closes Settings or the open sheet, and the story is pushed on Today. What was left is fixed here: with two sheets stacked, only the top one closed. Differences from the steps below: a replacement that has started ignores cancellation, so old and new days never mix; the foreground rule is `NotifyScheduler.foregroundOptions`; the two-minute rule is `RefreshThrottle` in AIDRKit, and a refresh in flight stops counting after two minutes; no new UI test.
 
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
