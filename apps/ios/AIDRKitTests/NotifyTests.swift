@@ -12,6 +12,7 @@ final class FakeCenter: NotificationCentering {
   private(set) var asked = 0
   private(set) var pending: [UNNotificationRequest] = []
   private(set) var added: [UNNotificationRequest] = []
+  var beforeAdd: (@MainActor () async -> Void)?
 
   func authorization() async -> NotifyAuthorization { status }
 
@@ -22,6 +23,7 @@ final class FakeCenter: NotificationCentering {
   }
 
   func add(_ request: UNNotificationRequest) async throws {
+    await beforeAdd?()
     added.append(request)
     pending.removeAll { $0.identifier == request.identifier }
     pending.append(request)
@@ -325,6 +327,33 @@ struct NotifyTests {
     let head = try #require(center.pending.first { $0.identifier == "aidr.daily" })
     let hour = try day(head).hour
     #expect(hour == 9)
+  }
+
+  @Test func everyMorningKeepsItsRequestWhileTheyAreReplaced() async throws {
+    let feed = try Fixtures.feed()
+    let center = FakeCenter()
+    let sut = scheduler(center)
+    await sut.scheduleDaily(feed: feed, lang: .en, minutes: 7 * 60)
+    var pending: [Int] = []
+    center.beforeAdd = { pending.append(center.pending.count) }
+    await sut.scheduleDaily(feed: feed, lang: .en, minutes: 9 * 60)
+    #expect(pending == [4, 4, 4, 4], "iOS can stop the app at any of these points")
+  }
+
+  @Test func aBackgroundTaskThatExpiresWhileReplacingLeavesFourNewRequests() async throws {
+    let feed = try Fixtures.feed()
+    let center = FakeCenter()
+    let sut = scheduler(center)
+    await sut.scheduleDaily(feed: feed, lang: .en, minutes: 7 * 60)
+    let gate = Gate()
+    center.beforeAdd = { if center.added.count == 5 { await gate.wait() } }
+    let refresh = Task { _ = await sut.scheduleDaily(feed: feed, lang: .en, minutes: 9 * 60) }
+    while await gate.arrived == 0 { await Task.yield() }
+    refresh.cancel()
+    await gate.open()
+    await refresh.value
+    #expect(center.pending.count == 4)
+    #expect(try center.pending.map { try day($0).hour } == [9, 9, 9, 9], "a mix of old and new could ring twice in a day")
   }
 
   @Test func anEditionOlderThanTheFireDayIsNotPassedOffAsTheMorningNews() async throws {

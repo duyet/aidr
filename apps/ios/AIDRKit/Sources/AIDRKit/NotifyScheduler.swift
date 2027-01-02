@@ -224,10 +224,12 @@ public final class NotifyScheduler {
       return []
     }
     defaults.removeObject(forKey: Self.dailySignatureKey)
-    center.removePending(Self.dailyIDs)
+    // Adding an id replaces its pending request, so no morning is ever left without one. The slow
+    // part is over: a background task that expires now still finishes, or old and new days would mix.
+    center.removePending(Array(Self.dailyIDs.dropFirst(requests.count)))
     var added: [UNNotificationRequest] = []
     for request in requests {
-      guard token == generation, !Task.isCancelled else { break }
+      guard token == generation else { break }
       do {
         try await center.add(request)
         added.append(request)
