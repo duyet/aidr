@@ -1,6 +1,5 @@
 import { dayArchivePath } from "../../src/lib/day-archive.js";
 import { youtubeThumbnailUrl } from "../../src/lib/day-video.js";
-import { DEFAULT_LANG } from "../../src/lib/lang.js";
 import { absoluteSiteUrl, withSiteLang } from "../../src/lib/locale-url.js";
 import { dayOgPublicUrl, dayOgStaticKey } from "../../src/lib/og-cache.js";
 import { SITE_URL } from "../../src/lib/site.js";
@@ -158,10 +157,7 @@ export function withTelegramUtm(
   });
 }
 
-export function storyUrl(
-  story: Pick<StoryPayload, "id">,
-  lang: Lang = DEFAULT_LANG
-): string {
+export function storyUrl(story: Pick<StoryPayload, "id">, lang: Lang): string {
   return new URL(storyPath(story, lang), SITE_URL).toString();
 }
 

@@ -141,7 +141,7 @@ describe("edgeCacheKey", () => {
     ).toBe("vi");
     expect(
       bareLocalizedCacheLang(get("https://aidr.today/week/2026-W41"))
-    ).toBe("vi");
+    ).toBe("en");
   });
 
   it("never keys bare / (locale from cookie/Accept-Language)", () => {
@@ -872,12 +872,12 @@ describe("settled story hint", () => {
 
 describe("bareLocalizedCacheLang", () => {
   it("keys bare / by the reader's resolved language", () => {
-    expect(bareLocalizedCacheLang(get("https://aidr.today/"))).toBe("vi");
+    expect(bareLocalizedCacheLang(get("https://aidr.today/"))).toBe("en");
     expect(
       bareLocalizedCacheLang(
-        get("https://aidr.today/", { "accept-language": "en-US" })
+        get("https://aidr.today/", { "accept-language": "vi-VN" })
       )
-    ).toBe("en");
+    ).toBe("vi");
     expect(
       bareLocalizedCacheLang(get("https://aidr.today/?utm_source=x"))
     ).toBe("vi");

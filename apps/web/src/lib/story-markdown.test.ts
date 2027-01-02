@@ -457,7 +457,7 @@ describe("story Markdown rendering", () => {
 
     expect(body).toContain('format: "aidr-story-markdown/v1"');
     expect(body).toContain(
-      'canonical_url: "https://aidr.today/abcdef12?lang=vi"'
+      'canonical_url: "https://aidr.today/abcdef12?lang=en"'
     );
     expect(body).toContain('published_at: "2026-02-25T06:13:20.000Z"');
     expect(body).toContain("## Summary");
@@ -967,7 +967,7 @@ describe("story Markdown route", () => {
     );
     expect(nineCharacterPrefix.status).toBe(308);
     expect(nineCharacterPrefix.headers.get("location")).toBe(
-      `${SITE_URL}/api/story/abcdef12.md?lang=vi`
+      `${SITE_URL}/api/story/abcdef12.md?lang=en`
     );
 
     const fullId = await handleStoryMarkdownRequest(

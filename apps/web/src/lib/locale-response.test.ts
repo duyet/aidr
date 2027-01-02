@@ -287,13 +287,13 @@ describe("withSsrLocaleResponse", () => {
       new Request("https://aidr.today/abcdef12"),
       new Response(null, {
         status: 307,
-        headers: { Location: "https://aidr.today/abcdef12?lang=vi" },
+        headers: { Location: "https://aidr.today/abcdef12?lang=en" },
       })
     );
     expect(redirect.headers.get("Cache-Control")).toBe(
       LOCALE_PRIVATE_CACHE_CONTROL
     );
-    expect(redirect.headers.get("Content-Language")).toBe("vi");
+    expect(redirect.headers.get("Content-Language")).toBe("en");
     expect(redirect.headers.get("Vary")).toBe("Cookie, Accept-Language");
     expect(redirect.headers.get("X-Robots-Tag")).toBeNull();
     expect(redirect.headers.get("Referrer-Policy")).toBe("no-referrer");

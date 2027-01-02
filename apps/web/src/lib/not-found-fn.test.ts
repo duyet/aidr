@@ -14,12 +14,14 @@ describe("notFoundLangFromCookie", () => {
     expect(notFoundLangFromCookie(null)).toBe("en");
   });
 
-  it("reads news_lang=en from the cookie", () => {
-    expect(notFoundLangFromCookie("foo=1; news_lang=en; bar=2")).toBe("en");
+  it("reads news_lang=vi from the cookie", () => {
+    expect(notFoundLangFromCookie("foo=1; news_lang=vi; bar=2")).toBe("vi");
   });
 
   it("feeds the localized 404 title, not the homepage title", () => {
-    const title = notFoundCopy(notFoundLangFromCookie(null)).documentTitle;
+    const title = notFoundCopy(
+      notFoundLangFromCookie("news_lang=vi")
+    ).documentTitle;
     expect(title).toBe("Không tìm thấy trang | AI;DR");
     expect(title).not.toBe(SITE_TITLE);
     expect(

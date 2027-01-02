@@ -468,7 +468,7 @@ describe("trending story message", () => {
   });
 
   it("uses the 8-char permalink with an explicit stable locale", () => {
-    expect(storyUrl({ id: "abcdef1234567890" })).toBe(
+    expect(storyUrl({ id: "abcdef1234567890" }, "vi")).toBe(
       "https://aidr.today/abcdef12?lang=vi"
     );
     expect(storyUrl({ id: "abcdef1234567890" }, "en")).toBe(
