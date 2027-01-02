@@ -20,7 +20,7 @@ AI;DR v0.1.36: today's AI news, with the numbers
 ### Description
 
 ```
-Each story on the AI;DR home page now has a short headline, a summary of one or two sentences and its key numbers. Click a story and the rest opens right there: more text, the original headline and every source.
+Most stories on the AI;DR home page now have a short headline, a summary of one or two sentences and, when the source has them, key numbers. Click one and the rest opens right there: more text, the original headline and every source.
 
 Release notes: https://aidr.today/release/v0.1.36
 Read AI;DR: https://aidr.today
@@ -51,7 +51,7 @@ AI;DR v0.1.36: tin AI hôm nay, có cả số liệu
 ### Description
 
 ```
-Mỗi tin trên trang chủ AI;DR giờ có tiêu đề ngắn, tóm tắt một hai câu và các số liệu chính. Bấm vào tin, phần còn lại mở ra ngay tại chỗ: nội dung viết thêm, tiêu đề gốc và mọi nguồn.
+Phần lớn tin trên trang chủ AI;DR giờ có tiêu đề ngắn, tóm tắt một hai câu và số liệu chính nếu nguồn có. Bấm vào tin, phần còn lại mở ra ngay tại chỗ: nội dung viết thêm, tiêu đề gốc và mọi nguồn.
 
 Ghi chú phát hành: https://aidr.today/release/v0.1.36?lang=vi
 Đọc AI;DR: https://aidr.today/?lang=vi

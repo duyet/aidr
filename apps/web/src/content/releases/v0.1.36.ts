@@ -11,15 +11,15 @@ export const release: Release = {
     vi: "Trang chủ có tiêu đề ngắn và số liệu chính",
   },
   intro: {
-    en: "Each story on the home page now has its own short headline, a summary of one or two sentences and the numbers that matter. Click a story and the rest opens right there. After the first three stories, the order follows the topics you pick and what you read.",
-    vi: "Mỗi tin trên trang chủ giờ có tiêu đề ngắn riêng, tóm tắt một hai câu và những con số đáng chú ý. Bấm vào tin, phần còn lại mở ra ngay tại chỗ. Sau ba tin đầu, thứ tự tin theo chủ đề bạn chọn và những gì bạn đọc.",
+    en: "Most stories on the home page now have a short headline, a summary of one or two sentences and, when the source has them, key numbers. Click one and the rest opens right there. After the first three stories, the order follows the topics you pick and what you read.",
+    vi: "Phần lớn tin trên trang chủ giờ có tiêu đề ngắn, tóm tắt một hai câu và số liệu chính nếu nguồn có. Bấm vào tin, phần còn lại mở ra ngay tại chỗ. Sau ba tin đầu, thứ tự tin theo chủ đề bạn chọn và những gì bạn đọc.",
   },
   stats: [
     {
       value: "4",
       label: {
         en: "key numbers per story, at most",
-        vi: "số liệu chính mỗi tin, nhiều nhất",
+        vi: "số liệu chính tối đa mỗi tin",
       },
     },
     {
@@ -53,8 +53,8 @@ export const release: Release = {
         vi: "Tiêu đề ngắn và số liệu chính",
       },
       text: {
-        en: "AI;DR writes a short headline, a summary and up to four key numbers for each story in the brief, in English and Vietnamese. The first story has its numbers in a box. The others show up to two under the summary. Our code checks every number against the text the summary was written from, and drops a key number that is not there.",
-        vi: "AI;DR viết tiêu đề ngắn, tóm tắt và tối đa bốn số liệu chính cho mỗi tin trong bản tin, bằng cả tiếng Anh và tiếng Việt. Tin đầu có ô số liệu riêng. Các tin khác hiện tối đa hai số liệu dưới phần tóm tắt. Mã của chúng tôi đối chiếu từng con số với nội dung dùng để viết, và bỏ số liệu không có trong đó.",
+        en: "AI;DR writes a short headline, a summary and up to four key numbers for the stories in the brief, in English and Vietnamese. A story that has none yet shows its usual headline. The first story has its numbers in a box. The others show up to two under the summary. Our code checks every number against the text the summary was written from, and drops a key number that is not there.",
+        vi: "AI;DR viết tiêu đề ngắn, tóm tắt và tối đa bốn số liệu chính cho các tin trong bản tin, bằng cả tiếng Anh và tiếng Việt. Tin nào chưa có thì vẫn hiện tiêu đề như trước. Tin đầu có ô số liệu riêng. Các tin khác hiện tối đa hai số liệu dưới phần tóm tắt. Mã của chúng tôi đối chiếu từng con số với nội dung dùng để viết, và bỏ số liệu không có trong đó.",
       },
       image: {
         src: "/releases/v0.1.36/home-card.webp",
@@ -121,8 +121,8 @@ export const release: Release = {
         width: 1560,
         height: 780,
         alt: {
-          en: "The home card in Titles view: eight numbered headlines with their topics, no summaries and no pictures.",
-          vi: "Thẻ tin ở kiểu xem Tiêu đề: tám tiêu đề đánh số kèm chủ đề, không có tóm tắt và không có ảnh.",
+          en: "The home card in Titles view: eight numbered headlines, most with their topic, no summaries and no pictures.",
+          vi: "Thẻ tin ở kiểu xem Tiêu đề: tám tiêu đề đánh số, phần lớn kèm chủ đề, không có tóm tắt và không có ảnh.",
         },
       },
       href: "/",
@@ -133,28 +133,28 @@ export const release: Release = {
         vi: "Trộn, Danh sách hoặc Lưới",
       },
       text: {
-        en: "Three icons beside the date change the whole feed. Mix is the new card. List has one story per row, and Grid has a card for each story. On a phone the choice is in Aa. Your choice is kept for the next visit.",
-        vi: "Ba biểu tượng cùng hàng với ngày đổi cách xem của cả trang. Trộn là thẻ tin mới, Danh sách xếp mỗi tin một dòng, Lưới cho mỗi tin một thẻ. Trên điện thoại, mục này nằm trong Aa. Lần sau vào lại, trang vẫn giữ lựa chọn của bạn.",
+        en: "Three icons in the same row as the date change the whole feed. Mix is the new card. List has compact numbered rows and Grid has picture cards, both with the full headlines. On a phone the choice is in Aa. Your choice is kept for the next visit.",
+        vi: "Ba biểu tượng cùng hàng với ngày đổi cách xem của cả trang. Trộn là thẻ tin mới, Danh sách là các dòng đánh số gọn, Lưới là các thẻ có ảnh, cả hai dùng tiêu đề đầy đủ. Trên điện thoại, mục này nằm trong Aa. Lần sau vào lại, trang vẫn giữ lựa chọn của bạn.",
       },
       image: {
         src: "/releases/v0.1.36/grid.webp",
         width: 1560,
         height: 602,
         alt: {
-          en: "The home page in Grid view on Jan 2, 2027: three story cards side by side, each with a picture or topic icon, its source, age, headline and summary.",
-          vi: "Trang chủ ở kiểu xem Lưới ngày 2/1/2027: ba thẻ tin xếp cạnh nhau, mỗi thẻ có ảnh hoặc biểu tượng chủ đề, nguồn, thời gian, tiêu đề và tóm tắt.",
+          en: "The home page in Grid view on Jan 2, 2027: three cards side by side. The first and third have a source, age, headline and summary, and the middle one has only a headline.",
+          vi: "Trang chủ ở kiểu xem Lưới ngày 2/1/2027: ba thẻ xếp cạnh nhau. Thẻ đầu và thẻ thứ ba có nguồn, thời gian, tiêu đề và tóm tắt, thẻ giữa chỉ có tiêu đề.",
         },
       },
       href: "/",
     },
     {
       label: {
-        en: "See how many people opened a story",
-        vi: "Xem bao nhiêu lượt mở mỗi tin",
+        en: "See how often a story was opened",
+        vi: "Số lượt mở của mỗi tin",
       },
       text: {
-        en: "The small eye beside a story is its view count. It adds up opens on the website, in the Chrome extension and in the iPhone app, and leaves out bots.",
-        vi: "Biểu tượng con mắt cạnh mỗi tin là số lượt xem. Con số này gộp lượt mở trên web, tiện ích Chrome và ứng dụng iPhone, không tính bot.",
+        en: "The small eye beside a story is its view count. It adds up opens on the website, in the Chrome extension and in the iPhone app, and leaves out known bots. Counting began on Jan 1, 2027.",
+        vi: "Biểu tượng con mắt cạnh mỗi tin là số lượt xem. Con số này gộp lượt mở trên web, tiện ích Chrome và ứng dụng iPhone, không tính các bot đã biết, và bắt đầu đếm từ ngày 1/1/2027.",
       },
     },
   ],
@@ -197,15 +197,6 @@ export const release: Release = {
       commit: "abb0aa7b",
     },
     {
-      kind: "feature",
-      scope: "web",
-      text: {
-        en: "Search engines get sitemaps for papers, models and benchmarks.",
-        vi: "Công cụ tìm kiếm có sitemap riêng cho bài báo, model và benchmark.",
-      },
-      commit: "fc6339e6",
-    },
-    {
       kind: "fix",
       scope: "web",
       text: {
@@ -237,10 +228,11 @@ export const release: Release = {
       kind: "fix",
       scope: "web",
       text: {
-        en: "Links inside the site keep your language and no longer redirect.",
-        vi: "Liên kết trong trang giữ đúng ngôn ngữ của bạn và không còn bị chuyển hướng.",
+        en: "The Privacy link in the footer keeps your language.",
+        vi: "Liên kết Quyền riêng tư ở chân trang giữ đúng ngôn ngữ của bạn.",
       },
-      commit: "ff190c16",
+      commit: "39645564",
+      pr: 1650,
     },
   ],
 };
