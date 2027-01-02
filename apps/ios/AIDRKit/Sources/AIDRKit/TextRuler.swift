@@ -1,3 +1,4 @@
+import CoreText
 import SwiftUI
 import UIKit
 
@@ -15,17 +16,31 @@ public struct TextRuler: @unchecked Sendable {
     TextRuler(size: size, weight: weight, style: style, design: ReaderStyle.current.bodyFont, scale: scale)
   }
 
-  /// The same font as `Font.headline`.
+  /// The same font as `Font.headline`. `evenDigits` is the view's `monospacedDigit()`.
   public static func headline(
-    _ size: CGFloat, _ weight: InterFont = .semibold, relativeTo style: Font.TextStyle = .headline, scale: CGFloat
+    _ size: CGFloat, _ weight: InterFont = .semibold, relativeTo style: Font.TextStyle = .headline,
+    evenDigits: Bool = false, scale: CGFloat
   ) -> TextRuler {
-    TextRuler(size: size, weight: weight, style: style, design: ReaderStyle.current.headFont, scale: scale)
+    TextRuler(
+      size: size, weight: weight, style: style, design: ReaderStyle.current.headFont, evenDigits: evenDigits,
+      scale: scale)
   }
 
-  private init(size: CGFloat, weight: InterFont, style: Font.TextStyle, design: ReaderFontFamily, scale: CGFloat) {
+  private init(
+    size: CGFloat, weight: InterFont, style: Font.TextStyle, design: ReaderFontFamily, evenDigits: Bool = false,
+    scale: CGFloat
+  ) {
     let points = Font.scaledSize(size, relativeTo: style)
     let plain = UIFont.systemFont(ofSize: points, weight: weight.uiWeight)
-    font = plain.fontDescriptor.withDesign(design.uiDesign).map { UIFont(descriptor: $0, size: points) } ?? plain
+    var descriptor = plain.fontDescriptor.withDesign(design.uiDesign) ?? plain.fontDescriptor
+    if evenDigits {
+      descriptor = descriptor.addingAttributes([
+        .featureSettings: [
+          [UIFontDescriptor.FeatureKey.type: kNumberSpacingType, .selector: kMonospacedNumbersSelector]
+        ]
+      ])
+    }
+    font = UIFont(descriptor: descriptor, size: points)
     self.scale = scale
   }
 
