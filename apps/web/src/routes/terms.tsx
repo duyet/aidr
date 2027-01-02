@@ -17,8 +17,9 @@ export const Route = createFileRoute("/terms")({
   head: ({ match }) =>
     pageHead({
       path: "/terms",
-      title: "Terms | aidr.today",
-      description: "Terms of use for aidr.today.",
+      title: "Terms of use | aidr.today",
+      description:
+        "Terms of use for aidr.today: how far to trust machine-picked and translated stories, rules for accounts and submissions, acceptable use and intellectual property.",
       route: headRouteInput(match),
     }),
   component: TermsPage,

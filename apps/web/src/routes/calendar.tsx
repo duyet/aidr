@@ -41,12 +41,12 @@ export const Route = createFileRoute("/calendar")({
       path: CALENDAR_PATH,
       title:
         lang === "vi"
-          ? "Lịch các số báo | AI;DR"
-          : "Calendar of past editions | AI;DR",
+          ? "Lịch tin AI: các số báo theo ngày | AI;DR"
+          : "AI news calendar: past editions by date | AI;DR",
       description:
         lang === "vi"
-          ? "Xem lại tin AI của bất kỳ ngày nào trên lịch của AI;DR."
-          : "Browse the AI;DR daily editions by date: every day's top AI story on one calendar.",
+          ? "Chọn một ngày trên lịch để đọc lại tin AI hôm đó. Mỗi ngày có tin đứng đầu và đường dẫn đến bản tin đã xếp hạng."
+          : "Pick a date to read that day's AI news. The calendar shows each day's top AI story and opens its ranked AI;DR edition.",
       lang,
       route: headRouteInput(match),
     });

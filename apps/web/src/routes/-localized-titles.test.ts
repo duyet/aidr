@@ -36,6 +36,7 @@ describe("localized page titles", () => {
   for (const [route, pathname] of [
     [SubscribeRoute, "/subscribe"],
     [ContributeRoute, "/contribute"],
+    [McpRoute, "/mcp"],
   ] as const) {
     it(`gives ${pathname} its own Vietnamese title and description`, () => {
       const vi = snippet(route, pathname, "vi");
@@ -46,11 +47,4 @@ describe("localized page titles", () => {
       expect(vi.description).not.toBe(en.description);
     });
   }
-});
-
-describe("/mcp title", () => {
-  it("is Vietnamese under lang=vi and unchanged in English", () => {
-    expect(snippet(McpRoute, "/mcp", "vi").title).toBe("Máy chủ MCP | AI;DR");
-    expect(snippet(McpRoute, "/mcp", "en").title).toBe("MCP | AI;DR");
-  });
 });
