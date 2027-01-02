@@ -24,6 +24,7 @@ import {
   STORY_OG_CARD_WINDOW_SEC,
 } from "./site";
 import { storyPath } from "./slug";
+import { stripPublisherByline } from "./title-byline";
 import { displayTldrBullets } from "./tldr-fallback";
 import { tldrAnchorStoryPaths, tldrShownCount } from "./tldr-links";
 import type { FeedResponse, ItemSource, Lang } from "./types";
@@ -668,6 +669,7 @@ export function articleHead(
     published_at?: number | null;
     sources?: ItemSource[] | null;
     og_card_urls?: Partial<Record<Lang, string>>;
+    card_headlines?: Partial<Record<Lang, string>>;
   },
   lang: Lang = "vi",
   opts: { route?: RouteIndexabilityInput } = {}
@@ -681,7 +683,21 @@ export function articleHead(
     },
     lang
   );
-  const title = `${headline.text} | ${SITE_NAME}`;
+  // Search shows the short card headline, else the title without its byline.
+  // The page heading and the feed keep the full title.
+  const shortTitle =
+    item.card_headlines?.[lang]?.trim() ||
+    stripPublisherByline(
+      headline.text,
+      [...(item.sources ?? []).map((source) => source.url), item.url].flatMap(
+        (url) => {
+          const safe = safeExternalUrl(url);
+          const host = safe ? publisherHost(safe) : null;
+          return host ? [host] : [];
+        }
+      )
+    );
+  const title = `${shortTitle} | ${SITE_NAME}`;
   const summaryVi = lang === "vi" ? (item.summary_vi?.trim() ?? "") : "";
   const summary = summaryVi || (item.summary?.trim() ?? "");
   const description =
@@ -696,7 +712,7 @@ export function articleHead(
     "@type": "NewsArticle",
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
     url,
-    headline: headline.text,
+    headline: shortTitle,
     description,
     image: {
       "@type": "ImageObject",
@@ -718,7 +734,7 @@ export function articleHead(
     article,
     breadcrumbNode(`${url}#breadcrumb`, [
       siteBreadcrumbItem(lang),
-      { name: headline.text, item: url },
+      { name: shortTitle, item: url },
     ]),
   ]);
   return {
@@ -732,9 +748,9 @@ export function articleHead(
       siteOgDimensions: true,
     }).map((tag) =>
       "property" in tag && tag.property === "og:title"
-        ? { property: "og:title", content: headline.text }
+        ? { property: "og:title", content: shortTitle }
         : "name" in tag && tag.name === "twitter:title"
-          ? { name: "twitter:title", content: headline.text }
+          ? { name: "twitter:title", content: shortTitle }
           : tag
     ),
     links: [

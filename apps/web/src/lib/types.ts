@@ -53,6 +53,8 @@ interface FeedItemBase {
   /** Opens by a person on the website, in the extension and in the app. Absent when 0. */
   views?: number;
   og_card_urls?: Partial<Record<Lang, string>>;
+  /** Short story-card headlines by language; read for the page head only. */
+  card_headlines?: Partial<Record<Lang, string>>;
 }
 
 export interface FullFeedItem extends FeedItemBase {

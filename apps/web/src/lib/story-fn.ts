@@ -17,6 +17,7 @@ export const fetchStory = createServerFn({ method: "GET" })
         summaryLengths: readerFeatures(
           env as { SUMMARY_LENGTHS_ENABLED?: string }
         ).summaryLengths,
+        cardHeadlines: true,
       });
       if (!story) return null;
       return {
