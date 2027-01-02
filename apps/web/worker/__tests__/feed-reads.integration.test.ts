@@ -633,6 +633,17 @@ describe("the brief's cards in the feed", () => {
     expect(await getFeed(db)).not.toHaveProperty("briefCards");
   });
 
+  it("gives the day page the card headline, and a story with no card its title", async () => {
+    const date = archiveDateOfSec(publishedAt) as string;
+    sqlite.prepare("UPDATE tldr_snapshots SET date = ?").run(date);
+    const { headlines } = await getDayArchive(db, date);
+    const title = sqlite
+      .prepare("SELECT title FROM items WHERE id = ?")
+      .get(bare)?.title;
+    expect(headlines.en).toEqual(["English", title]);
+    expect(headlines.vi).toEqual(["Tiếng Việt"]);
+  });
+
   it("changes nothing else in the feed, sources included", async () => {
     for (const detail of [true, false]) {
       const plain = await getFeed(db, { detail });

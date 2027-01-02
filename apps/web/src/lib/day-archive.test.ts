@@ -91,6 +91,7 @@ function fakeDb(rows: {
   const resultFor = (sql: string) => {
     if (sql.includes("FROM day_videos"))
       return { results: rows.video ? [rows.video] : [] };
+    if (sql.includes("FROM story_cards")) return { results: [] };
     if (sql.includes("FROM tldr_snapshots"))
       return { results: rows.tldr ? [rows.tldr] : [] };
     if (sql.includes("AS modified"))
