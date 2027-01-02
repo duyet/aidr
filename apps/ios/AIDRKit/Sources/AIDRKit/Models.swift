@@ -18,10 +18,13 @@ public struct Feed: Decodable, Sendable, Equatable {
   public var totalStories: Int?
   public var updatedAt: Int64?
   public var hasMore: Bool?
+  /// The short text of each story the brief leads with, by story id.
+  public var briefCards: [String: BriefCard]
   public let itemsById: [String: Item]
 
   enum CodingKeys: String, CodingKey {
     case tldr, days, categories, trending, trendingPosts, learnedKeywords, totalStories, updatedAt, hasMore
+    case briefCards
   }
 
   public static func == (lhs: Feed, rhs: Feed) -> Bool {
@@ -29,6 +32,7 @@ public struct Feed: Decodable, Sendable, Equatable {
       && lhs.trending == rhs.trending && lhs.trendingPosts == rhs.trendingPosts
       && lhs.learnedKeywords == rhs.learnedKeywords && lhs.totalStories == rhs.totalStories
       && lhs.updatedAt == rhs.updatedAt && lhs.hasMore == rhs.hasMore
+      && lhs.briefCards == rhs.briefCards
   }
 
   /// A bad tldr, count or timestamp becomes nil; it never takes the stories down with it.
@@ -43,6 +47,8 @@ public struct Feed: Decodable, Sendable, Equatable {
     totalStories = try? c.decodeIfPresent(Int.self, forKey: .totalStories)
     updatedAt = try? c.decodeIfPresent(Int64.self, forKey: .updatedAt)
     hasMore = try c.decodeIfPresent(Bool.self, forKey: .hasMore)
+    let cards = try? c.decodeIfPresent([String: Lossy<BriefCard>].self, forKey: .briefCards)
+    briefCards = (cards ?? [:]).compactMapValues(\.value)
     var byId: [String: Item] = [:]
     for day in days { for item in day.items where byId[item.id] == nil { byId[item.id] = item } }
     itemsById = byId

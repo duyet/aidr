@@ -18,7 +18,7 @@ struct FeedStoreTests {
     let first = TodayStore(content: content)
     #expect(first.feed == nil, "nothing is decoded yet, and the store reads no disk itself")
     #expect(DecodedMemo.shared.decodes(feedFile) == 0)
-    await first.refreshIfStale()
+    await first.refreshIfStale(lang: .en)
     let feed = try #require(first.feed, "the saved feed paints before any network")
     #expect(DecodedMemo.shared.decodes(feedFile) == 1)
 
@@ -31,7 +31,7 @@ struct FeedStoreTests {
     #expect(today.feed == feed)
     #expect(brief.feed == feed)
     #expect(story.item?.id == storyID, "a story page paints the feed's copy in its first frame")
-    await today.refreshIfStale()
+    await today.refreshIfStale(lang: .en)
     #expect(DecodedMemo.shared.decodes(feedFile) == 1)
     #expect(server.requests.isEmpty)
   }
@@ -40,7 +40,7 @@ struct FeedStoreTests {
     let cache = ContentCache(directory: dir)
     try cache.write(try Fixtures.data("feed"), meta: ContentMeta(fetchedAt: Date()), for: .feed)
     let store = TodayStore(content: ContentClient(api: StubServer { _ in Reply(status: 500) }.client(), cache: cache))
-    await store.refreshIfStale()
+    await store.refreshIfStale(lang: .en)
     let item = try #require(store.feed?.days.first?.items.first)
     let word = try #require(item.title.split(separator: " ").first.map(String.init))
     #expect(store.search(word, lang: .en).contains { $0.id == item.id })

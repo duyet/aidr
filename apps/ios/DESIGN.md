@@ -45,13 +45,13 @@ Corrections.
 
 ### 2.2 One cache for everything: ContentCache
 
-> **Status (kit lane).** The first cut is in `AIDRKit/Sources/AIDRKit/ContentCache.swift` and `ContentClient.swift`: `ContentKey` (feed, story, day, week, month), `ContentMeta` (fetchedAt, validatedAt, etag, provisional, schema), a synchronous file-backed `ContentCache` (one envelope file per key, excluded from backup, LRU cap on stories and days, `size()`/`clear()`), `ContentKey.freshness` (fresh, stale, final) and `ContentClient` (conditional GET, single flight per key, `?lang=en` on feed and story because the app builds permalinks itself). Today, Brief, Story and Settings read it through `ContentClient` (`feed`, `story`, `cachedFeed`, `cachedStory`); `SnapshotStore` and `StoryCache` are gone. Not built yet: the `/api/feed/freshness` probe, `ContentLoader` streams, `NetworkMonitor`, the images tier.
+> **Status (kit lane).** The first cut is in `AIDRKit/Sources/AIDRKit/ContentCache.swift` and `ContentClient.swift`: `ContentKey` (feed, story, day, week, month), `ContentMeta` (fetchedAt, validatedAt, etag, provisional, schema), a synchronous file-backed `ContentCache` (one envelope file per key, excluded from backup, LRU cap on stories and days, `size()`/`clear()`), `ContentKey.freshness` (fresh, stale, final) and `ContentClient` (conditional GET, single flight per key, `?lang=en` on story because the app builds permalinks itself, and `?lang=<reader>` on feed because `briefCards` come only in the language asked for). Today, Brief, Story and Settings read it through `ContentClient` (`feed`, `story`, `cachedFeed`, `cachedStory`); `SnapshotStore` and `StoryCache` are gone. Not built yet: the `/api/feed/freshness` probe, `ContentLoader` streams, `NetworkMonitor`, the images tier.
 
 Replace `SnapshotStore` with these types in `apps/ios/AIDRKit/Sources/AIDRKit/Content/`. Migrate every caller (TodayStore and each new lane store) in the same change, then delete `SnapshotStore`. Do not keep two caches that can disagree.
 
 ```swift
 public enum ContentKey: Hashable, Sendable {
-  case feed                       // /api/feed?days=3&lang=en  one entry, both languages inside
+  case feed                       // /api/feed?days=3&lang=<reader>  one entry, stories in both languages, cards in the reader's
   case publicEdition(Lang)        // /api/public
   case story(id: String, Lang)    // /api/story/:id  (differs per language only in permalink)
   case week(String)               // "2026-W48"
@@ -94,7 +94,7 @@ public struct ContentState<T: Sendable>: Sendable {
 Rules.
 
 - Store the server's bytes untouched (exact replay, ETag stays valid). Decode on a background actor. Never decode in `body`.
-- `APIClient` gains `get(_:query:ifNoneMatch:)` returning `.notModified` or `.body(Data, etag)`. Always add `?lang=en` to feed (one shared entry for both languages) and `?lang=<reader>` to story and public (permalink and stories are localized).
+- `APIClient` gains `get(_:query:ifNoneMatch:)` returning `.notModified` or `.body(Data, etag)`. Always add `?lang=<reader>` to feed (`briefCards` come only in that language; a saved feed with cards only in the other one is asked for again) and to story and public (permalink and stories are localized).
 - Single flight per key. A pull to refresh that arrives while a foreground refresh is running joins it.
 - Files. JSON in Application Support (survives low-disk purges, needed for the offline promise); images in Caches (regenerable). Set `isExcludedFromBackup` on both, every time you write [A22]. Use `.completeUntilFirstUserAuthentication` file protection so a background refresh can read and write after the first unlock [A21].
 - Why not SwiftData: the payload is server bytes keyed by URL, replayed exactly, with no queries. Read state and saved stories are user data with queries; they may use SwiftData later (judgment; [A17], [W10]).
@@ -117,7 +117,7 @@ How to refresh the feed (launch, foreground, pull, path restored):
 
 1. If fresh, do nothing but update the label. Done.
 2. Probe. If `latestRun.id` and `lastFetchedAt` equal what the record stored, call `markValidated` and stop. No 106 KB download. (The run id changes every 30 min even when no new item arrives, so ranking and TL;DR changes are not missed.)
-3. Otherwise `GET /api/feed?days=3&lang=en` with `If-None-Match`. 304 means validated. 200 means store and publish.
+3. Otherwise `GET /api/feed?days=3&lang=<reader>` with `If-None-Match`. 304 means validated. 200 means store and publish.
 4. If the probe fails, fall through to step 3 once. If that fails too, keep the cache and set the failure phase.
 
 Until the backend makes the tag stable (ask B1), 304 only hits inside the 120 s edge window. The probe is what saves the bytes.

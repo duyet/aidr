@@ -8,7 +8,9 @@ public struct Loaded<Value: Sendable>: Sendable {
 extension Loaded: Equatable where Value: Equatable {}
 
 enum FeedRead: Hashable, Sendable {
-  case saved, load, fetch
+  case saved
+  case load(Lang)
+  case fetch(Lang)
 }
 
 extension ContentClient {
@@ -24,10 +26,15 @@ extension ContentClient {
 
   public func cachedStory(_ id: String) -> Loaded<Item>? { cachedValue(.story(id)) }
 
-  public func feed(force: Bool = false) async throws -> Loaded<Feed> {
-    _ = await savedFeed()
-    let this = self
-    guard let loaded = try await feedReads.run(force ? .fetch : .load, { try await this.value(.feed, force: force) as Loaded<Feed> })
+  /// `lang` is the reader's. A saved feed whose cards are all in the other language is asked for again at once.
+  public func feed(lang: Lang = .en, force: Bool = false) async throws -> Loaded<Feed> {
+    let saved = await savedFeed()
+    let asks = force || saved?.value.lacksCards(in: lang) == true
+    var copy = self
+    copy.feedLang = lang
+    let this = copy
+    guard let loaded = try await feedReads.run(
+      asks ? .fetch(lang) : .load(lang), { try await this.value(.feed, force: asks) as Loaded<Feed> })
     else { throw APIError.http(status: 404) }
     return loaded
   }
