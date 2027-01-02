@@ -50,9 +50,12 @@
       // The same story opens in place: its panel turns on, the sheet grows down past its old end,
       // and the camera steps back to hold it down to its sources.
       tl.set(sheet, { rotation: rot }, e.start);
+      // 9:16 is too narrow to show all of it at a readable size, so there the camera pans down to the
+      // numbers and the new text instead.
+      const top = openTo.fromFacts ? card.facts[0] - 12 : 0;
       const all = {
-        y: openTo.mid - (card.shown / 2) * px * openTo.scale,
-        clipPath: band(0, card.shown),
+        y: openTo.mid - ((top + card.shown) / 2) * px * openTo.scale,
+        clipPath: band(top, card.shown),
         scale: openTo.scale,
       };
       arrive(sheet, whole, all, e.move, 0.75);
@@ -97,6 +100,15 @@
     const a = Number(cap.dataset.start);
     const b = a + Number(cap.dataset.duration);
     const line = cap.firstElementChild;
+    // The caption rides its scene's push, so it stays lined up with the headline.
+    const sec = ev[Number(cap.dataset.section)];
+    const pushed = (t) => 1 + (0.03 * (t - sec.start)) / sec.dur;
+    tl.fromTo(
+      cap,
+      { scale: pushed(a) },
+      { scale: pushed(b), duration: b - a, ease: "none" },
+      a
+    );
     tl.fromTo(
       line,
       { opacity: 0 },

@@ -37,7 +37,7 @@
       .c-url { position: relative; isolation: isolate; margin-top: 26px; font-size: 72px; font-weight: 600; letter-spacing: 0.005em; }
       .c-url .hl { height: 0.36em; bottom: 0.06em; }
       .c-meta { margin-top: 34px; font-size: 21px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(10,10,10,0.6); }
-      .cap { z-index: 15; }
+      .cap { position: absolute; inset: 0; z-index: 15; transform-origin: 70% 50%; }
       .cap .cl { position: absolute; left: 120px; width: 740px; top: 880px; text-align: left;
         font-weight: 600; font-size: 44px; line-height: 1.25; color: rgba(10,10,10,0.78); opacity: 0; }
       #cover { display: none; position: absolute; inset: 0; z-index: 20; background: #f7f7f5; right: 1020px; }
@@ -46,17 +46,17 @@
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="8.5" data-width="1920" data-height="1080" data-fps="30" data-cover-at="2.133">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="8.25" data-width="1920" data-height="1080" data-fps="30" data-cover-at="2.167">
       
       <section id="s0" class="clip scene yellow" data-start="0" data-duration="2.5" data-track-index="1">
         <div class="push" id="push0">
           <div class="field"></div>
           <div class="chrome">AI;DR v0.1.36</div>
-          <div class="txt" id="txt0"><div class="line" id="line0">Có cả <span class="mk">số liệu<i class="hl"></i></span>.</div></div>
+          <div class="txt" id="txt0"><div class="line" id="line0">Bốn <span class="mk">số liệu chính<i class="hl"></i></span>.</div></div>
           <div class="card" id="card0"><img src="capture/open-vi.png" alt="" /><img id="was0" src="capture/card-vi.png" alt="" /></div>
         </div>
       </section>
-      <section id="s1" class="clip scene ink" data-start="2.5" data-duration="3" data-track-index="1">
+      <section id="s1" class="clip scene ink" data-start="2.5" data-duration="2.75" data-track-index="1">
         <div class="push" id="push1">
           <div class="field"></div>
           <div class="chrome">AI;DR v0.1.36</div>
@@ -65,7 +65,7 @@
         </div>
       </section>
       
-      <section id="s2" class="clip scene" data-start="5.5" data-duration="3" data-track-index="1">
+      <section id="s2" class="clip scene" data-start="5.25" data-duration="3" data-track-index="1">
         <div class="push" id="push2"><div class="c-wrap">
           <div id="c-tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" class="tile" aria-hidden="true">
   <rect width="160" height="160" rx="30" fill="#f5c518"/>
@@ -77,14 +77,14 @@
           <div class="c-meta" id="c-meta">Trang chủ mới, 2/1/2027</div>
         </div></div>
       </section>
-      <div id="cap-0" class="clip cap" data-start="0.15" data-duration="1.081" data-track-index="6"><div class="cl"><span class="w">Tin</span> <span class="w">AI</span> <span class="w">hôm</span> <span class="w">nay,</span></div></div>
-      <div id="cap-1" class="clip cap" data-start="1.231" data-duration="1.219" data-track-index="6"><div class="cl"><span class="w">có</span> <span class="w">cả</span> <span class="w">số</span> <span class="w">liệu.</span></div></div>
-      <div id="cap-2" class="clip cap" data-start="2.75" data-duration="2.031" data-track-index="6"><div class="cl"><span class="w">Đọc</span> <span class="w">tiếp,</span> <span class="w">không</span> <span class="w">cần</span> <span class="w">rời</span> <span class="w">trang.</span></div></div>
+      <div id="cap-0" class="clip cap" data-section="0" data-start="0.15" data-duration="1.115" data-track-index="6"><div class="cl"><span class="w">Tin</span> <span class="w">AI</span> <span class="w">hôm</span> <span class="w">nay,</span></div></div>
+      <div id="cap-1" class="clip cap" data-section="0" data-start="1.265" data-duration="1.185" data-track-index="6"><div class="cl"><span class="w">có</span> <span class="w">cả</span> <span class="w">số</span> <span class="w">liệu.</span></div></div>
+      <div id="cap-2" class="clip cap" data-section="1" data-start="2.75" data-duration="2.181" data-track-index="6"><div class="cl"><span class="w">Đọc</span> <span class="w">tiếp,</span> <span class="w">không</span> <span class="w">cần</span> <span class="w">rời</span> <span class="w">trang.</span></div></div>
       <div id="cover"><div class="txt"><div class="kicker">AI;DR v0.1.36</div><div class="line">Một tin, bốn <span class="mk">số liệu chính<i class="hl"></i></span></div></div></div>
-      <audio id="a-mix" src="assets/audio/mix-vi.wav" data-start="0" data-duration="8.5" data-track-index="10" data-volume="1"></audio>
+      <audio id="a-mix" src="assets/audio/mix-vi.wav" data-start="0" data-duration="8.25" data-track-index="10" data-volume="1"></audio>
     </div>
     <script>
-      const CFG = {"W":1920,"H":1080,"tall":false,"TOTAL":8.5,"n":2,"ev":[{"start":0,"dur":2.5,"line":0,"marker":0.5666666666666667,"move":1.1333333333333333},{"start":2.5,"dur":3,"line":2.5,"marker":3.8,"move":3.2},{"start":5.5,"dur":3,"line":6,"marker":6.566666666666666}],"kinds":["grow","open","close"],"mid":540,"px":2.2139303482587063,"card":{"facts":[214.3125,334.875],"closed":388,"open":717,"shown":549},"openTo":{"scale":0.73,"mid":540},"tilt":1.6};
+      const CFG = {"W":1920,"H":1080,"tall":false,"TOTAL":8.25,"n":2,"ev":[{"start":0,"dur":2.5,"line":0,"marker":0.5666666666666667,"move":1.1666666666666667},{"start":2.5,"dur":2.75,"line":2.5,"marker":3.9,"move":3.3},{"start":5.25,"dur":3,"line":5.766666666666667,"marker":6.333333333333333}],"kinds":["grow","open","close"],"mid":540,"px":2.2139303482587063,"card":{"facts":[214.3125,334.875],"closed":388,"open":717,"shown":549},"openTo":{"scale":0.73,"mid":540},"tilt":1.6};
 (() => {
   // One paused GSAP timeline for the whole film. Times come from build.mjs (CFG.ev), so every
   // effect in the mix sits on the hit it belongs to. Arrivals use the parking ease: each frame
@@ -137,9 +137,12 @@
       // The same story opens in place: its panel turns on, the sheet grows down past its old end,
       // and the camera steps back to hold it down to its sources.
       tl.set(sheet, { rotation: rot }, e.start);
+      // 9:16 is too narrow to show all of it at a readable size, so there the camera pans down to the
+      // numbers and the new text instead.
+      const top = openTo.fromFacts ? card.facts[0] - 12 : 0;
       const all = {
-        y: openTo.mid - (card.shown / 2) * px * openTo.scale,
-        clipPath: band(0, card.shown),
+        y: openTo.mid - ((top + card.shown) / 2) * px * openTo.scale,
+        clipPath: band(top, card.shown),
         scale: openTo.scale,
       };
       arrive(sheet, whole, all, e.move, 0.75);
@@ -184,6 +187,15 @@
     const a = Number(cap.dataset.start);
     const b = a + Number(cap.dataset.duration);
     const line = cap.firstElementChild;
+    // The caption rides its scene's push, so it stays lined up with the headline.
+    const sec = ev[Number(cap.dataset.section)];
+    const pushed = (t) => 1 + (0.03 * (t - sec.start)) / sec.dur;
+    tl.fromTo(
+      cap,
+      { scale: pushed(a) },
+      { scale: pushed(b), duration: b - a, ease: "none" },
+      a
+    );
     tl.fromTo(
       line,
       { opacity: 0 },

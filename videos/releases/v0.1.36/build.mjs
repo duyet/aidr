@@ -9,7 +9,7 @@
 // assets/audio/voice/), burned-in captions, effects made here with ffmpeg (no stock whooshes), the
 // News Theme bed ducked under the voice, one mix at -14 LUFS. Needs ffmpeg on PATH and
 // $ELEVENLABS_API_KEY for lines not yet cached.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   cpSync,
@@ -186,8 +186,8 @@ const voices = lines.map((text, k) => {
 // 120 BPM bed, so a shot never outlasts its line by more than about 0.35 s. The first line starts
 // at once: the hook is the picture and the voice together.
 const kinds = [...film.scenes.map((s) => s.move), "close"];
-const LEAD = { grow: 0.25, open: 0.25, close: 0.4 };
-const MIN = { grow: 2.25, open: 3, close: 3 };
+const LEAD = { grow: 0.25, open: 0.25, close: 0.2 };
+const MIN = { grow: 2.25, open: 2.75, close: 3 };
 const TAIL = 0.1;
 const beat = (t) => Math.ceil(t * 4 - 1e-6) / 4;
 let clock = 0;
@@ -304,12 +304,23 @@ ff(
   `afade=t=in:d=0.2,afade=t=out:st=${TOTAL - 1.5}:d=1.5`,
   "assets/audio/score.mp3"
 );
+// Hosts record at different levels, so each take is brought to the same loudness before the mix.
+const VOICE_LUFS = -17;
+const gain = (wav) => {
+  const log = spawnSync(
+    "ffmpeg",
+    ["-hide_banner", "-i", wav, "-af", "ebur128", "-f", "null", "-"],
+    { encoding: "utf8" }
+  ).stderr;
+  const lufs = Number(log.match(/I:\s+(-?[\d.]+) LUFS\s+Threshold/)?.[1]);
+  return lufs > -60 ? r3(VOICE_LUFS - lufs) : 0;
+};
 const inputs = [];
 const filters = [];
 voices.forEach((v, k) => {
   inputs.push("-i", v.wav);
   filters.push(
-    `[${k}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${Math.round(sections[k].voiceAt * 1000)}:all=1[v${k}]`
+    `[${k}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${gain(v.wav)}dB,adelay=${Math.round(sections[k].voiceAt * 1000)}:all=1[v${k}]`
   );
 });
 const nv = voices.length;
@@ -455,7 +466,7 @@ const FORMATS = {
     H: 1920,
     field: [0, 620],
     card: { left: 80, width: 920, mid: 1200 },
-    open: { scale: 0.67, mid: 1105 },
+    open: { scale: 1, mid: 1105, fromFacts: true },
     tilt: 1.2,
   },
 };
@@ -488,7 +499,7 @@ const STYLE = (F, tall) => {
       .c-url { position: relative; isolation: isolate; margin-top: 26px; font-size: ${tall ? 70 : 72}px; font-weight: 600; letter-spacing: 0.005em; }
       .c-url .hl { height: 0.36em; bottom: 0.06em; }
       .c-meta { margin-top: 34px; font-size: ${tall ? 24 : 21}px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(10,10,10,0.6); }
-      .cap { z-index: 15; }
+      .cap { position: absolute; inset: 0; z-index: 15; transform-origin: ${tall ? "50% 70%" : "70% 50%"}; }
       .cap .cl { position: absolute; left: ${tall ? 80 : 120}px; width: ${tall ? 920 : 740}px; top: ${tall ? 500 : 880}px; text-align: left;
         font-weight: 600; font-size: ${tall ? 46 : 44}px; line-height: 1.25; color: rgba(10,10,10,0.78); opacity: 0; }
       #cover { display: none; position: absolute; inset: 0; z-index: 20; background: #f7f7f5; ${tall ? "bottom: 1300px;" : "right: 1020px;"} }
@@ -540,7 +551,7 @@ for (const [fmt, F] of Object.entries(FORMATS)) {
     .filter((cp) => cp.section < n) // the close shows its address; its words stay in the SRT
     .map(
       (cp, i) =>
-        `<div id="cap-${i}" class="clip cap" data-start="${r3(cp.start)}" data-duration="${r3(cp.end - cp.start)}" data-track-index="6"><div class="cl">${cp.words.map((w) => `<span class="w">${esc(w.text)}</span>`).join(" ")}</div></div>`
+        `<div id="cap-${i}" class="clip cap" data-section="${cp.section}" data-start="${r3(cp.start)}" data-duration="${r3(cp.end - cp.start)}" data-track-index="6"><div class="cl">${cp.words.map((w) => `<span class="w">${esc(w.text)}</span>`).join(" ")}</div></div>`
     )
     .join("\n      ");
   const coverHtml = `<div id="cover"><div class="txt"><div class="kicker">AI;DR v${esc(film.version)}</div><div class="line">${marked(film.cover.hook, film.cover.mark)}</div></div></div>`;

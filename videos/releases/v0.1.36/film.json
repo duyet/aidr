@@ -8,47 +8,54 @@
       "move": "grow",
       "moveOn": "with",
       "ground": "yellow",
-      "line": "With the numbers.",
-      "mark": "the numbers",
-      "voice": "Today's AI news, with the numbers."
+      "line": "Four key numbers.",
+      "mark": "key numbers",
+      "voice": "Today's AI news, with the numbers.",
+      "tempo": 1.1
     },
     {
       "id": "open",
       "move": "open",
       "moveOn": "without",
       "ground": "ink",
-      "line": "Keep your place.",
-      "mark": "your place",
-      "voice": "Read more without losing your place."
+      "line": "Still on the page.",
+      "mark": "on the page",
+      "voice": "Read more without losing your place.",
+      "tempo": 1.08
     }
   ],
   "close": {
     "kicker": "Today's AI news",
     "url": "aidr.today",
     "meta": "New home page, Jan 2, 2027",
-    "voice": "Read it free at AI DR dot today."
+    "voice": "Read it free at AI DR dot today.",
+    "tempo": 1.14
   },
   "cover": { "hook": "One story, four key numbers", "mark": "key numbers" },
   "captionReplace": [["AI DR dot today", "aidr.today"]],
   "vi": {
     "scenes": [
       {
-        "line": "Có cả số liệu.",
-        "mark": "số liệu",
+        "line": "Bốn số liệu chính.",
+        "mark": "số liệu chính",
         "voice": "Tin AI hôm nay, có cả số liệu.",
+        "tempo": 1,
         "moveOn": "có"
       },
       {
         "line": "Mở ngay tại chỗ.",
         "mark": "ngay tại chỗ",
         "voice": "Đọc tiếp, không cần rời trang.",
+        "tempo": 1.18,
         "moveOn": "không"
       }
     ],
     "close": {
       "kicker": "Tin AI hôm nay",
       "meta": "Trang chủ mới, 2/1/2027",
-      "voice": "Đọc miễn phí tại AI DR chấm today."
+      "voice": "Đọc miễn phí tại AI DR chấm today.",
+      "cut": [0, 0.12],
+      "tempo": 1.07
     },
     "cover": { "hook": "Một tin, bốn số liệu chính", "mark": "số liệu chính" },
     "captionReplace": [["AI DR chấm today", "aidr.today"]]

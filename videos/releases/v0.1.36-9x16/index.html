@@ -37,7 +37,7 @@
       .c-url { position: relative; isolation: isolate; margin-top: 26px; font-size: 70px; font-weight: 600; letter-spacing: 0.005em; }
       .c-url .hl { height: 0.36em; bottom: 0.06em; }
       .c-meta { margin-top: 34px; font-size: 24px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(10,10,10,0.6); }
-      .cap { z-index: 15; }
+      .cap { position: absolute; inset: 0; z-index: 15; transform-origin: 50% 70%; }
       .cap .cl { position: absolute; left: 80px; width: 920px; top: 500px; text-align: left;
         font-weight: 600; font-size: 46px; line-height: 1.25; color: rgba(10,10,10,0.78); opacity: 0; }
       #cover { display: none; position: absolute; inset: 0; z-index: 20; background: #f7f7f5; bottom: 1300px; }
@@ -46,26 +46,26 @@
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="8.5" data-width="1080" data-height="1920" data-fps="30" data-cover-at="2.033">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="8" data-width="1080" data-height="1920" data-fps="30" data-cover-at="2.167">
       
       <section id="s0" class="clip scene yellow" data-start="0" data-duration="2.25" data-track-index="1">
         <div class="push" id="push0">
           <div class="field"></div>
           <div class="chrome">AI;DR v0.1.36</div>
-          <div class="txt" id="txt0"><div class="line" id="line0">With <span class="mk">the numbers<i class="hl"></i></span>.</div></div>
+          <div class="txt" id="txt0"><div class="line" id="line0">Four <span class="mk">key numbers<i class="hl"></i></span>.</div></div>
           <div class="card" id="card0"><img src="capture/open-en.png" alt="" /><img id="was0" src="capture/card-en.png" alt="" /></div>
         </div>
       </section>
-      <section id="s1" class="clip scene ink" data-start="2.25" data-duration="3" data-track-index="1">
+      <section id="s1" class="clip scene ink" data-start="2.25" data-duration="2.75" data-track-index="1">
         <div class="push" id="push1">
           <div class="field"></div>
           <div class="chrome">AI;DR v0.1.36</div>
-          <div class="txt" id="txt1"><div class="line" id="line1">Keep <span class="mk">your place<i class="hl"></i></span>.</div></div>
+          <div class="txt" id="txt1"><div class="line" id="line1">Still <span class="mk">on the page<i class="hl"></i></span>.</div></div>
           <div class="card" id="card1"><img src="capture/open-en.png" alt="" /><img id="was1" src="capture/card-en.png" alt="" /></div>
         </div>
       </section>
       
-      <section id="s2" class="clip scene" data-start="5.25" data-duration="3.25" data-track-index="1">
+      <section id="s2" class="clip scene" data-start="5" data-duration="3" data-track-index="1">
         <div class="push" id="push2"><div class="c-wrap">
           <div id="c-tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" class="tile" aria-hidden="true">
   <rect width="160" height="160" rx="30" fill="#f5c518"/>
@@ -77,14 +77,14 @@
           <div class="c-meta" id="c-meta">New home page, Jan 2, 2027</div>
         </div></div>
       </section>
-      <div id="cap-0" class="clip cap" data-start="0.15" data-duration="0.968" data-track-index="6"><div class="cl"><span class="w">Today's</span> <span class="w">AI</span> <span class="w">news,</span></div></div>
-      <div id="cap-1" class="clip cap" data-start="1.118" data-duration="1.082" data-track-index="6"><div class="cl"><span class="w">with</span> <span class="w">the</span> <span class="w">numbers.</span></div></div>
-      <div id="cap-2" class="clip cap" data-start="2.5" data-duration="2.337" data-track-index="6"><div class="cl"><span class="w">Read</span> <span class="w">more</span> <span class="w">without</span> <span class="w">losing</span> <span class="w">your</span> <span class="w">place.</span></div></div>
+      <div id="cap-0" class="clip cap" data-section="0" data-start="0.15" data-duration="1.129" data-track-index="6"><div class="cl"><span class="w">Today's</span> <span class="w">AI</span> <span class="w">news,</span></div></div>
+      <div id="cap-1" class="clip cap" data-section="0" data-start="1.279" data-duration="0.921" data-track-index="6"><div class="cl"><span class="w">with</span> <span class="w">the</span> <span class="w">numbers.</span></div></div>
+      <div id="cap-2" class="clip cap" data-section="1" data-start="2.5" data-duration="2.428" data-track-index="6"><div class="cl"><span class="w">Read</span> <span class="w">more</span> <span class="w">without</span> <span class="w">losing</span> <span class="w">your</span> <span class="w">place.</span></div></div>
       <div id="cover"><div class="txt"><div class="kicker">AI;DR v0.1.36</div><div class="line">One story, four <span class="mk">key numbers<i class="hl"></i></span></div></div></div>
-      <audio id="a-mix" src="assets/audio/mix-en.wav" data-start="0" data-duration="8.5" data-track-index="10" data-volume="1"></audio>
+      <audio id="a-mix" src="assets/audio/mix-en.wav" data-start="0" data-duration="8" data-track-index="10" data-volume="1"></audio>
     </div>
     <script>
-      const CFG = {"W":1080,"H":1920,"tall":true,"TOTAL":8.5,"n":2,"ev":[{"start":0,"dur":2.25,"line":0,"marker":0.5666666666666667,"move":1.0333333333333334},{"start":2.25,"dur":3,"line":2.25,"marker":3.6333333333333333,"move":3.033333333333333},{"start":5.25,"dur":3.25,"line":5.766666666666667,"marker":6.333333333333333}],"kinds":["grow","open","close"],"mid":1200,"px":2.288557213930348,"card":{"facts":[242.46875,363.03125],"closed":416,"open":768,"shown":600},"openTo":{"scale":0.67,"mid":1105},"tilt":1.2};
+      const CFG = {"W":1080,"H":1920,"tall":true,"TOTAL":8,"n":2,"ev":[{"start":0,"dur":2.25,"line":0,"marker":0.5666666666666667,"move":1.1666666666666667},{"start":2.25,"dur":2.75,"line":2.25,"marker":3.6,"move":3},{"start":5,"dur":3,"line":5.5,"marker":6.066666666666666}],"kinds":["grow","open","close"],"mid":1200,"px":2.288557213930348,"card":{"facts":[242.46875,363.03125],"closed":416,"open":768,"shown":600},"openTo":{"scale":1,"mid":1105,"fromFacts":true},"tilt":1.2};
 (() => {
   // One paused GSAP timeline for the whole film. Times come from build.mjs (CFG.ev), so every
   // effect in the mix sits on the hit it belongs to. Arrivals use the parking ease: each frame
@@ -137,9 +137,12 @@
       // The same story opens in place: its panel turns on, the sheet grows down past its old end,
       // and the camera steps back to hold it down to its sources.
       tl.set(sheet, { rotation: rot }, e.start);
+      // 9:16 is too narrow to show all of it at a readable size, so there the camera pans down to the
+      // numbers and the new text instead.
+      const top = openTo.fromFacts ? card.facts[0] - 12 : 0;
       const all = {
-        y: openTo.mid - (card.shown / 2) * px * openTo.scale,
-        clipPath: band(0, card.shown),
+        y: openTo.mid - ((top + card.shown) / 2) * px * openTo.scale,
+        clipPath: band(top, card.shown),
         scale: openTo.scale,
       };
       arrive(sheet, whole, all, e.move, 0.75);
@@ -184,6 +187,15 @@
     const a = Number(cap.dataset.start);
     const b = a + Number(cap.dataset.duration);
     const line = cap.firstElementChild;
+    // The caption rides its scene's push, so it stays lined up with the headline.
+    const sec = ev[Number(cap.dataset.section)];
+    const pushed = (t) => 1 + (0.03 * (t - sec.start)) / sec.dur;
+    tl.fromTo(
+      cap,
+      { scale: pushed(a) },
+      { scale: pushed(b), duration: b - a, ease: "none" },
+      a
+    );
     tl.fromTo(
       line,
       { opacity: 0 },

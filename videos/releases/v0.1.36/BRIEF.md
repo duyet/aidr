@@ -52,4 +52,4 @@ Hosts come from the house cast, seeded by the version (`build.mjs`).
 
 ## Status
 
-Preview cuts rendered on Jan 2, 2027 without the voice: the key is not available to the agent. The owner sees the film before anything is uploaded.
+Voiced cuts rendered on Jan 2, 2027. The `tempo` and `cut` values in `film.json` bring each take to the target pace. The owner sees the film before anything is uploaded.
