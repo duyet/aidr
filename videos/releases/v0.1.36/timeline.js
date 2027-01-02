@@ -48,20 +48,16 @@
       arrive(sheet, box, whole, e.move, 0.75);
     } else {
       // The same story opens in place: its panel turns on, the sheet grows down past its old end,
-      // and the camera steps back to hold all of it.
+      // and the camera steps back to hold it down to its sources.
       tl.set(sheet, { rotation: rot }, e.start);
       const all = {
-        y: openTo.top,
-        clipPath: band(0, card.open),
+        y: openTo.mid - (card.shown / 2) * px * openTo.scale,
+        clipPath: band(0, card.shown),
         scale: openTo.scale,
       };
       arrive(sheet, whole, all, e.move, 0.75);
-      tl.fromTo(
-        $("was" + k),
-        { opacity: 1 },
-        { opacity: 0, duration: 0.15, ease: "none" },
-        e.move
-      );
+      // A cut, as on the page: a fade would show both chevrons and slice the first new line.
+      tl.set($("was" + k), { opacity: 0 }, e.move);
     }
 
     // The line is on screen from the cut and settles; the marker sweeps once it has landed.

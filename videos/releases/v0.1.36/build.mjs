@@ -56,6 +56,8 @@ const card = JSON.parse(readFileSync(join(ROOT, "data/card.json"), "utf8"))[
 // be looked at with music and effects before it is voiced. A later run with the key re-times it.
 const PACE = { en: 3.1, vi: 3.7 };
 let silent = 0;
+// The open story is shown down to its sources. The rest (Read the story, Show less, Hide) is this tall.
+const OPEN_TAIL = 168;
 
 const ff = (...args) =>
   execFileSync("ffmpeg", ["-v", "error", "-y", ...args], { cwd: ROOT });
@@ -235,33 +237,36 @@ const ev = sections.map((sec, k) => {
     if (!word)
       throw new Error(`scene ${k}: moveOn "${moveOn}" is not in its line`);
     e.move = round(sec.voiceAt + word.start - 0.1);
+    // One thing moves at a time: when the story opens, its marker waits for the card to settle.
+    if (sec.kind === "open") e.marker = round(e.move + 0.6);
   }
   return e;
 });
 
-// Effects, made here: a low thump on every cut, an air swish that peaks with each card move, a paper
-// tick on each marker, and a struck chord on the logo. peak is the loudest point in s.
+// Effects, made here for this film: a wooden knock on every cut, a page slide that peaks with each
+// card move, a pencil tick on each marker, and a rolled mallet chord on the logo. peak is the loudest
+// point in s.
 const SFX = {
   thump: {
     d: 0.5,
     peak: 0.012,
-    expr: "(0.9*sin(2*PI*(52+90*exp(-28*t))*t)*exp(-8*t)+0.25*(random(0)*2-1)*exp(-150*t))*min(1,t/0.003)",
+    expr: "(0.8*sin(2*PI*(66+50*exp(-45*t))*t)*exp(-12*t)+0.3*sin(2*PI*410*t)*exp(-55*t)+0.1*(random(0)*2-1)*exp(-220*t))*min(1,t/0.003)",
   },
   swish: {
-    d: 0.5,
-    peak: 0.25,
-    expr: "(random(0)*2-1)*pow(sin(PI*t/0.5),4)",
-    af: "highpass=f=900,lowpass=f=6500,volume=1.6",
+    d: 0.42,
+    peak: 0.156,
+    expr: "(random(0)*2-1)*pow(sin(PI*pow(t/0.42,0.7)),3)*(0.75+0.25*sin(2*PI*38*t))",
+    af: "highpass=f=1800,lowpass=f=9000,volume=1.6",
   },
   tick: {
     d: 0.08,
     peak: 0.004,
-    expr: "0.6*sin(2*PI*2300*t)*exp(-80*t)*min(1,t/0.002)+0.2*(random(0)*2-1)*exp(-260*t)",
+    expr: "(0.4*sin(2*PI*1450*t)+0.25*sin(2*PI*3100*t))*exp(-110*t)*min(1,t/0.002)+0.3*(random(0)*2-1)*exp(-180*t)",
   },
   sting: {
     d: 1.8,
     peak: 0.02,
-    expr: "(0.22*(sin(2*PI*392*t)+sin(2*PI*493.88*t)+sin(2*PI*587.33*t)+0.5*sin(2*PI*783.99*t))*exp(-2*t)+0.7*sin(2*PI*(48+70*exp(-25*t))*t)*exp(-7*t))*min(1,t/0.004)",
+    expr: "(0.7*sin(2*PI*(49+60*exp(-30*t))*t)*exp(-7*t)+0.3*sin(2*PI*293.66*t)*exp(-4*t)+0.28*sin(2*PI*392*max(0,t-0.05))*exp(-4*max(0,t-0.05))+0.26*sin(2*PI*587.33*max(0,t-0.1))*exp(-4*max(0,t-0.1))+0.2*sin(2*PI*987.77*max(0,t-0.15))*exp(-5*max(0,t-0.15)))*min(1,t/0.004)",
   },
 };
 for (const [name, s] of Object.entries(SFX))
@@ -286,11 +291,11 @@ ev.forEach((e, k) => {
   hits.push(["tick", e.marker, 0.3]);
 });
 
-// Mix: voice, the News Theme bed (from 16 s in, where the beat is steady) carved under the voice
+// Mix: voice, the News Theme bed (from 32 s in: on the phrase grid, and no drum fill under the cuts) carved under the voice
 // with a sidechain compressor, the effects on top, normalised to -14 LUFS.
 ff(
   "-ss",
-  "16",
+  "32",
   "-t",
   String(TOTAL),
   "-i",
@@ -441,7 +446,7 @@ const FORMATS = {
     H: 1080,
     field: [900, 0],
     card: { left: 965, width: 890, mid: 540 },
-    open: { scale: 0.77, top: 48 },
+    open: { scale: 0.73, mid: 540 },
     tilt: 1.6,
   },
   "9x16": {
@@ -450,7 +455,7 @@ const FORMATS = {
     H: 1920,
     field: [0, 620],
     card: { left: 80, width: 920, mid: 1200 },
-    open: { scale: 0.86, top: 690 },
+    open: { scale: 0.67, mid: 1105 },
     tilt: 1.2,
   },
 };
@@ -553,6 +558,7 @@ for (const [fmt, F] of Object.entries(FORMATS)) {
       facts: card.closed.facts,
       closed: card.closed.height,
       open: card.open.height,
+      shown: card.open.height - OPEN_TAIL,
     },
     openTo: F.open,
     tilt: F.tilt,

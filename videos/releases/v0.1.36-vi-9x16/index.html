@@ -60,7 +60,7 @@
         <div class="push" id="push1">
           <div class="field"></div>
           <div class="chrome">AI;DR v0.1.36</div>
-          <div class="txt" id="txt1"><div class="line" id="line1">Không <span class="mk">rời trang<i class="hl"></i></span>.</div></div>
+          <div class="txt" id="txt1"><div class="line" id="line1">Mở <span class="mk">ngay tại chỗ<i class="hl"></i></span>.</div></div>
           <div class="card" id="card1"><img src="capture/open-vi.png" alt="" /><img id="was1" src="capture/card-vi.png" alt="" /></div>
         </div>
       </section>
@@ -79,12 +79,12 @@
       </section>
       <div id="cap-0" class="clip cap" data-start="0.15" data-duration="1.081" data-track-index="6"><div class="cl"><span class="w">Tin</span> <span class="w">AI</span> <span class="w">hôm</span> <span class="w">nay,</span></div></div>
       <div id="cap-1" class="clip cap" data-start="1.231" data-duration="1.219" data-track-index="6"><div class="cl"><span class="w">có</span> <span class="w">cả</span> <span class="w">số</span> <span class="w">liệu.</span></div></div>
-      <div id="cap-2" class="clip cap" data-start="2.75" data-duration="2.031" data-track-index="6"><div class="cl"><span class="w">Đọc</span> <span class="w">thêm</span> <span class="w">mà</span> <span class="w">không</span> <span class="w">rời</span> <span class="w">trang.</span></div></div>
-      <div id="cover"><div class="txt"><div class="kicker">AI;DR v0.1.36</div><div class="line">Tin AI, có cả <span class="mk">số liệu<i class="hl"></i></span></div></div></div>
+      <div id="cap-2" class="clip cap" data-start="2.75" data-duration="2.031" data-track-index="6"><div class="cl"><span class="w">Đọc</span> <span class="w">tiếp,</span> <span class="w">không</span> <span class="w">cần</span> <span class="w">rời</span> <span class="w">trang.</span></div></div>
+      <div id="cover"><div class="txt"><div class="kicker">AI;DR v0.1.36</div><div class="line">Một tin, bốn <span class="mk">số liệu chính<i class="hl"></i></span></div></div></div>
       <audio id="a-mix" src="assets/audio/mix-vi.wav" data-start="0" data-duration="8.5" data-track-index="10" data-volume="1"></audio>
     </div>
     <script>
-      const CFG = {"W":1080,"H":1920,"tall":true,"TOTAL":8.5,"n":2,"ev":[{"start":0,"dur":2.5,"line":0,"marker":0.5666666666666667,"move":1.1333333333333333},{"start":2.5,"dur":3,"line":2.5,"marker":3.066666666666667,"move":3.2},{"start":5.5,"dur":3,"line":6,"marker":6.566666666666666}],"kinds":["grow","open","close"],"mid":1200,"px":2.288557213930348,"card":{"facts":[214.3125,334.875],"closed":388,"open":717},"openTo":{"scale":0.86,"top":690},"tilt":1.2};
+      const CFG = {"W":1080,"H":1920,"tall":true,"TOTAL":8.5,"n":2,"ev":[{"start":0,"dur":2.5,"line":0,"marker":0.5666666666666667,"move":1.1333333333333333},{"start":2.5,"dur":3,"line":2.5,"marker":3.8,"move":3.2},{"start":5.5,"dur":3,"line":6,"marker":6.566666666666666}],"kinds":["grow","open","close"],"mid":1200,"px":2.288557213930348,"card":{"facts":[214.3125,334.875],"closed":388,"open":717,"shown":549},"openTo":{"scale":0.67,"mid":1105},"tilt":1.2};
 (() => {
   // One paused GSAP timeline for the whole film. Times come from build.mjs (CFG.ev), so every
   // effect in the mix sits on the hit it belongs to. Arrivals use the parking ease: each frame
@@ -135,20 +135,16 @@
       arrive(sheet, box, whole, e.move, 0.75);
     } else {
       // The same story opens in place: its panel turns on, the sheet grows down past its old end,
-      // and the camera steps back to hold all of it.
+      // and the camera steps back to hold it down to its sources.
       tl.set(sheet, { rotation: rot }, e.start);
       const all = {
-        y: openTo.top,
-        clipPath: band(0, card.open),
+        y: openTo.mid - (card.shown / 2) * px * openTo.scale,
+        clipPath: band(0, card.shown),
         scale: openTo.scale,
       };
       arrive(sheet, whole, all, e.move, 0.75);
-      tl.fromTo(
-        $("was" + k),
-        { opacity: 1 },
-        { opacity: 0, duration: 0.15, ease: "none" },
-        e.move
-      );
+      // A cut, as on the page: a fade would show both chevrons and slice the first new line.
+      tl.set($("was" + k), { opacity: 0 }, e.move);
     }
 
     // The line is on screen from the cut and settles; the marker sweeps once it has landed.

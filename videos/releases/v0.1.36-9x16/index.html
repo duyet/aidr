@@ -80,11 +80,11 @@
       <div id="cap-0" class="clip cap" data-start="0.15" data-duration="0.968" data-track-index="6"><div class="cl"><span class="w">Today's</span> <span class="w">AI</span> <span class="w">news,</span></div></div>
       <div id="cap-1" class="clip cap" data-start="1.118" data-duration="1.082" data-track-index="6"><div class="cl"><span class="w">with</span> <span class="w">the</span> <span class="w">numbers.</span></div></div>
       <div id="cap-2" class="clip cap" data-start="2.5" data-duration="2.337" data-track-index="6"><div class="cl"><span class="w">Read</span> <span class="w">more</span> <span class="w">without</span> <span class="w">losing</span> <span class="w">your</span> <span class="w">place.</span></div></div>
-      <div id="cover"><div class="txt"><div class="kicker">AI;DR v0.1.36</div><div class="line">AI news, with <span class="mk">the numbers<i class="hl"></i></span></div></div></div>
+      <div id="cover"><div class="txt"><div class="kicker">AI;DR v0.1.36</div><div class="line">One story, four <span class="mk">key numbers<i class="hl"></i></span></div></div></div>
       <audio id="a-mix" src="assets/audio/mix-en.wav" data-start="0" data-duration="8.5" data-track-index="10" data-volume="1"></audio>
     </div>
     <script>
-      const CFG = {"W":1080,"H":1920,"tall":true,"TOTAL":8.5,"n":2,"ev":[{"start":0,"dur":2.25,"line":0,"marker":0.5666666666666667,"move":1.0333333333333334},{"start":2.25,"dur":3,"line":2.25,"marker":2.8,"move":3.033333333333333},{"start":5.25,"dur":3.25,"line":5.766666666666667,"marker":6.333333333333333}],"kinds":["grow","open","close"],"mid":1200,"px":2.288557213930348,"card":{"facts":[242.46875,363.03125],"closed":416,"open":768},"openTo":{"scale":0.86,"top":690},"tilt":1.2};
+      const CFG = {"W":1080,"H":1920,"tall":true,"TOTAL":8.5,"n":2,"ev":[{"start":0,"dur":2.25,"line":0,"marker":0.5666666666666667,"move":1.0333333333333334},{"start":2.25,"dur":3,"line":2.25,"marker":3.6333333333333333,"move":3.033333333333333},{"start":5.25,"dur":3.25,"line":5.766666666666667,"marker":6.333333333333333}],"kinds":["grow","open","close"],"mid":1200,"px":2.288557213930348,"card":{"facts":[242.46875,363.03125],"closed":416,"open":768,"shown":600},"openTo":{"scale":0.67,"mid":1105},"tilt":1.2};
 (() => {
   // One paused GSAP timeline for the whole film. Times come from build.mjs (CFG.ev), so every
   // effect in the mix sits on the hit it belongs to. Arrivals use the parking ease: each frame
@@ -135,20 +135,16 @@
       arrive(sheet, box, whole, e.move, 0.75);
     } else {
       // The same story opens in place: its panel turns on, the sheet grows down past its old end,
-      // and the camera steps back to hold all of it.
+      // and the camera steps back to hold it down to its sources.
       tl.set(sheet, { rotation: rot }, e.start);
       const all = {
-        y: openTo.top,
-        clipPath: band(0, card.open),
+        y: openTo.mid - (card.shown / 2) * px * openTo.scale,
+        clipPath: band(0, card.shown),
         scale: openTo.scale,
       };
       arrive(sheet, whole, all, e.move, 0.75);
-      tl.fromTo(
-        $("was" + k),
-        { opacity: 1 },
-        { opacity: 0, duration: 0.15, ease: "none" },
-        e.move
-      );
+      // A cut, as on the page: a fade would show both chevrons and slice the first new line.
+      tl.set($("was" + k), { opacity: 0 }, e.move);
     }
 
     // The line is on screen from the cut and settles; the marker sweeps once it has landed.

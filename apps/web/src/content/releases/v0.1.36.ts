@@ -42,8 +42,8 @@ export const release: Release = {
     width: 1560,
     height: 878,
     alt: {
-      en: "AI news, with the numbers: the first story of Jan 2, 2027 on aidr.today, code-vad achieves SOTA accuracy with only 18 KiB of C code, with its summary and four key numbers (17.9 KiB, 1,532, 857, 0.00125).",
-      vi: "Ảnh bìa tiếng Anh ghi AI news, with the numbers: tin đầu ngày 2/1/2027 trên aidr.today về code-vad chỉ với 18 KiB mã C, kèm tóm tắt và bốn số liệu chính (17,9 KiB, 1.532, 857, 0,00125).",
+      en: "One story, four key numbers: the first story of Jan 2, 2027 on aidr.today, code-vad achieves SOTA accuracy with only 18 KiB of C code, with its summary and four key numbers (17.9 KiB, 1,532, 857, 0.00125).",
+      vi: "Ảnh bìa tiếng Anh ghi One story, four key numbers: tin đầu ngày 2/1/2027 trên aidr.today về code-vad chỉ với 18 KiB mã C, kèm tóm tắt và bốn số liệu chính (17,9 KiB, 1.532, 857, 0,00125).",
     },
   },
   highlights: [

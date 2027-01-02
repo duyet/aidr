@@ -45,7 +45,7 @@ With no `ELEVENLABS_API_KEY`, `build.mjs` warns "NOT VOICED" and builds with mus
 | #   | EN                                   | VI                                 |
 | --- | ------------------------------------ | ---------------------------------- |
 | 1   | Today's AI news, with the numbers.   | Tin AI hôm nay, có cả số liệu.     |
-| 2   | Read more without losing your place. | Đọc thêm mà không rời trang.       |
+| 2   | Read more without losing your place. | Đọc tiếp, không cần rời trang.     |
 | 3   | Read it free at AI DR dot today.     | Đọc miễn phí tại AI DR chấm today. |
 
 Hosts come from the house cast, seeded by the version (`build.mjs`).

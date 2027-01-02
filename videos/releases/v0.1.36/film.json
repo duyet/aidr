@@ -28,7 +28,7 @@
     "meta": "New home page, Jan 2, 2027",
     "voice": "Read it free at AI DR dot today."
   },
-  "cover": { "hook": "AI news, with the numbers", "mark": "the numbers" },
+  "cover": { "hook": "One story, four key numbers", "mark": "key numbers" },
   "captionReplace": [["AI DR dot today", "aidr.today"]],
   "vi": {
     "scenes": [
@@ -39,10 +39,10 @@
         "moveOn": "có"
       },
       {
-        "line": "Không rời trang.",
-        "mark": "rời trang",
-        "voice": "Đọc thêm mà không rời trang.",
-        "moveOn": "mà"
+        "line": "Mở ngay tại chỗ.",
+        "mark": "ngay tại chỗ",
+        "voice": "Đọc tiếp, không cần rời trang.",
+        "moveOn": "không"
       }
     ],
     "close": {
@@ -50,7 +50,7 @@
       "meta": "Trang chủ mới, 2/1/2027",
       "voice": "Đọc miễn phí tại AI DR chấm today."
     },
-    "cover": { "hook": "Tin AI, có cả số liệu", "mark": "số liệu" },
+    "cover": { "hook": "Một tin, bốn số liệu chính", "mark": "số liệu chính" },
     "captionReplace": [["AI DR chấm today", "aidr.today"]]
   }
 }
