@@ -120,8 +120,14 @@ struct RootHost: View {
       .flatMap(\.windows)
       .first(where: \.isKeyWindow)?
       .rootViewController
-    guard let presented = root?.presentedViewController else { return then() }
-    presented.dismiss(animated: true) {
+    Self.dismissPresented(over: root, then: then)
+  }
+
+  /// Dismisses from the root, which closes every sheet and cover above it. The presented controller
+  /// would close only what it presents itself, such as Safari over a story's sources, and stay.
+  static func dismissPresented(over root: UIViewController?, then: @escaping @MainActor () -> Void) {
+    guard let root, root.presentedViewController != nil else { return then() }
+    root.dismiss(animated: true) {
       Task { @MainActor in then() }
     }
   }

@@ -320,7 +320,7 @@ Don't: clip the card in the preview at 9:16; crop the hero (the card shows half 
 
 ### Notifications
 
-Do: one local request id `daily`, rebuilt after every successful refresh. Content rule: if the edition was validated within 2 h before the fire time, title is the top headline and the attachment is its image. Otherwise generic ("Today's AI;DR is ready", no image), because a saved headline from yesterday must not be delivered as today's. Interruption level Active; never Time Sensitive [H5], [A19]. Tapping opens Today at the top, or the brief if the notification said so. Foreground delivery is silent (the app already shows it) [H6].
+Do: one local request id `daily`, rebuilt after every successful refresh. Content rule: if the edition was validated within 2 h before the fire time, title is the top headline and the attachment is its image. Otherwise generic ("Today's AI;DR is ready", no image), because a saved headline from yesterday must not be delivered as today's. Interruption level Active; never Time Sensitive [H5], [A19]. Tapping opens Today at the top, or the brief if the notification said so. Foreground delivery is silent (the app already shows it) [H6]: no banner and no sound, for local notifications and for pushes from the server; it waits in Notification Center. Only the Debug "Send a test now" shows a banner. Times are the phone's own clock, also after a change of time zone.
 Don't: add action buttons that only open the app [H6]; badge; send a second notification when the first was ignored; include private data [H6].
 
 ### Widgets

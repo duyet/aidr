@@ -250,6 +250,11 @@ async function main() {
   console.log(
     `build ${build.version} (${build.build}) done ${doneAt || "unknown"}, feedback since then: ${countFeedbackSince(times, doneAt)}`
   );
+  const newest = times.reduce(
+    (a, b) => (!a || new Date(b) > new Date(a) ? b : a),
+    ""
+  );
+  console.log(`newest feedback of any build: ${newest || "none"}`);
   if (decision.action === "prepare") applyListing();
   if (decision.action === "prepare" || decision.action === "submit") {
     try {

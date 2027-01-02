@@ -6,7 +6,7 @@ final class NotifyDelegate: NSObject, UNUserNotificationCenterDelegate {
     _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void
   ) {
-    completionHandler([.banner, .list, .sound])
+    completionHandler(NotifyScheduler.foregroundOptions(identifier: notification.request.identifier))
   }
 
   func userNotificationCenter(
