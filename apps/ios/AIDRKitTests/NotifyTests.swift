@@ -1,9 +1,10 @@
-import AIDRKit
 import Foundation
 import Testing
 import UIKit
 import UserNotifications
 import os
+
+@testable import AIDRKit
 
 @MainActor
 final class FakeCenter: NotificationCentering {
@@ -434,6 +435,28 @@ struct NotifyTests {
     await scheduler(center, now: Self.date(6), defaults: defaults).scheduleDaily(feed: nil, lang: .en, minutes: 7 * 60)
     let head = try #require(center.pending.first { $0.identifier == "aidr.daily" })
     #expect(try day(head).hour == 9, "7:00 is before the day window, so the brief waits until 9:00")
+  }
+
+  @Test func timesFollowThePhonesClockAfterAFlight() async throws {
+    let feed = try Fixtures.feed()  // edition 2026-11-28
+    let defaults = enabledDefaults()
+    defaults.set(NotifyHours.day.rawValue, forKey: SettingsKey.notifyHours)
+    defaults.set("2026-11-27", forKey: NotifyMemory.editionKey(.en))
+    let center = FakeCenter()
+    let sut = scheduler(center, defaults: defaults)
+    await sut.rescheduleIfEnabled(feed: feed, lang: .en)
+    await sut.noteEditionReady(feed: feed, lang: .en)
+    #expect(center.pending.count == 5, "four mornings, and a banner held until the window opens")
+    for request in center.pending {
+      let at = try day(request)
+      #expect(at.hour == 9)
+      #expect(at.timeZone == nil, "\(request.identifier) would ring at 9:00 in the city the reader left")
+      #expect(at.calendar == nil, "a calendar carries a time zone of its own")
+    }
+  }
+
+  @Test func theAppsSchedulerReadsTheCurrentTimeZoneNotTheOneAtLaunch() {
+    #expect(NotifyScheduler.shared.calendar == .autoupdatingCurrent, "Calendar.current is a copy and is not equal to it")
   }
 
   @Test func permissionIsAskedOnlyWhenNotDeterminedYet() async {

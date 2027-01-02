@@ -79,14 +79,14 @@ public final class NotifyScheduler {
   private let center: NotificationCentering
   private let fetchImage: ImageFetch
   private let now: () -> Date
-  private let calendar: Calendar
+  let calendar: Calendar
   private let defaults: UserDefaults
 
   public init(
     center: NotificationCentering = SystemNotificationCenter(),
     fetchImage: @escaping ImageFetch = NotifyScheduler.downloadImage,
     now: @escaping () -> Date = { Date() },
-    calendar: Calendar = .current,
+    calendar: Calendar = .autoupdatingCurrent,
     defaults: UserDefaults = .standard
   ) {
     self.center = center
@@ -206,17 +206,13 @@ public final class NotifyScheduler {
       }
       return (fire, NotifyContent.generic(for: fire, lang: lang, timeZone: calendar.timeZone))
     }
-    let signature = Self.signature(planned, timeZone: calendar.timeZone)
+    let signature = Self.signature(planned, calendar: calendar)
     if requireEnabled, defaults.string(forKey: Self.dailySignatureKey) == signature { return [] }
     var requests: [UNNotificationRequest] = []
     for (index, plan) in planned.enumerated() {
-      var parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: plan.fire)
-      parts.calendar = calendar
-      parts.timeZone = calendar.timeZone
-      let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
       requests.append(
         UNNotificationRequest(
-          identifier: Self.dailyIDs[index], content: await makeContent(plan.content), trigger: trigger))
+          identifier: Self.dailyIDs[index], content: await makeContent(plan.content), trigger: clockTrigger(plan.fire)))
     }
     guard token == generation, !Task.isCancelled, !requireEnabled || (NotifyPrefs.enabled(defaults) && NotifyPrefs.daily(defaults))
     else {
@@ -246,7 +242,7 @@ public final class NotifyScheduler {
     return added
   }
 
-  static func signature(_ planned: [(fire: Date, content: NotifyContent)], timeZone: TimeZone) -> String {
+  static func signature(_ planned: [(fire: Date, content: NotifyContent)], calendar: Calendar) -> String {
     let lines = planned.map { plan in
       let c = plan.content
       return [
@@ -254,7 +250,7 @@ public final class NotifyScheduler {
         c.imageURLs.map(\.absoluteString).joined(separator: " "),
       ].joined(separator: "\u{1F}")
     }
-    return ([timeZone.identifier] + lines).joined(separator: "\n")
+    return (["\(calendar.identifier) \(calendar.timeZone.identifier)"] + lines).joined(separator: "\n")
   }
 
   private static func discardAttachments(_ requests: [UNNotificationRequest]) {
@@ -302,10 +298,14 @@ public final class NotifyScheduler {
   /// A banner inside the window goes out now. One outside waits until the window opens.
   private func trigger(at when: Date) -> UNNotificationTrigger? {
     guard when.timeIntervalSince(now()) >= 60 else { return nil }
-    var parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: when)
-    parts.calendar = calendar
-    parts.timeZone = calendar.timeZone
-    return UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+    return clockTrigger(when)
+  }
+
+  /// The parts name no time zone and no calendar, so iOS reads them on the phone's clock when the
+  /// time comes: a request made for 07:00 at home still arrives at 07:00 after a flight.
+  private func clockTrigger(_ date: Date) -> UNCalendarNotificationTrigger {
+    UNCalendarNotificationTrigger(
+      dateMatching: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date), repeats: false)
   }
 
   // MARK: Content
