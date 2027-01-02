@@ -463,6 +463,8 @@ def visit(udid, products, log, shots=None, raw=None):
     VISITS.mkdir()
     if shots:
         (VISITS / "shots").touch()
+    # A story read in the last visit leaves Feed in the next one. Without this, later builds page other stories.
+    subprocess.run(["xcrun", "simctl", "uninstall", udid, BUNDLE], capture_output=True, check=True)
     tests = subprocess.Popen(
         ["xcodebuild", "test-without-building", "-xctestrun", str(next(products.glob("*.xctestrun"))),
          "-destination", f"id={udid}", "-only-testing:AIDRUITests/CompareTests", "-quiet"],
