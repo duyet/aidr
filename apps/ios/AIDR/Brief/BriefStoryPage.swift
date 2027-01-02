@@ -99,16 +99,15 @@ struct BriefStoryPage: View {
             .padding(.bottom, Spacing.sm)
         }
       }
-      attributed
-        .lineSpacing(5)
-        .minimumScaleFactor(0.85)
-        .reportKeywordFrames(to: keywordFrames)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .keywordSearchMenu(keywordFrames, lang: lang)
+      words
         .storyPeek(
-          id: story.row.itemId, lang: lang, title: story.row.text, imageURL: story.imageURL,
+          id: story.row.itemId, lang: lang, title: story.row.headline, imageURL: story.imageURL,
           open: { if let id = story.row.itemId { open(id) } })
         .layoutPriority(1)
+      if let card = story.row.card, !card.facts.isEmpty {
+        BriefPageFacts(facts: card.facts, quiet: secondaryInk, reserve: showsCard ? 80 : onPhoto ? 160 : 0)
+          .layoutPriority(0.5)
+      }
       if showsCard { Spacer(minLength: 0) }
       actions
       if !showsCard && !onPhoto { Spacer(minLength: Spacing.lg) }
@@ -200,7 +199,7 @@ struct BriefStoryPage: View {
       .overlay { shape.strokeBorder(Palette.border, lineWidth: 0.5) }
       .storyZoomSource(id: story.row.itemId ?? story.pageId)
       .storyPeek(
-        id: story.row.itemId, lang: lang, title: story.row.text, imageURL: story.imageURL,
+        id: story.row.itemId, lang: lang, title: story.row.headline, imageURL: story.imageURL,
         open: { if let id = story.row.itemId { open(id) } }
       )
       .layoutPriority(0)
@@ -352,23 +351,39 @@ struct BriefStoryPage: View {
 
   private var size: CGFloat { story.row.text.count > 240 ? 19 : 22 }
 
-  private var attributed: Text {
+  @ViewBuilder private var words: some View {
+    if let card = story.row.card {
+      BriefCardText(card: card, tags: story.row.tags, learned: learned, lang: lang)
+    } else {
+      Self.text(
+        story.row.text, tags: story.row.tags, learned: learned,
+        plain: .headline(size, .medium, relativeTo: .title3), strong: .headline(size, .bold, relativeTo: .title3)
+      )
+      .lineSpacing(5)
+      .minimumScaleFactor(0.85)
+      .reportKeywordFrames(to: keywordFrames)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .keywordSearchMenu(keywordFrames, lang: lang)
+    }
+  }
+
+  static func text(_ words: String, tags: [String], learned: [String], plain: Font, strong: Font) -> Text {
     let marked = ReaderStyle.current.effectiveHighlight != .none
     var out = Text(verbatim: "")
-    for segment in Highlight.keywords(story.row.text, tags: story.row.tags, learned: learned) {
+    for segment in Highlight.keywords(words, tags: tags, learned: learned) {
       var piece = AttributedString(segment.text)
       let run: Text
       switch segment.kind {
       case .num:
-        piece.swiftUI.font = .headline(size, .bold, relativeTo: .title3)
+        piece.swiftUI.font = strong
         piece.swiftUI.foregroundColor = Palette.keywordNumber
         run = Text(piece)
       case .entity:
-        piece.swiftUI.font = .headline(size, .bold, relativeTo: .title3)
+        piece.swiftUI.font = strong
         piece.swiftUI.foregroundColor = Palette.keyword(segment.text)
         run = marked ? Text(piece).customAttribute(KeywordRun(text: segment.text)) : Text(piece)
       case nil:
-        piece.swiftUI.font = .headline(size, .medium, relativeTo: .title3)
+        piece.swiftUI.font = plain
         piece.swiftUI.foregroundColor = BriefInk.text
         run = Text(piece)
       }
