@@ -38,6 +38,7 @@ struct ContinueRow: View {
   let lang: Lang
 
   @Environment(\.storyOpener) private var opener
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var saved: Item?
 
   private var marks: ContinueMarks { ContinueMarks.shared }
@@ -78,9 +79,11 @@ struct ContinueRow: View {
             .accessibilityHidden(true)
           Text(label(title))
             .font(.inter(13.5, .medium, relativeTo: .subheadline))
-            .lineLimit(1)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+            .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .padding(.vertical, typeSize.isAccessibilitySize ? Spacing.sm : 0)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
       }

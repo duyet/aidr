@@ -16,6 +16,7 @@ struct StoryRow: View {
   @Environment(ReaderPrefsStore.self) private var prefsStore
   @Environment(AppState.self) private var appState
   @Environment(\.storyOpener) private var opener
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var pressBegan: Date?
 
   private var prefs: ReaderPrefs { prefsStore.prefs }
@@ -24,7 +25,7 @@ struct StoryRow: View {
   private var thumbURL: URL? { ThumbURL.url(base: ThumbSource.base, itemId: story.id, image: story.item.imageUrl) }
   private var topic: TopicColor { Topic.color(forCategory: story.item.category) }
   private var glyph: String { TopicGlyph.symbol(forCategory: story.item.category) }
-  private var showsThumb: Bool { thumbURL != nil }
+  private var showsThumb: Bool { thumbURL != nil && !typeSize.isAccessibilitySize }
 
   private var marks: ReadingMarks { ReadingMarks.shared }
 
@@ -129,23 +130,24 @@ struct StoryRow: View {
   }
 
   private func text(titleSize: CGFloat, lines: Int) -> some View {
-    VStack(alignment: .leading, spacing: prefs.layout == .compact ? 3 : 6) {
+    let whole = typeSize.isAccessibilitySize
+    return VStack(alignment: .leading, spacing: prefs.layout == .compact ? 3 : 6) {
       Text(title(size: titleSize))
         .lineSpacing(newspaper ? 1 : 2)
-        .lineLimit(lines)
+        .lineLimit(whole ? nil : lines)
         .frame(maxWidth: .infinity, alignment: .leading)
       if let second = story.secondTitle {
         Text(second)
           .font(.inter(13.5, relativeTo: .footnote))
           .foregroundStyle(Palette.mutedForeground)
-          .lineLimit(1)
+          .lineLimit(whole ? nil : 1)
       }
       if prefs.summaries, let summary = story.summary {
         Text(summary)
           .font(.inter(13, relativeTo: .footnote))
           .lineSpacing(2)
           .foregroundStyle(Palette.mutedForeground)
-          .lineLimit(2)
+          .lineLimit(whole ? nil : 2)
       }
       meta
     }

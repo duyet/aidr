@@ -7,6 +7,8 @@ struct OfflineBanner: View {
   var identifier = "offline-note"
   var detail: String?
 
+  @Environment(\.dynamicTypeSize) private var typeSize
+
   var body: some View {
     TimelineView(.everyMinute) { context in
       HStack(spacing: Spacing.sm) {
@@ -14,7 +16,7 @@ struct OfflineBanner: View {
           .font(.system(size: 12, weight: .semibold))
           .accessibilityHidden(true)
         Text(FreshnessLabel.offlineBanner(savedAt: savedAt, lang: lang, now: context.date))
-          .lineLimit(2)
+          .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
           .accessibilityValue(detail ?? "")
           .accessibilityIdentifier(identifier)
       }

@@ -10,6 +10,7 @@ struct DigestSection: View {
   var width: CGFloat = 0
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var marks: [String: RankMark] = [:]
 
   var body: some View {
@@ -118,15 +119,19 @@ struct DigestSection: View {
   }
 
   private func briefHeader(more: Int?) -> some View {
-    HStack(alignment: .firstTextBaseline) {
-      Text(lang == .vi ? "Bản tin" : "The brief")
-        .font(.inter(13, .semibold, relativeTo: .footnote))
-        .foregroundStyle(Palette.foreground)
-      Spacer(minLength: Spacing.md)
-      if let more {
-        Text(lang == .vi ? "\(more) tin nữa" : "\(more) more")
-          .font(.inter(13, relativeTo: .footnote))
-          .foregroundStyle(Palette.mutedForeground)
+    Group {
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: 2) {
+          briefTitle
+          briefMore(more)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+      } else {
+        HStack(alignment: .firstTextBaseline) {
+          briefTitle
+          Spacer(minLength: Spacing.md)
+          briefMore(more)
+        }
       }
     }
     .padding(.horizontal, Spacing.lg)
@@ -135,6 +140,20 @@ struct DigestSection: View {
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isHeader)
     .accessibilityIdentifier("brief-header")
+  }
+
+  private var briefTitle: some View {
+    Text(lang == .vi ? "Bản tin" : "The brief")
+      .font(.inter(13, .semibold, relativeTo: .footnote))
+      .foregroundStyle(Palette.foreground)
+  }
+
+  @ViewBuilder private func briefMore(_ more: Int?) -> some View {
+    if let more {
+      Text(lang == .vi ? "\(more) tin nữa" : "\(more) more")
+        .font(.inter(13, relativeTo: .footnote))
+        .foregroundStyle(Palette.mutedForeground)
+    }
   }
 }
 
@@ -302,7 +321,7 @@ private struct DigestStoryRow: View {
         .foregroundStyle(Palette.mutedForeground)
       Text(headline)
         .lineSpacing(2)
-        .lineLimit(row.card == nil ? 3 : nil)
+        .lineLimit(row.card != nil || typeSize.isAccessibilitySize ? nil : 3)
         .frame(maxWidth: .infinity, alignment: .leading)
       if row.card != nil, sentence { summary }
       if leads, let facts = row.card?.facts, !facts.isEmpty {
@@ -380,7 +399,7 @@ struct DigestRowView: View {
           .frame(maxWidth: .infinity, alignment: .leading)
         if kicker != nil || mark != nil || (row.views ?? 0) > 0 { meta }
       }
-      if thumb != nil {
+      if thumb != nil, !typeSize.isAccessibilitySize {
         StoryPicture(
           url: thumb, boxAspect: 1,
           glyph: TopicGlyph.symbol(forCategory: category ?? row.category), maxPixel: 288, radius: Radius.picture
@@ -397,7 +416,19 @@ struct DigestRowView: View {
     return (label: Topic.label(category, lang: lang), color: Topic.color(forCategory: category))
   }
 
-  private var meta: some View {
+  @ViewBuilder private var meta: some View {
+    if typeSize.isAccessibilitySize {
+      MetaLine(
+        meta: RowMeta(topic: kicker?.label, viewLabel: ViewCountFormat.full(row.views ?? 0, lang: lang)), size: 12
+      ) {
+        if let mark { RankMarkText(mark: mark, lang: lang) }
+      }
+    } else {
+      metaRow
+    }
+  }
+
+  private var metaRow: some View {
     HStack(spacing: 6) {
       if let kicker {
         Circle()

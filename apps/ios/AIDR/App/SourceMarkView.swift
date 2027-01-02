@@ -51,6 +51,9 @@ struct SourceMarkStack: View {
   }
 }
 
+/// One row at normal sizes. Its age, count and badges refuse to shrink, so from `accessibility1` the
+/// same row is wider than the screen and widens the whole list. There it is text that wraps, with the
+/// badges under it.
 struct MetaLine<Trailing: View>: View {
   let meta: RowMeta
   var size: CGFloat = 12.5
@@ -58,15 +61,26 @@ struct MetaLine<Trailing: View>: View {
   var ink: Color?
   @ViewBuilder var trailing: () -> Trailing
 
+  @Environment(\.dynamicTypeSize) private var typeSize
+
   var body: some View {
-    HStack(spacing: 6) {
-      ViewThatFits(in: .horizontal) {
-        line(withTopic: true)
-        line(withTopic: false)
+    Group {
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+          Text(meta.text)
+          trailing()
+        }
+      } else {
+        HStack(spacing: 6) {
+          ViewThatFits(in: .horizontal) {
+            line(withTopic: true)
+            line(withTopic: false)
+          }
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel(meta.text)
+          trailing()
+        }
       }
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(meta.text)
-      trailing()
     }
     .font(.inter(size, weight, relativeTo: .caption))
     .foregroundStyle(ink ?? Palette.mutedForeground)
