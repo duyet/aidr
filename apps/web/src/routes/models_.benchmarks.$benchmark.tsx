@@ -15,6 +15,7 @@ import { loadErrorHead, loadErrorHeaders } from "../lib/load-error";
 import { withLang } from "../lib/locale-url";
 import type { ParetoXKind } from "../lib/model-benchmarks";
 import { fetchBenchmarkBoard } from "../lib/model-benchmarks-fn";
+import { modelPath } from "../lib/model-path";
 import { MODEL_RELEASES_PATH } from "../lib/model-releases";
 import {
   EYEBROW,
@@ -195,7 +196,12 @@ function BenchmarkBoardPage() {
                       {e.rank}
                     </td>
                     <td className="px-3 py-1.5 text-foreground">
-                      <span className="font-medium">{e.model.name}</span>{" "}
+                      <a
+                        href={withLang(modelPath(e.model.key), lang)}
+                        className="-my-2.5 inline-block rounded-sm py-2.5 font-medium hover:text-accent hover:underline focus-visible:text-accent focus-visible:underline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
+                      >
+                        {e.model.name}
+                      </a>{" "}
                       <span className="text-muted-foreground">
                         {e.model.lab_name}
                       </span>
