@@ -3,6 +3,10 @@
 // holds it. The workflow runs this every 15 minutes, so a quiet build is
 // submitted between 30 and 45 minutes after the TestFlight run finishes.
 //
+// A manual run with REPLACE_WAITING=true may also withdraw a version that is
+// still WAITING_FOR_REVIEW, submitted under 24 hours ago, and submit the newer
+// quiet build in its place. The schedule never does.
+//
 //   node scripts/testflight-review-gate.mjs
 
 import { execFileSync } from "node:child_process";
@@ -14,6 +18,7 @@ import { Blocked, submitForReview } from "./asc-submit.mjs";
 
 const APP_ID = "6840882766";
 export const QUIET_MS = 30 * 60 * 1000;
+export const REPLACE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 // Same set asc-submit.mjs edits. A version Apple already has is never replaced.
 const EDITABLE = new Set([
@@ -67,6 +72,7 @@ export function reviewGateDecision({
   inFlight = false,
   editable = false,
   alreadySent = false,
+  replace = null,
 }) {
   if (!doneAt) return { action: "wait", reason: "TestFlight has not finished" };
   const ready = new Date(doneAt).getTime();
@@ -92,7 +98,17 @@ export function reviewGateDecision({
     };
   }
   if (inFlight) {
-    return { action: "wait", reason: "another version is already in review" };
+    if (replace?.ok)
+      return {
+        action: "replace",
+        reason: `withdraw the waiting submission and submit the newer build: ${replace.reason}`,
+      };
+    return {
+      action: "wait",
+      reason: replace
+        ? `another version is already in review; not replacing it: ${replace.reason}`
+        : "another version is already in review",
+    };
   }
   if (!editable) {
     return {
@@ -104,6 +120,73 @@ export function reviewGateDecision({
     action: "submit",
     reason: "no tester feedback for 30 minutes after TestFlight",
   };
+}
+
+/**
+ * May the version with Apple be withdrawn for a newer build? Only a manual run
+ * with replace_waiting on, only WAITING_FOR_REVIEW, only under 24 hours after it
+ * was submitted. Never IN_REVIEW or any later state, and never from the schedule.
+ */
+export function canReplace({
+  enabled,
+  event,
+  now,
+  inFlight,
+  submittedAt,
+  windowMs = REPLACE_WINDOW_MS,
+}) {
+  if (!enabled) return { ok: false, reason: "replace_waiting is off" };
+  if (event !== "workflow_dispatch")
+    return { ok: false, reason: "only a manual run may withdraw a submission" };
+  if (inFlight.length !== 1)
+    return {
+      ok: false,
+      reason: `expected one version with Apple, found ${inFlight.length}`,
+    };
+  const state = inFlight[0];
+  if (state !== "WAITING_FOR_REVIEW")
+    return { ok: false, reason: `the version is ${state}, not waiting` };
+  const sent = new Date(submittedAt).getTime();
+  if (!submittedAt || Number.isNaN(sent))
+    return { ok: false, reason: "the submission time is unknown" };
+  const age = now.getTime() - sent;
+  if (age < 0) return { ok: false, reason: "the submission time is in the future" };
+  if (age >= windowMs)
+    return {
+      ok: false,
+      reason: `submitted ${Math.floor(age / 3_600_000)}h ago, over the 24h limit`,
+    };
+  return { ok: true, reason: `waiting, submitted ${Math.floor(age / 60_000)}m ago` };
+}
+
+/** One line for the log: version, App Store state, submitted time in UTC. No contact details. */
+export function describeInFlight(versionString, state, submittedAt) {
+  const time = submittedAt ? new Date(submittedAt).toISOString() : "unknown";
+  return `with Apple: version ${versionString}, state ${state}, submitted ${time} (UTC)`;
+}
+
+/**
+ * Withdraws one review submission (PATCH canceled: true), then waits until it
+ * is no longer CANCELING. Throws when it does not settle in time.
+ */
+export async function withdrawSubmission(
+  asc,
+  id,
+  { sleep = (ms) => new Promise((r) => setTimeout(r, ms)), tries = 30, log = console.log } = {}
+) {
+  await asc("PATCH", `/v1/reviewSubmissions/${id}`, {
+    data: { type: "reviewSubmissions", id, attributes: { canceled: true } },
+  });
+  for (let i = 0; i < tries; i += 1) {
+    const state = (await asc("GET", `/v1/reviewSubmissions/${id}`)).data
+      ?.attributes?.state;
+    if (state !== "CANCELING" && state !== "WAITING_FOR_REVIEW") {
+      log(`withdrawn: review submission ${id} is now ${state}`);
+      return state;
+    }
+    await sleep(10_000);
+  }
+  throw new Error(`review submission ${id} did not finish withdrawing`);
 }
 
 function included(list, row, name) {
@@ -226,9 +309,13 @@ async function main() {
   let inFlight = false;
   let editable = false;
   let alreadySent = false;
+  const flight = [];
   for (const version of versions) {
     const state = versionState(version);
-    if (IN_FLIGHT.has(state)) inFlight = true;
+    if (IN_FLIGHT.has(state)) {
+      inFlight = true;
+      flight.push({ version, state });
+    }
     if (
       EDITABLE.has(state) &&
       version.attributes.versionString === build.version
@@ -239,8 +326,41 @@ async function main() {
     ).data;
     if (attached?.id === build.id && !EDITABLE.has(state)) alreadySent = true;
   }
+  const now = new Date();
+  let replace = null;
+  let waiting = null;
+  if (inFlight) {
+    // Which submission holds it, and when it went to Apple.
+    const subs =
+      (
+        await asc(
+          "GET",
+          `/v1/reviewSubmissions?filter[app]=${APP_ID}&filter[platform]=IOS&filter[state]=WAITING_FOR_REVIEW,IN_REVIEW&limit=10`
+        )
+      ).data || [];
+    if (subs.length === 1) {
+      const items =
+        (await asc("GET", `/v1/reviewSubmissions/${subs[0].id}/items?limit=20`))
+          .data || [];
+      // Withdrawing also pulls every other item in it, so it must hold this version alone.
+      if (items.length === 1) waiting = subs[0];
+    }
+    const sent = waiting?.attributes?.submittedDate || subs[0]?.attributes?.submittedDate;
+    for (const f of flight)
+      console.log(
+        describeInFlight(f.version.attributes.versionString, f.state, sent)
+      );
+    replace = canReplace({
+      enabled: process.env.REPLACE_WAITING === "true",
+      event: process.env.GITHUB_EVENT_NAME,
+      now,
+      inFlight: flight.map((f) => f.state),
+      submittedAt: waiting ? sent : null,
+    });
+  }
   const decision = reviewGateDecision({
-    now: new Date(),
+    replace,
+    now,
     doneAt,
     feedbackCount: countFeedbackSince(times, doneAt),
     inFlight,
@@ -255,6 +375,22 @@ async function main() {
     ""
   );
   console.log(`newest feedback of any build: ${newest || "none"}`);
+  if (decision.action === "replace") {
+    await withdrawSubmission(asc, waiting.id);
+    // From here a failure must be loud: the old submission is already gone.
+    try {
+      applyListing();
+      await submitForReview(asc, {
+        appId: APP_ID,
+        versionString: build.version,
+      });
+    } catch (error) {
+      throw new Error(
+        `withdrew review submission ${waiting.id} but the new submission failed: ${error.message || error}`
+      );
+    }
+    return finish("replace", decision.reason);
+  }
   if (decision.action === "prepare") applyListing();
   if (decision.action === "prepare" || decision.action === "submit") {
     try {

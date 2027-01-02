@@ -6,12 +6,24 @@ name: ios-review-gate
 # the next run tries again. The check is every 15 minutes, so a quiet build
 # is submitted between 30 and 45 minutes after the TestFlight run finishes.
 #
+# The schedule never withdraws anything. A manual run with replace_waiting
+# true may withdraw a version that is WAITING_FOR_REVIEW (not IN_REVIEW) and
+# was submitted under 24 hours ago, then submit the newer quiet build. If the
+# withdrawal works and the new submission fails, the run fails.
+#
+#   gh workflow run ios-review-gate.yml --ref master -f replace_waiting=true
+#
 #   gh workflow run ios-review-gate.yml --ref master
 
 on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
+    inputs:
+      replace_waiting:
+        description: Withdraw a version still waiting for review (under 24h) and submit the newer build
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -48,4 +60,5 @@ jobs:
           ASC_REVIEW_CONTACT_EMAIL: ${{ secrets.ASC_REVIEW_CONTACT_EMAIL || secrets.ASC_CONTACT_EMAIL }}
           ASC_REVIEW_CONTACT_PHONE: ${{ secrets.ASC_REVIEW_CONTACT_PHONE || secrets.ASC_CONTACT_PHONE }}
           GH_TOKEN: ${{ github.token }}
+          REPLACE_WAITING: ${{ github.event_name == 'workflow_dispatch' && inputs.replace_waiting || 'false' }}
         run: node scripts/testflight-review-gate.mjs
