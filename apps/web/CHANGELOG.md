@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.37](https://github.com/duyet/aidr/compare/web-v0.1.36...web-v0.1.37) (2027-01-02)
+
+
+### ✨ Features
+
+* **videos:** apply the film review to v0.1.36 ([fda2ad1](https://github.com/duyet/aidr/commit/fda2ad1039b98cc648b84d6c0a8050f3775b6d20))
+* **web:** open in English by default and redirect www to aidr.today ([#1703](https://github.com/duyet/aidr/issues/1703)) ([810c9b4](https://github.com/duyet/aidr/commit/810c9b488ce311ad8aaf85cba9c79657e50a36ab))
+* **web:** tell IndexNow what an ingest run published ([#1702](https://github.com/duyet/aidr/issues/1702)) ([b30f570](https://github.com/duyet/aidr/commit/b30f570ee4f0a80186909e3252941ac763a225b5))
+
+
+### 🐛 Bug Fixes
+
+* **web:** better search titles, and only useful model pages in the sitemap ([#1700](https://github.com/duyet/aidr/issues/1700)) ([7abf2d6](https://github.com/duyet/aidr/commit/7abf2d65e1c212ba09af37992876f79e1cca8921))
+* **web:** keep release pages inside a phone screen ([dca9687](https://github.com/duyet/aidr/commit/dca96878e3c2d263d69223dcc95d89d24734400c))
+
 ## [0.1.36](https://github.com/duyet/aidr/compare/web-v0.1.35...web-v0.1.36) (2027-01-01)
 
 
