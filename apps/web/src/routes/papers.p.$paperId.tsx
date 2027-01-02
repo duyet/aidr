@@ -10,6 +10,7 @@ import { NOT_FOUND_HEADER } from "../lib/not-found-status";
 import { rankedPaperPath } from "../lib/paper";
 import { PAPERS_CACHE_CONTROL } from "../lib/paper-api";
 import type { PaperCard } from "../lib/paper-board";
+import { paperHeadDescription } from "../lib/paper-head";
 import { localizedPageHead, notFoundHead } from "../lib/seo";
 import type { Lang } from "../lib/types";
 
@@ -59,10 +60,7 @@ export const Route = createFileRoute("/papers/p/$paperId")({
     return localizedPageHead({
       path: rankedPaperPath(card.paper_id),
       title: `${card.title} | ${lang === "vi" ? "Bài báo" : "Paper"} | AI;DR`,
-      description:
-        lang === "vi"
-          ? "Các slide, nguồn và xu hướng của bài báo trên AI;DR."
-          : "Slides, sources and trend for this paper on AI;DR.",
+      description: paperHeadDescription(card, lang),
       lang,
       route: headRouteInput(match),
     });
