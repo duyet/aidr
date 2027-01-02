@@ -86,13 +86,21 @@ URL is listed anywhere.
 `/sitemap.xml` is a `<sitemapindex>`, not a flat `urlset`. It lists:
 
 - `/sitemaps/static.xml` — the static and marketing paths (both explicit
-  homepage locales, both explicit locales for each localized static page).
+  homepage locales, both explicit locales for each localized static page;
+  `/changelog` is English only, so only its canonical `?lang=en` is listed).
 - `/sitemaps/sitemap-YYYY-MM.xml` — every published story of that **UTC**
   publication month, both explicit locales per story (exactly two URLs per
   story). A month with more than 1,000 items is split into `-2`, `-3`, … parts,
   so no child approaches the 50,000-URL / 50 MiB protocol ceiling and no
   published story is dropped for being old. The previous flat document capped
   itself at the 1,000 newest items and omitted everything older.
+- `/sitemaps/models.xml` — every benchmark's page and the model pages that say
+  something the Models listing does not: a benchmark score, a description, both
+  a price and a context size, or a published story about the model. The page and
+  the sitemap both ask `modelPageEntry()` in `src/lib/model-page.ts`, so they
+  agree on the one canonical address of a model with several spellings and on
+  which pages to index. Every other model page still opens for readers and
+  answers `noindex, follow` (`thin` in `routeIndexability()`).
 - `/news.xml` — the Google News sitemap (newest 2 days, ≤ 1,000 `news:news`
   entries, one per story at the locale actually rendered for it).
 

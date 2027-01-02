@@ -1,12 +1,11 @@
 import { benchmarkDefinitions } from "../../worker/model-benchmarks/registry.js";
+import { modelIdentity } from "../../worker/model-releases/lines.js";
+import { archiveDateOfSec } from "./day-archive";
 import type { DbReader } from "./db";
 import { absoluteSiteUrl } from "./locale-url";
+import { modelPageEntry, modelPageStories } from "./model-page";
 import { modelPath } from "./model-path";
-import {
-  groupModelReleases,
-  MODEL_RELEASES_SQL,
-  type ModelReleaseRow,
-} from "./model-releases";
+import { MODEL_RELEASES_SQL, type ModelReleaseRow } from "./model-releases";
 import { paperPath, rankedPaperPath } from "./paper";
 import { loadPaperPageIds } from "./paper-board-queries";
 import { type SitemapUrl, sitemapLastmod } from "./sitemap";
@@ -52,25 +51,45 @@ export function paperSitemapUrls(
   return [...dayUrls, ...pageUrls];
 }
 
+/** One stored benchmark of one model row. */
+export interface ModelBenchmarkRow {
+  release_id: string;
+  benchmark: string;
+}
+
 /**
- * One URL per model as the Models listing groups them, so a key folded into
- * another model's entry is left out, as its page names that entry canonical.
+ * The model pages that `modelPageEntry` lets search engines index, each once,
+ * at the address its page names canonical, and every benchmark's page.
  */
 export function modelSitemapUrls(
   rows: readonly ModelReleaseRow[],
-  benchmarkIds: readonly string[]
+  benchmarks: readonly ModelBenchmarkRow[],
+  storyRows: Parameters<typeof modelPageStories>[0]
 ): SitemapUrl[] {
-  const models = groupModelReleases(rows, "en").flatMap((release) =>
-    release.models.flatMap((model) =>
-      bothLangs(modelPath(model.key), {
-        ...(release.date ? { lastmod: release.date } : {}),
-        changefreq: "weekly",
-        priority: "0.5",
-      })
-    )
-  );
+  const stories = modelPageStories(storyRows);
+  const byModel = new Map<string, ModelReleaseRow[]>();
+  for (const row of rows) {
+    const identity = modelIdentity(row.org, row.name);
+    const held = byModel.get(identity);
+    if (held) held.push(row);
+    else byModel.set(identity, [row]);
+  }
+  const scored = new Set(benchmarks.map((row) => row.release_id));
+  const models = [...byModel.values()].flatMap((variants) => {
+    const page = modelPageEntry(variants, scored, stories);
+    const day = archiveDateOfSec(
+      Math.min(...variants.map((row) => row.released_at))
+    );
+    return page.indexable && day
+      ? bothLangs(modelPath(page.key), {
+          lastmod: day,
+          changefreq: "weekly",
+          priority: "0.5",
+        })
+      : [];
+  });
   const listed = new Set(benchmarkDefinitions().map((def) => def.id));
-  const boards = benchmarkIds
+  const boards = [...new Set(benchmarks.map((row) => row.benchmark))]
     .filter((id) => listed.has(id))
     .flatMap((id) =>
       bothLangs(`/models/benchmarks/${id}`, {
@@ -97,17 +116,25 @@ export async function loadModelSitemapUrls(
   db: DbReader,
   now: number = Date.now()
 ): Promise<SitemapUrl[]> {
-  const [rows, boards] = await Promise.all([
+  const until = Math.floor(now / 1000) + 86_400;
+  const [rows, benchmarks, stories] = await Promise.all([
     db
       .prepare(MODEL_RELEASES_SQL)
-      .bind(0, Math.floor(now / 1000) + 86_400, MODEL_ROW_LIMIT)
+      .bind(0, until, MODEL_ROW_LIMIT)
       .all<ModelReleaseRow>(),
     db
-      .prepare("SELECT DISTINCT benchmark FROM model_benchmarks")
-      .all<{ benchmark: string }>(),
+      .prepare("SELECT DISTINCT release_id, benchmark FROM model_benchmarks")
+      .all<ModelBenchmarkRow>(),
+    db
+      .prepare(
+        `SELECT title, published_at FROM items
+         WHERE status = 'published' ORDER BY published_at DESC`
+      )
+      .all<{ title: string; published_at: number }>(),
   ]);
   return modelSitemapUrls(
     rows.results ?? [],
-    (boards.results ?? []).map((row) => row.benchmark)
+    benchmarks.results ?? [],
+    stories.results ?? []
   );
 }

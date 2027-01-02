@@ -48,6 +48,8 @@ export interface RouteIndexabilityInput {
   search?: SearchInput;
   method?: string;
   status?: number;
+  /** The page's own data says it holds nothing a listing does not (`modelPageEntry`). */
+  thin?: boolean;
 }
 
 export type RouteIndexabilityKind =
@@ -344,6 +346,7 @@ function classifyRoute({
   pathname: rawPathname,
   search,
   method,
+  thin,
 }: Omit<RouteIndexabilityInput, "status">): RouteIndexabilityPolicy {
   const decodedPath = canonicalRoutePath(rawPathname);
   if (!decodedPath) return PRIVATE_POLICY;
@@ -390,7 +393,10 @@ function classifyRoute({
     isPaperRoutePath(pathname) ||
     isModelCatalogRoutePath(pathname)
   ) {
-    return applyQueryPolicy(PUBLIC_POLICY, search);
+    return applyQueryPolicy(
+      thin ? LOCALIZED_UNLISTED_POLICY : PUBLIC_POLICY,
+      search
+    );
   }
 
   if (pathname === "/api" || pathname.startsWith("/api/")) {
@@ -439,6 +445,9 @@ export async function withRouteIndexabilityHeaders(
     search: url.searchParams,
     method: request.method,
     status,
+    // A route that knows its page is thin says so with the header it asks for.
+    thin:
+      resolvedResponse.headers.get("X-Robots-Tag") === NOINDEX_FOLLOW_ROBOTS,
   });
   const headers = new Headers(resolvedResponse.headers);
   if (headers.get("X-Robots-Tag") !== NOINDEX_NOFOLLOW_ROBOTS) {

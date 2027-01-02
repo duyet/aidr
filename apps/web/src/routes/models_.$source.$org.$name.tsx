@@ -15,6 +15,7 @@ import { loadErrorHead, loadErrorHeaders } from "../lib/load-error";
 import { withLang } from "../lib/locale-url";
 import { COMPARE_MAX } from "../lib/model-benchmarks";
 import type { ModelDetail } from "../lib/model-detail";
+import { modelHeadDescription, modelHeadTitle } from "../lib/model-head";
 import { modelKeyFromPath, modelPath } from "../lib/model-path";
 import {
   formatContext,
@@ -25,7 +26,8 @@ import {
 import { fetchModelDetail } from "../lib/model-releases-fn";
 import { formatTask } from "../lib/model-row";
 import { EYEBROW, PAGE_TITLE, SECTION_TITLE } from "../lib/page-style";
-import { localizedPageHead } from "../lib/seo";
+import { NOINDEX_FOLLOW_ROBOTS } from "../lib/route-indexability";
+import { localizedPageHead, routeRobotsMeta } from "../lib/seo";
 import { thumbRouteUrl } from "../lib/tldr-images";
 import type { Lang } from "../lib/types";
 
@@ -50,26 +52,24 @@ export const Route = createFileRoute("/models_/$source/$org/$name")({
       "Cache-Control": explicitLocale ? CACHE_CONTROL : "private, no-store",
       "Content-Language": match.context.lang,
       ...(explicitLocale ? {} : { Vary: "Cookie, Accept-Language" }),
+      ...(loaderData.page.indexable
+        ? {}
+        : { "X-Robots-Tag": NOINDEX_FOLLOW_ROBOTS }),
     };
   },
   head: ({ loaderData, match }) => {
     const lang = match.context.lang;
     if (!loaderData) return loadErrorHead("models", lang);
-    const { model, release } = loaderData;
-    const day = formatAsOf(release.date, lang);
-    return localizedPageHead({
-      path: modelPath(model.key),
-      title:
-        lang === "vi"
-          ? `${model.name} của ${release.org}: thông số, benchmark | AI;DR`
-          : `${model.name} by ${release.org}: specs and benchmarks | AI;DR`,
-      description:
-        lang === "vi"
-          ? `${model.name} của ${release.org}, phát hành ${day}: thông số nguồn công bố, điểm benchmark so với các model khác, liên kết và tin liên quan.`
-          : `${model.name} by ${release.org}, released ${day}: the specs its sources state, benchmark scores against other models, links and the stories that cover it.`,
+    const { page } = loaderData;
+    const route = { ...headRouteInput(match), thin: !page.indexable };
+    const head = localizedPageHead({
+      path: modelPath(page.key),
+      title: modelHeadTitle(loaderData, lang),
+      description: modelHeadDescription(loaderData, lang),
       lang,
-      route: headRouteInput(match),
+      route,
     });
+    return { ...head, meta: [...head.meta, routeRobotsMeta(route)] };
   },
   component: ModelPage,
   errorComponent: () => <LoadErrorPage subject="models" />,

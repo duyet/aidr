@@ -83,6 +83,28 @@ describe("routeIndexability", () => {
     }
   });
 
+  it("lets crawlers follow a thin model page without indexing it", async () => {
+    const pathname = "/models/hf/lab/solo";
+    expect(routeIndexability({ pathname, thin: true }).robots).toBe(
+      NOINDEX_FOLLOW_ROBOTS
+    );
+
+    const request = new Request(`${SITE_URL}${pathname}?lang=en`);
+    const html = { "Content-Type": "text/html" };
+    const thin = await withRouteIndexabilityHeaders(
+      request,
+      new Response("x", {
+        headers: { ...html, "X-Robots-Tag": NOINDEX_FOLLOW_ROBOTS },
+      })
+    );
+    const full = await withRouteIndexabilityHeaders(
+      request,
+      new Response("x", { headers: html })
+    );
+    expect(thin.headers.get("X-Robots-Tag")).toBe(NOINDEX_FOLLOW_ROBOTS);
+    expect(full.headers.get("X-Robots-Tag")).toBe(INDEXABLE_ROBOTS);
+  });
+
   it.each([
     ["an extra segment", `/api/thumb/${"ab".repeat(32)}/extra`],
     ["a file extension", `/api/thumb/${"ab".repeat(32)}.png`],
