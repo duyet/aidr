@@ -5,11 +5,11 @@ Category, Privacy Policy URL và Copyright dùng chung, nằm trong `metadata.en
 
 ## Name
 
-AI;DR: Tin AI mỗi ngày
+AI;DR: Tin tức AI mỗi ngày
 
 ## Subtitle
 
-Tin AI xếp hạng, đọc là xong
+Điểm báo công nghệ, có hồi kết
 
 ## Promotional text
 
@@ -37,7 +37,7 @@ Quyền riêng tư
 
 ## Keywords
 
-aidr,tldr,tuc,cong,nghe,tri,tue,nhan,tao,hoc,may,ban,LLM,ngon,ngu,hinh,nhanh
+aidr,doc,tri,tue,nhan,tao,ban,tom,tat,tieng,anh,song,ngu,hoc,may,hinh,nghien,cuu,nhanh,LLM,model
 
 ## What's New
 

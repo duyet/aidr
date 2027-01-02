@@ -5,11 +5,11 @@ Run `python3 apps/ios/AppStore/check-metadata.py` after every edit.
 
 ## Name
 
-AI;DR: Daily AI News
+AI;DR: Daily AI News Digest
 
 ## Subtitle
 
-Ranked AI news, no homework
+Ranked tech brief, no homework
 
 ## Promotional text
 
@@ -37,7 +37,7 @@ Reading needs no account. No ads, and no tracking across other apps and websites
 
 ## Keywords
 
-aidr,tldr,artificial,intelligence,LLM,machine,learning,tech,headlines,digest,briefing,startups
+aidr,artificial,intelligence,machine,learning,LLM,model,research,paper,summary,headline,startup,feed
 
 ## What's New
 
