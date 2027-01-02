@@ -2,6 +2,25 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
+/// The page under the reader's finger and the one the pager last stopped on.
+/// The pager's body must not read either: they change in the middle of a swipe, and every page on screen would be
+/// made again. The small views that show them read them instead.
+@MainActor
+@Observable
+final class BriefPlace {
+  var page: String?
+  var settled: String?
+
+  init(page: String?) { self.page = page }
+
+  func current(in flow: BriefFlow) -> String { page ?? flow.ids.first ?? "" }
+
+  func settle(in flow: BriefFlow) {
+    let id = current(in: flow)
+    if settled != id { settled = id }
+  }
+}
+
 struct BriefPager: View {
   let flow: BriefFlow
   let lang: Lang
@@ -16,14 +35,11 @@ struct BriefPager: View {
   let onArrive: (String) -> Void
   let onRetry: () -> Void
 
-  @State private var page: String?
-  @State private var settled: String?
+  @State private var place: BriefPlace
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.scenePhase) private var scenePhase
   @Environment(\.horizontalSizeClass) private var widthClass
   @Environment(\.dynamicTypeSize) private var typeSize
   @AppStorage(SettingsKey.feedStyle) private var feedStyleRaw = FeedStyle.automatic.rawValue
-  @Environment(AppState.self) private var appState
 
   init(
     flow: BriefFlow, lang: Lang, learned: [String], isFront: Bool, offline: Bool, updatedAt: Date?,
@@ -44,27 +60,10 @@ struct BriefPager: View {
     self.onArrive = onArrive
     self.onRetry = onRetry
     let saved = BriefResume.pageId.flatMap { id in flow.contains(id) ? id : nil }
-    _page = State(initialValue: saved)
+    _place = State(initialValue: BriefPlace(page: saved))
   }
 
   private var pages: [BriefPage] { flow.pages }
-  private var currentId: String { page ?? flow.ids.first ?? "" }
-  private var current: BriefPage? { flow.page(withId: currentId) }
-
-  private var onArtwork: Bool { Self.isArtwork(current) }
-
-  private var settledOnArtwork: Bool {
-    let id = settled ?? currentId
-    return Self.isArtwork(flow.page(withId: id))
-  }
-
-  private static func isArtwork(_ page: BriefPage?) -> Bool {
-    switch page {
-    case .video: true
-    case .story(let story): BriefPictureKinds.kind(for: story) == .photo
-    default: false
-    }
-  }
 
   var body: some View {
     Group {
@@ -101,77 +100,48 @@ struct BriefPager: View {
         .scrollTargetLayout()
       }
       .scrollTargetBehavior(.paging)
-      .scrollPosition(id: $page)
+      .modifier(BriefScrollPlace(place: place))
       .scrollIndicators(.hidden)
       .ignoresSafeArea()
       .onScrollPhaseChange { _, phase in
-        if phase == .idle { settle() }
+        if phase == .idle { place.settle(in: flow) }
       }
-      if let progress = flow.progress(of: currentId), !appState.briefChromeHidden {
-        BriefProgressBar(
-          fraction: Double(progress.position) / Double(max(progress.total, 1)), onArtwork: onArtwork,
-          label: lang == .vi ? "Tiến độ" : "Progress", value: "\(progress.position)/\(progress.total)",
-          pageId: currentId
-        )
-        .padding(.top, 4)
-      }
+      BriefPagerProgress(flow: flow, place: place, lang: lang)
     }
-    .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.6), trigger: settled) { old, new in
-      old != nil && new != nil
-    }
-    .onAppear { settle() }
-    .onChange(of: settled) { _, id in
-      guard let id else { return }
-      BriefResume.pageId = id
-      if id == "end" { onFinished() }
-      if let date = flow.date(of: id) { onArrive(date) }
-      prefetchImages(after: id)
-    }
+    .modifier(
+      BriefPagerStops(
+        flow: flow, place: place, isFront: isFront,
+        onStop: { id in
+          if id == "end" { onFinished() }
+          if let date = flow.date(of: id) { onArrive(date) }
+          prefetchImages(after: id)
+        })
+    )
+    .onAppear { place.settle(in: flow) }
     .onChange(of: flow.ids) { old, new in
       keepPlace(old: old, new: new)
       followNewDay(old: old, new: new)
     }
-    .task(id: dwellPage) {
-      guard let id = dwellPage, case .story(let story)? = flow.page(withId: id),
-        let itemId = story.row.itemId
-      else { return }
-      try? await Task.sleep(for: .seconds(2))
-      guard !Task.isCancelled, settled == id else { return }
-      ReadingMarks.shared.markRead(itemId)
-    }
-    .preferredColorScheme(settledOnArtwork ? .dark : nil)
-    .onChange(of: settledOnArtwork, initial: true) { _, on in appState.onDarkArtwork = on }
-    .onDisappear {
-      appState.onDarkArtwork = false
-      appState.briefChromeHidden = false
-    }
-  }
-
-  private var dwellPage: String? { isFront && scenePhase == .active ? settled : nil }
-
-  private func settle() {
-    let id = currentId
-    if settled != id { settled = id }
   }
 
   private func open(_ id: String) {
     guard flow.contains(id) else { return }
-    withAnimation(reduceMotion ? nil : .smooth) { page = id }
-    if reduceMotion { settle() }
+    withAnimation(reduceMotion ? nil : .smooth) { place.page = id }
+    if reduceMotion { place.settle(in: flow) }
   }
 
   private func keepPlace(old: [String], new: [String]) {
-    guard let current = page, !new.contains(current), let index = old.firstIndex(of: current) else { return }
+    guard let current = place.page, !new.contains(current), let index = old.firstIndex(of: current) else { return }
     let next = old[(index + 1)...].first(where: { new.contains($0) }) ?? new.last
     var transaction = Transaction()
     transaction.disablesAnimations = true
-    withTransaction(transaction) { page = next }
-    settle()
+    withTransaction(transaction) { place.page = next }
+    place.settle(in: flow)
   }
 
   private func followNewDay(old: [String], new: [String]) {
-    guard settled == "tail", let first = new.first(where: { !old.contains($0) && $0 != "tail" }) else { return }
-    withAnimation(reduceMotion ? nil : .smooth) { page = first }
+    guard place.settled == "tail", let first = new.first(where: { !old.contains($0) && $0 != "tail" }) else { return }
+    withAnimation(reduceMotion ? nil : .smooth) { place.page = first }
   }
 
   private func prefetchImages(after id: String) {
@@ -195,9 +165,7 @@ struct BriefPager: View {
         cover: cover, lang: lang, offline: offline, updatedAt: updatedAt, readCount: readCounts[cover.date] ?? 0,
         insets: insets, columns: columns, onOpen: open)
     case .video(let video):
-      BriefVideoPage(
-        video: video, lang: lang, insets: insets,
-        active: settled == item.id && currentId == item.id && scenePhase == .active)
+      BriefPagerVideo(video: video, id: item.id, flow: flow, place: place, lang: lang, insets: insets)
     case .story(let story):
       BriefStoryPage(
         story: story,
@@ -209,7 +177,7 @@ struct BriefPager: View {
         updatedAt: updatedAt, hasEarlier: flow.segments.count > 1 || flow.tail != nil,
         readCount: flow.segments.first.flatMap { readCounts[$0.date] } ?? 0, insets: insets,
         onRestart: {
-          withAnimation(reduceMotion ? nil : .smooth) { page = pages.first?.id }
+          withAnimation(reduceMotion ? nil : .smooth) { place.page = pages.first?.id }
         })
     case .day(let header):
       BriefDayPage(
@@ -218,6 +186,95 @@ struct BriefPager: View {
     case .tail(let state):
       BriefTailPage(state: state, lang: lang, insets: insets, onRetry: onRetry)
     }
+  }
+}
+
+/// Ties the scroll view to `place`. A modifier's body can run again without touching the pages in `content`.
+private struct BriefScrollPlace: ViewModifier {
+  let place: BriefPlace
+
+  func body(content: Content) -> some View {
+    @Bindable var place = place
+    content.scrollPosition(id: $place.page)
+  }
+}
+
+/// What happens when the pager stops on a page.
+private struct BriefPagerStops: ViewModifier {
+  let flow: BriefFlow
+  let place: BriefPlace
+  let isFront: Bool
+  let onStop: (String) -> Void
+
+  @Environment(\.scenePhase) private var scenePhase
+  @Environment(AppState.self) private var appState
+
+  func body(content: Content) -> some View {
+    content
+      .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.6), trigger: place.settled) { old, new in
+        old != nil && new != nil
+      }
+      .onChange(of: place.settled) { _, id in
+        guard let id else { return }
+        BriefResume.pageId = id
+        onStop(id)
+      }
+      .task(id: dwellPage) {
+        guard let id = dwellPage, case .story(let story)? = flow.page(withId: id),
+          let itemId = story.row.itemId
+        else { return }
+        try? await Task.sleep(for: .seconds(2))
+        guard !Task.isCancelled, place.settled == id else { return }
+        ReadingMarks.shared.markRead(itemId)
+      }
+      .preferredColorScheme(settledOnArtwork ? .dark : nil)
+      .onChange(of: settledOnArtwork, initial: true) { _, on in appState.onDarkArtwork = on }
+      .onDisappear {
+        appState.onDarkArtwork = false
+        appState.briefChromeHidden = false
+      }
+  }
+
+  private var dwellPage: String? { isFront && scenePhase == .active ? place.settled : nil }
+
+  private var settledOnArtwork: Bool {
+    BriefPictureKinds.isArtwork(flow.page(withId: place.settled ?? place.current(in: flow)))
+  }
+}
+
+private struct BriefPagerProgress: View {
+  let flow: BriefFlow
+  let place: BriefPlace
+  let lang: Lang
+  @Environment(AppState.self) private var appState
+
+  var body: some View {
+    let id = place.current(in: flow)
+    if let progress = flow.progress(of: id), !appState.briefChromeHidden {
+      BriefProgressBar(
+        fraction: Double(progress.position) / Double(max(progress.total, 1)),
+        onArtwork: BriefPictureKinds.isArtwork(flow.page(withId: id)),
+        label: lang == .vi ? "Tiến độ" : "Progress", value: "\(progress.position)/\(progress.total)", pageId: id
+      )
+      .padding(.top, 4)
+    }
+  }
+}
+
+/// The video plays only on the page the pager stopped on.
+private struct BriefPagerVideo: View {
+  let video: BriefVideo
+  let id: String
+  let flow: BriefFlow
+  let place: BriefPlace
+  let lang: Lang
+  let insets: EdgeInsets
+  @Environment(\.scenePhase) private var scenePhase
+
+  var body: some View {
+    BriefVideoPage(
+      video: video, lang: lang, insets: insets,
+      active: place.settled == id && place.current(in: flow) == id && scenePhase == .active)
   }
 }
 

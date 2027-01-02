@@ -17,6 +17,15 @@ enum BriefPictureKinds {
     return kind
   }
 
+  /// The page is dark and the bars over it turn light.
+  static func isArtwork(_ page: BriefPage?) -> Bool {
+    switch page {
+    case .video: true
+    case .story(let story): kind(for: story) == .photo
+    default: false
+    }
+  }
+
   private static func decide(_ story: BriefStory) -> BriefPictureKind {
     guard let url = story.imageURL,
       let hit = ImagePipeline.shared.cached(url, maxPixel: ImagePipeline.card), !hit.isBlank
