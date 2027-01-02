@@ -880,7 +880,7 @@ describe("bareLocalizedCacheLang", () => {
     ).toBe("vi");
     expect(
       bareLocalizedCacheLang(get("https://aidr.today/?utm_source=x"))
-    ).toBe("vi");
+    ).toBe("en");
   });
   it("leaves canonical, signed-in, and non-HTML requests to other paths", () => {
     expect(

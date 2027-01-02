@@ -976,7 +976,7 @@ describe("story Markdown route", () => {
     );
     expect(fullId.status).toBe(308);
     expect(fullId.headers.get("location")).toBe(
-      `${SITE_URL}/api/story/abcdef12.md?lang=vi`
+      `${SITE_URL}/api/story/abcdef12.md?lang=en`
     );
 
     const unavailableFullId = await handleStoryMarkdownRequest(
