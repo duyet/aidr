@@ -40,10 +40,10 @@ export const release: Release = {
   cover: {
     src: "/releases/v0.1.36/cover.webp",
     width: 1560,
-    height: 844,
+    height: 878,
     alt: {
-      en: "The aidr.today home page for Saturday, Jan 2, 2027, with the first story open: the headline code-vad achieves SOTA accuracy with only 18 KiB of C code, a summary, a box with four numbers (17.9 KiB, 1,532, 857, 0.00125), more text, the original headline and the sources.",
-      vi: "Trang chủ aidr.today ngày thứ Bảy 2/1/2027, bản tiếng Anh, tin đầu đang mở: tiêu đề về code-vad chỉ với 18 KiB mã C, đoạn tóm tắt, ô bốn con số (17,9 KiB, 1.532, 857, 0,00125), phần viết thêm, tiêu đề gốc và các nguồn.",
+      en: "AI news, with the numbers: the first story of Jan 2, 2027 on aidr.today, code-vad achieves SOTA accuracy with only 18 KiB of C code, with its summary and four key numbers (17.9 KiB, 1,532, 857, 0.00125).",
+      vi: "Ảnh bìa tiếng Anh ghi AI news, with the numbers: tin đầu ngày 2/1/2027 trên aidr.today về code-vad chỉ với 18 KiB mã C, kèm tóm tắt và bốn số liệu chính (17,9 KiB, 1.532, 857, 0,00125).",
     },
   },
   highlights: [
@@ -139,10 +139,10 @@ export const release: Release = {
       image: {
         src: "/releases/v0.1.36/grid.webp",
         width: 1560,
-        height: 1042,
+        height: 602,
         alt: {
-          en: "The home page in Grid view on Jan 2, 2027: six story cards in three columns, each with a picture or topic icon, its source, age, headline and summary.",
-          vi: "Trang chủ ở kiểu xem Lưới ngày 2/1/2027: sáu thẻ tin xếp ba cột, mỗi thẻ có ảnh hoặc biểu tượng chủ đề, nguồn, thời gian, tiêu đề và tóm tắt.",
+          en: "The home page in Grid view on Jan 2, 2027: three story cards side by side, each with a picture or topic icon, its source, age, headline and summary.",
+          vi: "Trang chủ ở kiểu xem Lưới ngày 2/1/2027: ba thẻ tin xếp cạnh nhau, mỗi thẻ có ảnh hoặc biểu tượng chủ đề, nguồn, thời gian, tiêu đề và tóm tắt.",
         },
       },
       href: "/",
