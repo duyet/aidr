@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("cloudflare:workers", () => ({
   WorkflowEntrypoint: class {
@@ -31,7 +31,10 @@ vi.mock("../rate-limit.js", () => ({
   pruneSubscribeAttempts: vi.fn(async () => {}),
 }));
 
-const rows = [{ id: "row-1" }, { id: "row-2" }, { id: "row-3" }];
+const rows = ["row-1", "row-2", "row-3"].map((id) => ({
+  id,
+  item: { publishedAt: Date.parse("2026-12-20T05:00:00Z") / 1000 },
+}));
 vi.mock("../ingest/fetch.js", () => ({
   loadSources: vi.fn(async () => []),
   seedSourceHealth: vi.fn(),
@@ -81,7 +84,7 @@ vi.mock("../ingest/backfill.js", () => ({
   backfillContent: vi.fn(async () => 0),
 }));
 vi.mock("../ingest/backfill-en-summary.js", () => ({
-  backfillEnSummaries: vi.fn(async () => ({ tokens: 0 })),
+  backfillEnSummaries: vi.fn(async () => ({ tokens: 0, ids: [] })),
 }));
 vi.mock("../ingest/backfill-score.js", () => ({
   backfillScores: vi.fn(async () => ({ tokens: 0 })),
@@ -107,7 +110,10 @@ vi.mock("../ingest/publish.js", () => ({
 import { runHealthCheck } from "../health.js";
 import { backfillTranslations } from "../ingest/backfill-translate.js";
 import { planMerges } from "../ingest/merge.js";
-import { translatePublishedRows } from "../ingest/translate.js";
+import {
+  selectPublishedRows,
+  translatePublishedRows,
+} from "../ingest/translate.js";
 import type { Env } from "../types.js";
 import { NewsIngestWorkflow } from "../workflow.js";
 
@@ -118,7 +124,7 @@ function translation(model: string, summary: string) {
   return { i: 0, title: "Tiêu đề", summary, tokens: 5, model };
 }
 
-async function runWorkflow(payload?: unknown) {
+async function runWorkflow(payload?: unknown, vars: Partial<Env> = {}) {
   const upserts: unknown[][] = [];
   const statement = {
     bind: (...args: unknown[]) => {
@@ -131,6 +137,7 @@ async function runWorkflow(payload?: unknown) {
   };
   const env = {
     DB: { prepare: () => statement, batch: async () => [] },
+    ...vars,
   } as unknown as Env;
   const step = {
     do: async (_name: string, ...rest: unknown[]) =>
@@ -161,6 +168,7 @@ describe("ingest Workflow stores the English-in-VI tally", () => {
       translated: 0,
       tokens: 0,
       viEnglish: {},
+      ids: [],
     });
   });
 
@@ -177,6 +185,7 @@ describe("ingest Workflow stores the English-in-VI tally", () => {
       translated: 1,
       tokens: 4,
       viEnglish: { [LAGUNA]: { translated: 1, english: 1 } },
+      ids: [],
     });
     const stats = await runWorkflow();
     expect(stats.viEnglish?.[LAGUNA]).toEqual({ translated: 3, english: 2 });
@@ -204,5 +213,59 @@ describe("ingest Workflow stores the cluster gate tally", () => {
     expect(vi.mocked(runHealthCheck).mock.calls.at(-1)?.[1]).toMatchObject({
       clusterGate: tally,
     });
+  });
+});
+
+describe("ingest Workflow tells IndexNow what it changed", () => {
+  const fetched = vi.fn(
+    async (_url: unknown, _init?: RequestInit) =>
+      new Response(null, { status: 200 })
+  );
+  const sent = () =>
+    fetched.mock.calls
+      .filter(([url]) => String(url).includes("indexnow"))
+      .map(
+        ([, init]) => JSON.parse(String(init?.body)) as { urlList: string[] }
+      );
+  const deployed = { INDEXNOW_ENABLED: "true" };
+
+  beforeEach(() => {
+    fetched.mockClear();
+    vi.stubGlobal("fetch", fetched);
+    vi.mocked(translatePublishedRows).mockResolvedValue(
+      new Map([["row-1", translation(GEMINI, "Tóm tắt.")]])
+    );
+    vi.mocked(backfillTranslations).mockResolvedValue({
+      translated: 0,
+      tokens: 0,
+      viEnglish: {},
+      ids: [],
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("names a story in the run that published it, never again", async () => {
+    await runWorkflow(undefined, deployed);
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0].urlList).toContain("https://aidr.today/row-1?lang=en");
+
+    vi.mocked(selectPublishedRows).mockReturnValueOnce([]);
+    vi.mocked(backfillTranslations).mockResolvedValueOnce({
+      translated: 1,
+      tokens: 0,
+      viEnglish: {},
+      ids: ["old-1"],
+    });
+    await runWorkflow(undefined, deployed);
+    expect(sent()[1].urlList).toEqual(["https://aidr.today/old-1?lang=vi"]);
+
+    vi.mocked(selectPublishedRows).mockReturnValueOnce([]);
+    await runWorkflow(undefined, deployed);
+    expect(sent()).toHaveLength(2);
+  });
+
+  it("sends nothing outside the deployed Worker", async () => {
+    await runWorkflow();
+    expect(sent()).toEqual([]);
   });
 });
