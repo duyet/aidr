@@ -12,7 +12,7 @@ All request surfaces use the shared resolver in `src/lib/lang.ts`:
 2. One exact legacy `locale` value, which is redirectable.
 3. The exact `news_lang` cookie (`vi` or `en`).
 4. The highest-quality supported `Accept-Language` range.
-5. Vietnamese.
+5. English.
 
 A single valid `locale` value redirects to one canonical `lang` value. Invalid,
 repeated (`lang=vi&lang=en` or repeated `locale`), and conflicting
@@ -80,7 +80,7 @@ English responses cannot share an edge-cache entry.
 
 Homepage, story, and localized static-page canonicals use an explicit `lang`.
 Each localized page emits `hreflang=vi`, `hreflang=en`, and `x-default` pointing
-to Vietnamese. Neutral pages appear once at their bare URL; no bare localized
+to English. Neutral pages appear once at their bare URL; no bare localized
 URL is listed anywhere.
 
 `/sitemap.xml` is a `<sitemapindex>`, not a flat `urlset`. It lists:

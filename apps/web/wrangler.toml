@@ -705,5 +705,10 @@ head_sampling_rate = 0.05
 pattern = "aidr.today"
 custom_domain = true
 
+# Only redirects to aidr.today (src/lib/canonical-host.ts).
+[[routes]]
+pattern = "www.aidr.today"
+custom_domain = true
+
 # Do not attach news.duyet.net here — different Cloudflare account.
 # monorepo / duyet.net owns the path-preserving redirect.

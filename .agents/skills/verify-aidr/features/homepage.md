@@ -1,6 +1,6 @@
 # Homepage / feed
 
-The homepage is the ranked AI news feed: brand, daily AI;DR, category chips, and story rows that link to permalinks. SSR default language is Vietnamese.
+The homepage is the ranked AI news feed: brand, daily AI;DR, category chips, and story rows that link to permalinks. SSR default language is English.
 
 ## Sub-features
 
@@ -21,7 +21,7 @@ Preconditions:
 
 - `verify-aidr doctor` reports `ok: true` against the launched base (default `https://aidr.today`).
 
-- **Open homepage.** Run `.agents/skills/verify-aidr/bin/verify-aidr drive homepage`. HTTP 200 HTML includes `AI;DR`, `Hôm nay AI có gì mới?`, `Tin AI hôm nay, xếp hạng mỗi 30 phút | AI;DR`, `aidr.today`, `og:title`, and `/og.jpg`. Do not require a homepage `<h1>`.
+- **Open homepage.** Run `.agents/skills/verify-aidr/bin/verify-aidr drive homepage`. HTTP 200 HTML includes `AI;DR`, `AI news, ranked every 30 minutes`, `AI news today, ranked every 30 minutes | AI;DR`, `aidr.today`, `og:title`, and `/og.jpg`. Do not require a homepage `<h1>`.
 - **Feed rows.** The saved `homepage.html` contains at least one story permalink matching `/[0-9a-f]{8}` (no category segment).
 - **Stories open.** The drive requests the first 3 permalinks and requires 200 (`storyStatus`). A deploy once left linked stories answering 404.
 - **Feed API.** The same drive fetches `GET /api/feed` and requires `days[]` plus `categories[]`, with at least one day that has `items`.

@@ -10,8 +10,8 @@ import { SITE_TITLE } from "./site";
 const here = dirname(fileURLToPath(import.meta.url));
 
 describe("notFoundLangFromCookie", () => {
-  it("defaults to vi without a cookie", () => {
-    expect(notFoundLangFromCookie(null)).toBe("vi");
+  it("defaults to en without a cookie", () => {
+    expect(notFoundLangFromCookie(null)).toBe("en");
   });
 
   it("reads news_lang=en from the cookie", () => {

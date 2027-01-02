@@ -24,7 +24,7 @@ const send = (url: string, method = "GET") =>
     {} as Env
   );
 
-describe("alternate-port hosts", () => {
+describe("other addresses of the site", () => {
   it.each([
     [
       "https://aidr.today:8443/ec592538?lang=vi",
@@ -32,6 +32,11 @@ describe("alternate-port hosts", () => {
     ],
     ["https://aidr.today:2053/", "https://aidr.today/"],
     ["http://aidr.today:8080/sign-in", "https://aidr.today/sign-in"],
+    [
+      "https://www.aidr.today/date/2026-12-31?lang=en&utm_source=x",
+      "https://aidr.today/date/2026-12-31?lang=en&utm_source=x",
+    ],
+    ["http://www.aidr.today/", "https://aidr.today/"],
   ])("moves %s to the canonical origin before any render", async (from, to) => {
     for (const method of ["GET", "HEAD"]) {
       const res = await send(from, method);
@@ -46,6 +51,7 @@ describe("alternate-port hosts", () => {
     "https://aidr.today/c",
     "http://localhost:3014/c",
     "https://abc123-aidr.example.workers.dev/c",
+    "https://www.aidr.today.example.com/c",
   ])("leaves %s alone", async (url) => {
     const res = await send(url);
     expect(res.status).not.toBe(301);
