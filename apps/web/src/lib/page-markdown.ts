@@ -11,7 +11,10 @@ import {
 } from "./html-to-markdown";
 import { LEGACY_LOCALE_QUERY_PARAM, LOCALE_QUERY_PARAM } from "./lang";
 import { resolveRequestLocale } from "./locale-response";
-import { isLanguageNeutralSsrPath } from "./locale-routing";
+import {
+  ENGLISH_ONLY_SSR_PATHS,
+  isLanguageNeutralSsrPath,
+} from "./locale-routing";
 import { absoluteSiteUrl } from "./locale-url";
 import { SITE_NAME, SITE_URL } from "./site";
 import type { Lang } from "./types";
@@ -41,9 +44,6 @@ export const PAGE_MARKDOWN_PATHS = [
 export type PageMarkdownPath = (typeof PAGE_MARKDOWN_PATHS)[number];
 
 const RELEASE_TWIN_RE = /^\/release\/v\d+\.\d+\.\d+\.md$/;
-
-/** The changelog is English-only by owner decision. */
-const ENGLISH_ONLY_PATHS = new Set(["/changelog"]);
 
 export function ingestSourceCount(): number {
   return registrySourceIds().length;
@@ -156,7 +156,9 @@ export async function renderedPageMarkdownResponse(
 
   const resolution = resolveRequestLocale(request);
   if (!resolution.ok) return null;
-  const lang: Lang = ENGLISH_ONLY_PATHS.has(htmlPath) ? "en" : resolution.lang;
+  const lang: Lang = ENGLISH_ONLY_SSR_PATHS.has(htmlPath)
+    ? "en"
+    : resolution.lang;
   const neutral = isLanguageNeutralSsrPath(htmlPath);
 
   const target = new URL(`${SITE_URL}${htmlPath}`);
