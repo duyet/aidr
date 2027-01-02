@@ -53,7 +53,7 @@ final class BriefStore {
     isRefreshing = true
     defer { isRefreshing = false }
     do {
-      let loaded = try await content.feed()
+      let loaded = try await content.feed(lang: lang)
       if loaded.value != feed { feed = loaded.value }
       refreshFailed = false
     } catch {

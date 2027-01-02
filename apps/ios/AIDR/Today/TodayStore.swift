@@ -140,20 +140,20 @@ final class TodayStore {
     return built
   }
 
-  func refreshIfStale() async {
-    await refresh(force: false)
+  func refreshIfStale(lang: Lang) async {
+    await refresh(lang: lang, force: false)
   }
 
-  func refresh() async {
-    await refresh(force: true)
+  func refresh(lang: Lang) async {
+    await refresh(lang: lang, force: true)
   }
 
-  private func refresh(force: Bool) async {
+  private func refresh(lang: Lang, force: Bool) async {
     if feed == nil, let saved = await content.savedFeed() { adopt(saved) }
     isRefreshing = true
     defer { isRefreshing = false }
     do {
-      let loaded = try await content.feed(force: force)
+      let loaded = try await content.feed(lang: lang, force: force)
       if loaded.value != feed { adopt(loaded) } else { savedAt = loaded.meta.validatedAt }
       refreshFailed = false
     } catch {

@@ -36,7 +36,10 @@ struct DigestSection: View {
           .accessibilityIdentifier("digest-no-tag-match")
       } else {
         // Only rows with a headline of their own differ between the versions.
-        let tested = !compact && rows.dropFirst().contains { $0.itemId.flatMap { items[$0]?.title(in: lang) } != nil }
+        // A row with a short card shows its summary in both, so it is not part of the test.
+        let tested = !compact && rows.dropFirst().contains {
+          $0.card == nil && $0.itemId.flatMap { items[$0]?.title(in: lang) } != nil
+        }
         let sentence = tested && AnalyticsClient.shared.abVariant(.sentence) == .b
         if rows.count > 1 {
           briefHeader(more: columns == nil ? rows.count - 1 : nil)
@@ -47,7 +50,10 @@ struct DigestSection: View {
         if let columns {
           LazyVGrid(columns: FeedGrid.items(width: width, columns: columns), spacing: Spacing.md) {
             ForEach(rows) { row in
-              digestRow(row, items: items, thumbs: thumbs, order: order, compact: compact, sentence: sentence, card: true)
+              digestRow(
+                row, items: items, thumbs: thumbs, order: order, compact: compact,
+                sentence: row.card == nil ? sentence : prefs.summaries && !compact, card: true,
+                leads: row.id == rows.first?.id)
             }
           }
           .padding(.horizontal, Spacing.lg)
@@ -60,8 +66,11 @@ struct DigestSection: View {
             }
           }
           ForEach(rows.dropFirst()) { row in
-            digestRow(row, items: items, thumbs: thumbs, order: order, compact: compact, sentence: sentence, card: false)
-              .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
+            digestRow(
+              row, items: items, thumbs: thumbs, order: order, compact: compact,
+              sentence: row.card == nil ? sentence : prefs.summaries, card: false
+            )
+            .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
           }
         }
         if all.count > limit {
@@ -91,13 +100,14 @@ struct DigestSection: View {
   }
 
   private func digestRow(
-    _ row: DigestRow, items: [String: Item], thumbs: [Int: URL], order: [String], compact: Bool, sentence: Bool, card: Bool
+    _ row: DigestRow, items: [String: Item], thumbs: [Int: URL], order: [String], compact: Bool, sentence: Bool,
+    card: Bool, leads: Bool = false
   ) -> some View {
     DigestLink(row: row, day: feed.tldr?.date, thumb: thumbs[row.rank], lang: lang, neighbors: order) {
       if card || !compact {
         DigestStoryRow(
           row: row, item: row.itemId.flatMap { items[$0] }, learned: feed.learnedKeywords,
-          mark: row.itemId.flatMap { marks[$0] }, sentence: sentence, lang: lang, card: card)
+          mark: row.itemId.flatMap { marks[$0] }, sentence: sentence, lang: lang, card: card, leads: leads)
       } else {
         DigestRowView(
           row: row, learned: feed.learnedKeywords, thumb: thumbs[row.rank],
@@ -171,7 +181,7 @@ private struct DigestLink<Row: View>: View {
     }
     .buttonStyle(MenuRowStyle(began: $pressBegan))
     .modifier(ZoomSource(id: zoomSource ? (row.itemId ?? "digest-\(row.rank)") : nil))
-    .storyPeek(id: row.itemId.flatMap { $0.isEmpty ? nil : $0 }, lang: lang, title: row.text, thumbURL: thumb,
+    .storyPeek(id: row.itemId.flatMap { $0.isEmpty ? nil : $0 }, lang: lang, title: row.headline, thumbURL: thumb,
       open: { open() })
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isButton)
@@ -199,9 +209,9 @@ struct DigestMetaLine: View {
   }
 }
 
-private func bulletText(_ row: DigestRow, learned: [String], size: CGFloat) -> AttributedString {
+private func bulletText(_ row: DigestRow, text: String? = nil, learned: [String], size: CGFloat) -> AttributedString {
   var out = KeywordInk.attributed(
-    row.text, tags: row.tags, learned: learned, plain: .inter(size, relativeTo: .body),
+    text ?? row.text, tags: row.tags, learned: learned, plain: .inter(size, relativeTo: .body),
     strong: .inter(size, .semibold, relativeTo: .body))
   if row.extraCount > 0 {
     var more = AttributedString("  +\(row.extraCount)")
@@ -219,7 +229,7 @@ private struct DigestLead: View {
   let lang: Lang
 
   var body: some View {
-    let title = item?.title(in: lang)
+    let title = TodayDigest.title(row, item: item, lang: lang)
     VStack(alignment: .leading, spacing: Spacing.md) {
       if let url = row.thumbnail {
         StoryPicture(
@@ -229,10 +239,10 @@ private struct DigestLead: View {
         .storyZoomSource(id: row.itemId ?? "digest-\(row.rank)")
       }
       if let item { DigestMetaLine(item: item, lang: lang) }
-      if let title, let item {
+      if let title {
         Text(
           KeywordInk.attributed(
-            title, tags: item.tags, learned: learned,
+            title, tags: item?.tags ?? row.tags, learned: learned,
             plain: .headline(24, .semibold, relativeTo: .title2),
             strong: .headline(24, .bold, relativeTo: .title2))
         )
@@ -242,6 +252,10 @@ private struct DigestLead: View {
           Text(bulletText(detail, learned: learned, size: 15))
             .lineSpacing(3)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        if let facts = row.card?.facts, !facts.isEmpty {
+          KeyFacts(facts: facts)
+            .padding(.top, Spacing.xs)
         }
       } else {
         Text(
@@ -268,6 +282,8 @@ private struct DigestStoryRow: View {
   var sentence = false
   let lang: Lang
   var card = false
+  /// The first story of the grid, which shows its strongest facts.
+  var leads = false
 
   @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -286,8 +302,13 @@ private struct DigestStoryRow: View {
         .foregroundStyle(Palette.mutedForeground)
       Text(headline)
         .lineSpacing(2)
-        .lineLimit(3)
+        .lineLimit(row.card == nil ? 3 : nil)
         .frame(maxWidth: .infinity, alignment: .leading)
+      if row.card != nil, sentence { summary }
+      if leads, let facts = row.card?.facts, !facts.isEmpty {
+        KeyFacts(facts: Array(facts.prefix(2)))
+          .padding(.vertical, Spacing.xs)
+      }
       if let item { DigestMetaLine(item: item, mark: mark, lang: lang) }
     }
     .padding(Spacing.md)
@@ -306,27 +327,32 @@ private struct DigestStoryRow: View {
         Text(headline)
           .lineSpacing(2)
           .frame(maxWidth: .infinity, alignment: .leading)
-        if sentence, let item, item.title(in: lang) != nil,
-          let detail = TodayDigest.detail(row, item: item, lang: lang)
-        {
-          Text(bulletText(detail, learned: learned, size: 14))
-            .foregroundStyle(Palette.mutedForeground)
-            .lineSpacing(2)
-            .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
+        if sentence { summary }
         if let item { DigestMetaLine(item: item, mark: mark, lang: lang) }
       }
     }
     .modifier(RowChrome(topic: row.topicColor, flat: true))
   }
 
+  /// The card's summary is short and shows whole. The brief's sentence keeps to two lines.
+  @ViewBuilder private var summary: some View {
+    if TodayDigest.title(row, item: item, lang: lang) != nil,
+      let detail = TodayDigest.detail(row, item: item, lang: lang)
+    {
+      Text(bulletText(detail, learned: learned, size: 14))
+        .foregroundStyle(Palette.mutedForeground)
+        .lineSpacing(2)
+        .lineLimit(row.card != nil || typeSize.isAccessibilitySize ? nil : 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
+
   private var headline: AttributedString {
-    guard let item, let title = item.title(in: lang) else {
+    guard let title = TodayDigest.title(row, item: item, lang: lang) else {
       return bulletText(row, learned: learned, size: 15)
     }
     return KeywordInk.attributed(
-      title, tags: item.tags, learned: learned,
+      title, tags: item?.tags ?? row.tags, learned: learned,
       plain: .headline(17, .medium, relativeTo: .body), strong: .headline(17, .semibold, relativeTo: .body))
   }
 }
@@ -348,9 +374,9 @@ struct DigestRowView: View {
         .foregroundStyle(Palette.mutedForeground)
         .padding(.top, 3)
       VStack(alignment: .leading, spacing: 6) {
-        Text(bulletText(row, learned: learned, size: 15))
+        Text(bulletText(row, text: row.headline, learned: learned, size: 15))
           .lineSpacing(2)
-          .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
+          .lineLimit(row.card != nil || typeSize.isAccessibilitySize ? nil : 3)
           .frame(maxWidth: .infinity, alignment: .leading)
         if kicker != nil || mark != nil || (row.views ?? 0) > 0 { meta }
       }

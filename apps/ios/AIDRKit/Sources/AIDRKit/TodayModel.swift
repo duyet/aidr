@@ -281,10 +281,22 @@ public enum TodayDigest {
     Array(unique(rows(feed, lang: lang, tag: tag)).prefix(limit))
   }
 
-  /// The row to set under its own headline. A bullet can be only the headline again: then the story's
-  /// summary stands in, or nothing when there is none.
-  public static func detail(_ row: DigestRow, item: Item, lang: Lang) -> DigestRow? {
-    guard let title = item.title(in: lang), sameWords(row.text, title) else { return row.text.isEmpty ? nil : row }
+  /// The card's short headline, else the story's own title. Nil leads with the brief's sentence.
+  public static func title(_ row: DigestRow, item: Item?, lang: Lang) -> String? {
+    row.card?.headline ?? item?.title(in: lang)
+  }
+
+  /// The row to set under its own headline: the card's summary when there is one. A bullet can be only the
+  /// headline again: then the story's summary stands in, or nothing when there is none.
+  public static func detail(_ row: DigestRow, item: Item?, lang: Lang) -> DigestRow? {
+    if let card = row.card {
+      var out = row
+      out.text = card.summary
+      return out
+    }
+    guard let item, let title = item.title(in: lang), sameWords(row.text, title) else {
+      return row.text.isEmpty ? nil : row
+    }
     guard let summary = StoryDetail.summary(item, lang: lang).first, !sameWords(summary, title) else { return nil }
     var out = row
     out.text = summary

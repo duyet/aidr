@@ -11,8 +11,13 @@ public struct DigestRow: Identifiable, Equatable, Sendable {
   public var extraCount: Int
   public var category: String?
   public var views: Int? = nil
+  /// The story's short text in the row's language. Nil keeps the brief's own sentence.
+  public var card: StoryCardText? = nil
 
   public var id: Int { rank }
+
+  /// What the row leads with when it has no other title.
+  public var headline: String { card?.headline ?? text }
 }
 
 public enum Digest {
@@ -57,7 +62,8 @@ public enum Digest {
         itemId: bullet.itemIds.first,
         extraCount: max(bullet.itemIds.count - 1, 0),
         category: primary?.category,
-        views: primary?.views
+        views: primary?.views,
+        card: feed.card(bullet.itemIds.first, lang: lang)
       )
     }
   }
