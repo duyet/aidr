@@ -41,7 +41,8 @@ export const Route = createFileRoute("/release/$version")({
   },
   head: ({ loaderData, match }) => {
     if (!loaderData || loaderData.kind === "missing") {
-      const lang = loaderData?.kind === "missing" ? loaderData.lang : DEFAULT_LANG;
+      const lang =
+        loaderData?.kind === "missing" ? loaderData.lang : DEFAULT_LANG;
       return notFoundHead(notFoundCopy(lang).documentTitle);
     }
     const lang = match.context.lang;
