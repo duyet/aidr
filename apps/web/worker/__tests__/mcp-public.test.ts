@@ -109,6 +109,7 @@ class PublicFakeD1 {
     if (sql.startsWith("SELECT MIN(published_at) AS published")) {
       return { results: [{ published: null, modified: null }] };
     }
+    if (sql.includes("JOIN story_cards")) return { results: [] };
     if (sql.startsWith("SELECT youtube_id, short_id, title")) {
       return null;
     }
