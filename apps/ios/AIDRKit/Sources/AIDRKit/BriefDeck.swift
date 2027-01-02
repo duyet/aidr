@@ -112,7 +112,10 @@ public struct BriefDeck: Equatable, Sendable {
   }
 
   static func readMinutes(_ rows: [DigestRow]) -> Int {
-    let words = rows.reduce(0) { $0 + $1.text.split(whereSeparator: \.isWhitespace).count }
+    let words = rows.reduce(0) { total, row in
+      let shown = [row.headline, row.card?.summary ?? ""]
+      return total + shown.reduce(0) { $0 + $1.split(whereSeparator: \.isWhitespace).count }
+    }
     return max(1, Int((Double(words) / 180).rounded(.up)))
   }
 

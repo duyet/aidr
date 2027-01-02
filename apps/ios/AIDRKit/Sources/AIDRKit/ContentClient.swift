@@ -11,10 +11,13 @@ public struct ContentClient: Sendable {
   public let api: APIClient
   public let cache: ContentCache
   let alwaysRevalidate: Bool
+  /// The stories come in both languages whatever this is. The cards come only in this one.
+  var feedLang: Lang = .en
   private struct Flight: Hashable, Sendable {
     var key: ContentKey
     var body: Bool
     var constrained: Bool
+    var feedLang: Lang
   }
   private let flights = Flights<Flight, ContentFetch?>()
   let feedReads = Flights<FeedRead, Loaded<Feed>?>()
@@ -42,7 +45,7 @@ public struct ContentClient: Sendable {
 
   private func fetch(_ key: ContentKey, body: Bool, allowsConstrained: Bool) async throws -> ContentFetch? {
     let this = self
-    let flight = Flight(key: key, body: body, constrained: allowsConstrained)
+    let flight = Flight(key: key, body: body, constrained: allowsConstrained, feedLang: feedLang)
     return try await flights.run(flight) { try await this.download(key, body: body, allowsConstrained: allowsConstrained) }
   }
 
@@ -61,7 +64,7 @@ public struct ContentClient: Sendable {
 
   private func download(_ key: ContentKey, body wantsBody: Bool, allowsConstrained: Bool) async throws -> ContentFetch? {
     let existing = cache.readMeta(key)
-    var request = Self.request(api, key)
+    var request = Self.request(api, key, feedLang: feedLang)
     // fetch means ask the server: a max-age copy in URLCache must not stand in for it
     request.cachePolicy = .reloadIgnoringLocalCacheData
     request.allowsConstrainedNetworkAccess = allowsConstrained
@@ -93,12 +96,13 @@ public struct ContentClient: Sendable {
     }
   }
 
-  static func request(_ api: APIClient, _ key: ContentKey) -> URLRequest {
+  static func request(_ api: APIClient, _ key: ContentKey, feedLang: Lang = .en) -> URLRequest {
     var request: URLRequest
     switch key {
     case .feed:
       request = api.urlRequest(
-        "api/feed", query: [URLQueryItem(name: "days", value: "3"), APIClient.neutralLang])
+        "api/feed",
+        query: [URLQueryItem(name: "days", value: "3"), URLQueryItem(name: "lang", value: feedLang.rawValue)])
     case .story(let id):
       // The full id when we hold it: an 8-character prefix is ambiguous when two stories share it.
       request = api.urlRequest("api/story/\(id.prefix(64))", query: [APIClient.neutralLang])

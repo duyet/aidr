@@ -42,7 +42,7 @@ public enum RefreshJob {
   ) async -> Bool {
     let feed: Feed
     do {
-      feed = try await content.feed(force: force).value
+      feed = try await content.feed(lang: lang, force: force).value
     } catch {
       log.error("refresh failed: \(error.localizedDescription, privacy: .public)")
       return false

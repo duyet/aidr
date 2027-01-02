@@ -39,7 +39,7 @@ struct TodayView: View {
     }
     .environment(\.storyOpener, StoryOpener { route in push(route) })
     .environment(\.storySurface, .today)
-    .task { await store.refreshIfStale() }
+    .task(id: lang) { await store.refreshIfStale(lang: lang) }
     .task(id: filterToken) {
       await store.loadFilterHistory(tag: store.tag, topics: prefsStore.prefs.topicFilter)
     }
@@ -63,7 +63,7 @@ struct TodayView: View {
     }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active {
-        Task { await store.refreshIfStale() }
+        Task { await store.refreshIfStale(lang: lang) }
         Task { await papers.load() }
       }
     }
@@ -178,9 +178,9 @@ struct TodayView: View {
       TodayPage(
         store: store, feed: feed, lang: lang, refreshFailed: store.refreshFailed,
         savedAt: store.savedAt, paper: todaysPaper, dismissPaper: { dismissedPaper = $0 },
-        refresh: { await store.refresh() }, columns: gridColumns, width: pane.width)
+        refresh: { await store.refresh(lang: lang) }, columns: gridColumns, width: pane.width)
     } else if store.refreshFailed {
-      LoadFailedView(lang: lang, isRetrying: store.isRefreshing) { await store.refresh() }
+      LoadFailedView(lang: lang, isRetrying: store.isRefreshing) { await store.refresh(lang: lang) }
     } else {
       BrandLoadingView(lang: lang)
     }

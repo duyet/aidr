@@ -37,7 +37,7 @@ struct SearchTab: View {
     }
     .environment(\.storyOpener, StoryOpener { route in push(route) })
     .environment(\.storySurface, .search)
-    .task { await store.refreshIfStale() }
+    .task(id: lang) { await store.refreshIfStale(lang: lang) }
     .task(id: model.query) { await store.loadSearchHistory(model.query) }
     .task(id: model.token) {
       guard model.token != handledSearchToken else { return }
@@ -48,7 +48,7 @@ struct SearchTab: View {
       searchPresented = true
     }
     .onChange(of: scenePhase) { _, phase in
-      if phase == .active { Task { await store.refreshIfStale() } }
+      if phase == .active { Task { await store.refreshIfStale(lang: lang) } }
     }
   }
 
@@ -85,10 +85,10 @@ struct SearchTab: View {
             store.similar(query, lang: lang, to: hits), lang: lang, bilingual: bilingual, length: length),
           top: Array(TodayStories.today(feed, lang: lang, bilingual: bilingual, length: length).stories.prefix(10)),
           feed: feed, query: query, lang: lang,
-          refresh: { await store.refresh() }, setQuery: { model.query = $0 })
+          refresh: { await store.refresh(lang: lang) }, setQuery: { model.query = $0 })
       }
     } else if store.refreshFailed {
-      LoadFailedView(lang: lang, isRetrying: store.isRefreshing) { await store.refresh() }
+      LoadFailedView(lang: lang, isRetrying: store.isRefreshing) { await store.refresh(lang: lang) }
     } else {
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -182,7 +182,7 @@ struct SearchQueryScreen: View {
             store.similar(shown, lang: lang, to: hits), lang: lang, bilingual: bilingual, length: length),
           top: Array(TodayStories.today(feed, lang: lang, bilingual: bilingual, length: length).stories.prefix(10)),
           feed: feed, query: shown, lang: lang,
-          refresh: { await store.refresh() }, setQuery: { text = $0 })
+          refresh: { await store.refresh(lang: lang) }, setQuery: { text = $0 })
       } else {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
