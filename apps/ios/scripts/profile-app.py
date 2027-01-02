@@ -37,14 +37,17 @@ LAUNCH_SECONDS = 8
 WAITS = re.compile(
     r"^_*(mach_msg2?_trap|mach_msg_overwrite_trap|psynch_\w+|workq_kernreturn|kevent(_id|_qos)?|ulock_wait2?"
     r"|semaphore_(timed)?wait\w*_trap|semwait_signal\w*|select\w*|poll\w*|sigsuspend\w*|recvfrom\w*|recvmsg\w*"
-    r"|accept\w*|read_nocancel|wait4\w*|swtch_pri|thread_switch)$")
+    r"|accept\w*|p?read(_nocancel)?|fcntl|wait4\w*|swtch_pri|thread_switch)$")
 
-# Everything runs under `main`, so the entry point says nothing.
-OURS = r"^(?!main |static AIDRApp\.\$main).*\(in (AIDR|AIDR\.debug\.dylib|AIDRKit)\)"
+# Everything runs under `main`, so the entry points say nothing.
+ENTRY = r"^(?!(main|start|start_sim|__debug_main_executable_dylib_entry_point|static AIDRApp\.\$main\(\)) )"
+OURS = ENTRY + r".*\(in (AIDR|AIDR\.debug\.dylib|AIDRKit)\)"
+
+HARNESS = "Accessibility and XCTest"
 
 # Inclusive shares. One sample can count in several rows, so they do not add up to 100.
 PARTS = [
-    ("Accessibility and XCTest (a reader without VoiceOver does not pay this)",
+    (HARNESS,
      r"XCT|AXRuntime|UIAccessibility|AccessibilityUtilities|libAccessibility|[Aa]ccessibility|_AX|AXX?MIG"),
     ("This app's code, with all it calls", OURS),
     ("SwiftUI layout", r"LayoutEngine|LayoutComputer|sizeThatFits|placeSubviews|explicitAlignment|lengthThatFits"),
@@ -62,7 +65,7 @@ PARTS = [
     ("Picture decode", r"ImageIO|AppleJPEG|CGImageSource|WebP|libwebp|PNGRead"),
     ("JSON", r"JSONDecoder|JSONSerialization|JSONScanner|JSONMap"),
     ("WebKit", r"WebKit|WebCore|JavaScriptCore"),
-    ("Dynamic linker", r"^(?!start ).*\(in (dyld|dyld_sim|libdyld\.dylib)\)"),
+    ("Dynamic linker", ENTRY + r".*\(in (dyld|dyld_sim|libdyld\.dylib)\)"),
 ]
 
 LINE = re.compile(r"^(?P<lead>[\s+!:|]*)(?P<count>\d+)\s+(?P<text>\S.*)$")
@@ -118,6 +121,16 @@ def mark(node):
     return node.busy
 
 
+def without_harness(node):
+    """Drop what runs for XCTest from `busy`, and say how many samples that was."""
+    if HARNESS in parts(node.text):
+        dropped, node.busy, node.own, node.children = node.busy, 0, 0, []
+        return dropped
+    dropped = sum(without_harness(c) for c in node.children)
+    node.busy -= dropped
+    return dropped
+
+
 @functools.lru_cache(maxsize=None)
 def parts(frame):
     """The rows of PARTS this frame belongs to. A generic argument only names a type: `<… GlassEffect …>` is no glass."""
@@ -147,7 +160,7 @@ def walk(node, path=()):
 
 
 def is_main(thread):
-    return "com.apple.main-thread" in thread.text
+    return "Main Thread" in thread.text or "com.apple.main-thread" in thread.text
 
 
 def short(text, width=150):
@@ -179,24 +192,29 @@ def cell(text):
 
 def report(text, title, seconds, cpu=None, steps=None):
     threads = parse(text)
+    harness = sum(without_harness(t) for t in threads)
     leaves = [(path, count) for thread in threads for path, count in walk(thread)]
     total = sum(count for _, count in leaves)
     if not total:
         return [f"### {title}", "", "No busy samples. Read the `.sample.txt` file."]
     main = sum(t.busy for t in threads if is_main(t))
-    taken = max(t.count for t in threads)
+    # Lines can merge several other threads, so only the main thread says how many samples were taken.
+    taken = next((t.count for t in threads if is_main(t)), max(t.count for t in threads))
     period = 1000 * seconds / taken
     lines = [f"### {title}", ""]
     facts = [f"{taken} samples in {seconds} s, {period:.2f} ms each",
-             f"busy {total * period:.0f} ms (main thread {main * period:.0f}, other threads {(total - main) * period:.0f})"]
+             f"busy {(total + harness) * period:.0f} ms, of which accessibility and XCTest"
+             f" {harness * period:.0f} ms ({100 * harness / (total + harness):.0f}%)",
+             f"the rest {total * period:.0f} ms (main thread {main * period:.0f}, other threads {(total - main) * period:.0f})"]
     if cpu is not None:
         facts.append(f"CPU time from ps {cpu:.2f} s")
     if steps:
         facts.append(f"{steps} swipes")
         if cpu is not None:
             facts.append(f"**{1000 * cpu / steps:.0f} ms of CPU a swipe**")
-        facts.append(f"main thread {main * period / steps:.0f} ms a swipe")
-    lines += ["; ".join(facts) + ".", "", "Shares of the busy samples. A sample can be in more than one row.", ""]
+        facts.append(f"**{total * period / steps:.0f} ms a swipe without XCTest**, main thread {main * period / steps:.0f} ms")
+    lines += ["; ".join(facts) + ".", "", "Everything below leaves accessibility and XCTest out: a reader without VoiceOver does not pay for them."
+              " Shares are of the rest. A sample can be in more than one row.", ""]
 
     def each(count):
         return f"{count * period / (steps or 1):.1f} ms"
