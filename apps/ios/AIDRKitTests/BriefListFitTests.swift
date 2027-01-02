@@ -75,34 +75,4 @@ struct BriefListFitTests {
     }
     inEveryTextSize { check(stories, lang: .vi, summaries: false) }
   }
-
-  @Test func keyFactsAreAsTallAsTheyAreDrawn() throws {
-    let json = [
-      ["value": "17.9 KiB", "label": "library size"], ["value": "1,532", "label": "lines of C99"],
-      ["value": "857", "label": "Gaussian parameters, which is a label long enough to wrap on a phone"],
-      ["value": "$1,111,111,111", "label": "pure-C RTF"],
-    ]
-    let facts = try JSONDecoder().decode([StoryCardText.Fact].self, from: JSONSerialization.data(withJSONObject: json))
-    inEveryTextSize {
-      let fit = BriefFactsFit(facts: facts, across: 2, scale: 3)
-      for count in 1...4 {
-        for width: CGFloat in [272, 327, 354] {
-          let view = KeyFacts(facts: Array(facts.prefix(count))).padding(.top, Spacing.lg)
-            .environment(\.horizontalSizeClass, .compact)
-          let real = drawn(view, width: width)
-          let worked = fit.height(count, width: width)
-          #expect(abs(real - worked) <= 1, "\(count) facts at \(width): drawn \(real), worked out \(worked)")
-        }
-      }
-    }
-  }
-
-  @Test func keyFactsShowWholeRowsOrNothing() throws {
-    let json = (1...4).map { ["value": "\($0)", "label": "fact"] }
-    let facts = try JSONDecoder().decode([StoryCardText.Fact].self, from: JSONSerialization.data(withJSONObject: json))
-    let fit = BriefFactsFit(facts: facts, across: 2, scale: 3)
-    #expect(fit.count(in: fit.height(4, width: 300), width: 300) == 4)
-    #expect(fit.count(in: fit.height(4, width: 300) - 1, width: 300) == 2)
-    #expect(fit.count(in: fit.height(2, width: 300) - 1, width: 300) == 0)
-  }
 }

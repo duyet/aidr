@@ -63,65 +63,36 @@ struct BriefPageFacts: View {
 
   @Environment(\.horizontalSizeClass) private var widthClass
   @Environment(\.dynamicTypeSize) private var typeSize
-  @Environment(\.displayScale) private var displayScale
 
   var body: some View {
-    let fit = BriefFactsFit(facts: facts, across: KeyFacts.across(widthClass, typeSize), scale: displayScale)
-    let filling = BriefFactsFilling(fit: fit, reserve: reserve)
-    filling {
-      GeometryReader { geo in
-        // Half a point covers the rounding to whole pixels.
-        let count = fit.count(in: geo.size.height + 0.5, width: geo.size.width)
-        if count > 0 {
-          KeyFacts(facts: Array(facts.prefix(count)), quiet: quiet)
-            .padding(.top, Spacing.lg)
-        }
-      }
+    let across = KeyFacts.across(widthClass, typeSize)
+    ViewThatFits(in: .vertical) {
+      row(facts)
+      if facts.count > across { row(Array(facts.prefix(across))) }
+      Color.clear.frame(height: 0)
+    }
+  }
+
+  private func row(_ shown: [StoryCardText.Fact]) -> some View {
+    Reserving(points: reserve) {
+      KeyFacts(facts: shown, quiet: quiet)
+        .padding(.top, Spacing.lg)
     }
   }
 }
 
-/// How tall `KeyFacts` is under its gap, worked out from the text alone. Its sizes are the ones in `KeyFacts`.
-struct BriefFactsFit: Sendable {
-  private let facts: [StoryCardText.Fact]
-  private let across: Int
-  private let value: TextRuler
-  private let label: TextRuler
-
-  init(facts: [StoryCardText.Fact], across: Int, scale: CGFloat) {
-    self.facts = facts
-    self.across = across
-    value = .headline(18, .semibold, relativeTo: .headline, evenDigits: true, scale: scale)
-    label = .inter(12.5, relativeTo: .footnote, scale: scale)
-  }
-
-  /// All the facts, the first row, or none: the most that `height` has room for.
-  func count(in height: CGFloat, width: CGFloat) -> Int {
-    [facts.count, min(across, facts.count)].first { self.height($0, width: width) <= height } ?? 0
-  }
-
-  func height(_ count: Int, width: CGFloat) -> CGFloat {
-    guard count > 0 else { return 0 }
-    let columns = min(across, count)
-    let cell = (width - Spacing.lg * CGFloat(columns - 1)) / CGFloat(columns)
-    let shown = facts.prefix(count).map { value.height($0.value, width: cell) + 1 + label.height($0.label, width: cell) }
-    let rows = stride(from: 0, to: count, by: columns).map { shown[$0..<min($0 + columns, count)].max() ?? 0 }
-    return Spacing.lg + rows.reduce(0, +) + Spacing.md * CGFloat(rows.count - 1)
-  }
-}
-
-/// As tall as the facts that leave `reserve` points free of what is offered.
-private struct BriefFactsFilling: Layout {
-  let fit: BriefFactsFit
-  let reserve: CGFloat
+/// Asks for `points` more height than it takes, so `ViewThatFits` picks it only when that much stays free.
+private struct Reserving: Layout {
+  let points: CGFloat
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    let width = proposal.replacingUnspecifiedDimensions().width
-    let count = fit.count(in: (proposal.height ?? .infinity) - reserve, width: width)
-    return CGSize(width: width, height: fit.height(count, width: width))
+    guard let child = subviews.first else { return .zero }
+    var size = child.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+    if proposal.height == nil { size.height += points }
+    return size
   }
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: nil))
   }
 }
